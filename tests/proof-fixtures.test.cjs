@@ -13,6 +13,37 @@ for (const locale of ['ja', 'zh-CN', 'en']) {
     }
     assert.match(await renderFixture('kit-buyable', locale), /data-kit-add="all"/);
     assert.match(await renderFixture('kit-partial', locale), /data-kit-add="available"/);
+
+    // Swatch number below circle + color option OOS grouping across all 3 locales.
+    const partialHtml = await renderFixture('yarn-swatch-partial', locale);
+    const expectedToggle = {
+      ja: '現在在庫切れ（3色）',
+      'zh-CN': '目前缺货（3 色）',
+      en: 'Out of stock (3 colors)',
+    }[locale];
+    assert.match(partialHtml, /yp-color-options--split/);
+    assert.match(partialHtml, /<details class="yp-oos-group">/);
+    assert.doesNotMatch(partialHtml, /<details class="yp-oos-group" open>/);
+    assert.ok(partialHtml.includes(expectedToggle), `expected "${expectedToggle}" in ${locale}`);
+    assert.match(partialHtml, /<span class="swatch-input__value">01<\/span>/);
+    assert.doesNotMatch(partialHtml, /<span class="visually-hidden">01<\/span>/);
+    const ids = [...partialHtml.matchAll(/<input[^>]*id="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, 'input IDs must stay unique across available and OOS groups');
+    const [beforeDetails, afterDetails] = partialHtml.split('<details class="yp-oos-group">');
+    assert.match(beforeDetails, /value="01"[\s\S]*value="03"[\s\S]*value="04"[\s\S]*value="06"/);
+    assert.doesNotMatch(beforeDetails, /value="02"|value="05"|value="07"/);
+    assert.match(afterDetails, /value="02"[\s\S]*value="05"[\s\S]*value="07"/);
+
+    const oosSelectedHtml = await renderFixture('yarn-swatch-partial-oos-selected', locale);
+    assert.match(oosSelectedHtml, /<details class="yp-oos-group" open>/);
+    assert.match(oosSelectedHtml, /id="fixture-1-4"[\s\S]*?value="05"[\s\S]*?checked/);
+
+    const allOutHtml = await renderFixture('yarn-swatch-all-out', locale);
+    assert.match(allOutHtml, /yp-color-options--all-out/);
+    assert.doesNotMatch(allOutHtml, /yp-oos-group/);
+
+    const multiHtml = await renderFixture('yarn-swatch-multi-option', locale);
+    assert.doesNotMatch(multiHtml, /yp-color-options--split|yp-color-options--all-out|yp-oos-group/);
   });
 }
 test('isolated fixture server rejects all mutation requests', async () => {

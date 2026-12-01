@@ -4,9 +4,98 @@ const path = require('node:path');
 const http = require('node:http');
 const { Liquid } = require('liquidjs');
 const ROOT = path.resolve(__dirname, '..');
-const CASES = ['yarn-sold-out', 'yarn-buyable', 'yarn-unpriced', 'kit-blocked', 'kit-buyable', 'kit-partial', 'kit-unpriced'];
+const CASES = [
+  'yarn-sold-out', 'yarn-buyable', 'yarn-unpriced',
+  'kit-blocked', 'kit-buyable', 'kit-partial', 'kit-unpriced',
+  'yarn-swatch-partial', 'yarn-swatch-partial-oos-selected', 'yarn-swatch-all-out', 'yarn-swatch-multi-option',
+];
 const escape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const field = value => ({ value });
+
+function optionValue(label, props = {}) {
+  const drop = Object.assign(new String(label), {
+    toString() { return String(label); },
+    valueOf() { return String(label); },
+    ...props,
+  });
+  return drop;
+}
+
+const SWATCH_COLORS = ['#d8b89a', '#c97c5d', '#8c9e7e', '#6f8799', '#c9a9b5', '#b8946e', '#7c6b63'];
+
+function swatchFixtureData(kind, locale) {
+  const prefix = locale === 'ja' ? '' : `/${locale === 'zh-CN' ? 'zh' : locale}`;
+  const optionNames = {
+    ja: { color: '色番', spec: '仕様' },
+    'zh-CN': { color: '色号', spec: '规格' },
+    en: { color: 'Color', spec: 'Spec' },
+  }[locale];
+  const colorSpecs = kind === 'yarn-swatch-all-out'
+    ? [
+        { code: '01', available: false }, { code: '02', available: false }, { code: '03', available: false },
+        { code: '04', available: false }, { code: '05', available: false }, { code: '06', available: false },
+      ]
+    : kind === 'yarn-swatch-multi-option'
+      ? [
+          { code: '01', available: true }, { code: '02', available: true },
+          { code: '03', available: false }, { code: '04', available: false },
+        ]
+      : [
+          { code: '01', available: true }, { code: '02', available: false },
+          { code: '03', available: true }, { code: '04', available: true },
+          { code: '05', available: false }, { code: '06', available: true }, { code: '07', available: false },
+        ];
+  const selectedCode = kind === 'yarn-swatch-partial-oos-selected' ? '05' : '01';
+  const colorValues = colorSpecs.map((item, idx) => optionValue(item.code, {
+    id: `opt-color-${idx + 1}`,
+    available: item.available,
+    selected: item.code === selectedCode,
+    product_url: `${prefix}/products/fixture-swatch`,
+    swatch: { image: { src: `/swatch-${idx + 1}.svg`, presentation: { focal_point: '50% 50%' } } },
+  }));
+  const selectedValue = colorValues.find(v => v.selected) || colorValues[0];
+  const specValues = kind === 'yarn-swatch-multi-option'
+    ? [
+        optionValue('50g', { id: 'opt-spec-1', available: true, selected: true, product_url: `${prefix}/products/fixture-swatch` }),
+        optionValue('100g', { id: 'opt-spec-2', available: true, selected: false, product_url: `${prefix}/products/fixture-swatch` }),
+      ]
+    : [
+        optionValue('50g', { id: 'opt-spec-1', available: true, selected: true, product_url: `${prefix}/products/fixture-swatch` }),
+      ];
+  const optionsWithValues = [
+    { name: optionNames.color, position: 1, selected_value: selectedValue, values: colorValues },
+    { name: optionNames.spec, position: 2, selected_value: specValues[0], values: specValues },
+  ];
+  const selectedVariant = {
+    id: 201,
+    available: selectedValue.available,
+    price: 98000,
+    title: `${selectedCode} / 50g`,
+    options: [selectedCode, '50g'],
+  };
+  return {
+    product: {
+      id: 200,
+      handle: 'fixture-swatch',
+      title: 'Fixture Swatch Yarn',
+      price: 98000,
+      available: colorSpecs.some(c => c.available),
+      has_only_default_variant: false,
+      options_with_values: optionsWithValues,
+      selected_or_first_available_variant: selectedVariant,
+    },
+    block: { settings: { picker_type: 'button', swatch_shape: 'circle' }, shopify_attributes: '' },
+    product_form_id: 'product-form-fixture',
+    show_selected_value: true,
+    section: { id: 'fixture', settings: {} },
+    cart: { currency: { iso_code: 'JPY' } },
+    settings: { yarn_line_url: '' },
+    routes: { root_url: prefix || '/', cart_url: `${prefix}/cart`, all_products_collection_url: `${prefix}/collections/all` },
+    collections: { yarn: { url: `${prefix}/collections/yarn` } },
+    localization: { language: { iso_code: locale } },
+    shop: { taxes_included: false },
+  };
+}
 
 function fixtureData(kind, locale) {
   const prefix = locale === 'ja' ? '' : `/${locale === 'zh-CN' ? 'zh' : locale}`;
@@ -34,7 +123,22 @@ function fixtureData(kind, locale) {
 async function renderFixture(kind, locale = 'en') {
   if (!CASES.includes(kind) || !['ja', 'zh-CN', 'en'].includes(locale)) throw new Error('Unknown fixture');
   const translations = JSON.parse(fs.readFileSync(path.join(ROOT, 'locales', locale === 'en' ? 'en.default.json' : `${locale}.json`), 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
-  const engine = new Liquid({ root: [path.join(ROOT, 'snippets')], extname: '.liquid', strictFilters: true });
+  const isSwatchFixture = kind.startsWith('yarn-swatch-');
+  const data = isSwatchFixture ? swatchFixtureData(kind, locale) : fixtureData(kind, locale);
+  const engine = new Liquid({
+    root: [path.join(ROOT, 'snippets')],
+    extname: '.liquid',
+    strictFilters: true,
+    globals: {
+      section: data.section,
+      settings: data.settings,
+      routes: data.routes,
+      collections: data.collections,
+      localization: data.localization,
+      shop: data.shop,
+      cart: data.cart,
+    },
+  });
   engine.registerFilter('t', (key, ...pairs) => {
     let text = key.split('.').reduce((value, part) => value?.[part], translations);
     const values = Object.fromEntries(pairs.filter(Array.isArray));
@@ -45,13 +149,21 @@ async function renderFixture(kind, locale = 'en') {
   engine.registerFilter('asset_url', name => `/assets/${name}`);
   engine.registerFilter('stylesheet_tag', url => `<link rel="stylesheet" href="${escape(url)}">`);
   engine.registerFilter('inline_asset_content', name => fs.readFileSync(path.join(ROOT, 'assets', path.basename(name)), 'utf8'));
-  engine.registerFilter('image_url', () => '/fixture.svg');
+  engine.registerFilter('image_url', (img) => (typeof img === 'object' && img?.src ? img.src : '/fixture.svg'));
   engine.registerFilter('image_tag', url => `<img src="${escape(url)}" width="390" height="300" alt="">`);
   engine.registerFilter('money', value => `¥${(Number(value) / 100).toLocaleString('en-US')}`);
+  engine.registerFilter('money_amount', value => String(Number(value) / 100));
   engine.registerFilter('metafield_tag', value => `<div>${escape(value?.value || '')}</div>`);
-  const file = kind.startsWith('kit-') ? 'sections/yarn-kit-detail.liquid' : 'snippets/yarn-pdp-status.liquid';
+  const file = isSwatchFixture
+    ? 'snippets/product-variant-picker.liquid'
+    : kind.startsWith('kit-')
+      ? 'sections/yarn-kit-detail.liquid'
+      : 'snippets/yarn-pdp-status.liquid';
   const source = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/{% schema %}[\s\S]*?{% endschema %}/g, '');
-  const body = await engine.parseAndRender(source, fixtureData(kind, locale));
+  const body = await engine.parseAndRender(source, data);
+  if (isSwatchFixture) {
+    return `<!doctype html><html lang="${locale}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/yarn-design-tokens.css"><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/yarn-prototype.css"><link rel="stylesheet" href="/assets/section-main-product.css"><link rel="stylesheet" href="/assets/component-product-variant-picker.css"><link rel="stylesheet" href="/assets/component-swatch-input.css"><link rel="stylesheet" href="/assets/component-swatch.css"><link rel="stylesheet" href="/assets/yarn-product-context.css"><link rel="stylesheet" href="/assets/yarn-pdp.css"><style>:root{--color-foreground:74,52,38;--color-background:255,255,255;}body{margin:0;padding:24px 16px;background:var(--yarn-bg-surface);}main{max-width:520px;margin:0 auto;}</style></head><body><main><product-info class="yarn-product-page yarn-product-page--yarn">${body}</product-info></main></body></html>`;
+  }
   return `<!doctype html><html lang="${locale}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/yarn-design-tokens.css"><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/yarn-pdp.css"></head><body><main>${body}</main></body></html>`;
 }
 
@@ -64,6 +176,13 @@ async function startFixtures() {
         const name = path.basename(url.pathname);
         response.setHeader('Content-Type', name.endsWith('.css') ? 'text/css' : name.endsWith('.js') ? 'text/javascript' : name.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream');
         response.end(fs.readFileSync(path.join(ROOT, 'assets', name))); return;
+      }
+      const swatchMatch = url.pathname.match(/^\/swatch-(\d+)\.svg$/);
+      if (swatchMatch) {
+        const color = SWATCH_COLORS[(Number(swatchMatch[1]) - 1) % SWATCH_COLORS.length];
+        response.setHeader('Content-Type', 'image/svg+xml');
+        response.end(`<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" fill="${color}"/><path d="M0 30 Q48 10 96 30 M0 54 Q48 34 96 54 M0 78 Q48 58 96 78" stroke="rgba(255,255,255,0.35)" stroke-width="5" fill="none"/></svg>`);
+        return;
       }
       if (url.pathname === '/fixture.svg') { response.setHeader('Content-Type', 'image/svg+xml'); response.end('<svg xmlns="http://www.w3.org/2000/svg" width="390" height="300"><rect width="390" height="300" fill="#eee6dc"/></svg>'); return; }
       response.setHeader('Content-Type', 'text/html; charset=utf-8');

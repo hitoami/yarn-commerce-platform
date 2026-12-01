@@ -68,6 +68,33 @@ test('yarn PDP copy exists in ja, zh-CN and en', () => {
   assert.equal(zh.about_show_less, '收起');
   assert.equal(en.about_read_more, 'Read more');
   assert.equal(en.about_show_less, 'Show less');
+  assert.equal(ja.oos_colors_toggle.other, '現在在庫切れ（{{ count }}色）');
+  assert.equal(zh.oos_colors_toggle.other, '目前缺货（{{ count }} 色）');
+  assert.equal(en.oos_colors_toggle.one, 'Out of stock ({{ count }} color)');
+  assert.equal(en.oos_colors_toggle.other, 'Out of stock ({{ count }} colors)');
+});
+
+test('swatch input renders visible number below swatch only when label_text is passed, preserving facets', () => {
+  const swatchInput = read('snippets/swatch-input.liquid');
+  assert.match(swatchInput, /if label_text != blank/);
+  assert.match(swatchInput, /swatch-input__label--labeled/);
+  assert.match(swatchInput, /<span class="swatch-input__value">\{\{ label_text \}\}<\/span>/);
+  const options = read('snippets/product-variant-options.liquid');
+  assert.match(options, /label_text:\s*escaped_value/);
+  assert.match(options, /help_text:\s*label_unavailable/);
+  const facets = read('snippets/facets.liquid');
+  assert.doesNotMatch(facets, /label_text:/, 'facets swatch-input stays compact without below-circle label');
+});
+
+test('color option grouping only applies when other options have a single value and removes slash', () => {
+  const picker = read('snippets/product-variant-picker.liquid');
+  assert.match(picker, /other_option\.values\.size > 1/);
+  assert.match(picker, /yp-color-options--split/);
+  assert.match(picker, /yp-color-options--all-out/);
+  assert.match(picker, /<details class="yp-oos-group"\{% if selected_is_unavailable %\} open\{% endif %\}>/);
+  const css = read('assets/yarn-product-context.css');
+  assert.match(css, /\.yp-color-options--all-out\s+\.swatch-input__input\.visually-disabled\s*\+\s*\.swatch-input__label\s+\.swatch::after/);
+  assert.match(css, /\.yp-color-options--split\s+\.swatch-input__input\.visually-disabled\s*\+\s*\.swatch-input__label\s+\.swatch::after/);
 });
 
 test('desktop about clamp uses accessible button and desktop-only truncation', () => {

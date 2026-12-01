@@ -33,10 +33,53 @@
             assign picker_type = 'swatch'
           endif
         endif
+
+        assign option_name_lc = option.name | downcase
+        assign is_color_option = false
+        if option_name_lc contains '色' or option_name_lc contains 'color' or option_name_lc contains 'colour' or option_name_lc contains 'カラー'
+          assign is_color_option = true
+        elsif show_selected_value
+          if option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
+            assign is_color_option = true
+          endif
+        endif
+
+        assign current_option_index = forloop.index0
+        assign other_options_single = true
+        for other_option in product.options_with_values
+          if forloop.index0 != current_option_index and other_option.values.size > 1
+            assign other_options_single = false
+            break
+          endif
+        endfor
+
+        assign color_group_mode = 'none'
+        assign available_count = 0
+        assign unavailable_count = 0
+        assign selected_is_unavailable = false
+        if picker_type == 'swatch' or picker_type == 'button'
+          if is_color_option and other_options_single
+            for val in option.values
+              if val.available
+                assign available_count = available_count | plus: 1
+              else
+                assign unavailable_count = unavailable_count | plus: 1
+                if val.selected
+                  assign selected_is_unavailable = true
+                endif
+              endif
+            endfor
+            if available_count > 0 and unavailable_count > 0
+              assign color_group_mode = 'split'
+            elsif available_count == 0 and unavailable_count > 0
+              assign color_group_mode = 'all_unavailable'
+            endif
+          endif
+        endif
       -%}
       {%- capture localized_option_name -%}{%- render 'yarn-option-label', option_name: option.name -%}{%- endcapture -%}
       {%- if picker_type == 'swatch' -%}
-        <fieldset class="js product-form__input product-form__input--swatch">
+        <fieldset class="js product-form__input product-form__input--swatch{% if color_group_mode == 'split' %} yp-color-options--split{% elsif color_group_mode == 'all_unavailable' %} yp-color-options--all-out{% endif %}">
           <legend class="form__label">
             {%- if show_selected_value -%}
               {%- comment -%}毛线详情（#122）：「颜色：奶油白」，标签 muted；data-selected-value 由 Rise 在切换时更新。{%- endcomment -%}
@@ -49,15 +92,40 @@
               {{- option.selected_value -}}
             </span>
           </legend>
-          {% render 'product-variant-options',
-            product: product,
-            option: option,
-            block: block,
-            picker_type: picker_type
-          %}
+          {%- if color_group_mode == 'split' -%}
+            {% render 'product-variant-options',
+              product: product,
+              option: option,
+              block: block,
+              picker_type: picker_type,
+              availability_filter: 'available'
+            %}
+            <details class="yp-oos-group"{% if selected_is_unavailable %} open{% endif %}>
+              <summary class="yp-oos-group__summary">
+                <span class="yp-oos-group__title">{{ 'yarn_pdp.oos_colors_toggle' | t: count: unavailable_count }}</span>
+                <span class="svg-wrapper yp-oos-group__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+              </summary>
+              <div class="yp-oos-group__list">
+                {% render 'product-variant-options',
+                  product: product,
+                  option: option,
+                  block: block,
+                  picker_type: picker_type,
+                  availability_filter: 'unavailable'
+                %}
+              </div>
+            </details>
+          {%- else -%}
+            {% render 'product-variant-options',
+              product: product,
+              option: option,
+              block: block,
+              picker_type: picker_type
+            %}
+          {%- endif -%}
         </fieldset>
       {%- elsif picker_type == 'button' -%}
-        <fieldset class="js product-form__input product-form__input--pill">
+        <fieldset class="js product-form__input product-form__input--pill{% if color_group_mode == 'split' %} yp-color-options--split{% elsif color_group_mode == 'all_unavailable' %} yp-color-options--all-out{% endif %}">
           {%- if show_selected_value -%}
             {%- liquid
               # 毛线只有颜色一个选项；后台默认名「选项 / Title」显示为「颜色」。
@@ -72,12 +140,37 @@
           {%- else -%}
             <legend class="form__label">{{ localized_option_name | strip }}</legend>
           {%- endif -%}
-          {% render 'product-variant-options',
-            product: product,
-            option: option,
-            block: block,
-            picker_type: picker_type
-          %}
+          {%- if color_group_mode == 'split' -%}
+            {% render 'product-variant-options',
+              product: product,
+              option: option,
+              block: block,
+              picker_type: picker_type,
+              availability_filter: 'available'
+            %}
+            <details class="yp-oos-group"{% if selected_is_unavailable %} open{% endif %}>
+              <summary class="yp-oos-group__summary">
+                <span class="yp-oos-group__title">{{ 'yarn_pdp.oos_colors_toggle' | t: count: unavailable_count }}</span>
+                <span class="svg-wrapper yp-oos-group__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+              </summary>
+              <div class="yp-oos-group__list">
+                {% render 'product-variant-options',
+                  product: product,
+                  option: option,
+                  block: block,
+                  picker_type: picker_type,
+                  availability_filter: 'unavailable'
+                %}
+              </div>
+            </details>
+          {%- else -%}
+            {% render 'product-variant-options',
+              product: product,
+              option: option,
+              block: block,
+              picker_type: picker_type
+            %}
+          {%- endif -%}
         </fieldset>
       {%- else -%}
         <div class="product-form__input product-form__input--dropdown">

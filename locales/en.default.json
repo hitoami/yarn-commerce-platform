@@ -640,7 +640,8 @@
     "sticky_add": "Add · {{ price }}",
     "sticky_selected": "Selected: {{ value }}",
     "about_read_more": "Read more",
-    "about_show_less": "Show less"
+    "about_show_less": "Show less",
+    "oos_colors_toggle": {"one":"Out of stock ({{ count }} color)","other":"Out of stock ({{ count }} colors)"}
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",
