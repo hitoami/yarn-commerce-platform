@@ -640,7 +640,8 @@
     "sticky_add": "カートへ・{{ price }}",
     "sticky_selected": "選択中：{{ value }}",
     "about_read_more": "続きを読む",
-    "about_show_less": "閉じる"
+    "about_show_less": "閉じる",
+    "oos_colors_toggle": {"one":"現在在庫切れ（{{ count }}色）","other":"現在在庫切れ（{{ count }}色）"}
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",

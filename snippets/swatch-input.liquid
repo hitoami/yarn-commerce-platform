@@ -11,6 +11,7 @@
   - disabled: {Boolean} default disabled status (optional)
   - visually_disabled: {Boolean} style the swatch as disabled, but leave the input enabled (optional)
   - shape: {String} swatch shape. Accepts 'square', defaults to circle (optional)
+  - label_text: {String} visible text rendered centered below the swatch (optional)
   - help_text: {String} additional content to render inside the label (optional)
   - additional_props: {String} (optional) additional properties to attach to the input
 
@@ -45,8 +46,15 @@
 <label
   for="{{ id }}"
   title="{{ value }}"
-  class="swatch-input__label{% if shape == 'square' %} swatch-input__label--square{% endif %}"
+  class="swatch-input__label{% if shape == 'square' %} swatch-input__label--square{% endif %}{% if label_text != blank %} swatch-input__label--labeled{% endif %}"
 >
-  {% render 'swatch', swatch: swatch, shape: shape %}
+  {%- if label_text != blank -%}
+    <span class="swatch-input__circle">
+      {% render 'swatch', swatch: swatch, shape: shape %}
+    </span>
+    <span class="swatch-input__value">{{ label_text }}</span>
+  {%- else -%}
+    {% render 'swatch', swatch: swatch, shape: shape %}
+  {%- endif -%}
   {{ help_text }}
 </label>
