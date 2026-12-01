@@ -198,8 +198,21 @@
     <div class="yp-yarn-details__about">
       <div class="yp-acc">
         <details class="yp-acc__item yp-acc__item--about" open>
-          <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' %}<h2 class="yp-acc__title">{{ 'yarn_pdp.about_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
-          <div class="yp-acc__text rte">{{ about_html }}</div>
+          <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' %}<h2 class="yp-acc__title" id="YarnAbout-{{ section_id }}">{{ 'yarn_pdp.about_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
+          <yarn-about-clamp class="yp-about-clamp">
+            <div class="yp-acc__text rte" id="YarnAboutText-{{ section_id }}" data-about-text>{{ about_html }}</div>
+            <button
+              type="button"
+              class="yp-status__link yp-about-clamp__toggle"
+              aria-expanded="false"
+              aria-controls="YarnAboutText-{{ section_id }}"
+              data-about-toggle
+              hidden
+            >
+              <span data-about-label-more>{{ 'yarn_pdp.about_read_more' | t }}</span>
+              <span data-about-label-less hidden>{{ 'yarn_pdp.about_show_less' | t }}</span>
+            </button>
+          </yarn-about-clamp>
         </details>
       </div>
     </div>

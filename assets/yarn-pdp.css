@@ -242,6 +242,25 @@ product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[dis
 @media (prefers-reduced-motion: reduce) { .yp-acc__caret { transition: none; } }
 
 .yp-acc__text p { margin: 0 0 8px; }
+.yp-about-clamp { display: block; }
+.yp-about-clamp__toggle {
+  display: none;
+  margin-top: var(--yarn-space-3);
+  padding: var(--yarn-space-1) 0;
+  border: 0;
+  background: transparent;
+  font-family: var(--yarn-body);
+  line-height: var(--yarn-leading);
+  cursor: pointer;
+}
+.yp-about-clamp__toggle[hidden],
+.yp-about-clamp__toggle [hidden] { display: none; }
+.yp-about-clamp__toggle:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: var(--yarn-focus-offset);
+  border-radius: var(--yarn-space-1);
+}
+.yp-acc__item--about > .yp-acc__summary { scroll-margin-top: 96px; }
 
 @media (max-width: 749px) {
   /* 空的分期付款表单与隐藏的库存行在网格里仍占高度，手机上不渲染。 */
@@ -345,6 +364,27 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
   product-info.yarn-product-page--yarn .yp-yarn-details__about > .yp-acc,
   product-info.yarn-product-page--yarn .yp-yarn-details__side > .yp-acc:first-child {
     border-top: 0;
+  }
+  /* 桌面左列「关于这款毛线」默认收起前约 16 行并渐隐，使左列高度与右列作品卡+折叠行接近；不足溢出时不显示遮罩与按钮。 */
+  product-info.yarn-product-page--yarn .yp-about-clamp {
+    --yp-about-lines: 16;
+  }
+  product-info.yarn-product-page--yarn .yp-about-clamp:not([data-expanded='true']) .yp-acc__text {
+    position: relative;
+    max-height: calc(var(--yp-about-lines) * var(--yarn-lh-body) * 1em);
+    overflow: hidden;
+  }
+  product-info.yarn-product-page--yarn .yp-about-clamp[data-overflowing='true']:not([data-expanded='true']) .yp-acc__text::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(3 * var(--yarn-lh-body) * 1em);
+    background: linear-gradient(to bottom, transparent, var(--yarn-bg-surface));
+    pointer-events: none;
+  }
+  product-info.yarn-product-page--yarn .yp-about-clamp[data-overflowing='true'] .yp-about-clamp__toggle:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
   }
 }
 
