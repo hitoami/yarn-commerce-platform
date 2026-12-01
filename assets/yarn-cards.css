@@ -59,7 +59,7 @@
 .yx-product-card__badge + .yx-product-card__badge { margin-left: 0; }
 .yx-product-card__badge--undyed { background: var(--yarn-tint-butter); }
 .yx-product-card__reason { display: block; font-size: var(--yarn-fs-14); line-height: 1.45; color: var(--yarn-text-secondary); }
-.yx-project-picks { display: grid; grid-template-columns: repeat(var(--yx-project-cols, 4), minmax(0, 1fr)); gap: 24px; }
+.yx-project-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .yx-project-pick { display: flex; flex-direction: column; gap: 10px; color: var(--yarn-text-heading); text-decoration: none; }
 .yx-project-pick__media { position: relative; display: block; aspect-ratio: 1; border-radius: var(--yarn-card-radius); overflow: hidden; background: var(--yarn-bg-sunken); box-shadow: 0 0 0 1px var(--yarn-border-card), 0 14px 28px -18px var(--yarn-shadow-soft), 0 6px 14px -10px var(--yarn-shadow-soft); }
 .yx-project-pick__badge { position: absolute; left: 8px; top: 8px; padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-butter); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.4; }
