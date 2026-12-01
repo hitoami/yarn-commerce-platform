@@ -28,14 +28,17 @@ test('mobile lightbox counter is hidden on desktop, safe-area aware, and clears 
   assert.match(css, /\.product-media-modal__counter\s*\{\s*display:\s*none;\s*\}/);
   assert.match(css, /@media screen and \(max-width:\s*749px\)[\s\S]*\.product-media-modal__counter:not\(\[hidden\]\)\s*\{/);
   assert.match(css, /\.product-media-modal__counter:not\(\[hidden\]\)\s*\{[^}]*env\(safe-area-inset-bottom/);
+  assert.match(css, /\.product-media-modal__counter:not\(\[hidden\]\)\s*\{[^}]*line-height:\s*var\(--yarn-leading\)/);
   assert.match(css, /\.product-media-modal\[data-has-counter\][\s\S]*\.product__xr-button\s*\{[^}]*bottom:/);
 });
 
-test('product-modal.js counts only visible media items, hides for <=1, and syncs on open and scroll', () => {
+test('product-modal.js counts only visible media items, hides for <=1, and syncs on open, scroll, and resize', () => {
   const js = read('assets/product-modal.js');
   assert.match(js, /getComputedStyle\(el\)\.display !== 'none'/);
   assert.match(js, /const show = total > 1/);
   assert.match(js, /addEventListener\(\s*'scroll'/);
+  assert.match(js, /addEventListener\('resize', this\.onResize\)/);
+  assert.match(js, /behavior: 'instant'/);
   assert.match(js, /Math\.round\(this\.content\.scrollLeft \/ width\)/);
   assert.match(js, /this\.updateCounter\(activeMedia\)/);
 });

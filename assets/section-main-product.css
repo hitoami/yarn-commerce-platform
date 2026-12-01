@@ -790,7 +790,7 @@ a.product__text {
     font-family: var(--yarn-body);
     font-size: var(--yarn-fs-13);
     font-weight: 500;
-    line-height: 1.4;
+    line-height: var(--yarn-leading);
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
     white-space: nowrap;
