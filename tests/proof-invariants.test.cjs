@@ -16,6 +16,8 @@ const {
   evaluateLightboxImage,
   evaluateLightboxSwipe,
   evaluatePopupGeometry,
+  mergeRetryResult,
+  pickCenteredLightboxImage,
   pruneRunDirectories,
 } = require('../scripts/proof-invariants.cjs');
 
@@ -284,6 +286,84 @@ test('Invariant D flags iOS clipping risk for non-top-layer fixed popups under o
 
   // 非 fixed 定位不触发
   assert.equal(evaluateIosClipRisk({ position: 'absolute', inTopLayer: false, ancestors: [{ selector: 'div', overflowX: 'hidden', overflowY: 'hidden' }] }).status, 'PASS');
+
+  // 独立的 translate / rotate / scale 属性同样建立包含块 -> WARN
+  for (const [prop, val] of [['translate', '0px 8px'], ['rotate', '15deg'], ['scale', '1.05']]) {
+    const res = evaluateIosClipRisk({
+      position: 'fixed',
+      inTopLayer: false,
+      ancestors: [{ selector: 'div.anim-wrap', inTopLayer: false, overflowX: 'visible', overflowY: 'visible', transform: 'none', [prop]: val }],
+    });
+    assert.equal(res.status, 'WARN');
+    assert.match(res.reasons[0], new RegExp(`${prop}=${val.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  }
+});
+
+test('mergeRetryResult turns first-FAIL then retry-PASS into WARN preserving first failure details and screenshots', () => {
+  const first = {
+    page: 'pdp',
+    viewport: 'iphone',
+    status: 'FAIL',
+    invariants: {
+      A: { status: 'PASS', reasons: [] },
+      B: { status: 'FAIL', reasons: ['灯箱图片超出视口 120px'] },
+      C: { status: 'PASS', reasons: [] },
+      D: { status: 'PASS', reasons: [] },
+    },
+    screenshots: ['shots/iphone-pdp-fail.png'],
+  };
+  const secondPass = {
+    page: 'pdp',
+    viewport: 'iphone',
+    status: 'PASS',
+    invariants: {
+      A: { status: 'PASS', reasons: [] },
+      B: { status: 'PASS', reasons: [] },
+      C: { status: 'PASS', reasons: [] },
+      D: { status: 'PASS', reasons: [] },
+    },
+    screenshots: [],
+  };
+
+  const mergedFlaky = mergeRetryResult(first, secondPass);
+  assert.equal(mergedFlaky.status, 'WARN');
+  assert.equal(mergedFlaky.retried, true);
+  assert.equal(mergedFlaky.flaky, true);
+  assert.equal(mergedFlaky.firstAttemptStatus, 'FAIL');
+  assert.deepEqual(mergedFlaky.firstAttemptScreenshots, ['shots/iphone-pdp-fail.png']);
+  assert.deepEqual(mergedFlaky.screenshots, ['shots/iphone-pdp-fail.png']);
+  assert.match(mergedFlaky.flakyWarning, /不稳定.*不变量 B：灯箱图片超出视口 120px/);
+
+  // 两次都失败仍为 FAIL
+  const secondFail = { ...secondPass, status: 'FAIL', screenshots: ['shots/iphone-pdp-try2-fail.png'] };
+  const mergedFail = mergeRetryResult(first, secondFail);
+  assert.equal(mergedFail.status, 'FAIL');
+  assert.equal(mergedFail.flaky, false);
+  assert.equal(mergedFail.retried, true);
+});
+
+test('pickCenteredLightboxImage selects the post-swipe slide and evaluates it with evaluateLightboxImage', () => {
+  const viewport = { width: 390, height: 664 };
+  // 翻页后：第 1 张已滚到左侧视口外，第 2 张居中但被横向拉伸变形
+  const slide1 = {
+    visible: true, complete: true, src: 'https://cdn.shopify.com/1.jpg',
+    naturalWidth: 1000, naturalHeight: 1000, objectFit: 'contain',
+    rect: { left: -390, top: 0, right: 0, bottom: 664, width: 390, height: 664 },
+  };
+  const slide2Bad = {
+    visible: true, complete: true, src: 'https://cdn.shopify.com/2.jpg',
+    naturalWidth: 1000, naturalHeight: 1000, objectFit: 'fill',
+    rect: { left: 0, top: 0, right: 390, bottom: 664, width: 390, height: 664 },
+  };
+  const slide2Good = { ...slide2Bad, objectFit: 'contain', objectPosition: '50% 50%' };
+
+  const pickedBad = pickCenteredLightboxImage([slide1, slide2Bad], viewport.width);
+  assert.equal(pickedBad.src, slide2Bad.src);
+  assert.equal(evaluateLightboxImage(pickedBad, viewport).status, 'FAIL');
+
+  const pickedGood = pickCenteredLightboxImage([slide1, slide2Good], viewport.width);
+  assert.equal(pickedGood.src, slide2Good.src);
+  assert.equal(evaluateLightboxImage(pickedGood, viewport).status, 'PASS');
 });
 
 test('detectInfraBlock catches 403/429, Cloudflare challenge, and Shopify captcha without false positives', () => {

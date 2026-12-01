@@ -281,6 +281,47 @@ function evaluateLightboxSwipe({ mediaCount, isMobile, beforeScrollLeft, afterSc
   return { skipped: false, status: 'PASS', delta: Math.round(delta), reason: null };
 }
 
+function pickCenteredLightboxImage(images, viewportWidth) {
+  const candidates = (images || []).filter(img => img && img.visible && img.rect && img.rect.width > 0 && img.rect.height > 0);
+  if (!candidates.length) return null;
+  const center = viewportWidth / 2;
+  let best = candidates[0];
+  let bestDist = Infinity;
+  for (const img of candidates) {
+    const mid = (img.rect.left + img.rect.right) / 2;
+    const dist = Math.abs(mid - center);
+    if (dist < bestDist) { bestDist = dist; best = img; }
+  }
+  return best;
+}
+
+function mergeRetryResult(first, second) {
+  if (!first || !second) return second || first;
+  if (second.infraBlocked) return second;
+  const firstReasons = ['A', 'B', 'C'].flatMap(k => (first.invariants?.[k]?.reasons || []).map(r => `不变量 ${k}：${r}`));
+  if (first.status === 'FAIL' && second.status !== 'FAIL') {
+    const summary = firstReasons.length ? firstReasons.join('；') : '首次执行失败';
+    return {
+      ...second,
+      status: 'WARN',
+      retried: true,
+      flaky: true,
+      firstAttemptStatus: 'FAIL',
+      firstAttemptReasons: firstReasons,
+      firstAttemptScreenshots: first.screenshots || [],
+      screenshots: [...new Set([...(first.screenshots || []), ...(second.screenshots || [])])],
+      flakyWarning: `不稳定（首次失败、重试通过），首次失败原因：${summary}`,
+    };
+  }
+  return {
+    ...second,
+    retried: true,
+    flaky: false,
+    firstAttemptStatus: first.status,
+    firstAttemptReasons: firstReasons,
+  };
+}
+
 function evaluateIosClipRisk(snapshot) {
   if (!snapshot || snapshot.position !== 'fixed' || snapshot.inTopLayer) {
     return { status: 'PASS', risk: false, reasons: [], message: null };
@@ -293,11 +334,14 @@ function evaluateIosClipRisk(snapshot) {
     const oy = a.overflowY || a.overflow || 'visible';
     if (ox !== 'visible' || oy !== 'visible') hit.push(`overflow=${ox}/${oy}`);
     if (a.transform && a.transform !== 'none') hit.push(`transform=${a.transform}`);
+    if (a.translate && a.translate !== 'none') hit.push(`translate=${a.translate}`);
+    if (a.rotate && a.rotate !== 'none') hit.push(`rotate=${a.rotate}`);
+    if (a.scale && a.scale !== 'none') hit.push(`scale=${a.scale}`);
     if (a.filter && a.filter !== 'none') hit.push(`filter=${a.filter}`);
     if (a.backdropFilter && a.backdropFilter !== 'none') hit.push(`backdrop-filter=${a.backdropFilter}`);
     if (a.perspective && a.perspective !== 'none') hit.push(`perspective=${a.perspective}`);
     if (a.contain && /(paint|layout|strict|content)/.test(a.contain)) hit.push(`contain=${a.contain}`);
-    if (a.willChange && /(transform|filter|backdrop-filter|perspective|contain)/.test(a.willChange)) hit.push(`will-change=${a.willChange}`);
+    if (a.willChange && /(transform|translate|rotate|scale|filter|backdrop-filter|perspective|contain)/.test(a.willChange)) hit.push(`will-change=${a.willChange}`);
     if (a.clipPath && a.clipPath !== 'none') hit.push(`clip-path=${a.clipPath}`);
     if (hit.length) reasons.push(`${a.selector}（${hit.join(', ')}）`);
   }
@@ -353,5 +397,7 @@ module.exports = {
   evaluateLightboxSwipe,
   evaluatePopupGeometry,
   isSvgImage,
+  mergeRetryResult,
+  pickCenteredLightboxImage,
   pruneRunDirectories,
 };

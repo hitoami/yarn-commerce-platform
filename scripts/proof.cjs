@@ -486,4 +486,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { DEFAULT_PREVIEW_BASE_URL, PLATFORM_NOISE, cartAjaxUrl, checkPreviewTheme, parseArgs, pickSoldOut, resolvePages, resolveTarget, validateFlows, withPreviewTheme };
+module.exports = { DEFAULT_PREVIEW_BASE_URL, PLATFORM_NOISE, cartAjaxUrl, checkPreviewTheme, inspectPage, parseArgs, pickSoldOut, resolvePages, resolveTarget, validateFlows, withPreviewTheme };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// npm run patrol：线上或未发布预览主题的 UI 巡检（第一周只报告，不拦 PR）。
-// 复用 scripts/proof.cjs 的参数解析、目标解析、预览主题 ID 校验与噪声过滤；使用 Playwright Chromium
-// 模拟 iPhone 14（去掉 defaultBrowserType: webkit）与 1440 桌面，覆盖 5 页关键交互与不变量 A/B/C/D。
+// npm run patrol：线上或未发布预览主题的只读 UI 巡检（第一周只报告，不拦 PR，不对线上写数据）。
+// 复用 scripts/proof.cjs 的参数解析、目标解析、预览主题 ID 校验、页面健康检测（inspectPage）与噪声过滤；
+// 使用 Playwright Chromium 模拟 iPhone 14（去掉 defaultBrowserType: webkit）与 1440 桌面，覆盖 5 页关键交互与不变量 A/B/C/D。
 //
 // 用法：npm run patrol -- [--live | --preview <themeId>] [--base <url>] [--locales ja] [--pages home,collection,search,pdp,cart-drawer] [--viewports iphone,desktop] [--concurrency 2]
 
@@ -18,6 +18,8 @@ const {
   evaluateIosClipRisk,
   evaluateLightboxImage,
   evaluateLightboxSwipe,
+  mergeRetryResult,
+  pickCenteredLightboxImage,
   pruneRunDirectories,
 } = require('./proof-invariants.cjs');
 
@@ -97,46 +99,31 @@ function buildPageUrl(baseUrl, locale, pagePath, previewThemeId) {
   return proof.withPreviewTheme(raw, previewThemeId);
 }
 
-async function discoverProductPaths(baseUrl, locale, previewThemeId, browser) {
-  // 不写死商品名/handle：从毛线集合（必要时扩到全店）动态选第一个有现货/多图商品。
-  let yarnProducts = [];
-  let allProducts = [];
-  for (const [idx, ep] of ['/collections/yarn/products.json?limit=250', '/products.json?limit=250'].entries()) {
-    const jsonUrl = proof.withPreviewTheme(`${baseUrl}${ep}`, previewThemeId);
-    try {
-      const res = await fetch(jsonUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
-      const text = await res.text();
-      const block = detectInfraBlock({ status: res.status, url: res.url || jsonUrl, bodyText: text.slice(0, 4000) });
-      if (block.blocked) throw new InfraBlockError(block.reason);
-      if (res.ok) {
-        const list = JSON.parse(text).products || [];
-        if (idx === 0) yarnProducts = list; else allProducts = list;
-        if (idx === 0 && list.some(p => p.variants?.some(v => v.available && Number(v.price) > 0))) break;
-      }
-    } catch (error) {
-      if (error instanceof InfraBlockError) throw error;
+async function checkInfraOnPage(page, response) {
+  const status = response ? response.status() : 0;
+  const title = await page.title().catch(() => '');
+  const html = await page.content().catch(() => '');
+  const block = detectInfraBlock({ status, url: page.url(), title, bodyText: html.slice(0, 8000) });
+  if (block.blocked) throw new InfraBlockError(block.reason);
+  return { status, html };
+}
+
+async function discoverPdpPath(baseUrl, locale, previewThemeId, browser) {
+  // 不写死商品名/handle：从毛线集合动态挑第一个有多图灯箱的商品。
+  const jsonUrl = proof.withPreviewTheme(`${baseUrl}/collections/yarn/products.json?limit=250`, previewThemeId);
+  try {
+    const res = await fetch(jsonUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+    const text = await res.text();
+    const block = detectInfraBlock({ status: res.status, url: res.url || jsonUrl, bodyText: text.slice(0, 4000) });
+    if (block.blocked) throw new InfraBlockError(block.reason);
+    if (res.ok) {
+      const products = JSON.parse(text).products || [];
+      const hasLightboxMulti = p => (p.images || []).length >= 2 && (p.images || []).some(i => !i.variant_ids?.length);
+      const pdp = products.find(hasLightboxMulti) || products.find(p => (p.images || []).length >= 2) || products[0];
+      if (pdp) return `/products/${pdp.handle}`;
     }
-  }
-
-  const pool = yarnProducts.length ? yarnProducts : allProducts;
-  const cartPool = allProducts.length ? allProducts : yarnProducts;
-  const firstAvail = p => (p.variants || []).find(v => v.available && Number(v.price) > 0);
-  const defaultAvail = p => Boolean(p.variants?.[0]?.available && Number(p.variants[0].price) > 0);
-  const hasLightboxMulti = p => (p.images || []).length >= 2 && (p.images || []).some(i => !i.variant_ids?.length);
-  const hasAnyMulti = p => (p.images || []).length >= 2;
-
-  const pdp = pool.find(p => defaultAvail(p) && hasLightboxMulti(p)) || pool.find(hasLightboxMulti)
-    || pool.find(p => defaultAvail(p) && hasAnyMulti(p)) || pool.find(hasAnyMulti) || pool[0];
-  const availCart = cartPool.find(p => defaultAvail(p) && hasLightboxMulti(p)) || cartPool.find(defaultAvail) || cartPool.find(p => Boolean(firstAvail(p)));
-  const cart = availCart || pdp;
-  if (pdp && cart) {
-    const v = availCart && !defaultAvail(cart) ? firstAvail(cart) : null;
-    return {
-      pdpPath: `/products/${pdp.handle}`,
-      cartPath: v ? `/products/${cart.handle}?variant=${v.id}` : `/products/${cart.handle}`,
-      hasAvailableCartProduct: Boolean(availCart),
-      catalogProductCount: Math.max(yarnProducts.length, allProducts.length),
-    };
+  } catch (error) {
+    if (error instanceof InfraBlockError) throw error;
   }
 
   // 兜底：从集合页 DOM 取第一个商品链接
@@ -151,20 +138,10 @@ async function discoverProductPaths(baseUrl, locale, previewThemeId, browser) {
       return a ? new URL(a.href).pathname : null;
     });
     if (!href) throw new Error('未能从 /collections/yarn 页面找到可用商品链接');
-    const clean = locale.prefix && href.startsWith(locale.prefix) ? href.slice(locale.prefix.length) || '/' : href;
-    return { pdpPath: clean, cartPath: clean, hasAvailableCartProduct: false, catalogProductCount: 0 };
+    return locale.prefix && href.startsWith(locale.prefix) ? href.slice(locale.prefix.length) || '/' : href;
   } finally {
     await context.close();
   }
-}
-
-async function checkInfraOnPage(page, response) {
-  const status = response ? response.status() : 0;
-  const title = await page.title().catch(() => '');
-  const html = await page.content().catch(() => '');
-  const block = detectInfraBlock({ status, url: page.url(), title, bodyText: html.slice(0, 8000) });
-  if (block.blocked) throw new InfraBlockError(block.reason);
-  return { status, html };
 }
 
 async function freezeForDiff(page, hidePreviewBar) {
@@ -219,47 +196,13 @@ async function collectImages(page, rootSelector = null) {
   }, rootSelector);
 }
 
-async function collectPageHealth(page) {
-  const layout = await page.evaluate(async () => {
-    const step = Math.max(300, window.innerHeight - 100);
-    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
-      window.scrollTo(0, y);
-      await new Promise(r => setTimeout(r, 70));
+async function waitForSelectorImages(page, selector, timeout = 5000) {
+  await page.evaluate(async ({ sel, maxMs }) => {
+    const imgs = () => [...document.querySelectorAll(sel)];
+    for (let w = 0; w < maxMs && imgs().some(i => i.currentSrc && !i.complete); w += 200) {
+      await new Promise(r => setTimeout(r, 200));
     }
-    window.scrollTo(0, 0);
-    const visible = () => [...document.images].filter(img => {
-      if (!img.currentSrc || img.closest('details:not([open]) > :not(summary)')) return false;
-      const r = img.getBoundingClientRect(), s = getComputedStyle(img);
-      return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden';
-    });
-    for (let w = 0; w < 5000 && visible().some(img => !img.complete); w += 200) await new Promise(r => setTimeout(r, 200));
-
-    const vw = document.documentElement.clientWidth;
-    const overflowBy = document.documentElement.scrollWidth - vw;
-    const offenders = [];
-    if (overflowBy > 1) {
-      const clips = el => {
-        if (getComputedStyle(el).position === 'fixed') return true;
-        for (let n = el.parentElement; n && n !== document.documentElement; n = n.parentElement) {
-          const s = getComputedStyle(n);
-          if (s.position === 'fixed' || /(hidden|clip|auto|scroll)/.test(s.overflowX)) return true;
-        }
-        return false;
-      };
-      for (const el of document.body.querySelectorAll('*')) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.right > vw + 1 && !clips(el)) {
-          const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(c => `.${c}`).join('') : '';
-          offenders.push(`${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}（右缘 ${Math.round(r.right)}px）`);
-        }
-        if (offenders.length >= 5) break;
-      }
-    }
-    return { overflowBy: overflowBy > 1 ? overflowBy : 0, offenders };
-  });
-  const images = await collectImages(page);
-  const brokenImages = images.filter(img => img.complete && img.naturalWidth === 0).map(img => img.src).slice(0, 5);
-  return { ...layout, brokenImages, images };
+  }, { sel: selector, maxMs: timeout });
 }
 
 async function collectPopupSnapshot(locator) {
@@ -278,7 +221,8 @@ async function collectPopupSnapshot(locator) {
       const ns = getComputedStyle(n);
       ancestors.push({
         selector: desc(n), inTopLayer: isTop(n), overflow: ns.overflow, overflowX: ns.overflowX, overflowY: ns.overflowY,
-        transform: ns.transform, filter: ns.filter, backdropFilter: ns.backdropFilter || ns.webkitBackdropFilter || 'none',
+        transform: ns.transform, translate: ns.translate, rotate: ns.rotate, scale: ns.scale,
+        filter: ns.filter, backdropFilter: ns.backdropFilter || ns.webkitBackdropFilter || 'none',
         perspective: ns.perspective, contain: ns.contain, willChange: ns.willChange, clipPath: ns.clipPath,
       });
     }
@@ -318,16 +262,10 @@ async function clickPopupAndEvaluate(page, trigger, { viewport, hidePreviewBar, 
   const invariantA = evaluateInvariantA({ domExpanded, rect: snap?.rect || clipSnap?.rect, viewport, beforePng, afterPng });
   const dClip = evaluateIosClipRisk(clipSnap);
   const dPopup = clipSnap === snap ? dClip : evaluateIosClipRisk(snap);
-  return {
-    domExpanded,
-    beforePng,
-    afterPng,
-    invariantA,
-    invariantD: dClip.risk ? dClip : dPopup,
-  };
+  return { domExpanded, beforePng, afterPng, invariantA, invariantD: dClip.risk ? dClip : dPopup };
 }
 
-async function runPageInteraction(page, pageKey, profile, previewThemeId, { hasAvailableCartProduct } = {}) {
+async function runPageInteraction(page, pageKey, profile, previewThemeId) {
   const { viewport, isMobile } = profile;
   const hidePreviewBar = Boolean(previewThemeId);
   const failMissing = async (actionLabel, msg) => ({
@@ -387,13 +325,7 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId, { hasA
       hidePreviewBar,
       waitAfterClick: async () => {
         const ok = await modal.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-        if (ok) {
-          await page.waitForTimeout(200);
-          await page.evaluate(async () => {
-            const imgs = [...document.querySelectorAll('product-modal[open] .product-media-modal__content img')];
-            for (let w = 0; w < 5000 && imgs.some(i => i.currentSrc && !i.complete); w += 200) await new Promise(r => setTimeout(r, 200));
-          });
-        }
+        if (ok) { await page.waitForTimeout(200); await waitForSelectorImages(page, 'product-modal[open] .product-media-modal__content img'); }
         return ok;
       },
       getPopup: () => ({ popupLoc: modal }),
@@ -406,7 +338,7 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId, { hasA
       const lbImgs = await collectImages(page, 'product-modal[open] .product-media-modal__content');
       const lbMeta = await page.evaluate(() => {
         const content = document.querySelector('product-modal[open] .product-media-modal__content');
-        if (!content) return { activeIdx: -1, mediaCount: 0 };
+        if (!content) return { activeSrc: '', mediaCount: 0 };
         const activeImg = content.querySelector('img.active');
         const mediaNodes = [...content.children].filter(el => !el.matches('.product__media-item--variant:not(:first-child)') && (el.hasAttribute('data-media-id') || el.tagName === 'IMG'));
         return { activeSrc: activeImg?.currentSrc || '', mediaCount: mediaNodes.length };
@@ -429,7 +361,26 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId, { hasA
           }, viewport.width);
           const swEval = evaluateLightboxSwipe({ mediaCount: lbMeta.mediaCount, isMobile, beforeScrollLeft: sw.before, afterScrollLeft: sw.after, viewportWidth: viewport.width });
           metrics.swipeDeltaPx = swEval.delta;
-          if (swEval.status === 'FAIL') { reasons.push(swEval.reason); extraPng = await page.screenshot({ type: 'png' }); }
+          if (swEval.status === 'FAIL') {
+            reasons.push(swEval.reason);
+            extraPng = await page.screenshot({ type: 'png' });
+          } else {
+            // 翻页后对翻到的那张图也跑一次 evaluateLightboxImage
+            await waitForSelectorImages(page, 'product-modal[open] .product-media-modal__content img');
+            const afterImgs = await collectImages(page, 'product-modal[open] .product-media-modal__content');
+            const swipedImg = pickCenteredLightboxImage(afterImgs, viewport.width);
+            if (!swipedImg) {
+              reasons.push('翻页后未找到视口居中的图片');
+              extraPng = await page.screenshot({ type: 'png' });
+            } else {
+              const swipedEval = evaluateLightboxImage(swipedImg, viewport);
+              metrics.swipedImage = swipedEval.metrics;
+              if (swipedEval.status === 'FAIL') {
+                reasons.push(...swipedEval.reasons.map(r => `翻页后当前图：${r}`));
+                extraPng = await page.screenshot({ type: 'png' });
+              }
+            }
+          }
         }
       }
     }
@@ -437,42 +388,23 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId, { hasA
   }
 
   if (pageKey === 'cart-drawer') {
-    let trigger = hasAvailableCartProduct !== false
-      ? await findVisible(page, ['form[action*="/cart/add"] button.product-form__submit:not([disabled])', 'button[name="add"].product-form__submit:not([disabled])', 'button.product-form__submit:not([disabled])'], 6000)
-      : null;
-    let usedFallback = false;
-    let actionLabel = '加购并展开购物车抽屉（不结账）';
-    if (!trigger && hasAvailableCartProduct === false) {
-      usedFallback = true;
-      actionLabel = '购物车抽屉展开（当前全店无现货，未加购，点击页头购物车图标展开）';
-      trigger = await findVisible(page, ['#cart-icon-bubble', 'a.header__icon--cart'], 10000);
-    }
-    if (!trigger) return failMissing(actionLabel, usedFallback ? '未找到页头购物车图标' : '未找到可点击的加购按钮');
+    // 只读巡检：绝不对线上发送 POST /cart/add，一律通过页头购物车图标展开抽屉。
+    const actionLabel = '点击页头购物车图标展开抽屉（只读，不加购/不结账）';
+    const trigger = await findVisible(page, ['#cart-icon-bubble', 'a.header__icon--cart'], 10000);
+    if (!trigger) return failMissing(actionLabel, '未找到页头购物车图标');
     const drawer = page.locator('cart-drawer.active').first();
     const res = await clickPopupAndEvaluate(page, trigger, {
       viewport,
       hidePreviewBar,
       waitAfterClick: async () => {
         const ok = await drawer.waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false);
-        if (ok) {
-          await page.waitForTimeout(300);
-          await page.evaluate(async () => {
-            const imgs = [...document.querySelectorAll('cart-drawer.active img')];
-            for (let w = 0; w < 4000 && imgs.some(i => i.currentSrc && !i.complete); w += 200) await new Promise(r => setTimeout(r, 200));
-          });
-        }
+        if (ok) { await page.waitForTimeout(250); await waitForSelectorImages(page, 'cart-drawer.active img', 4000); }
         return ok;
       },
       getPopup: () => ({ popupLoc: page.locator('cart-drawer.active .drawer__inner').first(), clipLoc: drawer }),
     });
-    if (usedFallback) res.invariantA.metrics.emptyDrawerFallback = true;
-
     const drawerImgs = res.domExpanded ? await collectImages(page, 'cart-drawer.active') : [];
-    const bReasons = [];
-    for (const img of drawerImgs) {
-      const check = evaluateImageAspect(img);
-      if (!check.skipped && !check.ok) bReasons.push(`购物车抽屉图片：${check.reason}`);
-    }
+    const bReasons = drawerImgs.map(img => evaluateImageAspect(img)).filter(c => !c.skipped && !c.ok).map(c => `购物车抽屉图片：${c.reason}`);
     return { actionLabel, ...res, invariantBExtra: { status: bReasons.length ? 'FAIL' : 'PASS', reasons: bReasons, metrics: { drawerImageCount: drawerImgs.length } }, extraPng: null };
   }
 
@@ -481,7 +413,7 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId, { hasA
 
 async function runSingleAttempt(browser, job, options) {
   const { pageKey, pagePath, locale, profile } = job;
-  const { baseUrl, previewThemeId, shotsDir, hasAvailableCartProduct } = options;
+  const { baseUrl, previewThemeId, shotsDir, attempt = 1 } = options;
   const url = buildPageUrl(baseUrl, locale, pagePath, previewThemeId);
   const context = await browser.newContext(profile.contextOptions(locale));
   const page = await context.newPage();
@@ -514,20 +446,23 @@ async function runSingleAttempt(browser, job, options) {
     }
     await page.evaluate(() => document.fonts.ready).catch(() => {});
 
-    const health = await collectPageHealth(page);
-    if (health.overflowBy) record.invariants.C.reasons.push(`横向溢出 ${health.overflowBy}px：${health.offenders.join('；') || '未定位到元素'}`);
-    if (health.brokenImages.length) record.invariants.C.reasons.push(`破图：${health.brokenImages.join('、')}`);
-    const pageBReasons = health.images.map(img => ({ img, res: evaluateImageAspect(img) }))
+    // 复用 proof.cjs 的 inspectPage 检查横向溢出与破图，再采集可见图片信息做不变量 B 检查。
+    const inspected = await page.evaluate(proof.inspectPage, { contentSelectors: config.contentSelectors, ignoreSelectors: config.ignoreSelectors });
+    if (inspected.overflowBy) record.invariants.C.reasons.push(`横向溢出 ${inspected.overflowBy}px：${inspected.offenders.join('；') || '未定位到元素'}`);
+    if (inspected.brokenImages.length) record.invariants.C.reasons.push(`破图：${inspected.brokenImages.join('、')}`);
+
+    const pageImgs = await collectImages(page);
+    const pageBReasons = pageImgs.map(img => ({ img, res: evaluateImageAspect(img) }))
       .filter(({ res }) => !res.skipped && !res.ok)
       .map(({ img, res }) => `${img.where}：${res.reason}`);
 
-    const interaction = await runPageInteraction(page, pageKey, profile, previewThemeId, { hasAvailableCartProduct });
+    const interaction = await runPageInteraction(page, pageKey, profile, previewThemeId);
     record.action = interaction.actionLabel;
     record.invariants.A = interaction.invariantA;
     record.invariants.D = { status: interaction.invariantD.status, reasons: interaction.invariantD.reasons || [], message: interaction.invariantD.message || null };
 
     const allB = [...pageBReasons, ...(interaction.invariantBExtra.reasons || [])];
-    record.invariants.B = { status: allB.length ? 'FAIL' : 'PASS', reasons: allB.slice(0, 10), metrics: { checkedImages: health.images.length, ...(interaction.invariantBExtra.metrics || {}) } };
+    record.invariants.B = { status: allB.length ? 'FAIL' : 'PASS', reasons: allB.slice(0, 10), metrics: { checkedImages: pageImgs.length, ...(interaction.invariantBExtra.metrics || {}) } };
 
     if (pageErrors.length) record.invariants.C.reasons.push(...new Set(pageErrors));
     if (consoleErrors.length) record.invariants.C.warnings.push(...new Set(consoleErrors));
@@ -539,7 +474,7 @@ async function runSingleAttempt(browser, job, options) {
 
     if (hasFail) {
       fs.mkdirSync(shotsDir, { recursive: true });
-      const base = `${profile.key}-${pageKey}`;
+      const base = attempt > 1 ? `${profile.key}-${pageKey}-try${attempt}` : `${profile.key}-${pageKey}`;
       const save = (name, buf) => { if (buf) { fs.writeFileSync(path.join(shotsDir, name), buf); record.screenshots.push(path.join('shots', name)); } };
       if (record.invariants.A.status === 'FAIL') save(`${base}-before.png`, interaction.beforePng);
       save(`${base}-fail.png`, interaction.afterPng || await page.screenshot({ type: 'png' }).catch(() => null));
@@ -556,7 +491,8 @@ async function runSingleAttempt(browser, job, options) {
       record.invariants.C.reasons.push(`巡检中断：${error.message.split('\n')[0]}`);
       fs.mkdirSync(shotsDir, { recursive: true });
       const buf = await page.screenshot({ type: 'png' }).catch(() => null);
-      if (buf) { fs.writeFileSync(path.join(shotsDir, `${profile.key}-${pageKey}-error.png`), buf); record.screenshots.push(path.join('shots', `${profile.key}-${pageKey}-error.png`)); }
+      const name = attempt > 1 ? `${profile.key}-${pageKey}-try${attempt}-error.png` : `${profile.key}-${pageKey}-error.png`;
+      if (buf) { fs.writeFileSync(path.join(shotsDir, name), buf); record.screenshots.push(path.join('shots', name)); }
     }
   } finally {
     await context.close();
@@ -574,19 +510,19 @@ function writePatrolReport(runDir, meta, results) {
     `- 时间：${meta.time}`,
     `- 代码：${meta.git}`,
     `- 目标：${meta.targetLabel}`,
-    `- 商品样本：PDP \`${meta.pdpPath || '未发现'}\` / 购物车 \`${meta.cartPath || '未发现'}\``,
+    `- 商品样本：PDP \`${meta.pdpPath || '未涉及'}\``,
     `- 耗时：${meta.seconds} 秒（并发 ${meta.concurrency}）`,
     `- 总结：**${overall}**（PASS ${counts.PASS} / WARN ${counts.WARN} / FAIL ${counts.FAIL} / INFRA_WARN ${counts.INFRA_WARN}）`, '',
   ];
   if (meta.infraAborted) lines.push(`> **INFRA_WARN**：检测到限流或挑战页（${meta.infraReason}），已立即停止，未重试。`, '');
-  if (meta.hasAvailableCartProduct === false) {
-    lines.push(`> 说明：当前店铺检测到的 ${meta.catalogProductCount || 0} 款商品均无现货，\`cart-drawer\` 无法执行真实加购，本轮降级为点击页头购物车图标展开抽屉并完成不变量 A/B/C/D 检查；有现货后将自动恢复加购路径。`, '');
-  }
   lines.push(
     '## 巡检矩阵', '',
     '| 页面 | 视口 | 交互 | A（可见反应） | B（图片/灯箱） | C（基础健康） | D（iOS 裁剪） | 结论 | 重试 |',
     '|---|---|---|---|---|---|---|---|---|',
-    ...results.map(r => `| ${r.page} | ${r.viewport} | ${r.action || '-'} | ${r.invariants.A.status} | ${r.invariants.B.status} | ${r.invariants.C.status} | ${r.invariants.D.status} | **${r.status}** | ${r.retried ? '是（1次）' : '否'} |`),
+    ...results.map(r => {
+      const retryCol = r.flaky ? '是（不稳定）' : (r.retried ? '是（1次）' : '否');
+      return `| ${r.page} | ${r.viewport} | ${r.action || '-'} | ${r.invariants.A.status} | ${r.invariants.B.status} | ${r.invariants.C.status} | ${r.invariants.D.status} | **${r.status}** | ${retryCol} |`;
+    }),
   );
 
   const fails = results.filter(r => r.status === 'FAIL');
@@ -599,10 +535,14 @@ function writePatrolReport(runDir, meta, results) {
       lines.push('');
     }
   }
-  const warns = results.filter(r => r.invariants.D.status === 'WARN' || r.invariants.C.warnings?.length);
+  const warns = results.filter(r => r.invariants.D.status === 'WARN' || r.invariants.C.warnings?.length || r.flakyWarning);
   if (warns.length) {
     lines.push('', '## 风险与提醒（WARN）', '');
     for (const r of warns) {
+      if (r.flakyWarning) {
+        const shots = r.firstAttemptScreenshots?.length ? `（首次失败截图：${r.firstAttemptScreenshots.map(s => `\`${s}\``).join('、')}）` : '';
+        lines.push(`- [${r.viewport}] ${r.page} · ${r.flakyWarning}${shots}`);
+      }
       if (r.invariants.D.status === 'WARN' && r.invariants.D.message) lines.push(`- [${r.viewport}] ${r.page} · 不变量 D：${r.invariants.D.message}`);
       for (const w of r.invariants.C.warnings || []) lines.push(`- [${r.viewport}] ${r.page} · 不变量 C 提醒：${w}`);
     }
@@ -634,14 +574,13 @@ async function main() {
   const profiles = viewportKeys.map(k => getViewportProfile(playwright, k));
   const browser = await launchBrowser(playwright, process.env);
 
-  let infraAborted = false, infraReason = null;
-  let pdpPath = null, cartPath = null, hasAvailableCartProduct = true, catalogProductCount = 0;
+  let infraAborted = false, infraReason = null, pdpPath = null;
   const results = [];
 
   try {
-    if (pageKeys.includes('pdp') || pageKeys.includes('cart-drawer')) {
+    if (pageKeys.includes('pdp')) {
       try {
-        ({ pdpPath, cartPath, hasAvailableCartProduct, catalogProductCount } = await discoverProductPaths(baseUrl, locales[0], previewThemeId, browser));
+        pdpPath = await discoverPdpPath(baseUrl, locales[0], previewThemeId, browser);
       } catch (error) {
         if (error instanceof InfraBlockError) { infraAborted = true; infraReason = error.message; }
         else throw error;
@@ -649,21 +588,19 @@ async function main() {
     }
 
     if (!infraAborted) {
-      const pathMap = { home: '/', collection: '/collections/yarn', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': cartPath };
+      const pathMap = { home: '/', collection: '/collections/yarn', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': '/' };
       const jobs = locales.flatMap(locale => pageKeys.flatMap(pageKey => profiles.map(profile => ({ pageKey, pagePath: pathMap[pageKey], locale, profile }))));
       let cursor = 0;
       const worker = async () => {
         while (cursor < jobs.length && !infraAborted) {
           const job = jobs[cursor++];
-          const first = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, hasAvailableCartProduct });
+          const first = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, attempt: 1 });
           if (first.infraBlocked) { infraAborted = true; infraReason = first.infraReason; results.push(first); return; }
           if (first.status === 'FAIL' && !infraAborted) {
             await new Promise(r => setTimeout(r, 500));
-            const second = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, hasAvailableCartProduct });
+            const second = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, attempt: 2 });
             if (second.infraBlocked) { infraAborted = true; infraReason = second.infraReason; results.push(second); return; }
-            second.retried = true;
-            second.firstAttemptStatus = first.status;
-            results.push(second);
+            results.push(mergeRetryResult(first, second));
           } else {
             first.retried = false;
             results.push(first);
@@ -683,15 +620,17 @@ async function main() {
   const meta = {
     time: new Date().toISOString(), runId, git, baseUrl, previewThemeId: previewThemeId || null,
     targetLabel: previewThemeId ? `${baseUrl}（预览主题 ${previewThemeId}）` : `${baseUrl}（线上 --live）`,
-    pdpPath, cartPath, hasAvailableCartProduct, catalogProductCount, concurrency,
-    seconds: Number(((Date.now() - started) / 1000).toFixed(1)), infraAborted, infraReason,
+    pdpPath, concurrency, seconds: Number(((Date.now() - started) / 1000).toFixed(1)), infraAborted, infraReason,
   };
   const summary = writePatrolReport(runDir, meta, results);
   pruneRunDirectories(OUT_ROOT, KEEP_RUNS);
 
   console.log(`UI 巡检报告：${path.join(runDir, 'report.md')}（${meta.seconds} 秒）`);
   console.log(`总结：${summary.overall}（PASS ${summary.counts.PASS} / WARN ${summary.counts.WARN} / FAIL ${summary.counts.FAIL} / INFRA_WARN ${summary.counts.INFRA_WARN}）`);
-  if (summary.overall === 'INFRA_WARN') { console.warn(`⚠️ INFRA_WARN：${infraReason}（已停止，未重试）`); process.exit(0); }
+  if (summary.overall === 'INFRA_WARN') {
+    console.error(`⚠️ INFRA_WARN：${infraReason}（已立即停止，未重试）`);
+    process.exit(3);
+  }
   process.exit(summary.counts.FAIL > 0 ? 1 : 0);
 }
 
