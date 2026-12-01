@@ -292,7 +292,7 @@
                     assign tab_heading = tab_heading | strip | default: block.settings.page.title
                   -%}
                   {%- if yarn_pdp -%}
-                    {%- comment -%}#182 桌面稿：毛线页的购买须知并入右栏插画折叠行（在 yarn-pdp-details 里输出）。{%- endcomment -%}
+                    {%- comment -%}毛线页的购买须知并入 yarn-pdp-details 折叠行末尾（桌面在通栏右列，手机在单列末尾）。{%- endcomment -%}
                     {%- capture yarn_tab -%}
                       <details class="yp-acc__item" id="Details-{{ block.id }}-{{ section.id }}" {{ block.shopify_attributes }}>
                         <summary class="yp-acc__summary">
@@ -807,13 +807,14 @@
               {{ 'products.product.view_full_details' | t }}
               {{- 'icon-arrow.svg' | inline_asset_content -}}
             </a>
-            {%- comment -%}#182 桌面稿：作品卡与折叠行放进右栏（手机仍在购买信息之后，顺序不变）。{%- endcomment -%}
-            {%- if yarn_pdp -%}
-              {% render 'yarn-pdp-details', product: product, section_id: section.id, tabs: yarn_tabs %}
-            {%- endif -%}
           </section>
         </div>
       </div>
+
+      {%- comment -%}桌面通栏两列（左关于、右作品卡与其余折叠行）；手机单列保持原顺序。{%- endcomment -%}
+      {%- if yarn_pdp -%}
+        {% render 'yarn-pdp-details', product: product, section_id: section.id, tabs: yarn_tabs %}
+      {%- endif -%}
 
       {%- if product_kind == 'kit' -%}
         <div class="yarn-kit-story-full">

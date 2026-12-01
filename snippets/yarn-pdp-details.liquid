@@ -111,33 +111,26 @@
 {%- assign care_lines = y.care.value -%}
 
 {%- liquid
-  # #182 v2：手机把规格、参考用量、洗涤收成带插画图标的折叠行；第一行默认展开。
+  assign has_works = false
+  if work_cards contains 'yx-project-pick'
+    assign has_works = true
+  endif
+  assign about_html = ''
+  assign about_text = ''
+  if product.description != blank
+    capture about_html
+      render 'yarn-product-description', product: product
+    endcapture
+    assign about_text = about_html | strip_html | strip
+  endif
+  # 无商品介绍时，其余折叠行的首项默认展开；有商品介绍时，由关于项默认展开。
   assign acc_open = true
+  if about_text != blank
+    assign acc_open = false
+  endif
 -%}
-<div class="yp-yarn-details">
-  {%- if work_cards contains 'yx-project-pick' -%}
-    <section class="yp-yarn-block yp-yarn-works" aria-labelledby="YarnWorks-{{ section_id }}">
-      <div class="yp-yarn-block__head">
-        <h2 class="yp-yarn-block__title yp-yarn-block__title--section" id="YarnWorks-{{ section_id }}">{{ 'yarn_pdp.works_heading' | t }}</h2>
-        <p>{{ 'yarn_pdp.works_note' | t }}</p>
-      </div>
-      <div class="yx-project-picks yp-yarn-grid">{{ work_cards }}</div>
-    </section>
-  {%- endif -%}
 
-  <div class="yp-acc">
-  {%- comment -%}商品介绍从首屏移到这里，默认展开（#182：手机 v2 + 桌面稿 D1）。{%- endcomment -%}
-  {%- if product.description != blank -%}
-    {%- capture about_html -%}{%- render 'yarn-product-description', product: product -%}{%- endcapture -%}
-    {%- assign about_text = about_html | strip_html | strip -%}
-    {%- if about_text != blank -%}
-      <details class="yp-acc__item" open>
-        <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' %}<h2 class="yp-acc__title">{{ 'yarn_pdp.about_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
-        <div class="yp-acc__text rte">{{ about_html }}</div>
-      </details>
-      {%- assign acc_open = false -%}
-    {%- endif -%}
-  {%- endif -%}
+{%- capture side_acc_items -%}
   {%- if spec_rows contains 'yp-yarn-spec__row' -%}
     <details class="yp-acc__item"{% if acc_open %} open{% endif %}>
       <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'hook-needles', size: 44, base: 'cream' %}<h2 class="yp-acc__title" id="YarnSpec-{{ section_id }}">{{ 'yarn_pdp.spec_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
@@ -190,5 +183,46 @@
     </details>
   {%- endif -%}
   {{- tabs -}}
-  </div>
+{%- endcapture -%}
+{%- assign side_acc_trimmed = side_acc_items | strip -%}
+
+{%- liquid
+  assign has_side = false
+  if has_works or side_acc_trimmed != blank
+    assign has_side = true
+  endif
+-%}
+{%- if about_text != blank or has_side -%}
+<div class="yp-yarn-details{% if about_text == blank or has_side == false %} yp-yarn-details--single{% endif %}">
+  {%- if about_text != blank -%}
+    <div class="yp-yarn-details__about">
+      <div class="yp-acc">
+        <details class="yp-acc__item yp-acc__item--about" open>
+          <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' %}<h2 class="yp-acc__title">{{ 'yarn_pdp.about_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
+          <div class="yp-acc__text rte">{{ about_html }}</div>
+        </details>
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- if has_side -%}
+    <div class="yp-yarn-details__side">
+      {%- if has_works -%}
+        <section class="yp-yarn-block yp-yarn-works" aria-labelledby="YarnWorks-{{ section_id }}">
+          <div class="yp-yarn-block__head">
+            <h2 class="yp-yarn-block__title yp-yarn-block__title--section" id="YarnWorks-{{ section_id }}">{{ 'yarn_pdp.works_heading' | t }}</h2>
+            <p>{{ 'yarn_pdp.works_note' | t }}</p>
+          </div>
+          <div class="yx-project-picks yp-yarn-grid">{{ work_cards }}</div>
+        </section>
+      {%- endif -%}
+
+      {%- if side_acc_trimmed != blank -%}
+        <div class="yp-acc">
+          {{- side_acc_items -}}
+        </div>
+      {%- endif -%}
+    </div>
+  {%- endif -%}
 </div>
+{%- endif -%}
