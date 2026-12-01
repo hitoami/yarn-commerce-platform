@@ -689,6 +689,10 @@ a.product__text {
   }
 }
 
+.product-media-modal__counter {
+  display: none;
+}
+
 /* 手机：灯箱改成左右滑动翻页，每张图居中占满一屏；dvh 避开 iOS 地址栏 */
 @media screen and (max-width: 749px) {
   .product-media-modal__dialog {
@@ -762,6 +766,38 @@ a.product__text {
     width: calc(100% - 2 * var(--yarn-space-4));
     margin: 0;
     z-index: 2;
+  }
+
+  /* 有页码胶囊时抬高 3D XR 按钮，避免与底部页码重叠 */
+  .product-media-modal[data-has-counter] .product-media-modal__content .product-media-modal__model .product__xr-button {
+    bottom: calc(var(--yarn-space-7) + var(--yarn-space-3) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .product-media-modal__counter:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--yarn-space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: 2;
+    padding: var(--yarn-space-1) var(--yarn-space-3);
+    border-radius: var(--yarn-radius-pill);
+    border: 1px solid color-mix(in srgb, var(--yarn-text-inverse) 22%, transparent);
+    background: color-mix(in srgb, var(--yarn-text-primary) 82%, transparent);
+    color: var(--yarn-text-inverse);
+    font-family: var(--yarn-body);
+    font-size: var(--yarn-fs-13);
+    font-weight: 500;
+    line-height: var(--yarn-leading);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 8px var(--yarn-shadow-soft);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
 }
 
