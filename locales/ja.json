@@ -195,7 +195,8 @@
       "duties_and_taxes_included": "関税と税金が含まれます。"
     },
     "modal": {
-      "label": "メディアギャラリー"
+      "label": "メディアギャラリー",
+      "counter": "{{ total }}枚中{{ current }}枚目"
     },
     "facets": {
       "apply": "適用",

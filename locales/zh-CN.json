@@ -195,7 +195,8 @@
       "duties_and_taxes_included": "已含关税和税费。"
     },
     "modal": {
-      "label": "媒体图库"
+      "label": "媒体图库",
+      "counter": "第 {{ current }} 张，共 {{ total }} 张"
     },
     "facets": {
       "apply": "应用",
