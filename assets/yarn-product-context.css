@@ -221,3 +221,217 @@ product-info.yarn-product-page .yarn-product-details-full ul { padding-left: 1.2
     line-height: 1.75;
   }
 }
+
+/* 色样下方显示居中编号，以及单一规格颜色选项的缺货分组（不再画斜线 / 删除线）。 */
+.product-form__input--swatch {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--yarn-space-3);
+  column-gap: var(--yarn-space-2);
+  align-items: flex-start;
+}
+.product-form__input--swatch .form__label {
+  flex: 0 0 100%;
+  margin-bottom: var(--yarn-space-1);
+}
+.product-form__input--swatch .swatch-input__input + .swatch-input__label.swatch-input__label--labeled {
+  --swatch-input--size: 34px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--yarn-space-1);
+  min-width: var(--yarn-touch);
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--yarn-card-radius);
+  background: transparent;
+  outline: none;
+  box-shadow: none;
+}
+.product-form__input--swatch .swatch-input__input:active + .swatch-input__label.swatch-input__label--labeled,
+.product-form__input--swatch .swatch-input__input:checked + .swatch-input__label.swatch-input__label--labeled {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  color: var(--yarn-text-primary) !important;
+  outline: none;
+}
+.product-form__input--swatch .swatch-input__input + .swatch-input__label.swatch-input__label--labeled:hover,
+.product-form__input--swatch .swatch-input__input:hover + .swatch-input__label.swatch-input__label--labeled {
+  outline: none;
+}
+.product-form__input--swatch .swatch-input__input:focus-visible + .swatch-input__label.swatch-input__label--labeled,
+.product-form__input--swatch .swatch-input__input:active:focus-visible + .swatch-input__label.swatch-input__label--labeled,
+.product-form__input--swatch .swatch-input__input:checked:focus-visible + .swatch-input__label.swatch-input__label--labeled {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.swatch-input__label--labeled .swatch-input__circle {
+  display: block;
+  width: var(--yarn-touch);
+  height: var(--yarn-touch);
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: var(--yarn-radius-pill);
+  transition: border-color 140ms ease;
+}
+.swatch-input__label--labeled.swatch-input__label--square .swatch-input__circle {
+  border-radius: 5px;
+}
+.swatch-input__label--labeled .swatch {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--yarn-radius-pill);
+}
+.swatch-input__label--labeled .swatch:not(.swatch--unavailable) {
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--yarn-border-card);
+}
+.swatch-input__label--labeled.swatch-input__label--square .swatch {
+  border-radius: 3px;
+}
+.swatch-input__label--labeled .swatch-input__value {
+  display: block;
+  max-width: 64px;
+  color: var(--yarn-text-secondary);
+  font-family: var(--yarn-body);
+  font-size: var(--yarn-fs-12);
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.product-form__input--swatch .swatch-input__input:not(:checked) + .swatch-input__label--labeled:hover .swatch-input__circle {
+  border-color: var(--yarn-border-card);
+}
+.product-form__input--swatch .swatch-input__input:not(:checked) + .swatch-input__label--labeled:hover .swatch-input__value {
+  color: var(--yarn-text-primary);
+}
+.product-form__input--swatch .swatch-input__input:checked + .swatch-input__label--labeled .swatch-input__circle {
+  border-color: var(--yarn-home-action);
+}
+.product-form__input--swatch .swatch-input__input:checked + .swatch-input__label--labeled .swatch-input__value {
+  color: var(--yarn-home-action);
+  font-weight: 500;
+}
+
+/* 缺货色号默认收起分组 */
+.yp-oos-group {
+  flex: 0 0 100%;
+  width: 100%;
+  margin-top: var(--yarn-space-1);
+  border-top: 1px solid var(--yarn-border-subtle);
+  padding-top: var(--yarn-space-1);
+}
+.yp-oos-group__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yarn-space-2);
+  min-height: var(--yarn-touch);
+  padding: var(--yarn-space-1) 0;
+  color: var(--yarn-text-muted);
+  font-family: var(--yarn-body);
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+.yp-oos-group__summary::-webkit-details-marker {
+  display: none;
+}
+.yp-oos-group__summary:hover {
+  color: var(--yarn-text-primary);
+}
+.yp-oos-group__summary:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+  border-radius: var(--yarn-space-1);
+}
+.yp-oos-group__caret {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: currentColor;
+  transition: transform 160ms ease-out;
+}
+.yp-oos-group[open] .yp-oos-group__caret {
+  transform: rotate(180deg);
+}
+/* Rise base.css 把 summary 里的 .icon-caret 绝对定位；这里跟随行内排版。 */
+.yp-oos-group__summary .yp-oos-group__caret .icon-caret {
+  position: static;
+  width: 12px;
+  height: 12px;
+  transform: none;
+}
+.yp-oos-group__list {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--yarn-space-3);
+  column-gap: var(--yarn-space-2);
+  align-items: flex-start;
+  padding-top: var(--yarn-space-2);
+}
+.product-form__input--pill .yp-oos-group__list {
+  gap: 6px;
+}
+
+/* 全部缺货的颜色选项：不分组、不画斜线 / 删除线，保持正常对比 */
+.yp-color-options--all-out .swatch-input__input.visually-disabled + .swatch-input__label .swatch::after,
+.yp-color-options--split .swatch-input__input.visually-disabled + .swatch-input__label .swatch::after {
+  display: none;
+}
+.yp-color-options--all-out .swatch-input__input.visually-disabled + .swatch-input__label .swatch {
+  opacity: 1;
+}
+.product-form__input--pill.yp-color-options--all-out input[type='radio'].disabled + label {
+  border-color: var(--yarn-border-card);
+  color: var(--yarn-text-primary);
+  text-decoration: none;
+}
+
+/* 部分缺货时缺货分组内的色号：不画斜线 / 删除线，轻微降低对比，仍可点选 */
+.yp-color-options--split .yp-oos-group__list .swatch-input__input.visually-disabled + .swatch-input__label .swatch {
+  opacity: 0.68;
+  filter: saturate(0.75);
+}
+.yp-color-options--split .yp-oos-group__list .swatch-input__input.visually-disabled:checked + .swatch-input__label .swatch {
+  opacity: 0.82;
+  filter: saturate(0.85);
+}
+.yp-color-options--split .yp-oos-group__list .swatch-input__value {
+  color: var(--yarn-text-muted);
+}
+.yp-color-options--split .yp-oos-group__list .swatch-input__input:checked + .swatch-input__label .swatch-input__value {
+  color: var(--yarn-home-action);
+  font-weight: 500;
+}
+.yp-color-options--split .yp-oos-group__list input[type='radio'].disabled + label {
+  border-color: var(--yarn-border-subtle);
+  color: var(--yarn-text-muted);
+  text-decoration: none;
+}
+.yp-color-options--split .yp-oos-group__list input[type='radio'].disabled + label .yp-pill-photo {
+  opacity: 0.68;
+  filter: saturate(0.75);
+}
+.yp-color-options--split .yp-oos-group__list input[type='radio'].disabled:checked + label .yp-pill-photo {
+  opacity: 0.85;
+  filter: saturate(0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swatch-input__label--labeled .swatch-input__circle,
+  .yp-oos-group__caret {
+    transition: none;
+  }
+}

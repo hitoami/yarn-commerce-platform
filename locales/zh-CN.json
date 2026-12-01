@@ -639,7 +639,8 @@
     "sticky_add": "加入 · {{ price }}",
     "sticky_selected": "已选：{{ value }}",
     "about_read_more": "展开全文",
-    "about_show_less": "收起"
+    "about_show_less": "收起",
+    "oos_colors_toggle": {"one":"目前缺货（{{ count }} 色）","other":"目前缺货（{{ count }} 色）"}
   },
   "yarn_project": {
     "kit_step1_title": "下单买线",

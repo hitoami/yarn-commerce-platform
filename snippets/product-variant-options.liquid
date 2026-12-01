@@ -6,6 +6,7 @@
   - option: {Object} current product_option object.
   - block: {Object} block object.
   - picker_type: {String} type of picker to dispay
+  - availability_filter: {String} optional filter ('available' or 'unavailable') preserving option indexes
 
 
   Usage:
@@ -21,6 +22,12 @@
 -%}
 
 {%- for value in option.values -%}
+  {%- if availability_filter == 'available' and value.available == false -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- if availability_filter == 'unavailable' and value.available -%}
+    {%- continue -%}
+  {%- endif -%}
   {%- liquid
     assign swatch_focal_point = null
     if value.swatch.image
@@ -62,11 +69,6 @@
   {% assign escaped_value = value | escape %}
 
   {%- if picker_type == 'swatch' -%}
-    {%- capture help_text -%}
-      <span class="visually-hidden">{{ escaped_value }}</span>
-      {{ label_unavailable }}
-    {%- endcapture -%}
-
     {%
       render 'swatch-input',
       id: input_id,
@@ -77,7 +79,8 @@
       checked: value.selected,
       visually_disabled: option_disabled,
       shape: block.settings.swatch_shape,
-      help_text: help_text,
+      label_text: escaped_value,
+      help_text: label_unavailable,
       additional_props: input_dataset
     %}
   {%- elsif picker_type == 'button' -%}
