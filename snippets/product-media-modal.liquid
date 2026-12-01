@@ -53,5 +53,13 @@
         -%}
       {%- endfor -%}
     </div>
+
+    <div class="product-media-modal__counter" aria-live="polite" aria-atomic="true" hidden>
+      <span class="product-media-modal__counter-text" aria-hidden="true"></span>
+      <span class="visually-hidden" data-counter-sr></span>
+    </div>
+    <span hidden data-counter-template>
+      {{- 'products.modal.counter' | t: current: '__CURRENT__', total: '__TOTAL__' -}}
+    </span>
   </div>
 </product-modal>

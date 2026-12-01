@@ -195,7 +195,8 @@
       "shipping_policy_html": "<a href=\"{{ link }}\">Shipping</a> calculated at checkout."
     },
     "modal": {
-      "label": "Media gallery"
+      "label": "Media gallery",
+      "counter": "Image {{ current }} of {{ total }}"
     },
     "facets": {
       "filter_and_operator_subtitle": "Match all",
