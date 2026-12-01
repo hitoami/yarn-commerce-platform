@@ -3,262 +3,181 @@
 
 const fs = require('node:fs');
 
-const ISSUE_TITLE = '[UI巡检] 线上异常';
-const ISSUE_LABEL = 'ui-patrol';
 const ALERT_MENTION = '@NanakoAmber';
-const STATE_MARKER_RE = /<!--\s*ui-patrol:state=(alert|recovered)\s*-->/g;
-const STATE_ALERT_MARKER = '<!-- ui-patrol:state=alert -->';
+const BOT_LOGIN = 'github-actions[bot]';
+const INFRA_KEY = 'INFRA_WARN';
+const MARKER_RE = /<!--\s*ui-patrol:state=(alert|recovered)(?:\s+keys=([^\s>]*))?\s*-->/g;
 const STATE_RECOVERED_MARKER = '<!-- ui-patrol:state=recovered -->';
-const INVARIANT_KEYS = ['A', 'B', 'C', 'D'];
+const INVARIANTS = ['A', 'B', 'C', 'D'];
 
-function isInfraWarnReport(report) {
-  if (!report || typeof report !== 'object') return false;
-  return report.summary?.overall === 'INFRA_WARN' || Boolean(report.meta?.infraAborted);
-}
+const makeAlertMarker = keys => `<!-- ui-patrol:state=alert keys=${[...new Set(keys)].sort().join(',')} -->`;
+
+const sanitizeText = text => String(text || '')
+  .replace(/[\r\n]+/g, ' ')
+  .replace(/<!--|-->/g, '')
+  .replace(/@/g, '@\u200b')
+  .trim();
+
+const isInfraWarnReport = r => Boolean(r && typeof r === 'object' && (r.summary?.overall === 'INFRA_WARN' || r.meta?.infraAborted));
 
 function getInfraReason(report) {
-  if (!report || typeof report !== 'object') return '限流或挑战页拦截';
-  const fromMeta = report.meta?.infraReason;
+  const fromMeta = report?.meta?.infraReason;
   if (typeof fromMeta === 'string' && fromMeta.trim()) return fromMeta.trim();
-  const fromResult = Array.isArray(report.results)
-    ? report.results.find(r => r && typeof r.infraReason === 'string' && r.infraReason.trim())?.infraReason
-    : null;
-  return fromResult ? fromResult.trim() : '限流或挑战页拦截';
+  const fromRes = Array.isArray(report?.results) ? report.results.find(r => r?.infraReason?.trim())?.infraReason : null;
+  return fromRes ? fromRes.trim() : '限流或挑战页拦截';
 }
 
-function isAllPassReport(report) {
-  if (!report || typeof report !== 'object' || isInfraWarnReport(report)) return false;
+function isRecoveredReport(report) {
+  if (!report || isInfraWarnReport(report)) return false;
   const results = Array.isArray(report.results) ? report.results : [];
-  if (results.length === 0) return false;
-  if (report.summary?.overall && report.summary.overall !== 'PASS') return false;
-  return results.every(r => r && r.status === 'PASS');
-}
-
-function makeItemKey(result, invariant) {
-  const locale = result?.locale || 'ja';
-  const page = result?.page || 'unknown';
-  const viewport = result?.viewport || 'unknown';
-  return `${locale}:${page}:${viewport}:${invariant}`;
+  if (!results.length) return false;
+  const overall = report.summary?.overall;
+  if (overall === 'FAIL' || overall === 'INFRA_WARN') return false;
+  return results.every(r => r && r.status !== 'FAIL' && r.status !== 'INFRA_WARN');
 }
 
 function extractFailedItems(report) {
-  if (!report || typeof report !== 'object' || isInfraWarnReport(report)) return [];
-  const results = Array.isArray(report.results) ? report.results : [];
+  if (!report || isInfraWarnReport(report) || !Array.isArray(report.results)) return [];
   const seen = new Set();
   const items = [];
-
-  for (const r of results) {
+  for (const r of report.results) {
     if (!r || r.status !== 'FAIL') continue;
     const locale = r.locale || 'ja';
-    const failedInvs = INVARIANT_KEYS.filter(inv => r.invariants?.[inv]?.status === 'FAIL');
-    const invariantsToRecord = failedInvs.length ? failedInvs : ['unknown'];
-
-    for (const inv of invariantsToRecord) {
-      const key = makeItemKey(r, inv);
+    const failedInvs = INVARIANTS.filter(inv => r.invariants?.[inv]?.status === 'FAIL');
+    for (const inv of failedInvs.length ? failedInvs : ['unknown']) {
+      const key = `${locale}:${r.page || 'unknown'}:${r.viewport || 'unknown'}:${inv}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const rawReasons = inv !== 'unknown' && Array.isArray(r.invariants?.[inv]?.reasons)
+      const reasons = inv !== 'unknown' && Array.isArray(r.invariants?.[inv]?.reasons)
         ? r.invariants[inv].reasons.filter(Boolean)
         : [];
       items.push({
-        key,
-        locale,
-        page: r.page || 'unknown',
-        viewport: r.viewport || 'unknown',
-        invariant: inv,
-        action: r.action || '',
-        url: r.url || '',
-        reasons: rawReasons.length ? rawReasons : ['巡检失败（无具体原因）'],
+        key, locale, page: r.page || 'unknown', viewport: r.viewport || 'unknown',
+        invariant: inv, action: r.action || '', reasons: reasons.length ? reasons : ['巡检失败（无具体原因）'],
       });
     }
   }
   return items;
 }
 
-function detectActiveAlertFromIssue(issue, comments) {
-  if (!issue || String(issue.state || '').toUpperCase() !== 'OPEN') return false;
+function readAlertState(issue, comments) {
   const list = Array.isArray(comments) ? comments.flat(Infinity) : [];
   for (let i = list.length - 1; i >= 0; i -= 1) {
-    const entry = list[i];
-    const body = typeof entry === 'string' ? entry : entry?.body;
-    if (typeof body !== 'string') continue;
-    const matches = [...body.matchAll(STATE_MARKER_RE)];
-    if (matches.length) {
-      return matches[matches.length - 1][1] === 'alert';
-    }
+    const c = list[i];
+    if (!c || typeof c !== 'object') continue;
+    const login = c.user?.login ?? c.author?.login ?? '';
+    if (login !== BOT_LOGIN || typeof c.body !== 'string') continue;
+    const matches = [...c.body.matchAll(MARKER_RE)];
+    if (!matches.length) continue;
+    const [, state, rawKeys = ''] = matches[matches.length - 1];
+    if (state === 'recovered') return { active: false, keys: [] };
+    const keys = rawKeys.split(',').map(s => s.trim()).filter(Boolean);
+    return { active: String(issue?.state || '').toUpperCase() === 'OPEN', keys };
   }
-  return false;
+  return { active: false, keys: [] };
 }
 
-function evaluatePatrolAlert(prevReport, currReport, { hasActiveAlert = false } = {}) {
-  const none = { action: 'none', shouldAlert: false, recovered: false, alertItems: [], infraAlert: null };
+function evaluatePatrolAlert(prevReport, currReport, { active = false, keys = [] } = {}) {
+  const none = { action: 'none', shouldAlert: false, recovered: false, alertItems: [], alertKeys: [], infraAlert: null };
   if (!currReport || typeof currReport !== 'object') return none;
 
+  const known = new Set(keys);
   const prevInfra = isInfraWarnReport(prevReport);
   const currInfra = isInfraWarnReport(currReport);
 
   if (prevInfra && currInfra) {
+    if (known.has(INFRA_KEY)) return none;
     return {
-      action: 'alert',
-      shouldAlert: true,
-      recovered: false,
-      alertItems: [],
-      infraAlert: {
-        prevReason: getInfraReason(prevReport),
-        currReason: getInfraReason(currReport),
-      },
+      action: 'alert', shouldAlert: true, recovered: false, alertItems: [], alertKeys: [INFRA_KEY],
+      infraAlert: { prevReason: getInfraReason(prevReport), currReason: getInfraReason(currReport) },
     };
   }
 
   if (!currInfra && prevReport && !prevInfra) {
-    const prevKeys = new Set(extractFailedItems(prevReport).map(item => item.key));
-    if (prevKeys.size > 0) {
-      const alertItems = extractFailedItems(currReport).filter(item => prevKeys.has(item.key));
-      if (alertItems.length > 0) {
-        return {
-          action: 'alert',
-          shouldAlert: true,
-          recovered: false,
-          alertItems,
-          infraAlert: null,
-        };
-      }
+    const prevKeys = new Set(extractFailedItems(prevReport).map(i => i.key));
+    const consecutive = prevKeys.size ? extractFailedItems(currReport).filter(i => prevKeys.has(i.key)) : [];
+    const newItems = consecutive.filter(i => !known.has(i.key));
+    if (newItems.length) {
+      return {
+        action: 'alert', shouldAlert: true, recovered: false,
+        alertItems: newItems, alertKeys: consecutive.map(i => i.key), infraAlert: null,
+      };
     }
+    if (consecutive.length) return none;
   }
 
-  if (hasActiveAlert && isAllPassReport(currReport)) {
-    return {
-      action: 'recover',
-      shouldAlert: false,
-      recovered: true,
-      alertItems: [],
-      infraAlert: null,
-    };
+  if (active && isRecoveredReport(currReport)) {
+    return { ...none, action: 'recover', recovered: true };
   }
-
   return none;
 }
 
 function formatPatrolComment(decision, { currReport = null, runUrl = '', mention = ALERT_MENTION } = {}) {
   if (!decision || decision.action === 'none') return null;
-
-  const targetLabel = currReport?.meta?.targetLabel || '';
-  const metaLines = [];
-  if (runUrl) metaLines.push(`- 本次运行：${runUrl}`);
-  if (targetLabel) metaLines.push(`- 目标：${targetLabel}`);
+  const meta = [];
+  if (runUrl) meta.push(`- 本次运行：${runUrl}`);
+  if (currReport?.meta?.targetLabel) meta.push(`- 目标：${sanitizeText(currReport.meta.targetLabel)}`);
 
   if (decision.action === 'alert' && decision.infraAlert) {
-    const lines = [
-      `${mention} 线上 UI 定时巡检连续两次 **INFRA_WARN**（未能完成全量巡检）：`,
-      '',
-      `- 本次原因：${decision.infraAlert.currReason}`,
-      `- 上次原因：${decision.infraAlert.prevReason}`,
-      ...metaLines,
-      '',
-      STATE_ALERT_MARKER,
-    ];
-    return `${lines.join('\n')}\n`;
+    return [
+      `${mention} 线上 UI 定时巡检连续两次 **INFRA_WARN**（未能完成全量巡检）：`, '',
+      `- 本次原因：${sanitizeText(decision.infraAlert.currReason)}`,
+      `- 上次原因：${sanitizeText(decision.infraAlert.prevReason)}`,
+      ...meta, '', makeAlertMarker(decision.alertKeys),
+    ].join('\n') + '\n';
   }
 
   if (decision.action === 'alert' && decision.alertItems?.length) {
-    const itemLines = decision.alertItems.map(item => {
-      const localePrefix = item.locale && item.locale !== 'ja' ? `\`${item.locale}\` / ` : '';
-      const invLabel = item.invariant === 'unknown' ? '未知不变量' : `不变量 \`${item.invariant}\``;
-      const actionSuffix = item.action ? `（${item.action}）` : '';
-      return `- **${localePrefix}\`${item.page}\` / \`${item.viewport}\` / ${invLabel}**${actionSuffix}：${item.reasons.join('；')}`;
+    const items = decision.alertItems.map(i => {
+      const loc = i.locale && i.locale !== 'ja' ? `\`${sanitizeText(i.locale)}\` / ` : '';
+      const inv = i.invariant === 'unknown' ? '未知不变量' : `不变量 \`${i.invariant}\``;
+      const act = i.action ? `（${sanitizeText(i.action)}）` : '';
+      return `- **${loc}\`${sanitizeText(i.page)}\` / \`${sanitizeText(i.viewport)}\` / ${inv}**${act}：${i.reasons.map(sanitizeText).join('；')}`;
     });
-    const lines = [
-      `${mention} 线上 UI 定时巡检发现连续两次 FAIL：`,
-      '',
-      ...itemLines,
-      ...(metaLines.length ? ['', ...metaLines] : []),
-      '',
-      STATE_ALERT_MARKER,
-    ];
-    return `${lines.join('\n')}\n`;
+    return [
+      `${mention} 线上 UI 定时巡检发现连续两次 FAIL：`, '',
+      ...items, ...(meta.length ? ['', ...meta] : []), '', makeAlertMarker(decision.alertKeys),
+    ].join('\n') + '\n';
   }
 
   if (decision.action === 'recover') {
-    const passCount = currReport?.summary?.counts?.PASS ?? (Array.isArray(currReport?.results) ? currReport.results.length : 0);
-    const countText = passCount > 0 ? `（PASS ${passCount} 项）` : '';
-    const lines = [
-      `已恢复：本次线上 UI 定时巡检全部通过${countText}。`,
-      ...(metaLines.length ? ['', ...metaLines] : []),
-      '',
-      STATE_RECOVERED_MARKER,
-    ];
-    return `${lines.join('\n')}\n`;
+    const counts = currReport?.summary?.counts || {};
+    const passN = counts.PASS ?? (Array.isArray(currReport?.results) ? currReport.results.filter(r => r?.status === 'PASS').length : 0);
+    const warnN = counts.WARN ?? (Array.isArray(currReport?.results) ? currReport.results.filter(r => r?.status === 'WARN').length : 0);
+    const detail = warnN > 0 ? `无 FAIL / INFRA_WARN（PASS ${passN} / WARN ${warnN}）` : `全部通过（PASS ${passN} 项）`;
+    return [`已恢复：本次线上 UI 定时巡检${detail}。`, ...(meta.length ? ['', ...meta] : []), '', STATE_RECOVERED_MARKER].join('\n') + '\n';
   }
-
   return null;
 }
 
 function readJsonSafe(filePath) {
   if (!filePath || !fs.existsSync(filePath)) return null;
-  try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-  } catch {
-    return null;
-  }
-}
-
-function parseCliArgs(argv) {
-  const args = {};
-  for (let i = 0; i < argv.length; i += 1) {
-    const token = argv[i];
-    if (!token.startsWith('--')) continue;
-    const key = token.slice(2);
-    const next = argv[i + 1];
-    if (next && !next.startsWith('--')) {
-      args[key] = next;
-      i += 1;
-    } else {
-      args[key] = true;
-    }
-  }
-  return args;
+  try { return JSON.parse(fs.readFileSync(filePath, 'utf8')); } catch { return null; }
 }
 
 function main() {
-  const args = parseCliArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  const args = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i].startsWith('--') && argv[i + 1] && !argv[i + 1].startsWith('--')) args[argv[i].slice(2)] = argv[++i];
+  }
   const currReport = readJsonSafe(args.curr);
   const prevReport = readJsonSafe(args.prev);
   const comments = readJsonSafe(args['comments-json']) || [];
-  const issue = args['issue-state'] ? { state: args['issue-state'] } : null;
-  const hasActiveAlert = detectActiveAlertFromIssue(issue, comments);
-  const decision = evaluatePatrolAlert(prevReport, currReport, { hasActiveAlert });
+  const state = readAlertState(args['issue-state'] ? { state: args['issue-state'] } : null, comments);
+  const decision = evaluatePatrolAlert(prevReport, currReport, state);
   const body = formatPatrolComment(decision, { currReport, runUrl: args['run-url'] || '' });
-
-  if (args['out-body'] && body) {
-    fs.writeFileSync(args['out-body'], body, 'utf8');
-  }
-
+  if (args['out-body'] && body) fs.writeFileSync(args['out-body'], body, 'utf8');
   console.log(JSON.stringify({
-    action: decision.action,
-    shouldAlert: decision.shouldAlert,
-    recovered: decision.recovered,
-    alertCount: decision.alertItems.length,
-    hasInfraAlert: Boolean(decision.infraAlert),
-    hasActiveAlert,
+    action: decision.action, shouldAlert: decision.shouldAlert, recovered: decision.recovered,
+    alertCount: decision.alertItems.length, hasInfraAlert: Boolean(decision.infraAlert), active: state.active,
   }));
 }
 
-if (require.main === module) {
-  main();
-}
+if (require.main === module) main();
 
 module.exports = {
-  ALERT_MENTION,
-  ISSUE_LABEL,
-  ISSUE_TITLE,
-  STATE_ALERT_MARKER,
-  STATE_RECOVERED_MARKER,
-  detectActiveAlertFromIssue,
-  evaluatePatrolAlert,
-  extractFailedItems,
-  formatPatrolComment,
-  getInfraReason,
-  isAllPassReport,
-  isInfraWarnReport,
-  makeItemKey,
+  ALERT_MENTION, BOT_LOGIN, INFRA_KEY, STATE_RECOVERED_MARKER,
+  evaluatePatrolAlert, extractFailedItems, formatPatrolComment, isRecoveredReport,
+  makeAlertMarker, readAlertState, sanitizeText,
 };
