@@ -62,4 +62,21 @@ test('yarn PDP copy exists in ja, zh-CN and en', () => {
   assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort());
   assert.equal(zh.usage_heading, '要买几团？');
   assert.notEqual(ja.usage_heading, en.usage_heading);
+  assert.equal(ja.about_read_more, '続きを読む');
+  assert.equal(ja.about_show_less, '閉じる');
+  assert.equal(zh.about_read_more, '展开全文');
+  assert.equal(zh.about_show_less, '收起');
+  assert.equal(en.about_read_more, 'Read more');
+  assert.equal(en.about_show_less, 'Show less');
+});
+
+test('desktop about clamp uses accessible button and desktop-only truncation', () => {
+  const details = read('snippets/yarn-pdp-details.liquid');
+  assert.match(details, /<yarn-about-clamp\b/);
+  assert.match(details, /<button[^>]*type="button"[^>]*aria-expanded="false"[^>]*aria-controls="YarnAboutText-\{\{ section_id \}\}"/s);
+  assert.match(details, /yarn_pdp\.about_read_more/);
+  assert.match(details, /yarn_pdp\.about_show_less/);
+  const js = read('assets/yarn-pdp.js');
+  assert.match(js, /customElements\.define\('yarn-about-clamp', YarnAboutClamp\)/);
+  assert.match(js, /scrollIntoView\(\{\s*block:\s*'nearest'\s*\}\)/);
 });

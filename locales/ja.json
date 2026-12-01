@@ -637,7 +637,9 @@
     "care_heading": "お手入れ方法",
     "sticky_label": "かんたん購入",
     "sticky_add": "カートへ・{{ price }}",
-    "sticky_selected": "選択中：{{ value }}"
+    "sticky_selected": "選択中：{{ value }}",
+    "about_read_more": "続きを読む",
+    "about_show_less": "閉じる"
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",
