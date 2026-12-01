@@ -239,7 +239,6 @@ product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[dis
 .yp-acc__text p { margin: 0 0 8px; }
 
 @media (max-width: 749px) {
-  product-info.yarn-product-page--yarn .yp-yarn-price .product__tax { display: none; }
   /* 空的分期付款表单与隐藏的库存行在网格里仍占高度，手机上不渲染。 */
   /* 分期付款（Shop Pay Installments）在日本不提供，手机毛线页不占位。 */
   product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > .product__inventory,
@@ -257,12 +256,13 @@ product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[dis
   .yp-yarn-details { gap: var(--yarn-space-5); }
 }
 
-/* Issue 182 桌面稿 D1（用户 2026-10-17 确认）：标题左价格右适用所有宽度；作品卡横排、折叠行（含购买须知）放进右栏。 */
-product-info.yarn-product-page--yarn .product__info-container { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--yarn-space-3); align-items: end; }
+/* Issue 182 桌面稿 D1：标题独占全宽、价格紧跟标题下方，各宽度隐藏重复的 .product__tax；作品卡横排、折叠行（含购买须知）放进右栏。 */
+product-info.yarn-product-page--yarn .yp-yarn-price .product__tax { display: none; }
+product-info.yarn-product-page--yarn .product__info-container { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--yarn-space-3); align-items: start; }
 product-info.yarn-product-page--yarn .product__info-container > * { grid-column: 1 / -1; }
-product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-badges { grid-column: 1 / 3; grid-row: 1; margin: 0; }
-product-info.yarn-product-page--yarn .product__info-container > .product__title { grid-column: 1 / 3; grid-row: 2; margin: 4px 0 0; }
-product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-price { grid-column: 3; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; margin: 0; text-align: right; }
+product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-badges { margin: 0; }
+product-info.yarn-product-page--yarn .product__info-container > .product__title { margin: 6px 0 0; }
+product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-price { flex-direction: row; align-items: baseline; margin: 10px 0 0; text-align: left; }
 /* 商品介绍收进「关于这款线」折叠行；首屏只留 ✓ 清单。 */
 product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-intro { display: none; }
 /* 关联材料包在各宽度都是竖排列表，不用 .yx-project-picks 的手机横滑。 */
@@ -275,8 +275,8 @@ product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-intro {
 .yp-trust__text { display: grid; }
 
 @media (min-width: 750px) {
-  product-info.yarn-product-page.yarn-product-page--yarn .product__title h1 { font-size: var(--yarn-fs-40); line-height: 1.3; }
-  product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-32); }
+  product-info.yarn-product-page.yarn-product-page--yarn .product__title h1 { font-size: var(--yarn-fs-24); line-height: 1.4; }
+  product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-24); }
   /* 数量与加入同一行；保障、作品卡、折叠行排在购买按钮之后。 */
   product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity { grid-column: 1; margin: 16px 0 0; }
   product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity .form__label { display: none; }
@@ -304,5 +304,10 @@ product-info.yarn-product-page--yarn .product__info-container > .yp-yarn-intro {
   product-info.yarn-product-page--yarn .yp-yarn-details { max-width: none; margin: 24px 0 0; gap: 20px; }
   .yp-yarn-works .yp-yarn-block__title--section { font-size: var(--yarn-fs-20); }
   .yp-yarn-works .yp-yarn-block__head p { display: none; }
+}
+
+/* 让左侧主图与收藏按钮在长右栏滚动时吸顶，和材料包页 .yk-cover 一致。 */
+@media (min-width: 990px) {
+  product-info.yarn-product-page--yarn .product__media-wrapper { position: sticky; top: 96px; align-self: start; }
 }
 
