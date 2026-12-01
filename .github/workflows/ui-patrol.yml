@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  issues: write
+  actions: read
 
 concurrency:
   group: ui-patrol
@@ -91,3 +93,87 @@ jobs:
           path: output/patrol/
           retention-days: 30
           if-no-files-found: warn
+
+      - name: Notify on consecutive failures or recovery
+        if: always() && github.event_name == 'schedule'
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          curr_json="$(ls -1d output/patrol/*/report.json 2>/dev/null | sort | tail -n 1 || true)"
+          if [[ -z "${curr_json}" || ! -f "${curr_json}" ]]; then
+            echo "未找到本次 report.json，跳过告警判定。"
+            exit 0
+          fi
+
+          work_dir="${RUNNER_TEMP}/ui-patrol-alert"
+          rm -rf "${work_dir}"
+          mkdir -p "${work_dir}/prev"
+
+          prev_run_id="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ui-patrol.yml/runs?event=schedule&status=completed&per_page=10" \
+            --jq "[.workflow_runs[] | select(.id != (${GITHUB_RUN_ID:-0}) and .conclusion == \"success\")][0].id // empty" 2>/dev/null || true)"
+          prev_json=""
+          if [[ -n "${prev_run_id}" ]]; then
+            if gh run download "${prev_run_id}" -R "${GITHUB_REPOSITORY}" -n "ui-patrol-report-${prev_run_id}" -D "${work_dir}/prev" 2>/dev/null; then
+              prev_json="$(find "${work_dir}/prev" -name 'report.json' -type f 2>/dev/null | sort | tail -n 1 || true)"
+            fi
+          fi
+
+          issue_title="[UI巡检] 线上异常"
+          issue_label="ui-patrol"
+          issues_file="${work_dir}/issues.json"
+          gh issue list -R "${GITHUB_REPOSITORY}" --state all --label "${issue_label}" --limit 50 --json number,title,state > "${issues_file}" 2>/dev/null || echo '[]' > "${issues_file}"
+          issue_meta="$(node -e '
+            const fs = require("fs");
+            const list = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const hit = list.filter(i => i.title === process.argv[2]).sort((a, b) => a.number - b.number)[0];
+            if (hit) process.stdout.write(`${hit.number} ${hit.state}`);
+          ' "${issues_file}" "${issue_title}")"
+          issue_number=""
+          issue_state=""
+          if [[ -n "${issue_meta}" ]]; then
+            issue_number="${issue_meta%% *}"
+            issue_state="${issue_meta#* }"
+          fi
+
+          comments_file="${work_dir}/comments.json"
+          echo '[]' > "${comments_file}"
+          if [[ -n "${issue_number}" ]]; then
+            gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/issues/${issue_number}/comments?per_page=100" > "${comments_file}" 2>/dev/null || echo '[]' > "${comments_file}"
+          fi
+
+          body_file="${work_dir}/comment.md"
+          cli_args=(--curr "${curr_json}" --comments-json "${comments_file}" --run-url "${RUN_URL}" --out-body "${body_file}")
+          if [[ -n "${prev_json}" ]]; then
+            cli_args+=(--prev "${prev_json}")
+          fi
+          if [[ -n "${issue_state}" ]]; then
+            cli_args+=(--issue-state "${issue_state}")
+          fi
+
+          decision_json="$(node scripts/patrol-alert.cjs "${cli_args[@]}")"
+          action="$(node -e 'console.log(JSON.parse(process.argv[1]).action || "none")' "${decision_json}")"
+          echo "Patrol alert decision: ${decision_json}"
+
+          if [[ "${action}" == "none" || ! -s "${body_file}" ]]; then
+            exit 0
+          fi
+
+          if [[ -z "${issue_number}" ]]; then
+            if [[ "${action}" != "alert" ]]; then
+              exit 0
+            fi
+            gh label create "${issue_label}" -R "${GITHUB_REPOSITORY}" --color "d93f0b" --description "线上 UI 定时巡检异常通知" 2>/dev/null || true
+            issue_url="$(gh issue create -R "${GITHUB_REPOSITORY}" \
+              --title "${issue_title}" \
+              --label "${issue_label}" \
+              --body "此 Issue 由 \`.github/workflows/ui-patrol.yml\` 自动维护，用于记录线上 UI 定时巡检的连续异常与恢复状态（不重复开新 Issue）。" | tr -d '\r' | tail -n 1)"
+            issue_number="${issue_url##*/}"
+          elif [[ "${action}" == "alert" && "${issue_state}" == "CLOSED" ]]; then
+            gh issue reopen "${issue_number}" -R "${GITHUB_REPOSITORY}" >/dev/null 2>&1 || true
+          fi
+
+          gh issue comment "${issue_number}" -R "${GITHUB_REPOSITORY}" --body-file "${body_file}"
