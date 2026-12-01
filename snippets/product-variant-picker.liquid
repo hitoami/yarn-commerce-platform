@@ -38,7 +38,7 @@
         assign is_color_option = false
         if option_name_lc contains '色' or option_name_lc contains 'color' or option_name_lc contains 'colour' or option_name_lc contains 'カラー'
           assign is_color_option = true
-        elsif show_selected_value and product.options_with_values.size == 1
+        elsif show_selected_value
           if option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
             assign is_color_option = true
           endif
