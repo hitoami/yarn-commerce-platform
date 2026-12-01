@@ -1,0 +1,71 @@
+name: UI Patrol
+
+on:
+  schedule:
+    # 每天日本时间 09:30（UTC 00:30）与 21:30（UTC 12:30）巡检一次
+    - cron: '30 0,12 * * *'
+  workflow_dispatch:
+    inputs:
+      preview_theme_id:
+        description: '可选：未发布预览主题 ID（留空则巡检线上 --live）'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-patrol
+  cancel-in-progress: false
+
+jobs:
+  patrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Run UI Patrol (report only)
+        id: patrol
+        continue-on-error: true
+        env:
+          PREVIEW_THEME_ID: ${{ inputs.preview_theme_id }}
+        run: |
+          if [[ -n "${PREVIEW_THEME_ID}" ]]; then
+            npm run patrol -- --preview "${PREVIEW_THEME_ID}"
+          else
+            npm run patrol -- --live
+          fi
+
+      - name: Publish patrol summary
+        if: always()
+        shell: bash
+        run: |
+          latest="$(ls -1d output/patrol/*/report.md 2>/dev/null | sort | tail -n 1 || true)"
+          if [[ -n "${latest}" && -f "${latest}" ]]; then
+            cat "${latest}" >> "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "未生成巡检报告。" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Upload patrol report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-patrol-report-${{ github.run_id }}
+          path: output/patrol/
+          retention-days: 30
+          if-no-files-found: warn
