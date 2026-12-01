@@ -637,7 +637,9 @@
     "care_heading": "Care",
     "sticky_label": "Quick buy",
     "sticky_add": "Add · {{ price }}",
-    "sticky_selected": "Selected: {{ value }}"
+    "sticky_selected": "Selected: {{ value }}",
+    "about_read_more": "Read more",
+    "about_show_less": "Show less"
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",

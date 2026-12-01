@@ -1,0 +1,93 @@
+name: UI Patrol
+
+on:
+  schedule:
+    # 每天日本时间 09:30（UTC 00:30）与 21:30（UTC 12:30）巡检一次
+    - cron: '30 0,12 * * *'
+  workflow_dispatch:
+    inputs:
+      preview_theme_id:
+        description: '可选：未发布预览主题 ID（留空则巡检线上 --live）'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-patrol
+  cancel-in-progress: false
+
+jobs:
+  patrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Run UI Patrol (report only)
+        id: patrol
+        continue-on-error: true
+        env:
+          PREVIEW_THEME_ID: ${{ inputs.preview_theme_id }}
+        run: |
+          if [[ -n "${PREVIEW_THEME_ID}" ]]; then
+            npm run patrol -- --preview "${PREVIEW_THEME_ID}"
+          else
+            npm run patrol -- --live
+          fi
+
+      - name: Publish patrol summary
+        if: always()
+        shell: bash
+        env:
+          PATROL_OUTCOME: ${{ steps.patrol.outcome }}
+        run: |
+          latest_md="$(ls -1d output/patrol/*/report.md 2>/dev/null | sort | tail -n 1 || true)"
+          latest_json="$(ls -1d output/patrol/*/report.json 2>/dev/null | sort | tail -n 1 || true)"
+          if [[ -n "${latest_json}" && -f "${latest_json}" ]]; then
+            overall="$(node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); console.log(r.summary?.overall||"");' "${latest_json}")"
+            reason="$(node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); console.log(r.meta?.infraReason||"");' "${latest_json}")"
+            if [[ "${overall}" == "INFRA_WARN" ]]; then
+              echo "::warning title=UI Patrol INFRA_WARN::巡检因限流或挑战页中止：${reason}"
+              {
+                echo "> [!WARNING]"
+                echo "> **INFRA_WARN：本轮巡检因限流或挑战页立即中止，未能完成全量巡检（${reason}）。**"
+                echo
+              } >> "${GITHUB_STEP_SUMMARY}"
+            elif [[ "${overall}" == "FAIL" ]]; then
+              echo "::warning title=UI Patrol FAIL::本轮巡检发现失败项，详见 Job Summary 与报告 artifact。"
+            elif [[ "${overall}" == "WARN" ]]; then
+              echo "::warning title=UI Patrol WARN::本轮巡检存在告警或不稳定项，详见 Job Summary。"
+            fi
+          elif [[ "${PATROL_OUTCOME}" != "success" ]]; then
+            echo "::warning title=UI Patrol Error::巡检脚本异常退出且未生成报告。"
+          fi
+          if [[ -n "${latest_md}" && -f "${latest_md}" ]]; then
+            cat "${latest_md}" >> "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "> [!WARNING]" >> "${GITHUB_STEP_SUMMARY}"
+            echo "> 未生成巡检报告（巡检步骤状态：${PATROL_OUTCOME}）。" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Upload patrol report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-patrol-report-${{ github.run_id }}
+          path: output/patrol/
+          retention-days: 30
+          if-no-files-found: warn

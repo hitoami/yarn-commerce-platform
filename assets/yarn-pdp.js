@@ -170,6 +170,90 @@
     }
   }
 
+  const DESKTOP_ABOUT_QUERY = '(min-width: 990px)';
+
+  class YarnAboutClamp extends HTMLElement {
+    connectedCallback() {
+      this.abortController?.abort();
+      this.resizeObserver?.disconnect();
+
+      this.text = this.querySelector('[data-about-text]');
+      this.toggle = this.querySelector('[data-about-toggle]');
+      this.moreLabel = this.querySelector('[data-about-label-more]');
+      this.lessLabel = this.querySelector('[data-about-label-less]');
+      this.details = this.closest('details');
+      this.summary = this.details?.querySelector('summary') || null;
+      if (!this.text || !this.toggle) return;
+
+      this.abortController = new AbortController();
+      const { signal } = this.abortController;
+      this.desktopQuery = window.matchMedia(DESKTOP_ABOUT_QUERY);
+      this.lastWidth = 0;
+
+      this.toggle.addEventListener('click', () => this.handleToggle(), { signal });
+      this.desktopQuery.addEventListener('change', () => this.measure(), { signal });
+      window.addEventListener('resize', () => this.measure(), { signal });
+      this.details?.addEventListener('toggle', () => {
+        if (this.details.open) this.measure();
+      }, { signal });
+
+      if (typeof ResizeObserver === 'function') {
+        this.resizeObserver = new ResizeObserver((entries) => {
+          const width = Math.round(entries[0]?.contentRect?.width || 0);
+          if (width === this.lastWidth) return;
+          this.lastWidth = width;
+          this.measure();
+        });
+        this.resizeObserver.observe(this);
+      }
+
+      this.measure();
+      document.fonts?.ready?.then(() => {
+        if (this.isConnected) this.measure();
+      });
+    }
+
+    disconnectedCallback() {
+      this.abortController?.abort();
+      this.resizeObserver?.disconnect();
+    }
+
+    handleToggle() {
+      const nextExpanded = this.dataset.expanded !== 'true';
+      this.dataset.expanded = String(nextExpanded);
+      this.syncButton();
+      if (!nextExpanded && this.summary) {
+        this.summary.scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    syncButton() {
+      const expanded = this.dataset.expanded === 'true';
+      this.toggle.setAttribute('aria-expanded', String(expanded));
+      if (this.moreLabel) this.moreLabel.hidden = expanded;
+      if (this.lessLabel) this.lessLabel.hidden = !expanded;
+    }
+
+    measure() {
+      if (!this.desktopQuery.matches) {
+        this.dataset.overflowing = 'false';
+        this.toggle.hidden = true;
+        this.syncButton();
+        return;
+      }
+      if (this.details && !this.details.open) return;
+
+      const wasExpanded = this.dataset.expanded === 'true';
+      if (wasExpanded) this.dataset.expanded = 'false';
+      const overflows = this.text.scrollHeight > this.text.clientHeight + 1;
+      this.dataset.expanded = overflows && wasExpanded ? 'true' : 'false';
+      this.dataset.overflowing = String(overflows);
+      this.toggle.hidden = !overflows;
+      this.syncButton();
+    }
+  }
+
+  if (!customElements.get('yarn-about-clamp')) customElements.define('yarn-about-clamp', YarnAboutClamp);
   if (!customElements.get('yarn-usage-estimate')) customElements.define('yarn-usage-estimate', YarnUsageEstimate);
   if (!customElements.get('yarn-sticky-buy')) customElements.define('yarn-sticky-buy', YarnStickyBuy);
 })();

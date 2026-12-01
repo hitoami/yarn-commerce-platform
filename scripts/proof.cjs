@@ -16,6 +16,7 @@ const { detectLeak } = require('./proof-lang.cjs');
 
 const OUT = '.proof';
 const DEFAULT_PREVIEW_BASE_URL = 'https://hitoami.com';
+const PLATFORM_NOISE = /Failed to load resource|shop\.app|shopifycloud|shopifysvc|origin_trials/;
 
 function parseArgs(argv) {
   const args = {};
@@ -310,9 +311,8 @@ async function runJob(browser, job, baseUrl, fixtureBase, previewThemeId = '') {
 
   page.on('pageerror', error => result.failures.push(`脚本异常：${error.message.split('\n')[0]}`));
   // 本地预览固有的平台报错（shop.app 嵌入、Shopify 云端脚本跨域）不算；同源请求失败由下方 response 记录。
-  const platformNoise = /Failed to load resource|shop\.app|shopifycloud|shopifysvc|origin_trials/;
   page.on('console', message => {
-    if (message.type() === 'error' && !platformNoise.test(message.text())) result.warnings.push(`控制台错误：${message.text().slice(0, 160)}`);
+    if (message.type() === 'error' && !PLATFORM_NOISE.test(message.text())) result.warnings.push(`控制台错误：${message.text().slice(0, 160)}`);
   });
   page.on('response', response => {
     if (response.status() >= 400 && new URL(response.url()).host === origin) {
@@ -486,4 +486,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { cartAjaxUrl, checkPreviewTheme, parseArgs, pickSoldOut, resolvePages, resolveTarget, validateFlows, withPreviewTheme };
+module.exports = { DEFAULT_PREVIEW_BASE_URL, PLATFORM_NOISE, cartAjaxUrl, checkPreviewTheme, inspectPage, parseArgs, pickSoldOut, resolvePages, resolveTarget, validateFlows, withPreviewTheme };
