@@ -1,7 +1,7 @@
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 {% comment %}
   首页精选区块(卡片家族):标题 + 查看全部 + 可选出口卡钩子 + 商品卡网格。
-  模式:collection 按集合顺序(如 home-featured 手动集合);sale 只取有真实划线价的商品、按折扣力度从大到小;
+  模式:collection 按集合顺序(如 home-featured 手动集合);sale 按商品变体识别真实划线价(支持仅部分色号打折),优先有货折扣款式、按折扣力度从大到小排序并链接到对应折扣款式;
   beginner 按集合顺序(如 beginner-picks 手动集合)渲染并显示「新手友好」徽章;
   handmade(#131 手工成品):库存由 Shopify 跟踪且 10 件及以下时显示「仅剩 N 件」,卖完显示「售罄」(不隐藏)。
   layout rail:一排横滑(首页限时折扣)。
@@ -19,14 +19,35 @@
     assign picks_count = picks_collection.products_count
   endif
   if picks_mode == 'sale' and picks_count > 0
-    # Rank discounted products by discount depth: key = (100 - percent) zero-padded, then original position.
+    # Rank discounted products by best discounted variant: prefer available variants, then highest discount depth, then original position.
     assign sale_keys = ''
     for sale_product in picks_collection.products limit: 50
-      if sale_product.compare_at_price > sale_product.price
-        assign sale_off = sale_product.compare_at_price | minus: sale_product.price | times: 100 | divided_by: sale_product.compare_at_price
+      assign sale_v_index = -1
+      assign sale_off = 0
+      assign sale_v_avail = false
+      for sale_v in sale_product.variants
+        if sale_v.price > 0 and sale_v.compare_at_price != blank and sale_v.compare_at_price > sale_v.price
+          assign sale_v_off = sale_v.compare_at_price | minus: sale_v.price | times: 100 | divided_by: sale_v.compare_at_price
+          assign sale_take = false
+          if sale_v_index == -1
+            assign sale_take = true
+          elsif sale_v.available and sale_v_avail == false
+            assign sale_take = true
+          elsif sale_v.available == sale_v_avail and sale_v_off > sale_off
+            assign sale_take = true
+          endif
+          if sale_take
+            assign sale_v_index = forloop.index0
+            assign sale_off = sale_v_off
+            assign sale_v_avail = sale_v.available
+          endif
+        endif
+      endfor
+      if sale_v_index >= 0
         assign sale_rank = 100 | minus: sale_off | plus: 1000 | append: ''
         assign sale_pos = forloop.index0 | plus: 1000 | append: ''
-        assign sale_keys = sale_keys | append: sale_rank | append: '-' | append: sale_pos | append: ','
+        assign sale_v_pos = sale_v_index | plus: 1000 | append: ''
+        assign sale_keys = sale_keys | append: sale_rank | append: '-' | append: sale_pos | append: '-' | append: sale_v_pos | append: ','
       endif
     endfor
     assign sale_keys = sale_keys | split: ',' | sort
@@ -144,8 +165,12 @@
         {%- if picks_mode == 'sale' -%}
           {%- assign sale_products = picks_collection.products -%}
           {%- for sale_key in sale_keys limit: picks_limit -%}
-            {%- assign sale_index = sale_key | split: '-' | last | minus: 1000 -%}
-            {%- render 'yarn-pick-card', card_product: sale_products[sale_index], show_discount: true, clean_title: section.settings.clean_title -%}
+            {%- assign sale_parts = sale_key | split: '-' -%}
+            {%- assign sale_index = sale_parts[1] | minus: 1000 -%}
+            {%- assign sale_v_index = sale_parts[2] | minus: 1000 -%}
+            {%- assign sale_item = sale_products[sale_index] -%}
+            {%- assign sale_variant = sale_item.variants[sale_v_index] -%}
+            {%- render 'yarn-pick-card', card_product: sale_item, target_variant: sale_variant, show_discount: true, clean_title: section.settings.clean_title -%}
           {%- endfor -%}
         {%- else -%}
           {%- assign picks_beginner = false -%}

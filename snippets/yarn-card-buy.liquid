@@ -27,7 +27,7 @@
         <span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span>
       </button>
     {%- else -%}
-      <a class="yx-card-cart yx-card-cart--wide" href="{{ buy_product.url }}">{{ 'products.product.choose_options' | t }}</a>
+      <a class="yx-card-cart yx-card-cart--wide" href="{{ buy_url | default: buy_product.url }}">{{ 'products.product.choose_options' | t }}</a>
     {%- endif -%}
   </div>
 {%- endif -%}

@@ -23,6 +23,6 @@
       data-error="{{ 'yarn_project.card_cart_error' | t | escape }}"
     >{{ cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></button>
   {%- else -%}
-    <a class="yx-card-cart" href="{{ cart_product.url }}" aria-label="{{ 'yarn_project.card_choose_options' | t: title: cart_product.title | escape }}">{{ cart_icon }}</a>
+    <a class="yx-card-cart" href="{{ cart_url | default: cart_product.url }}" aria-label="{{ 'yarn_project.card_choose_options' | t: title: cart_product.title | escape }}">{{ cart_icon }}</a>
   {%- endif -%}
 {%- endif -%}

@@ -4,6 +4,7 @@
   原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏与加入购物车按钮浮在其上(#153)。
   加入购物车按钮见 snippets/yarn-card-cart.liquid(单款式直接加入,多款式去详情页,售罄禁用)。
   show_discount:在图片左上角显示真实折扣比例(只在有划线价时)。
+  target_variant(可选,#428):指定展示与跳转的具体款式(如单色号打折);传入时优先使用该款式的图片、价格、划线原价、库存状态与直达链接(?variant=)。
   beginner:由调用方按 beginner-picks 集合传入 true 时显示「新手友好」小徽章,正文仍显示正常规格行。
   layout: 'row'(#131 本季专题，用户 2026-10-16 选定 Figma 候选 E):同一张卡改为横排，图片在左，文字在右，并在价格下加「查看商品 →」;样式与数据不变。
   handmade(#131):手工成品。规格行换成「手工制作」说明;库存由 Shopify 跟踪且 10 件及以下时左上角显示「仅剩 N 件」,卖完显示「售罄」。
@@ -13,10 +14,28 @@
   其他商品(#177 R4):已定价但不可售时左上角显示「缺货」,价格降为灰色;未定价沿用「暂未开售」。没有标签 = 能买。
 {% endcomment %}
 {%- liquid
-  assign card_image = card_product.metafields.yarn.card_image.value | default: card_product.featured_image
+  assign card_url = card_product.url
+  assign card_price = card_product.price
+  assign card_compare_at_price = card_product.compare_at_price
+  assign card_available = card_product.available
+  if target_variant != blank
+    if target_variant.url != blank
+      assign card_url = target_variant.url
+    elsif target_variant.id != blank
+      if card_url contains '?'
+        assign card_url = card_url | append: '&variant=' | append: target_variant.id
+      else
+        assign card_url = card_url | append: '?variant=' | append: target_variant.id
+      endif
+    endif
+    assign card_price = target_variant.price
+    assign card_compare_at_price = target_variant.compare_at_price
+    assign card_available = target_variant.available
+  endif
+  assign card_image = target_variant.featured_image | default: card_product.metafields.yarn.card_image.value | default: card_product.featured_image
   assign card_off = 0
-  if show_discount and card_product.compare_at_price > card_product.price
-    assign card_off = card_product.compare_at_price | minus: card_product.price | times: 100 | divided_by: card_product.compare_at_price
+  if show_discount and card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price
+    assign card_off = card_compare_at_price | minus: card_price | times: 100 | divided_by: card_compare_at_price
   endif
   assign card_name = card_product.title
   assign card_material = blank
@@ -56,7 +75,7 @@
         assign card_stock = 'yarn_project.card_stock_left' | t: count: card_left
       endif
     endif
-  elsif card_product.available == false and card_product.price > 0
+  elsif card_available == false and card_price > 0
     assign card_stock = 'yarn_project.kit_sold_out' | t
   endif
 -%}
@@ -74,7 +93,7 @@
     {%- if card_off > 0 or card_stock != blank or beginner or card_undyed -%}
       <div class="yx-product-card__media-badges">
         {%- if card_off > 0 -%}<span class="yx-product-card__off">-{{ card_off }}%</span>{%- endif -%}
-        {%- if card_stock != blank -%}<span class="yx-product-card__stock{% if card_product.available == false %} yx-product-card__stock--out{% endif %}">{{ card_stock }}</span>{%- endif -%}
+        {%- if card_stock != blank -%}<span class="yx-product-card__stock{% if card_available == false %} yx-product-card__stock--out{% endif %}">{{ card_stock }}</span>{%- endif -%}
         {%- if beginner -%}<span class="yx-product-card__badge">{{ 'yarn_project.card_badge_beginner' | t }}</span>{%- endif -%}
         {%- if card_undyed -%}<span class="yx-product-card__badge yx-product-card__badge--undyed">{{ 'yarn_project.card_badge_undyed' | t }}</span>{%- endif -%}
       </div>
@@ -83,9 +102,9 @@
   </div>
   <div class="yx-product-card__body">
     <div class="yx-product-card__head">
-      <a class="yx-product-card__title yx-product-card__link" href="{{ card_product.url }}">{{ card_name | escape }}</a>
-      <span class="yx-product-card__price{% if card_product.available == false or card_product.price <= 0 %} yx-product-card__price--muted{% endif %}">
-        {%- if card_product.price <= 0 -%}{{ 'yarn_project.kit_not_on_sale' | t }}{%- else -%}{{ card_product.price | money }}{%- endif -%}
+      <a class="yx-product-card__title yx-product-card__link" href="{{ card_url }}">{{ card_name | escape }}</a>
+      <span class="yx-product-card__price{% if card_available == false or card_price <= 0 %} yx-product-card__price--muted{% endif %}">
+        {%- if card_price <= 0 -%}{{ 'yarn_project.kit_not_on_sale' | t }}{%- else -%}{{ card_price | money }}{%- endif -%}
       </span>
     </div>
     <div class="yx-product-card__sub">
@@ -96,8 +115,8 @@
         {%- assign card_colors = card_colors | strip -%}
         <span class="yx-product-card__spec">{% if card_material != blank %}{{ card_material | escape }} · {% endif %}{% render 'yarn-card-spec', product: card_product %}</span>
       {%- endif -%}
-      {%- if card_product.price > 0 and card_product.compare_at_price > card_product.price -%}
-        <s class="yx-product-card__was">{{ card_product.compare_at_price | money }}</s>
+      {%- if card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price -%}
+        <s class="yx-product-card__was">{{ card_compare_at_price | money }}</s>
       {%- elsif handmade != true and card_colors != blank -%}
         <span class="yx-product-card__colors">{{ card_colors }}</span>
       {%- endif -%}
@@ -105,11 +124,11 @@
     {%- if card_line and card_product.metafields.yarn.card_line.value != blank -%}
       <span class="yx-product-card__line">{{ card_product.metafields.yarn.card_line.value | escape }}</span>
     {%- endif -%}
-    {%- capture card_cart_html -%}{%- render 'yarn-card-cart', cart_product: card_product -%}{%- endcapture -%}
+    {%- capture card_cart_html -%}{%- render 'yarn-card-cart', cart_product: card_product, cart_url: card_url -%}{%- endcapture -%}
     {%- if card_cart_html != blank -%}
       <div class="yx-product-card__buy">{{ card_cart_html }}</div>
     {%- endif -%}
-    {%- render 'yarn-card-buy', buy_product: card_product -%}
+    {%- render 'yarn-card-buy', buy_product: card_product, buy_url: card_url -%}
     {%- if layout == 'row' -%}<span class="yx-product-card__more">{{ 'yarn_project.season_view_yarn' | t }} <span aria-hidden="true">→</span></span>{%- endif -%}
   </div>
 </div>
