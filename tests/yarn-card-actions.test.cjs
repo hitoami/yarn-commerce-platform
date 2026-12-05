@@ -22,7 +22,7 @@ test('#161 the cart button covers single-variant add, multi-variant link and sol
   const cart = read('snippets/yarn-card-cart.liquid');
   assert.match(cart, /cart_product\.available == false -%}\s*<button class="yx-card-cart" type="button" disabled/);
   assert.match(cart, /cart_product\.variants\.size == 1 -%}\s*<button[\s\S]*data-card-add=/);
-  assert.match(cart, /{%- else -%}\s*<a class="yx-card-cart" href="{{ cart_product\.url }}"/);
+  assert.match(cart, /{%- else -%}\s*<a class="yx-card-cart" href="{{ (?:cart_url \| default: )?cart_product\.url }}"/);
 });
 
 test('#169 the cart button only renders for finished goods, judged like search grouping', () => {

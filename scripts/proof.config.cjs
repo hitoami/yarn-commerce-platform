@@ -22,6 +22,11 @@ module.exports = {
     { key: 'home', path: '/', requiredContent: [
       { selector: '.hitoami-story__media :is(img, video)', minimum: 1, label: '品牌介绍媒体' },
       { selector: '.yx-picks__grid .yx-product-card', minimum: 4, label: '首页真实毛线商品卡' },
+    ], flows: [
+      // #428：限时折扣区单款式打折卡片带 ?variant=，点击直达对应折扣款式并展示划线原价。
+      { key: 'sale-variant', label: '限时折扣直达对应款式', steps: [
+        { run: require('./proof-sale.cjs').saleVariantJump }, { noOverflow: true }, { shot: true },
+      ] },
     ] },
     { key: 'yarn-collection', path: '/collections/yarn', requiredContent: [
       { selector: '.yfb__trigger', minimum: 4, label: '筛选下拉胶囊' },

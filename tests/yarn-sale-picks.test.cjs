@@ -1,0 +1,256 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { Liquid } = require('liquidjs');
+
+function createEngine(globals = {}) {
+  const engine = new Liquid({
+    root: [path.resolve('sections'), path.resolve('snippets')],
+    extname: '.liquid',
+    globals,
+  });
+  engine.registerTag('schema', {
+    parse(tagToken, remainTokens) {
+      this.liquid.parser.parseStream(remainTokens)
+        .on('tag:endschema', function () { this.stop(); })
+        .on('end', () => { throw new Error('unclosed schema'); })
+        .start();
+    },
+    * render() {},
+  });
+  engine.registerFilter('t', key => key);
+  engine.registerFilter('money', value => `¥${Math.round(Number(value) / 100)}`);
+  engine.registerFilter('money_with_currency', value => `¥${Math.round(Number(value) / 100)} JPY`);
+  engine.registerFilter('asset_url', name => `/assets/${name}`);
+  engine.registerFilter('stylesheet_tag', url => `<link rel="stylesheet" href="${url}">`);
+  engine.registerFilter('inline_asset_content', () => '<svg></svg>');
+  engine.registerFilter('image_url', img => (typeof img === 'string' ? img : (img && img.src) || ''));
+  engine.registerFilter('image_tag', (url, ...args) => {
+    const altArg = args.find(a => Array.isArray(a) && a[0] === 'alt');
+    const alt = altArg ? altArg[1] : '';
+    return `<img src="${url}" alt="${alt}">`;
+  });
+  return engine;
+}
+
+function makeProduct({ id, handle, title, url, price, compareAtPrice, available = true, variants, featuredImage = { src: '/img/default.jpg' } }) {
+  return {
+    id,
+    handle,
+    title,
+    url: url || `/zh/products/${handle}`,
+    price,
+    compare_at_price: compareAtPrice,
+    available,
+    featured_image: featuredImage,
+    metafields: { yarn: {} },
+    options_with_values: [{ name: '颜色', values: variants.map(v => v.title) }],
+    collections: [{ handle: 'yarn' }],
+    type: '毛线',
+    variants,
+    selected_or_first_available_variant: variants.find(v => v.available) || variants[0],
+  };
+}
+
+async function renderSalePicks(products, extraSettings = {}) {
+  const engine = createEngine({ request: { locale: { iso_code: 'zh-CN' }, design_mode: false } });
+  const tpl = fs.readFileSync(path.resolve('sections/yarn-picks.liquid'), 'utf8');
+  return engine.parseAndRender(tpl, {
+    section: {
+      id: 'sale-picks',
+      settings: {
+        heading: 'セール',
+        heading_zh: '限时折扣',
+        heading_en: 'Sale',
+        collection: 'sale',
+        mode: 'sale',
+        products_to_show: 10,
+        products_to_show_mobile: 4,
+        columns_desktop: 4,
+        clean_title: true,
+        show_empty: true,
+        empty_text_zh: '目前没有折扣商品，新折扣会出现在这里。',
+        color_scheme: 'scheme-1',
+        ...extraSettings,
+      },
+    },
+    collections: {
+      sale: {
+        url: '/zh/collections/sale',
+        products_count: products.length,
+        products,
+      },
+    },
+  });
+}
+
+test('#428: single discounted variant appears in homepage sale picks and links directly to that variant', async () => {
+  const singleColorSale = makeProduct({
+    id: 15402582016313,
+    handle: 'yarn-suxin-silver',
+    title: '【银丝混纺】きらめきコード｜闪闪银丝空心线｜100g',
+    price: 90000,
+    // Shopify product.compare_at_price equals compare_at_price_min (900) when other variants have compare_at_price = 900.
+    compareAtPrice: 90000,
+    available: false,
+    variants: [
+      {
+        id: 67680616808761,
+        title: '101',
+        price: 90000,
+        compare_at_price: 100000,
+        available: false,
+        url: '/zh/products/yarn-suxin-silver?variant=67680616808761',
+        featured_image: { src: '/img/101.jpg' },
+      },
+      {
+        id: 67825581523257,
+        title: '102',
+        price: 90000,
+        compare_at_price: 90000,
+        available: false,
+        url: '/zh/products/yarn-suxin-silver?variant=67825581523257',
+        featured_image: { src: '/img/102.jpg' },
+      },
+    ],
+  });
+
+  const html = await renderSalePicks([singleColorSale]);
+  assert.doesNotMatch(html, /目前没有折扣商品/);
+  assert.match(html, /href="\/zh\/products\/yarn-suxin-silver\?variant=67680616808761"/);
+  assert.match(html, /src="\/img\/101\.jpg"/);
+  assert.match(html, /-10%/);
+  assert.match(html, /<s class="yx-product-card__was">¥1000<\/s>/);
+  assert.match(html, /¥900/);
+  assert.match(html, /yx-product-card__stock--out/);
+});
+
+test('#428: prefers available discounted variant over sold-out deeper discount, and ranks products by discount depth', async () => {
+  const mixedStock = makeProduct({
+    id: 1,
+    handle: 'yarn-mixed',
+    title: '【棉】混合库存线｜50g',
+    price: 80000,
+    compareAtPrice: 80000,
+    available: true,
+    variants: [
+      { id: 101, title: '01', price: 70000, compare_at_price: 100000, available: false, url: '/zh/products/yarn-mixed?variant=101', featured_image: { src: '/img/m-01.jpg' } },
+      { id: 102, title: '02', price: 85000, compare_at_price: 100000, available: true, url: '/zh/products/yarn-mixed?variant=102', featured_image: { src: '/img/m-02.jpg' } },
+      { id: 103, title: '03', price: 80000, compare_at_price: 100000, available: true, url: '/zh/products/yarn-mixed?variant=103', featured_image: { src: '/img/m-03.jpg' } },
+    ],
+  });
+
+  const deeperSale = makeProduct({
+    id: 2,
+    handle: 'yarn-deep',
+    title: '【羊毛】大折扣线｜50g',
+    price: 60000,
+    compareAtPrice: 100000,
+    available: true,
+    variants: [
+      { id: 201, title: 'A', price: 60000, compare_at_price: 100000, available: true, url: '/zh/products/yarn-deep?variant=201', featured_image: { src: '/img/d-a.jpg' } },
+    ],
+  });
+
+  const notOnSale = makeProduct({
+    id: 3,
+    handle: 'yarn-regular',
+    title: '【棉】原价线｜50g',
+    price: 50000,
+    compareAtPrice: null,
+    available: true,
+    variants: [
+      { id: 301, title: 'A', price: 50000, compare_at_price: null, available: true, url: '/zh/products/yarn-regular?variant=301' },
+    ],
+  });
+
+  const html = await renderSalePicks([mixedStock, notOnSale, deeperSale]);
+  assert.doesNotMatch(html, /yarn-regular/);
+  // Deeper discount (-40%) comes before -20%.
+  const deepPos = html.indexOf('yarn-deep?variant=201');
+  const mixedPos = html.indexOf('yarn-mixed?variant=103');
+  assert.ok(deepPos > -1 && mixedPos > -1, 'both discounted products must link to their winning variant');
+  assert.ok(deepPos < mixedPos, 'deeper discount product must rank first');
+  // For mixedStock, available -20% variant (103) beats sold-out -30% (101) and available -15% (102).
+  assert.match(html, /src="\/img\/m-03\.jpg"/);
+  assert.match(html, /-20%/);
+  assert.doesNotMatch(html, /variant=101|variant=102/);
+});
+
+test('#428: sold-out discounted variant shows sold-out badge even when another non-discounted variant is in stock', async () => {
+  const partialSoldOutSale = makeProduct({
+    id: 4,
+    handle: 'yarn-oos-sale',
+    title: '【棉】清仓色号｜50g',
+    price: 80000,
+    compareAtPrice: null,
+    available: true,
+    variants: [
+      { id: 401, title: '打折已售罄', price: 80000, compare_at_price: 100000, available: false, url: '/zh/products/yarn-oos-sale?variant=401' },
+      { id: 402, title: '原价有货', price: 100000, compare_at_price: null, available: true, url: '/zh/products/yarn-oos-sale?variant=402' },
+    ],
+  });
+
+  const html = await renderSalePicks([partialSoldOutSale]);
+  assert.match(html, /href="\/zh\/products\/yarn-oos-sale\?variant=401"/);
+  assert.match(html, /yx-product-card__stock--out/);
+  assert.match(html, /yx-product-card__price--muted/);
+});
+
+test('#428: empty state renders when no variant in the collection is discounted', async () => {
+  const regular = makeProduct({
+    id: 5,
+    handle: 'yarn-no-sale',
+    title: '【棉】常规线｜50g',
+    price: 90000,
+    compareAtPrice: 90000,
+    variants: [
+      { id: 501, title: '01', price: 90000, compare_at_price: 90000, available: true, url: '/zh/products/yarn-no-sale?variant=501' },
+    ],
+  });
+
+  const html = await renderSalePicks([regular]);
+  assert.match(html, /目前没有折扣商品/);
+  assert.doesNotMatch(html, /yx-product-card/);
+});
+
+test('#428: PDP price snippet still shows compare-at price when use_variant is true and only some variants are discounted', async () => {
+  const engine = createEngine();
+  const tpl = fs.readFileSync(path.resolve('snippets/price.liquid'), 'utf8');
+  const product = {
+    price: 90000,
+    price_min: 90000,
+    price_max: 90000,
+    compare_at_price: 90000,
+    price_varies: false,
+    compare_at_price_varies: true,
+    available: false,
+    selected_or_first_available_variant: {
+      id: 67680616808761,
+      price: 90000,
+      compare_at_price: 100000,
+      available: false,
+    },
+  };
+
+  const pdpHtml = await engine.parseAndRender(tpl, {
+    product,
+    use_variant: true,
+    show_badges: true,
+    hide_currency_code: true,
+    settings: { currency_code_enabled: true },
+  });
+  assert.match(pdpHtml, /price--on-sale/);
+  assert.doesNotMatch(pdpHtml, /price--no-compare/);
+  assert.match(pdpHtml, /<s class="price-item price-item--regular">\s*¥1000\s*<\/s>/);
+  assert.doesNotMatch(pdpHtml, /JPY/);
+
+  const productLevelHtml = await engine.parseAndRender(tpl, {
+    product,
+    use_variant: false,
+    show_badges: true,
+    settings: { currency_code_enabled: false },
+  });
+  assert.match(productLevelHtml, /price--no-compare/);
+});

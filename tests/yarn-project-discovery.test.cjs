@@ -81,7 +81,7 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   const season = fs.readFileSync('sections/yarn-season-page.liquid', 'utf8');
   const seasonCard = fs.readFileSync('sections/yarn-season-feature.liquid', 'utf8');
   const kitCard = fs.readFileSync('snippets/yarn-project-pick-card.liquid', 'utf8');
-  assert.match(picks, /sale_product\.compare_at_price > sale_product\.price/);
+  assert.match(picks, /sale_v\.compare_at_price > sale_v\.price/);
   // #140（用户 2026-10-16）：集合为空时只有开启占位才显示「准备中」占位卡，占位里不得出现商品资料。
   assert.match(picks, /\{%- if picks_count == 0 and section\.settings\.placeholder_count > 0 -%\}/);
   assert.match(picks, /\{%- elsif picks_count == 0 -%\}/);
