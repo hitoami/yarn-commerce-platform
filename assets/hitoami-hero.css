@@ -68,8 +68,10 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
 /* 窄屏平板与分屏（750–1023px）：文案提至左上干净暖奶油墙、右侧主体靠右下完整展示，避免副标题与小羊帽重叠。 */
 @media (min-width: 750px) and (max-width: 1023px) {
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 86% 100%; }
-  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(155deg, color-mix(in srgb, var(--yarn-bg-page) 80%, transparent), color-mix(in srgb, var(--yarn-bg-page) 36%, transparent) 40%, transparent 62%); }
-  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy { justify-content: flex-start; padding-top: 108px; }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(155deg, color-mix(in srgb, var(--yarn-bg-page) 84%, transparent), color-mix(in srgb, var(--yarn-bg-page) 42%, transparent) 40%, transparent 64%); }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy { justify-content: flex-start; padding-top: 90px; }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-heading { margin-bottom: 10px; }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-subtitle { margin-bottom: 16px; }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy > .hitoami-subtitle { max-width: min(24em, 56vw); }
 }
 
