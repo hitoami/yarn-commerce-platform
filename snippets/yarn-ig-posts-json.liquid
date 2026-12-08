@@ -120,17 +120,10 @@
               if p_img != blank
                 assign p_img_url = p_img | image_url: width: 240
               endif
-              assign p_clean = p_single_prod.title
-              if p_clean contains '】'
-                assign p_head = p_clean | split: '】' | first
-                if p_head contains '【'
-                  assign p_clean = p_clean | remove_first: p_head | remove_first: '】'
-                endif
-              endif
-              assign p_clean = p_clean | split: '｜' | first | split: '|' | first | strip
-              if p_clean == blank
-                assign p_clean = p_single_prod.title
-              endif
+              capture p_clean
+                render 'yarn-ig-short-title', title: p_single_prod.title
+              endcapture
+              assign p_clean = p_clean | strip
             -%}
             {
               "title": {{ p_clean | json }},
@@ -150,17 +143,10 @@
               if p_img != blank
                 assign p_img_url = p_img | image_url: width: 240
               endif
-              assign p_clean = prod.title
-              if p_clean contains '】'
-                assign p_head = p_clean | split: '】' | first
-                if p_head contains '【'
-                  assign p_clean = p_clean | remove_first: p_head | remove_first: '】'
-                endif
-              endif
-              assign p_clean = p_clean | split: '｜' | first | split: '|' | first | strip
-              if p_clean == blank
-                assign p_clean = prod.title
-              endif
+              capture p_clean
+                render 'yarn-ig-short-title', title: prod.title
+              endcapture
+              assign p_clean = p_clean | strip
             -%}
             {%- if prod_emitted > 0 -%},{%- endif -%}
             {

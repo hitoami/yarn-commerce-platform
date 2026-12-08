@@ -57,17 +57,10 @@
 
   assign first_prod_name = ''
   if first_prod != blank
-    assign first_prod_name = first_prod.title
-    if first_prod_name contains '】'
-      assign fp_head = first_prod_name | split: '】' | first
-      if fp_head contains '【'
-        assign first_prod_name = first_prod_name | remove_first: fp_head | remove_first: '】'
-      endif
-    endif
-    assign first_prod_name = first_prod_name | split: '｜' | first | split: '|' | first | strip
-    if first_prod_name == blank
-      assign first_prod_name = first_prod.title
-    endif
+    capture first_prod_name
+      render 'yarn-ig-short-title', title: first_prod.title
+    endcapture
+    assign first_prod_name = first_prod_name | strip
   endif
 
   assign badge_tone = 'neutral'

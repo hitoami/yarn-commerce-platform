@@ -17,6 +17,7 @@ test('all Instagram integration theme files exist and templates wire properly', 
     'snippets/yarn-ig-posts-json.liquid',
     'snippets/yarn-ig-card.liquid',
     'snippets/yarn-ig-lightbox.liquid',
+    'snippets/yarn-ig-short-title.liquid',
     'snippets/yarn-pdp-ig.liquid',
     'templates/page.ig.json',
     'assets/yarn-ig.css',
@@ -56,13 +57,16 @@ test('PDP reverse-lookup snippet renders nothing when match_count is zero', () =
   assert.match(pdpIg, /\{%-\s*if match_count > 0\s*-%\}/);
 });
 
-test('hybrid video playback supports Shopify video sources and lazy Instagram embed fallback', () => {
+test('hybrid video playback supports Shopify video sources and canonical Instagram embed iframe fallback', () => {
   const jsonSnippet = read('snippets/yarn-ig-posts-json.liquid');
   const igJs = read('assets/yarn-ig.js');
+  const lightbox = read('snippets/yarn-ig-lightbox.liquid');
   assert.match(jsonSnippet, /p_video\.sources/);
   assert.match(igJs, /videoSources/);
-  assert.match(igJs, /instagram\.com\/embed\.js/);
+  assert.match(igJs, /getCanonicalEmbedUrl/);
+  assert.match(igJs, /\/embed\//);
   assert.match(igJs, /mountInstagramEmbed/);
+  assert.match(lightbox, /<video[^>]*muted[^>]*playsinline/);
 });
 
 test('Instagram follow buttons include icon-instagram.svg and IG yarn cards have no quick-add cart button', () => {

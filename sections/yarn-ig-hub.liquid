@@ -124,7 +124,10 @@
           assign featured_thumb = c_img
           assign featured_title = item.settings.caption
           if item.settings.product != blank and item.settings.product.title != blank
-            assign featured_sub = item.settings.product.title | split: '｜' | first | split: '|' | first | strip
+            capture featured_sub
+              render 'yarn-ig-short-title', title: item.settings.product.title
+            endcapture
+            assign featured_sub = featured_sub | strip
             assign featured_price = item.settings.product.price | money | strip_html
             assign featured_sub = featured_sub | append: ' · ' | append: featured_price
           else
@@ -153,17 +156,10 @@
             endfor
           endif
           if first_pr != blank
-            assign pr_clean = first_pr.title
-            if pr_clean contains '】'
-              assign pr_head = pr_clean | split: '】' | first
-              if pr_head contains '【'
-                assign pr_clean = pr_clean | remove_first: pr_head | remove_first: '】'
-              endif
-            endif
-            assign pr_clean = pr_clean | split: '｜' | first | split: '|' | first | strip
-            if pr_clean == blank
-              assign pr_clean = first_pr.title
-            endif
+            capture pr_clean
+              render 'yarn-ig-short-title', title: first_pr.title
+            endcapture
+            assign pr_clean = pr_clean | strip
             assign pr_price = first_pr.price | money | strip_html
             assign featured_sub = pr_clean | append: ' · ' | append: pr_price
           else

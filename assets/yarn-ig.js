@@ -137,6 +137,7 @@ class YarnIgGallery extends HTMLElement {
       this.videoEl.pause();
       this.videoEl.removeAttribute('src');
       this.videoEl.replaceChildren();
+      this.videoEl.load();
       this.videoEl.hidden = true;
     }
     if (this.imgWrap) {
@@ -158,6 +159,7 @@ class YarnIgGallery extends HTMLElement {
     if (hasVideoSources && this.videoEl) {
       this.dialog.setAttribute('data-mode', 'video');
       this.videoEl.hidden = false;
+      this.videoEl.defaultMuted = true;
       this.videoEl.muted = true;
       this.videoEl.poster = item.coverUrl || '';
       item.videoSources.forEach((src) => {
@@ -209,13 +211,30 @@ class YarnIgGallery extends HTMLElement {
     if (mBar) mBar.hidden = true;
   }
 
+  getCanonicalEmbedUrl(rawUrl) {
+    if (!rawUrl) return '';
+    const match = rawUrl.match(/instagram\.com\/(?:[^/?#]+\/)?(reel|p|tv)\/([^/?#]+)/i);
+    if (!match) return '';
+    return `https://www.instagram.com/${match[1].toLowerCase()}/${match[2]}/embed/`;
+  }
+
   mountInstagramEmbed(item) {
     if (!this.embedEl || !item?.igUrl) return;
     const cleanUrl = item.igUrl.split('?')[0];
-    const bq = document.createElement('blockquote');
-    bq.className = 'instagram-media yig-lightbox__embed-card';
-    bq.setAttribute('data-instgrm-permalink', cleanUrl);
-    bq.setAttribute('data-instgrm-version', '14');
+    const embedUrl = this.getCanonicalEmbedUrl(cleanUrl);
+
+    if (embedUrl) {
+      const iframe = document.createElement('iframe');
+      iframe.className = 'yig-lightbox__embed-frame';
+      iframe.src = embedUrl;
+      iframe.title = item.caption || 'Instagram';
+      iframe.loading = 'lazy';
+      iframe.allowFullscreen = true;
+      iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; web-share');
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      this.embedEl.appendChild(iframe);
+      return;
+    }
 
     const a = document.createElement('a');
     a.className = 'yig-lightbox__embed-fallback';
@@ -238,23 +257,7 @@ class YarnIgGallery extends HTMLElement {
     cta.textContent = `▶ ${label} ↗`;
     a.appendChild(cta);
 
-    bq.appendChild(a);
-    this.embedEl.appendChild(bq);
-
-    if (window.instgrm && window.instgrm.Embeds) {
-      window.instgrm.Embeds.process();
-      return;
-    }
-    if (!document.querySelector('script[data-yig-embed-js]')) {
-      const script = document.createElement('script');
-      script.src = 'https://www.instagram.com/embed.js';
-      script.async = true;
-      script.dataset.yigEmbedJs = 'true';
-      script.onload = () => {
-        if (window.instgrm && window.instgrm.Embeds) window.instgrm.Embeds.process();
-      };
-      document.body.appendChild(script);
-    }
+    this.embedEl.appendChild(a);
   }
 
   renderDetails(item, count) {
