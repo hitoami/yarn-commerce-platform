@@ -1,0 +1,81 @@
+{%- comment -%}
+  毛线详情页（PDP）Instagram 自动反查区块（模块 04）。
+  扫描 shop.metaobjects.ig_post.values：仅当有至少 1 条带封面的 IG 帖子在 products 中关联了当前 product.id 时才渲染；
+  零匹配时不输出任何 HTML、不加载额外资源。
+  参数：product, section_id
+{%- endcomment -%}
+{%- liquid
+  assign pdp_ig_limit = 6
+  assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+  assign match_count = 0
+  assign ig_posts = shop.metaobjects.ig_post.values
+  if ig_posts != blank
+    for post in ig_posts
+      assign c_img = post.cover.value
+      if c_img == blank and post.video.value != blank and post.video.value.preview_image != blank
+        assign c_img = post.video.value.preview_image
+      endif
+      if c_img == blank
+        continue
+      endif
+      if post.products.value != blank
+        for prod in post.products.value
+          if prod != blank and prod.id == product.id
+            assign match_count = match_count | plus: 1
+            break
+          endif
+        endfor
+      endif
+      if match_count >= pdp_ig_limit
+        break
+      endif
+    endfor
+  endif
+-%}
+{%- if match_count > 0 -%}
+  {{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
+  <section class="yig-pdp" aria-labelledby="YarnPdpIg-{{ section_id }}">
+    <yarn-ig-gallery>
+      <div class="yig-pdp__head">
+        <div>
+          <h2 class="yig-pdp__title" id="YarnPdpIg-{{ section_id }}">{{ 'yarn_ig.pdp_heading' | t }}</h2>
+          <p class="yig-pdp__note">{{ 'yarn_ig.pdp_note' | t }}</p>
+        </div>
+        <a class="yig-btn-outline" href="/pages/ig">{{ 'yarn_ig.pdp_all' | t }} →</a>
+      </div>
+
+      <div class="yig-pdp__grid">
+        {%- assign pdp_idx = 0 -%}
+        {%- for post in ig_posts -%}
+          {%- if pdp_idx >= pdp_ig_limit -%}{%- break -%}{%- endif -%}
+          {%- liquid
+            assign c_img = post.cover.value
+            if c_img == blank and post.video.value != blank and post.video.value.preview_image != blank
+              assign c_img = post.video.value.preview_image
+            endif
+            if c_img == blank
+              continue
+            endif
+            assign post_matches = false
+            if post.products.value != blank
+              for prod in post.products.value
+                if prod != blank and prod.id == product.id
+                  assign post_matches = true
+                  break
+                endif
+              endfor
+            endif
+          -%}
+          {%- if post_matches -%}
+            {%- render 'yarn-ig-card', item: post, source_type: 'metaobject', index: pdp_idx, variant: 'row' -%}
+            {%- assign pdp_idx = pdp_idx | plus: 1 -%}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+
+      {%- render 'yarn-ig-posts-json', items: ig_posts, source_type: 'metaobject', limit: pdp_ig_limit, filter_product_id: product.id, fallback_url: yarn_col_url -%}
+      {%- render 'yarn-ig-lightbox' -%}
+    </yarn-ig-gallery>
+  </section>
+{%- endif -%}

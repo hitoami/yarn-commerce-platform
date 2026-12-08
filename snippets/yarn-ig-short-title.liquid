@@ -1,0 +1,31 @@
+{%- comment -%}
+  从 Shopify 商品标题提取适合 IG 卡片/灯箱展示的短品名：
+  - 商品标题格式通常为「【材质】日文系列名｜中文品名｜克重｜...」
+  - 日文/英文站取第 0 段（如「きらめきコード」「Kirameki Cord」）
+  - 中文站优先取第 1 段（如「闪闪银丝空心线」），无分段时回退第 0 段
+{%- endcomment -%}
+{%- liquid
+  assign raw = title | default: ''
+  if raw contains '】'
+    assign head = raw | split: '】' | first
+    if head contains '【'
+      assign raw = raw | remove_first: head | remove_first: '】'
+    endif
+  endif
+  assign normalized = raw | replace: '|', '｜'
+  assign segments = normalized | split: '｜'
+  assign short_name = segments[0] | strip
+  assign locale_code = request.locale.iso_code | downcase
+  if locale_code == 'zh-cn' or locale_code == 'zh'
+    if segments.size > 1
+      assign zh_seg = segments[1] | strip
+      if zh_seg != blank
+        assign short_name = zh_seg
+      endif
+    endif
+  endif
+  if short_name == blank
+    assign short_name = title | default: ''
+  endif
+-%}
+{{- short_name -}}

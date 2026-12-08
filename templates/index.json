@@ -613,6 +613,10 @@
       "settings": {
         "cta_link": "shopify://pages/contact"
       }
+    },
+    "ig-showcase": {
+      "type": "yarn-ig-showcase",
+      "settings": {}
     }
   },
   "order": [
@@ -624,6 +628,7 @@
     "project-picks",
     "picks-finished",
     "reviews",
+    "ig-showcase",
     "story",
     "faq",
     "yarn-entries",

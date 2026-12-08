@@ -45,7 +45,8 @@ html { font-synthesis-weight: none; }
   .yx-season__heading, .yx-season-page__heading, .yx-season-page__toc-num, .yx-season-page__num,
   .yx-season-page__name, .yx-season-page__lead, .yarn-support-page .main-page-title,
   .yarn-home-guide--cat .yarn-faq-chat__bubble h3, .yarn-home-guide--cat .yarn-faq-chat__line-title,
-  .ydir__title, .ydir__cat-title, .ydir__dims-head h2, .ydir__panel-title
+  .ydir__title, .ydir__cat-title, .ydir__dims-head h2, .ydir__panel-title,
+  .yig-profile__handle, .yig-hub__heading, .yig-pdp__title, .yig-lightbox__m-title, .yig-lightbox__title
 ) {
   letter-spacing: -0.05em;
 }
