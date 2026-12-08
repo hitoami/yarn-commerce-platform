@@ -1,0 +1,196 @@
+{{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
+{%- liquid
+  assign ig_limit = section.settings.limit | default: 8
+  assign ig_url = settings.social_instagram_link | default: 'https://www.instagram.com/hitoami_official/'
+  assign hub_href = section.settings.hub_url | default: '/pages/ig'
+  assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+  assign avatar_src = 'hitoami-logo-400.webp' | asset_url
+  if section.settings.avatar != blank
+    assign avatar_src = section.settings.avatar | image_url: width: 160
+  endif
+
+  assign meta_items = shop.metaobjects.ig_post.values
+  assign source_type = 'metaobject'
+  assign raw_items = meta_items
+
+  assign valid_count = 0
+  if raw_items != blank
+    for item in raw_items
+      assign c_img = item.cover.value
+      if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+        assign c_img = item.video.value.preview_image
+      endif
+      if c_img != blank
+        assign valid_count = valid_count | plus: 1
+      endif
+    endfor
+  endif
+
+  if valid_count == 0 and section.blocks.size > 0
+    assign source_type = 'block'
+    assign raw_items = section.blocks
+    for block in raw_items
+      if block.type != 'post'
+        continue
+      endif
+      assign c_img = block.settings.cover
+      if c_img == blank and block.settings.video != blank and block.settings.video.preview_image != blank
+        assign c_img = block.settings.video.preview_image
+      endif
+      if c_img != blank
+        assign valid_count = valid_count | plus: 1
+      endif
+    endfor
+  endif
+-%}
+{%- capture ig_intro -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'intro' -%}{%- endcapture -%}
+
+<section class="yig-home yarn-shell-block" aria-labelledby="YarnIgHome-{{ section.id }}">
+  <yarn-ig-gallery class="yig-shell">
+    <div class="yig-home__layout">
+      <div class="yig-profile">
+        <div class="yig-profile__head">
+          <img class="yig-profile__avatar" src="{{ avatar_src }}" width="56" height="56" loading="lazy" alt="hitoami">
+          <div class="yig-profile__names">
+            <h2 class="yig-profile__handle" id="YarnIgHome-{{ section.id }}">@hitoami_official</h2>
+            <p class="yig-profile__tagline">One Stitch, More Warmth.</p>
+          </div>
+          <img
+            class="yig-profile__cat-mobile"
+            src="{{ 'hitoami-cat-knitting.webp' | asset_url }}"
+            width="120"
+            height="120"
+            loading="lazy"
+            alt=""
+          >
+        </div>
+
+        {%- if ig_intro != blank -%}
+          <p class="yig-profile__desc">{{ ig_intro | escape }}</p>
+        {%- endif -%}
+
+        <div class="yig-profile__actions">
+          <img
+            class="yig-profile__cat-desktop"
+            src="{{ 'hitoami-cat-knitting.webp' | asset_url }}"
+            width="152"
+            height="152"
+            loading="lazy"
+            alt=""
+          >
+          <div class="yig-profile__btns">
+            <a class="yig-btn-primary" href="{{ ig_url | escape }}" target="_blank" rel="noopener noreferrer">
+              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-instagram.svg' | inline_asset_content -}}</span>
+              <span>{{ 'yarn_ig.follow_ig' | t }} →</span>
+            </a>
+            <a class="yig-btn-outline" href="{{ hub_href | escape }}">
+              <span>{{ 'yarn_ig.view_all' | t }}</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {%- if valid_count > 0 -%}
+        <div class="yig-strip">
+          {%- assign rendered_index = 0 -%}
+          {%- for item in raw_items -%}
+            {%- if rendered_index >= ig_limit -%}{%- break -%}{%- endif -%}
+            {%- liquid
+              if source_type == 'block'
+                if item.type != 'post'
+                  continue
+                endif
+                assign c_img = item.settings.cover
+                if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
+                  assign c_img = item.settings.video.preview_image
+                endif
+              else
+                assign c_img = item.cover.value
+                if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+                  assign c_img = item.video.value.preview_image
+                endif
+              endif
+              if c_img == blank
+                continue
+              endif
+            -%}
+            {%- render 'yarn-ig-card', item: item, source_type: source_type, index: rendered_index, variant: 'reel' -%}
+            {%- assign rendered_index = rendered_index | plus: 1 -%}
+          {%- endfor -%}
+        </div>
+      {%- else -%}
+        <p class="yig-empty-note">{{ 'yarn_ig.empty_note' | t }}</p>
+      {%- endif -%}
+    </div>
+
+    {%- if valid_count > 0 -%}
+      {%- render 'yarn-ig-posts-json', items: raw_items, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
+      {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar -%}
+    {%- endif -%}
+  </yarn-ig-gallery>
+</section>
+
+{% schema %}
+{
+  "name": "Instagram 精选",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "avatar",
+      "label": "IG 头像（留空用品牌 Logo）"
+    },
+    {
+      "type": "range",
+      "id": "limit",
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "default": 8,
+      "label": "最多展示条数"
+    },
+    {
+      "type": "url",
+      "id": "hub_url",
+      "label": "「查看全部精选」链接（默认 /pages/ig）"
+    },
+    {
+      "type": "textarea",
+      "id": "intro",
+      "label": "日文 · 简介说明",
+      "default": "毛糸と編みもののお店 hitoami の日常。かぎ針レッスン動画や作品の編み地紹介から、使った毛糸をすぐ探せます。"
+    },
+    {
+      "type": "textarea",
+      "id": "intro_zh",
+      "label": "中文 · 简介说明",
+      "default": "毛线与编织小物店 hitoami 的日常。每周分享新手钩针短片、手编玩偶与配线实拍，点开即可找同款毛线。"
+    },
+    {
+      "type": "textarea",
+      "id": "intro_en",
+      "label": "英文 · 简介说明",
+      "default": "Daily stitches from hitoami. Watch crochet tips and yarn swatches, and jump straight to the yarns we used."
+    }
+  ],
+  "blocks": [
+    {
+      "type": "post",
+      "name": "备用 IG 帖子",
+      "settings": [
+        { "type": "url", "id": "ig_url", "label": "Instagram 原帖链接" },
+        { "type": "video", "id": "video", "label": "短视频（Shopify 上传 MP4）" },
+        { "type": "image_picker", "id": "cover", "label": "封面图（视频帖可留空）" },
+        { "type": "textarea", "id": "caption", "label": "1 句说明" },
+        { "type": "product", "id": "product", "label": "关联毛线或材料包" },
+        { "type": "text", "id": "note", "label": "选填 · 材料备注（如 约 3 团 · 钩针 5/0 号）" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Instagram 精选"
+    }
+  ]
+}
+{% endschema %}

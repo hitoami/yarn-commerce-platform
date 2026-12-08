@@ -37,9 +37,9 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   // 滚动进度小猫（#151）是底边固定的装饰层，不占版面顺序，放在最后。
   const live = index.order.filter(id => !index.sections[id].disabled);
   // 品牌与常见问题合并（锦晨 2026-11-14 选定原型方向 B「店员猫答疑」）：常见问题紧接品牌介绍，LINE 入口移到常见问题底部；整块放在页脚前。
-  // 首页重排（锦晨 2026-11-19，样稿 v6 极简商品卡）：首屏 → 限时折扣 → 本店精选 → 本季主推 → 新手推荐 → 编织包 → 手工成品 → 顾客评论 → 品牌故事与常见问题。
+  // 首页重排（锦晨 2026-11-19，样稿 v6 极简商品卡；2026-12-07 准奏新增 IG 精选区块 ig-showcase）：首屏 → 限时折扣 → 本店精选 → 本季主推 → 新手推荐 → 编织包 → 手工成品 → 顾客评论 → IG 精选 → 品牌故事与常见问题。
   // 不放分类入口（晾衣绳吊牌删除、质感圆图停用）；各模块都显示，没有商品时显示一行说明。
-  assert.deepEqual(live, ['hero', 'sale-picks', 'picks-featured', 'season', 'picks-beginner', 'project-picks', 'picks-finished', 'reviews', 'story', 'faq', 'scroll-cat']);
+  assert.deepEqual(live, ['hero', 'sale-picks', 'picks-featured', 'season', 'picks-beginner', 'project-picks', 'picks-finished', 'reviews', 'ig-showcase', 'story', 'faq', 'scroll-cat']);
   for (const retired of ['guide', 'guide-strip', 'beginner-kits', 'line-support', 'filter-switch', 'yarn-hero', 'yarn-entries']) assert.equal(index.sections[retired].disabled, true, retired);
   for (const id of ['sale-picks', 'picks-featured', 'picks-beginner']) {
     assert.equal(index.sections[id].type, 'yarn-picks', id);

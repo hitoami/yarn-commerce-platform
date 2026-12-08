@@ -1,0 +1,164 @@
+{%- comment -%}
+  Instagram 作品精修版灯箱（借鉴 Mobbin IKEA / DoorDash / Instagram）：
+  - 桌面端：深暖遮罩舞台 + 左右切帖圆钮 + 左媒体（3px 进度条与静音）+ 右三段式（固定顶栏 / 舒展中区 / 贴底操作栏）
+  - 手机端（<750px）：IKEA 同款 9:16 全屏沉浸播放 + 顶部毛玻璃控制钮 + 底部悬浮暖白商品卡 + 3px 进度条
+  - 兼容混合视频源：优先使用 Shopify 上传的视频 HLS/MP4，无视频文件时仅在打开灯箱后懒加载 Instagram 官方 Embed
+  注意：本片段必须放在 overflow-x: auto 横滑容器外部，防止 iOS WebKit 裁剪 position: fixed 弹层。
+{%- endcomment -%}
+{%- liquid
+  assign line_url = settings.yarn_line_url
+  assign line_label = 'yarn_ig.ask_line' | t
+  if line_url == blank
+    assign line_url = pages.contact.url | default: '/pages/contact'
+  endif
+  assign avatar_src = 'hitoami-logo-400.webp' | asset_url
+  if avatar != blank
+    assign avatar_src = avatar | image_url: width: 160
+  endif
+-%}
+<dialog
+  class="yig-lightbox"
+  data-yig-dialog
+  aria-modal="true"
+  aria-label="{{ 'yarn_ig.dialog_label' | t }}"
+  data-i18n-view-yarn="{{ 'yarn_ig.view_yarn' | t | escape }}"
+  data-i18n-view-yarn-short="{{ 'yarn_ig.view_yarn_short' | t | escape }}"
+  data-i18n-browse-beginner="{{ 'yarn_ig.browse_beginner' | t | escape }}"
+  data-i18n-fallback-title="{{ 'yarn_ig.fallback_title' | t | escape }}"
+  data-i18n-view-on-ig="{{ 'yarn_ig.view_on_ig_mobile' | t | escape }}"
+>
+  <div class="yig-lightbox__stage" data-yig-stage>
+    <button type="button" class="yig-lightbox__nav yig-lightbox__nav--prev" data-yig-prev aria-label="{{ 'yarn_ig.prev' | t }}">
+      <span class="svg-wrapper" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+    </button>
+
+    <div class="yig-lightbox__panel" data-yig-panel>
+      <div class="yig-lightbox__media" data-yig-media>
+        <video class="yig-lightbox__video" playsinline loop preload="none" data-yig-video hidden></video>
+        <div class="yig-lightbox__img-wrap" data-yig-img-wrap hidden></div>
+        <div class="yig-lightbox__embed" data-yig-embed hidden></div>
+
+        <button type="button" class="yig-lightbox__play" data-yig-play aria-label="{{ 'yarn_ig.play_pause' | t }}" hidden>
+          <span class="svg-wrapper" aria-hidden="true">{{- 'icon-play.svg' | inline_asset_content -}}</span>
+        </button>
+
+        <div class="yig-lightbox__scrim" data-yig-scrim>
+          <div class="yig-lightbox__ctrl">
+            <span class="yig-lightbox__time" data-yig-time>0:00 / 0:00</span>
+            <button type="button" class="yig-lightbox__mute" data-yig-mute aria-label="{{ 'yarn_ig.mute' | t }}" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path class="yig-mute-waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path class="yig-mute-cross" d="M22 9l-6 6M16 9l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="yig-lightbox__bar" data-yig-bar>
+            <span class="yig-lightbox__bar-fill" data-yig-progress></span>
+          </div>
+        </div>
+
+        {%- comment -%}手机端（<750px）IKEA 同款顶部毛玻璃控件与底部悬浮导购卡{%- endcomment -%}
+        <div class="yig-lightbox__m-top">
+          <div class="yig-lightbox__m-acc">
+            <img src="{{ avatar_src }}" width="28" height="28" alt="" loading="lazy">
+            <span>@hitoami_official</span>
+          </div>
+          <div class="yig-lightbox__m-actions">
+            <button type="button" class="yig-lightbox__m-circle" data-yig-mute-m aria-label="{{ 'yarn_ig.mute' | t }}" aria-pressed="false" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M11 5L6 9H3v6h3l5 4V5z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path class="yig-mute-waves" d="M15.5 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path class="yig-mute-cross" d="M22 9l-6 6M16 9l6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button type="button" class="yig-lightbox__m-circle" data-yig-close-m aria-label="{{ 'yarn_ig.close' | t }}">
+              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-close.svg' | inline_asset_content -}}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="yig-lightbox__m-bot">
+          <p class="yig-lightbox__m-title" data-yig-m-title></p>
+          <p class="yig-lightbox__m-sub" data-yig-m-sub></p>
+          <div class="yig-lightbox__m-card">
+            <div class="yig-lightbox__m-thumb" data-yig-m-thumb></div>
+            <div class="yig-lightbox__m-info">
+              <strong data-yig-m-prod-title></strong>
+              <span data-yig-m-prod-meta></span>
+            </div>
+            <a class="yig-lightbox__m-cta" data-yig-m-cta href="#"></a>
+          </div>
+          <div class="yig-lightbox__m-meta">
+            <a class="yig-lightbox__m-ig" data-yig-m-ig href="#" target="_blank" rel="noopener noreferrer">
+              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-instagram.svg' | inline_asset_content -}}</span>
+              <span>{{ 'yarn_ig.view_on_ig_mobile' | t }} ↗</span>
+            </a>
+            <span class="yig-lightbox__m-time" data-yig-m-time></span>
+          </div>
+          <div class="yig-lightbox__m-bar" data-yig-m-bar hidden>
+            <span class="yig-lightbox__bar-fill" data-yig-m-progress></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="yig-lightbox__details">
+        <header class="yig-lightbox__head">
+          <div class="yig-lightbox__profile">
+            <img class="yig-lightbox__avatar" src="{{ avatar_src }}" width="36" height="36" alt="" loading="lazy">
+            <div class="yig-lightbox__profile-meta">
+              <span class="yig-lightbox__handle">@hitoami_official</span>
+              <span class="yig-lightbox__cat" data-yig-category></span>
+            </div>
+          </div>
+          <div class="yig-lightbox__head-right">
+            <span class="yig-lightbox__counter" data-yig-counter></span>
+            <button type="button" class="yig-lightbox__close" data-yig-close aria-label="{{ 'yarn_ig.close' | t }}">
+              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-close.svg' | inline_asset_content -}}</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="yig-lightbox__body">
+          <h2 class="yig-lightbox__title" data-yig-title></h2>
+
+          <div class="yig-lightbox__products-wrap" data-yig-products-wrap hidden>
+            <div class="yig-lightbox__sec-head">
+              <span>{{ 'yarn_ig.used_yarns' | t }}</span>
+            </div>
+            <div class="yig-lightbox__products" data-yig-products></div>
+            <div class="yig-lightbox__tools" data-yig-note-wrap hidden>
+              <strong>{{ 'yarn_ig.tools_label' | t }}</strong>
+              <span data-yig-note></span>
+            </div>
+          </div>
+
+          <div class="yig-lightbox__fallback" data-yig-fallback-wrap hidden>
+            <div class="yig-lightbox__fallback-head">
+              {% render 'yarn-spot-icon', name: 'yarn-ball', size: 36, base: 'cream' %}
+              <h3>{{ 'yarn_ig.fallback_title' | t }}</h3>
+            </div>
+            <p>{{ 'yarn_ig.fallback_body' | t }}</p>
+          </div>
+        </div>
+
+        <footer class="yig-lightbox__foot">
+          <a class="yig-lightbox__primary-cta" data-yig-primary-cta href="#"></a>
+          <div class="yig-lightbox__foot-row">
+            <a class="yig-lightbox__ig-btn" data-yig-ig-link href="#" target="_blank" rel="noopener noreferrer">
+              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-instagram.svg' | inline_asset_content -}}</span>
+              <span>{{ 'yarn_ig.view_on_ig' | t }} ↗</span>
+            </a>
+            <a class="yig-lightbox__line-btn" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
+              {{ line_label | escape }}
+            </a>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <button type="button" class="yig-lightbox__nav yig-lightbox__nav--next" data-yig-next aria-label="{{ 'yarn_ig.next' | t }}">
+      <span class="svg-wrapper" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+    </button>
+  </div>
+</dialog>

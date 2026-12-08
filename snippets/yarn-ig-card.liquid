@@ -1,0 +1,125 @@
+{%- comment -%}
+  单张 Instagram 作品卡片（基于精简 6 字段：ig_url / video / cover / caption / products / note）。
+  整卡为单个 <button type="button">，不嵌套 <a>，点击打开共享灯箱。
+  参数：
+    item         ig_post Metaobject 或 section.block
+    source_type  'metaobject'（默认）或 'block'
+    index        在 data-yig-items JSON 数组中的下标（0 起）
+    variant      'reel'（首页 9:16） | 'grid'（/pages/ig 4:5） | 'row'（PDP 横排卡）
+{%- endcomment -%}
+{%- liquid
+  assign item_mode = source_type | default: 'metaobject'
+  assign card_variant = variant | default: 'reel'
+
+  if item_mode == 'block'
+    assign p_caption = item.settings.caption
+    assign p_ig_url = item.settings.ig_url | default: settings.social_instagram_link
+    assign p_video = item.settings.video
+    assign p_cover = item.settings.cover
+    assign p_note = item.settings.note
+    assign p_single_prod = item.settings.product
+    assign p_products = blank
+  else
+    assign p_caption = item.caption.value
+    assign p_ig_url = item.ig_url.value | default: settings.social_instagram_link
+    assign p_video = item.video.value
+    assign p_cover = item.cover.value
+    assign p_note = item.note.value
+    assign p_single_prod = blank
+    assign p_products = item.products.value
+  endif
+
+  assign cover_img = p_cover
+  if cover_img == blank and p_video != blank and p_video.preview_image != blank
+    assign cover_img = p_video.preview_image
+  endif
+
+  assign is_video = false
+  if p_video != blank and p_video.sources != blank and p_video.sources.size > 0
+    assign is_video = true
+  elsif p_ig_url contains '/reel/'
+    assign is_video = true
+  endif
+
+  assign first_prod = blank
+  if item_mode == 'block'
+    if p_single_prod != blank and p_single_prod.id != blank and p_single_prod.url != blank and p_single_prod.title != blank
+      assign first_prod = p_single_prod
+    endif
+  elsif p_products != blank
+    for prod in p_products
+      if prod != blank and prod.id != blank and prod.url != blank and prod.title != blank
+        assign first_prod = prod
+        break
+      endif
+    endfor
+  endif
+
+  assign first_prod_name = ''
+  if first_prod != blank
+    assign first_prod_name = first_prod.title
+    if first_prod_name contains '】'
+      assign fp_head = first_prod_name | split: '】' | first
+      if fp_head contains '【'
+        assign first_prod_name = first_prod_name | remove_first: fp_head | remove_first: '】'
+      endif
+    endif
+    assign first_prod_name = first_prod_name | split: '｜' | first | split: '|' | first | strip
+    if first_prod_name == blank
+      assign first_prod_name = first_prod.title
+    endif
+  endif
+
+  assign badge_tone = 'neutral'
+  if first_prod != blank
+    assign badge_text = 'yarn_ig.tag_has_yarn' | t
+    assign badge_tone = 'butter'
+  elsif is_video
+    assign badge_text = 'yarn_ig.tag_course' | t
+  else
+    assign badge_text = 'yarn_ig.tag_preview' | t
+  endif
+
+  assign card_sizes = '(min-width: 750px) 280px, 54vw'
+  if card_variant == 'row'
+    assign card_sizes = '120px'
+  endif
+  assign card_alt = p_caption | default: '' | truncate: 60
+-%}
+{%- if cover_img != blank -%}
+  <button
+    type="button"
+    class="yig-card yig-card--{{ card_variant }}"
+    data-yig-open="{{ index }}"
+    aria-label="{{ p_caption | default: badge_text | truncate: 40 | escape }} — {{ 'yarn_ig.open_post' | t | escape }}"
+  >
+    <span class="yig-card__media">
+      {{ cover_img | image_url: width: 640 | image_tag: widths: '320, 480, 640', sizes: card_sizes, loading: 'lazy', class: 'yig-card__img', alt: card_alt }}
+      {%- if card_variant != 'row' and badge_text != blank -%}
+        <span class="yig-card__badge{% if badge_tone == 'butter' %} yig-card__badge--butter{% endif %}">{{ badge_text | escape }}</span>
+      {%- endif -%}
+      {%- if is_video -%}
+        <span class="yig-card__play" aria-hidden="true">{{- 'icon-play.svg' | inline_asset_content -}}</span>
+      {%- endif -%}
+    </span>
+    <span class="yig-card__body">
+      {%- if card_variant == 'row' and badge_text != blank -%}
+        <span class="yig-card__row-tag">{{ badge_text | escape }}</span>
+      {%- endif -%}
+      {%- if p_caption != blank -%}
+        <span class="yig-card__title">{{ p_caption | truncate: 42 | escape }}</span>
+      {%- endif -%}
+      {%- if card_variant == 'row' -%}
+        {%- if p_note != blank -%}
+          <span class="yig-card__sub">{{ p_note | escape }}</span>
+        {%- endif -%}
+      {%- elsif first_prod != blank -%}
+        <span class="yig-card__meta yig-card__meta--product">{{ first_prod_name | escape }} · {{ first_prod.price | money | strip_html }}</span>
+      {%- elsif is_video -%}
+        <span class="yig-card__meta">{{ 'yarn_ig.browse_beginner' | t }} →</span>
+      {%- else -%}
+        <span class="yig-card__meta">{{ 'yarn_ig.ask_line_fallback' | t }} →</span>
+      {%- endif -%}
+    </span>
+  </button>
+{%- endif -%}
