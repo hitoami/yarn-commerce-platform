@@ -52,6 +52,7 @@
 }
 .yarn-footer .policies li::before { color: var(--yarn-border-subtle); }
 .yarn-footer .footer__list-social { justify-content: flex-start; }
+.yarn-footer .icon-instagram--brand { display: block; width: 22px; height: 22px; border-radius: 5px; }
 .yarn-footer .newsletter-form__message { color: var(--yarn-text-primary); line-height: var(--yarn-leading); }
 @media (max-width: 749px) {
   .yarn-footer .footer__content-top { grid-template-columns: minmax(0, 1fr); gap: var(--yarn-space-5); }

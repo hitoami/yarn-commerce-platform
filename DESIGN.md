@@ -325,6 +325,8 @@ components:
 
 首页品牌区 LINE 入口桌面与手机同一行（#196 手机 A，#292 用户 2026-10-31 选定 [Figma 方案 A](https://www.figma.com/design/dgYI1k4yzVLB1qCcSTA07C) 并要求两端去掉箭头）：`border-subtle` 顶部分隔线、官方 LINE 图标（手机 40px / 桌面 48px）、`text-heading` 添加好友文字（18px / 700）及下方 `text-muted` 说明（手机 13px / 桌面 14px），无箭头、无卡片底色；主链接至少 56px 高。桌面行右侧直接显示 84px 二维码（6px 内边距、`border-card` 细框）与 12px「手机扫码添加」；手机用 14px `text-muted` 原生二维码展开控件（至少 44px 高，与文字左对齐）。二维码保持原始比例。未填 LINE 链接时仍显示联系页回退卡片。
 
+全站社媒按钮（LINE / Instagram，2026-12-08 锦晨确认方案 A）：与站内购买主 CTA（`action` 陶土实心胶囊）明确区分，统一采用暖白底细边胶囊（`bg-surface` + `border-card` + `text-heading`），左侧配官方原色图标（LINE 使用 `assets/line-brand-icon.png`，Instagram 使用几何居中构建的 `assets/icon-instagram-color.svg`）；首页 IG 精选的次入口「查看全部精选 →」降级为 `action` 色轻文字链。
+
 ## Do / Don't
 
 **Do**:延续暖纸+细线+深褐文字的世界;新增文案查三语断行与手机可读;运营内容一律映射到 Shopify 可编辑层;每轮实现后把规范变化蒸馏回本文。
