@@ -50,11 +50,11 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
   .hitoami-slide--default-scene { background: var(--yarn-bg-page); }
   .hitoami-slide--default-scene .hitoami-scene { left: auto; right: 0; width: auto; max-width: 100%; aspect-ratio: 3 / 2; -webkit-mask-image: linear-gradient(90deg, transparent, var(--yarn-text-primary) 24%); mask-image: linear-gradient(90deg, transparent, var(--yarn-text-primary) 24%); }
   .hitoami-slide--default-scene .hitoami-scene img { object-position: 100% 50%; }
-  /* W2 16:9 焦糖手织毯全景满版铺开，左侧暖奶油墙自带留白，仅叠一层柔光雾保字清。 */
+  /* W2/W1-B 16:9 焦糖手织毯全景满版铺开，左侧暖奶油墙自带留白，仅叠一层柔光雾保字清。 */
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene { left: 0; right: 0; width: 100%; aspect-ratio: auto; -webkit-mask-image: none; mask-image: none; }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 62% 55%; }
   .hitoami-slide::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-bg-page) 88%, transparent), color-mix(in srgb, var(--yarn-bg-page) 50%, transparent) 34%, transparent 56%); }
-  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-bg-page) 52%, transparent), color-mix(in srgb, var(--yarn-bg-page) 22%, transparent) 34%, transparent 54%); }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-bg-page) 58%, transparent), color-mix(in srgb, var(--yarn-bg-page) 26%, transparent) 34%, transparent 54%); }
   .hitoami-slide--light::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-text-warm) 88%, transparent), color-mix(in srgb, var(--yarn-text-warm) 55%, transparent) 34%, transparent 60%); }
   .hitoami-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; box-sizing: border-box; width: min(var(--yarn-commerce-max), calc(100% - 64px)); max-width: none; height: 100%; margin: 0 auto; padding: 74px 0 72px; }
   .hitoami-copy > * { max-width: 640px; }
@@ -64,6 +64,13 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
   .hitoami-subtitle { margin-bottom: 24px; font-size: var(--yarn-fs-18); line-height: 1.7; }
   .hitoami-cta { min-height: 50px; padding: 0 24px 0 28px; gap: 10px; font-size: var(--yarn-fs-16); }
   .hitoami-wave { height: 44px; }
+}
+/* 窄屏平板与分屏（750–1023px）：文案提至左上干净暖奶油墙、右侧主体靠右下完整展示，避免副标题与小羊帽重叠。 */
+@media (min-width: 750px) and (max-width: 1023px) {
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 86% 100%; }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(155deg, color-mix(in srgb, var(--yarn-bg-page) 80%, transparent), color-mix(in srgb, var(--yarn-bg-page) 36%, transparent) 40%, transparent 62%); }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy { justify-content: flex-start; padding-top: 108px; }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy > .hitoami-subtitle { max-width: min(24em, 56vw); }
 }
 
 /* The ordinary Shopify header keeps its menu/search/cart behavior over the room. */
