@@ -1,18 +1,13 @@
 {
-  "kind": "AI-composited studio hero image from brand-owned studio photography (W2 caramel knit blanket series — mobile portrait)",
+  "kind": "Mobile portrait derivative of approved W1-B hero image (pixel-identical right crop + seamless sunlit plaster top extension)",
   "date": "2026-12-08",
-  "tool": "Nano Banana image compositing + seamless sunlit wall top extension (PIL) + cwebp (q=88)",
-  "scope": "首页首屏主视觉（手机竖屏，896×1516，匹配 390×660 首屏比例）。上半为纯净暖奶白墙面留白供标题与按钮排布，下半满幅铺设焦糖手织毯、三团 hitoami 棉线、四只森系玩偶与竹钩针织片。",
-  "approval": "2026-12-08 锦晨选定 W2 全桌焦糖手织毯 + 方案 A 文案（配好教程的材料包 / 浏览所有商品）+ CTA 方案 1 暖陶土实心胶囊（Figma YhAhnFWnozOUdwsgCeqq1C node-id=20-6）",
+  "tool": "Exact 880×768 right-side crop of approved W1-B + seamless sunlit plaster top extension (PIL) + cwebp (q=90)",
+  "scope": "首页首屏主视觉（手机竖屏，880×1489，精确匹配 390×660 首屏比例）。由已获批桌面图 W1-B 右侧主体区域直接裁切并向上无缝延展暖奶油墙面，保证 4 只玩偶（含原图小兔子皮标）、3 团棉线腰封、右侧焦糖垫布与前景竹钩针在桌面与手机端 100% 像素一致、零重绘失真。",
+  "approval": "2026-12-08 锦晨审核通过 W1-B 精修定稿（w1b-final-approved.md）+ 方案 A 文案 + CTA 方案 1 暖陶土实心胶囊",
   "slide": "首页主视觉（全品类 · 手机竖屏）",
-  "format": "mobile portrait 896×1516",
+  "format": "mobile portrait 880×1489",
   "references": {
-    "studio_photos": [
-      "3 团马卡龙棉线（天蓝 / 樱花粉 / 鹅黄，含 hitoami 猫咪纸腰封）",
-      "森系钩织玩偶（眼镜小羊、蘑菇小牛、粉色鱼头套柴犬）",
-      "织毛线老鼠奶奶玩偶（去除亚克力/塑料底座）",
-      "焦糖栗棕 × 奶白 × 雾霾蓝手织流苏披肩/毯子"
-    ],
-    "note": "由同批次 W2 竖屏合成图无缝向上延展暖奶油墙面至 390:660 手机首屏比例，保证四只玩偶与焦糖毯在手机端完整不裁切"
+    "derived_from": "assets/hitoami-yarn-wide.webp",
+    "note": "无二次 AI 重绘，完整保留所有原图细节与脚底自然落地阴影"
   }
 }

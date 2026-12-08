@@ -1,18 +1,18 @@
 {
-  "kind": "AI-composited studio hero image from brand-owned studio photography (W2 caramel knit blanket series)",
+  "kind": "Single-hop AI-composited studio hero image with pixel-exact original tag restoration (W1-B warm wood + right-side caramel mat)",
   "date": "2026-12-08",
-  "tool": "Nano Banana image compositing + cwebp (q=88)",
-  "scope": "首页首屏主视觉（桌面 16:9，1376×768）。基于栗子拍摄的真实品牌棚拍原图合成，统一展示 hitoami 三色棉线团、森系钩织玩偶（眼镜小羊、蘑菇小牛、鱼头柴犬、织毛线老鼠奶奶）、焦糖手织流苏毯与竹钩针棉线织片。",
-  "approval": "2026-12-08 锦晨选定 W2 全桌焦糖手织毯 + 方案 A 文案（配好教程的材料包 / 浏览所有商品）+ CTA 方案 1 暖陶土实心胶囊（Figma YhAhnFWnozOUdwsgCeqq1C node-id=20-6）",
+  "tool": "Nano Banana single-hop studio grounding + PIL projective bunny-tag restoration from raw studio original + cwebp (q=90)",
+  "scope": "首页首屏主视觉（桌面 16:9，1376×768）。基于栗子拍摄的真实品牌棚拍原图单步融合：左侧暖光奶油墙与浅暖木桌面留白，右侧克制焦糖手织垫布（仅右下角一束流苏收边），承托 3 团 hitoami 棉线、4 只原图森系钩织玩偶（小羊与柴犬两枚小兔子皮标直接回贴原图实拍像素）与前景竹钩针鹅黄棉线织片。",
+  "approval": "2026-12-08 锦晨审核通过 W1-B 精修定稿（w1b-final-approved.md）+ 方案 A 文案 + CTA 方案 1 暖陶土实心胶囊",
   "slide": "首页主视觉（全品类）",
   "format": "desktop 16:9 1376×768",
   "references": {
     "studio_photos": [
-      "3 团马卡龙棉线（天蓝 / 樱花粉 / 鹅黄，含 hitoami 猫咪纸腰封）",
-      "森系钩织玩偶（眼镜小羊、蘑菇小牛、粉色鱼头套柴犬）",
-      "织毛线老鼠奶奶玩偶（去除亚克力/塑料底座）",
-      "焦糖栗棕 × 奶白 × 雾霾蓝手织流苏披肩/毯子"
+      "3 团马卡龙棉线（天蓝 / 樱花粉 / 鹅黄，含 hitoami 猫咪纸腰封与 One Stitch, More Warmth.）",
+      "森系钩织玩偶（眼镜小羊、蘑菇小牛、粉色鱼头套柴犬，原图小兔子皮标 1:1 像素回贴）",
+      "织毛线老鼠奶奶玩偶（棕色小帽、双细木针与粉织片，去除黑色底座）",
+      "焦糖栗棕 × 奶白 × 雾霾蓝手织流苏毯（折作右侧桌旗垫布）"
     ],
-    "note": "全部基于品牌自有实拍素材合成，不虚构商品评价、销量或外部授权素材"
+    "note": "全部基于品牌自有实拍素材单步融合与原图像素回贴，不虚构商品评价、销量或外部授权素材"
   }
 }
