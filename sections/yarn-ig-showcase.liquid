@@ -80,12 +80,12 @@
             alt=""
           >
           <div class="yig-profile__btns">
-            <a class="yig-btn-primary" href="{{ ig_url | escape }}" target="_blank" rel="noopener noreferrer">
-              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-instagram.svg' | inline_asset_content -}}</span>
+            <a class="yig-btn-social" href="{{ ig_url | escape }}" target="_blank" rel="noopener noreferrer">
+              <img class="yig-social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="20" height="20" loading="lazy" alt="" aria-hidden="true">
               <span>{{ 'yarn_ig.follow_ig' | t }} →</span>
             </a>
-            <a class="yig-btn-outline" href="{{ hub_href | escape }}">
-              <span>{{ 'yarn_ig.view_all' | t }}</span>
+            <a class="yig-link-more" href="{{ hub_href | escape }}">
+              <span>{{ 'yarn_ig.view_all' | t }} <span aria-hidden="true">→</span></span>
             </a>
           </div>
         </div>

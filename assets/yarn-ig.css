@@ -104,16 +104,18 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-profile__btns {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--yarn-space-2);
+  align-items: center;
+  gap: var(--yarn-space-2) var(--yarn-space-3);
   width: 100%;
 }
 
 .yig-btn-primary,
-.yig-btn-outline {
+.yig-btn-outline,
+.yig-btn-social {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   min-height: var(--yarn-touch);
   padding: 0 18px;
   border-radius: var(--yarn-radius-pill);
@@ -137,14 +139,51 @@ body:has(.hitoami-hero--catalog) .yig-home {
   background: var(--yarn-action-strong);
 }
 
-.yig-btn-outline {
+.yig-btn-outline,
+.yig-btn-social {
   border: 1px solid var(--yarn-border-card);
   background: var(--yarn-bg-surface);
   color: var(--yarn-text-heading);
 }
 
-.yig-btn-outline:hover {
+.yig-btn-outline:hover,
+.yig-btn-social:hover {
+  border-color: var(--yarn-text-heading);
   background: var(--yarn-action-subtle-bg);
+}
+
+.yig-social-icon {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+.yig-social-icon--sm {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.yig-link-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--yarn-touch);
+  padding: 0 6px;
+  color: var(--yarn-action);
+  font-family: var(--yarn-body);
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.yig-link-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .yig-btn-primary .svg-wrapper,
@@ -156,7 +195,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
   flex: none;
 }
 
-.yig-profile__btns .yig-btn-primary {
+.yig-profile__btns .yig-btn-primary,
+.yig-profile__btns .yig-btn-social {
   flex: 1 1 auto;
 }
 
@@ -820,16 +860,19 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-lightbox__m-ig {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   color: color-mix(in srgb, var(--yarn-text-inverse) 92%, transparent);
   font-size: var(--yarn-fs-12);
   font-weight: 500;
   text-decoration: none;
 }
 
-.yig-lightbox__m-ig svg {
-  width: 13px;
-  height: 13px;
+.yig-lightbox__m-ig-icon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
 }
 
 .yig-lightbox__m-time {
@@ -1154,33 +1197,37 @@ body:has(.hitoami-hero--catalog) .yig-home {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 36px;
+  gap: 7px;
+  min-height: 38px;
   padding: 0 12px;
+  border: 1px solid var(--yarn-border-card);
   border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-heading);
   font-size: var(--yarn-fs-12);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  transition: background-color 160ms ease-out, border-color 160ms ease-out;
 }
 
-.yig-lightbox__ig-btn {
-  flex: 1 1 auto;
-  border: 1px solid var(--yarn-border-card);
-  background: var(--yarn-bg-page);
-  color: var(--yarn-text-heading);
-}
-
-.yig-lightbox__ig-btn svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-
+.yig-lightbox__ig-btn,
 .yig-lightbox__line-btn {
   flex: 1 1 auto;
-  background: var(--yarn-bg-band);
-  color: var(--yarn-text-heading);
+}
+
+.yig-lightbox__ig-btn:hover,
+.yig-lightbox__line-btn:hover {
+  border-color: var(--yarn-text-heading);
+  background: var(--yarn-action-subtle-bg);
+}
+
+.yig-lightbox__social-icon {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
 }
 
 /* 桌面端：750px 以上切换为居中 820x560 三段式精修舞台灯箱 */
@@ -1222,10 +1269,12 @@ body:has(.hitoami-hero--catalog) .yig-home {
   .yig-profile__btns {
     flex-direction: column;
     align-items: flex-start;
+    gap: 6px;
   }
 
   .yig-profile__btns .yig-btn-primary,
-  .yig-profile__btns .yig-btn-outline {
+  .yig-profile__btns .yig-btn-outline,
+  .yig-profile__btns .yig-btn-social {
     flex: none;
     width: auto;
   }
@@ -1414,6 +1463,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-card:focus-visible,
 .yig-btn-primary:focus-visible,
 .yig-btn-outline:focus-visible,
+.yig-btn-social:focus-visible,
+.yig-link-more:focus-visible,
 .yig-hub__featured:focus-visible,
 .yig-lightbox button:focus-visible,
 .yig-lightbox a:focus-visible {
@@ -1425,6 +1476,9 @@ body:has(.hitoami-hero--catalog) .yig-home {
   .yig-card__img,
   .yig-btn-primary,
   .yig-btn-outline,
+  .yig-btn-social,
+  .yig-lightbox__ig-btn,
+  .yig-lightbox__line-btn,
   .yig-hub__featured,
   .yig-lightbox__prod-card {
     transition: none;

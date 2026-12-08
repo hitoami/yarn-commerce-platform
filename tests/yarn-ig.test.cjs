@@ -69,13 +69,22 @@ test('hybrid video playback supports Shopify video sources and canonical Instagr
   assert.match(lightbox, /<video[^>]*muted[^>]*playsinline/);
 });
 
-test('Instagram follow buttons include icon-instagram.svg and IG yarn cards have no quick-add cart button', () => {
+test('Instagram and LINE buttons use official color brand icons and IG yarn cards have no quick-add cart button', () => {
   const showcase = read('sections/yarn-ig-showcase.liquid');
   const lightbox = read('snippets/yarn-ig-lightbox.liquid');
+  const hub = read('sections/yarn-ig-hub.liquid');
+  const faq = read('sections/yarn-home-guide.liquid');
   const card = read('snippets/yarn-ig-card.liquid');
 
-  assert.match(showcase, /'icon-instagram\.svg'\s*\|\s*inline_asset_content/);
-  assert.match(lightbox, /'icon-instagram\.svg'\s*\|\s*inline_asset_content/);
+  assert.ok(fs.existsSync('assets/icon-instagram-color.svg'), 'centered official Instagram color SVG exists');
+  assert.ok(fs.existsSync('assets/icon-instagram-color.svg.source.json'), 'Instagram color SVG source metadata exists');
+  assert.match(showcase, /'icon-instagram-color\.svg'\s*\|\s*asset_url/);
+  assert.match(showcase, /class="yig-btn-social"/);
+  assert.match(showcase, /class="yig-link-more"/);
+  assert.match(lightbox, /'icon-instagram-color\.svg'\s*\|\s*asset_url/);
+  assert.match(lightbox, /'line-brand-icon\.png'\s*\|\s*asset_url/);
+  assert.match(hub, /'line-brand-icon\.png'\s*\|\s*asset_url/);
+  assert.match(faq, /'line-brand-icon\.png'\s*\|\s*asset_url/);
   assert.doesNotMatch(card, /yarn-card-cart|cart\/add/i);
   assert.doesNotMatch(read('assets/yarn-ig.js'), /cart\/add/i);
 });
