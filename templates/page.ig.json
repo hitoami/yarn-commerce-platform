@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "yarn-ig-hub",
+      "settings": {}
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

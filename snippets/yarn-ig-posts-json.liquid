@@ -1,0 +1,167 @@
+{%- comment -%}
+  将 ig_post Metaobject 列表（6 字段：ig_url / video / cover / caption / products / note）
+  或备用主题区块序列化为供 <yarn-ig-gallery> 灯箱消费的 JSON。
+  参数：
+    items             数组（ig_post Metaobject 或 section.blocks）
+    source_type       'metaobject'（默认）或 'block'
+    limit             最大条数（默认 24）
+    fallback_url      默认降级链接（默认 /collections/yarn）
+    filter_product_id 可选商品 ID；仅序列化关联了该商品的条目（用于毛线 PDP 反查）
+{%- endcomment -%}
+{%- liquid
+  assign item_mode = source_type | default: 'metaobject'
+  assign max_items = limit | default: 24
+  assign default_fallback = fallback_url | default: '/collections/yarn'
+  assign tag_has_yarn = 'yarn_ig.tag_has_yarn' | t
+  assign tag_preview = 'yarn_ig.tag_preview' | t
+  assign tag_course = 'yarn_ig.tag_course' | t
+-%}
+<script type="application/json" data-yig-items>
+[
+  {%- assign emitted = 0 -%}
+  {%- for item in items -%}
+    {%- if emitted >= max_items -%}{%- break -%}{%- endif -%}
+    {%- liquid
+      if item_mode == 'block'
+        if item.type != 'post'
+          continue
+        endif
+        assign p_caption = item.settings.caption
+        assign p_ig_url = item.settings.ig_url | default: settings.social_instagram_link
+        assign p_video = item.settings.video
+        assign p_cover = item.settings.cover
+        assign p_note = item.settings.note
+        assign p_products = blank
+        assign p_single_prod = item.settings.product
+      else
+        assign p_caption = item.caption.value
+        assign p_ig_url = item.ig_url.value | default: settings.social_instagram_link
+        assign p_video = item.video.value
+        assign p_cover = item.cover.value
+        assign p_note = item.note.value
+        assign p_products = item.products.value
+        assign p_single_prod = blank
+      endif
+
+      assign cover_img = p_cover
+      if cover_img == blank and p_video != blank and p_video.preview_image != blank
+        assign cover_img = p_video.preview_image
+      endif
+      if cover_img == blank
+        continue
+      endif
+
+      assign cover_url = cover_img | image_url: width: 960
+      assign is_video = false
+      if p_video != blank and p_video.sources != blank and p_video.sources.size > 0
+        assign is_video = true
+      elsif p_ig_url contains '/reel/'
+        assign is_video = true
+      endif
+
+      assign valid_product_count = 0
+      assign matches_filter = true
+      if filter_product_id != blank
+        assign matches_filter = false
+      endif
+      if item_mode == 'block'
+        if p_single_prod != blank and p_single_prod.id != blank and p_single_prod.url != blank and p_single_prod.title != blank
+          assign valid_product_count = 1
+          if filter_product_id != blank and p_single_prod.id == filter_product_id
+            assign matches_filter = true
+          endif
+        endif
+      elsif p_products != blank
+        for prod in p_products
+          if prod != blank and prod.id != blank and prod.url != blank and prod.title != blank
+            assign valid_product_count = valid_product_count | plus: 1
+            if filter_product_id != blank and prod.id == filter_product_id
+              assign matches_filter = true
+            endif
+          endif
+        endfor
+      endif
+      unless matches_filter
+        continue
+      endunless
+
+      if valid_product_count > 0
+        assign cat_label = tag_has_yarn
+      elsif is_video
+        assign cat_label = tag_course
+      else
+        assign cat_label = tag_preview
+      endif
+    -%}
+    {%- if emitted > 0 -%},{%- endif -%}
+    {
+      "id": {{ item.id | default: emitted | json }},
+      "caption": {{ p_caption | default: '' | json }},
+      "categoryLabel": {{ cat_label | json }},
+      "igUrl": {{ p_ig_url | default: '' | json }},
+      "isVideo": {{ is_video | json }},
+      "coverUrl": {{ cover_url | json }},
+      "note": {{ p_note | default: '' | json }},
+      "fallbackUrl": {{ default_fallback | json }},
+      "videoSources": [
+        {%- if p_video != blank and p_video.sources != blank -%}
+          {%- for src in p_video.sources -%}
+            {%- unless forloop.first -%},{%- endunless -%}
+            { "url": {{ src.url | json }}, "mimeType": {{ src.mime_type | json }} }
+          {%- endfor -%}
+        {%- endif -%}
+      ],
+      "products": [
+        {%- if item_mode == 'block' -%}
+          {%- if p_single_prod != blank and p_single_prod.id != blank and p_single_prod.url != blank and p_single_prod.title != blank -%}
+            {%- liquid
+              assign p_img = p_single_prod.metafields.yarn.card_image.value | default: p_single_prod.featured_image
+              assign p_img_url = ''
+              if p_img != blank
+                assign p_img_url = p_img | image_url: width: 240
+              endif
+              capture p_clean
+                render 'yarn-ig-short-title', title: p_single_prod.title
+              endcapture
+              assign p_clean = p_clean | strip
+            -%}
+            {
+              "title": {{ p_clean | json }},
+              "url": {{ p_single_prod.url | json }},
+              "price": {{ p_single_prod.price | money | strip_html | json }},
+              "imageUrl": {{ p_img_url | json }},
+              "spec": {{ p_single_prod.metafields.yarn.spec_line.value | default: '' | json }}
+            }
+          {%- endif -%}
+        {%- elsif p_products != blank -%}
+          {%- assign prod_emitted = 0 -%}
+          {%- for prod in p_products -%}
+            {%- if prod == blank or prod.id == blank or prod.url == blank or prod.title == blank -%}{%- continue -%}{%- endif -%}
+            {%- liquid
+              assign p_img = prod.metafields.yarn.card_image.value | default: prod.featured_image
+              assign p_img_url = ''
+              if p_img != blank
+                assign p_img_url = p_img | image_url: width: 240
+              endif
+              capture p_clean
+                render 'yarn-ig-short-title', title: prod.title
+              endcapture
+              assign p_clean = p_clean | strip
+            -%}
+            {%- if prod_emitted > 0 -%},{%- endif -%}
+            {
+              "title": {{ p_clean | json }},
+              "url": {{ prod.url | json }},
+              "price": {{ prod.price | money | strip_html | json }},
+              "imageUrl": {{ p_img_url | json }},
+              "spec": {{ prod.metafields.yarn.spec_line.value | default: '' | json }}
+            }
+            {%- assign prod_emitted = prod_emitted | plus: 1 -%}
+          {%- endfor -%}
+        {%- endif -%}
+      ]
+    }
+    {%- assign emitted = emitted | plus: 1 -%}
+  {%- endfor -%}
+]
+</script>

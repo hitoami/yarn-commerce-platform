@@ -1,0 +1,301 @@
+{{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
+{%- liquid
+  assign ig_limit = 24
+  assign avatar_src = 'hitoami-logo-400.webp' | asset_url
+  if section.settings.avatar != blank
+    assign avatar_src = section.settings.avatar | image_url: width: 160
+  endif
+
+  assign meta_items = shop.metaobjects.ig_post.values
+  assign source_type = 'metaobject'
+  assign raw_items = meta_items
+
+  assign valid_count = 0
+  if raw_items != blank
+    for item in raw_items
+      assign c_img = item.cover.value
+      if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+        assign c_img = item.video.value.preview_image
+      endif
+      if c_img != blank
+        assign valid_count = valid_count | plus: 1
+      endif
+    endfor
+  endif
+
+  if valid_count == 0 and section.blocks.size > 0
+    assign source_type = 'block'
+    assign raw_items = section.blocks
+    for block in raw_items
+      if block.type != 'post'
+        continue
+      endif
+      assign c_img = block.settings.cover
+      if c_img == blank and block.settings.video != blank and block.settings.video.preview_image != blank
+        assign c_img = block.settings.video.preview_image
+      endif
+      if c_img != blank
+        assign valid_count = valid_count | plus: 1
+      endif
+    endfor
+  endif
+
+  assign featured_index = -1
+  assign featured_thumb = blank
+  assign featured_title = ''
+  assign featured_sub = ''
+  assign first_prod_index = -1
+  assign first_valid_index = -1
+
+  if valid_count > 0
+    assign scan_idx = 0
+    for item in raw_items
+      if scan_idx >= ig_limit
+        break
+      endif
+      if source_type == 'block'
+        if item.type != 'post'
+          continue
+        endif
+        assign c_img = item.settings.cover
+        if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
+          assign c_img = item.settings.video.preview_image
+        endif
+        if c_img == blank
+          continue
+        endif
+        assign prod_item = item.settings.product
+        assign has_prod = false
+        if prod_item != blank and prod_item.id != blank and prod_item.url != blank and prod_item.title != blank
+          assign has_prod = true
+        endif
+      else
+        assign c_img = item.cover.value
+        if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+          assign c_img = item.video.value.preview_image
+        endif
+        if c_img == blank
+          continue
+        endif
+        assign has_prod = false
+        if item.products.value != blank
+          for pr in item.products.value
+            if pr != blank and pr.id != blank and pr.url != blank and pr.title != blank
+              assign has_prod = true
+              break
+            endif
+          endfor
+        endif
+      endif
+
+      if first_valid_index == -1
+        assign first_valid_index = scan_idx
+      endif
+      if has_prod and first_prod_index == -1
+        assign first_prod_index = scan_idx
+      endif
+      assign scan_idx = scan_idx | plus: 1
+    endfor
+
+    if first_prod_index != -1
+      assign featured_index = first_prod_index
+    else
+      assign featured_index = first_valid_index
+    endif
+
+    assign pick_idx = 0
+    for item in raw_items
+      if pick_idx >= ig_limit
+        break
+      endif
+      if source_type == 'block'
+        if item.type != 'post'
+          continue
+        endif
+        assign c_img = item.settings.cover
+        if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
+          assign c_img = item.settings.video.preview_image
+        endif
+        if c_img == blank
+          continue
+        endif
+        if pick_idx == featured_index
+          assign featured_thumb = c_img
+          assign featured_title = item.settings.caption
+          if item.settings.product != blank and item.settings.product.title != blank
+            capture featured_sub
+              render 'yarn-ig-short-title', title: item.settings.product.title
+            endcapture
+            assign featured_sub = featured_sub | strip
+            assign featured_price = item.settings.product.price | money | strip_html
+            assign featured_sub = featured_sub | append: ' · ' | append: featured_price
+          else
+            assign featured_sub = 'yarn_ig.open_post' | t
+          endif
+          break
+        endif
+      else
+        assign c_img = item.cover.value
+        if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+          assign c_img = item.video.value.preview_image
+        endif
+        if c_img == blank
+          continue
+        endif
+        if pick_idx == featured_index
+          assign featured_thumb = c_img
+          assign featured_title = item.caption.value
+          assign first_pr = blank
+          if item.products.value != blank
+            for pr in item.products.value
+              if pr != blank and pr.id != blank and pr.url != blank and pr.title != blank
+                assign first_pr = pr
+                break
+              endif
+            endfor
+          endif
+          if first_pr != blank
+            capture pr_clean
+              render 'yarn-ig-short-title', title: first_pr.title
+            endcapture
+            assign pr_clean = pr_clean | strip
+            assign pr_price = first_pr.price | money | strip_html
+            assign featured_sub = pr_clean | append: ' · ' | append: pr_price
+          else
+            assign featured_sub = 'yarn_ig.open_post' | t
+          endif
+          break
+        endif
+      endif
+      assign pick_idx = pick_idx | plus: 1
+    endfor
+  endif
+
+  assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+  assign kits_url = pages['kits'].url | default: '/pages/kits'
+  assign line_url = settings.yarn_line_url | default: pages.contact.url | default: '/pages/contact'
+-%}
+{%- capture hub_subtitle -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'subtitle' -%}{%- endcapture -%}
+
+<section class="yig-hub">
+  <yarn-ig-gallery class="yig-shell">
+    <div class="yig-hub__top">
+      <div class="yig-profile__head">
+        <img class="yig-profile__avatar" src="{{ avatar_src }}" width="64" height="64" loading="eager" alt="hitoami">
+        <div class="yig-profile__names">
+          <p class="yig-profile__handle">hitoami · @hitoami_official</p>
+          {%- if hub_subtitle != blank -%}
+            <p class="yig-profile__tagline">{{ hub_subtitle | escape }}</p>
+          {%- endif -%}
+        </div>
+      </div>
+
+      {%- if featured_index >= 0 and featured_thumb != blank -%}
+        <button type="button" class="yig-hub__featured" data-yig-open="{{ featured_index }}">
+          {{ featured_thumb | image_url: width: 160 | image_tag: widths: '100, 160', sizes: '50px', loading: 'eager', class: 'yig-hub__featured-thumb', alt: '' }}
+          <span class="yig-hub__featured-copy">
+            <strong>{{ 'yarn_ig.featured_badge' | t }}{% if featured_title != blank %} · {{ featured_title | truncate: 24 | escape }}{% endif %}</strong>
+            <span>{{ featured_sub | escape }} →</span>
+          </span>
+        </button>
+      {%- endif -%}
+    </div>
+
+    <h1 class="yig-hub__heading">{{ 'yarn_ig.grid_heading' | t }}</h1>
+
+    {%- if valid_count > 0 -%}
+      <div class="yig-hub__grid">
+        {%- assign grid_index = 0 -%}
+        {%- for item in raw_items -%}
+          {%- if grid_index >= ig_limit -%}{%- break -%}{%- endif -%}
+          {%- liquid
+            if source_type == 'block'
+              if item.type != 'post'
+                continue
+              endif
+              assign c_img = item.settings.cover
+              if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
+                assign c_img = item.settings.video.preview_image
+              endif
+            else
+              assign c_img = item.cover.value
+              if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+                assign c_img = item.video.value.preview_image
+              endif
+            endif
+            if c_img == blank
+              continue
+            endif
+          -%}
+          {%- render 'yarn-ig-card', item: item, source_type: source_type, index: grid_index, variant: 'grid' -%}
+          {%- assign grid_index = grid_index | plus: 1 -%}
+        {%- endfor -%}
+      </div>
+    {%- else -%}
+      <p class="yig-empty-note">{{ 'yarn_ig.empty_note' | t }}</p>
+    {%- endif -%}
+
+    <div class="yig-hub__links">
+      <a class="yig-btn-primary" href="{{ yarn_col_url }}">{{ 'yarn_ig.browse_all_yarn' | t }} →</a>
+      <a class="yig-btn-outline" href="{{ kits_url }}">{{ 'yarn_ig.browse_kits' | t }}</a>
+      <a class="yig-btn-outline yig-hub__season-link" href="/pages/season?view=season">{{ 'yarn_ig.browse_season' | t }}</a>
+      <a class="yig-btn-outline" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'yarn_ig.ask_line_short' | t }}</a>
+    </div>
+
+    {%- if valid_count > 0 -%}
+      {%- render 'yarn-ig-posts-json', items: raw_items, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
+      {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar -%}
+    {%- endif -%}
+  </yarn-ig-gallery>
+</section>
+
+{% schema %}
+{
+  "name": "IG Bio 专属承接页",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "avatar",
+      "label": "IG 头像（留空用品牌 Logo）"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "label": "日文 · 副标题",
+      "default": "毛糸・手編み作品・編み物キット｜動画から使った毛糸を探せます"
+    },
+    {
+      "type": "text",
+      "id": "subtitle_zh",
+      "label": "中文 · 副标题",
+      "default": "毛线・手编作品・编织材料包 · 点击作品看短片与用到的毛线"
+    },
+    {
+      "type": "text",
+      "id": "subtitle_en",
+      "label": "英文 · 副标题",
+      "default": "Specialty yarn, handmade pieces & kits · Tap any post to shop the yarn"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "post",
+      "name": "备用 IG 帖子",
+      "settings": [
+        { "type": "url", "id": "ig_url", "label": "Instagram 原帖链接" },
+        { "type": "video", "id": "video", "label": "短视频（Shopify 上传 MP4）" },
+        { "type": "image_picker", "id": "cover", "label": "封面图（视频帖可留空）" },
+        { "type": "textarea", "id": "caption", "label": "1 句说明" },
+        { "type": "product", "id": "product", "label": "关联毛线或材料包" },
+        { "type": "text", "id": "note", "label": "选填 · 材料备注（如 约 3 团 · 钩针 5/0 号）" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "IG Bio 专属承接页"
+    }
+  ]
+}
+{% endschema %}
