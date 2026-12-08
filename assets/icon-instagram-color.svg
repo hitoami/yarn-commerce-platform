@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <radialGradient id="ig-brand-grad" cx="0.28" cy="1.06" r="1.48" gradientUnits="objectBoundingBox">
+      <stop offset="0%" stop-color="#FDF497"/>
+      <stop offset="8%" stop-color="#FDF497"/>
+      <stop offset="44%" stop-color="#FD5949"/>
+      <stop offset="68%" stop-color="#D6249F"/>
+      <stop offset="100%" stop-color="#285AEB"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="24" height="24" rx="6.2" fill="url(#ig-brand-grad)"/>
+  <rect x="5" y="5" width="14" height="14" rx="4" stroke="#FFFFFF" stroke-width="1.65"/>
+  <circle cx="12" cy="12" r="3.35" stroke="#FFFFFF" stroke-width="1.65"/>
+  <circle cx="16.1" cy="7.9" r="0.95" fill="#FFFFFF"/>
+</svg>

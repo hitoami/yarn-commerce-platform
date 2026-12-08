@@ -33,8 +33,11 @@
 .yarn-home-guide--cat .yarn-faq-chat__line-title { color: var(--yarn-text-heading); font: 500 var(--yarn-fs-16)/1.5 var(--yarn-display); }
 .yarn-home-guide--cat .yarn-faq-chat__line-text { margin-top: 4px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); line-height: 1.7; }
 .yarn-faq-chat__line-actions { display: flex; align-items: center; gap: var(--yarn-space-5); }
-.yarn-faq-chat__line-cta { display: inline-flex; align-items: center; min-height: var(--yarn-touch); padding: 0 24px; border-radius: var(--yarn-radius-pill); background: var(--yarn-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.2s ease; }
+.yarn-faq-chat__line-cta { display: inline-flex; align-items: center; gap: 8px; min-height: var(--yarn-touch); padding: 0 24px; border-radius: var(--yarn-radius-pill); background: var(--yarn-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 0.2s ease, border-color 0.2s ease; }
 .yarn-faq-chat__line-cta:hover { background: var(--yarn-action-strong); color: var(--yarn-text-on-action); }
+.yarn-faq-chat__line-cta--social { padding: 0 22px; border: 1px solid var(--yarn-border-card); background: var(--yarn-bg-surface); color: var(--yarn-text-heading); }
+.yarn-faq-chat__line-cta--social:hover { border-color: var(--yarn-text-heading); background: var(--yarn-action-subtle-bg); color: var(--yarn-text-heading); }
+.yarn-faq-chat__line-icon { display: block; flex: none; width: 22px; height: 22px; border-radius: 5px; }
 .yarn-faq-chat__line-cta:focus-visible, .yarn-faq-chat__all:focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 4px; }
 /* 手机上扫自己屏幕上的码没有意义，二维码只在桌面显示。 */
 .yarn-faq-chat__qr { display: none; }

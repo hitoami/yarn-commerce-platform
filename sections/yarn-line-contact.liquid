@@ -51,7 +51,8 @@
       <div class="yarn-line__actions">
         {% if line_has_primary %}
           <a class="button yarn-line__primary" href="{{ section.settings.primary_link }}">
-            {{ line_primary | escape }}
+            <img class="yarn-line__icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="22" height="22" loading="lazy" alt="" aria-hidden="true">
+            <span>{{ line_primary | escape }}</span>
           </a>
           <a class="yarn-line__secondary" href="{{ section.settings.secondary_link | default: routes.contact_url }}">
             {{ line_secondary | escape }} <span aria-hidden="true">{{- 'icon-arrow.svg' | inline_asset_content -}}</span>
@@ -131,10 +132,33 @@
   }
 
   .yarn-line .yarn-line__primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     border-radius: var(--yarn-radius-pill);
-    border-color: var(--yarn-accent);
-    background: var(--yarn-accent);
-    color: var(--yarn-text-on-action);
+    border: 1px solid var(--yarn-border-card);
+    background: var(--yarn-bg-surface);
+    color: var(--yarn-text-heading);
+    box-shadow: none;
+  }
+
+  .yarn-line .yarn-line__primary::before,
+  .yarn-line .yarn-line__primary::after {
+    display: none;
+  }
+
+  .yarn-line .yarn-line__primary:hover {
+    border-color: var(--yarn-text-heading);
+    background: var(--yarn-action-subtle-bg);
+  }
+
+  .yarn-line__icon {
+    display: block;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
   }
 
   .yarn-line .yarn-line__fallback {

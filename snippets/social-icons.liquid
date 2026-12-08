@@ -22,10 +22,8 @@
   {%- endif -%}
   {%- if settings.social_instagram_link != blank -%}
     <li class="list-social__item">
-      <a href="{{ settings.social_instagram_link }}" class="link list-social__link">
-        <span class="svg-wrapper">
-          {{- 'icon-instagram.svg' | inline_asset_content -}}
-        </span>
+      <a href="{{ settings.social_instagram_link }}" class="link list-social__link" target="_blank" rel="noopener noreferrer">
+        <img class="icon icon-instagram icon-instagram--brand" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="22" height="22" loading="lazy" alt="" aria-hidden="true">
         <span class="visually-hidden">{{ 'general.social.links.instagram' | t }}</span>
       </a>
     </li>
