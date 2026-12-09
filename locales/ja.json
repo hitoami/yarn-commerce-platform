@@ -605,7 +605,7 @@
     "restock_ask_contact": "入荷についてお問い合わせ",
     "see_similar": "同じ系統の毛糸を見る",
     "spec_heading": "糸の仕様",
-    "spec_material": "素材",
+    "spec_material": "混率",
     "spec_weight_length": "重さ / 長さ",
     "spec_weight": "重さ",
     "spec_length": "長さ",
@@ -648,7 +648,12 @@
     "care_flat_dry": "日陰の平干し",
     "care_low_iron": "低温アイロン可",
     "care_no_iron": "アイロン不可",
-    "care_no_dry_clean": "ドライクリーニング不可"
+    "care_no_dry_clean": "ドライクリーニング不可",
+    "spec_fiber": "素材",
+    "spec_color_type": "色柄",
+    "spec_works": "向いている作品",
+    "works_cta": "キットを見る →",
+    "works_note_editorial": "必要な玉数をセットに。編み図は公式LINEでお届けします"
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",

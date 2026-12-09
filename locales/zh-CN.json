@@ -648,7 +648,12 @@
     "care_flat_dry": "平铺阴干",
     "care_low_iron": "低温熨烫",
     "care_no_iron": "不可熨烫",
-    "care_no_dry_clean": "不可干洗"
+    "care_no_dry_clean": "不可干洗",
+    "spec_fiber": "材质",
+    "spec_color_type": "花色",
+    "spec_works": "适合织什么",
+    "works_cta": "查看材料包 →",
+    "works_note_editorial": "按团数算好，教程在官方 LINE 免费领取"
   },
   "yarn_project": {
     "kit_step1_title": "下单买线",

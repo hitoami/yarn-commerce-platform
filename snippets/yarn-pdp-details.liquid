@@ -1,21 +1,28 @@
 {%- comment -%}
-  毛线详情页购买区之后的内容（最终 8 字段极简闭环，2026-12-09 锦晨定稿）：
-  - 线的规格（常开不折叠）：yarn.composition / ball_weight_g / ball_length_m / thickness（3 档预设自动按三语输出）
-  - 能织：可公开且有封面、在 materials 或 components 里引用本商品的 yarn_project
-  - 怎么洗：yarn.care（预设选项列表确定映射三语与图标，兼容旧自由文本）
-  - 不再渲染推荐棒针 / 钩针 / 密度 / 用量估算
+  毛线详情页购买区之后的内容（方案 1A · 无缝暖纸编织志，2026-12-09 锦晨定稿）：
+  - 左列：关于这款线（常开，含桌面长文收起）→ 线的规格（常开，2 列细线表：材质 / 粗细 / 重量与长度 / 花色 / 成分 / 适合织什么可点胶囊）
+  - 右列：怎么洗（常开，单列细线清单）→ 3 条店铺政策折叠行（tabs）→ 用这款线能织（材料包导购横卡）
+  - 严格锁定 8 个真实元字段（fiber / composition / ball_weight_g / ball_length_m / thickness / color_type / works / care）
+    与真实关联作品，无数据时整项/整块不渲染，不补写示例值。
+  - 6 枚手绘插画图标（Nano Banana 重绘无底版，yarn-spot-icon 不传 base: 'cream'）。
   参数：product、section_id、tabs（main-product 收集的购买须知折叠行 HTML）
 {%- endcomment -%}
 {%- liquid
   assign y = product.metafields.yarn
-  assign spec_weight = y.ball_weight_g.value
-  assign spec_length = y.ball_length_m.value
-  if spec_length != blank
-    assign spec_length_whole = spec_length | round
-    if spec_length == spec_length_whole
-      assign spec_length = spec_length_whole
-    endif
-  endif
+
+  assign spec_fiber_raw = y.fiber.value | append: '' | strip
+  assign spec_fiber_display = spec_fiber_raw
+  case spec_fiber_raw
+    when '羊毛'
+      assign spec_fiber_display = 'yarn_collection.facet_fiber_wool' | t
+    when '羊毛混纺'
+      assign spec_fiber_display = 'yarn_collection.facet_fiber_wool_blend' | t
+    when '棉'
+      assign spec_fiber_display = 'yarn_collection.facet_fiber_cotton' | t
+    when '合成纤维'
+      assign spec_fiber_display = 'yarn_collection.facet_fiber_synthetic' | t
+  endcase
+
   assign spec_thickness_raw = y.thickness.value | append: '' | strip
   assign spec_thickness_display = spec_thickness_raw
   case spec_thickness_raw
@@ -26,11 +33,102 @@
     when '蓬蓬粗线'
       assign spec_thickness_display = 'yarn_collection.facet_thick_chunky' | t
   endcase
+
+  assign spec_weight = y.ball_weight_g.value
+  assign spec_length = y.ball_length_m.value
+  if spec_length != blank
+    assign spec_length_whole = spec_length | round
+    if spec_length == spec_length_whole
+      assign spec_length = spec_length_whole
+    endif
+  endif
+
+  assign spec_color_display = ''
+  assign spec_color_field = y.color_type
+  if spec_color_field != blank and spec_color_field.value != blank
+    if spec_color_field.type contains 'list'
+      for cv_item in spec_color_field.value
+        assign cv_clean = cv_item | strip
+        assign cv_label = cv_clean
+        if cv_clean == '纯色'
+          assign cv_label = 'yarn_collection.facet_color_solid' | t
+        elsif cv_clean == '段染渐变' or cv_clean == '段染' or cv_clean == '渐变' or cv_clean == '混色' or cv_clean == '彩虹色'
+          assign cv_label = 'yarn_collection.facet_color_variegated' | t
+        endif
+        if cv_label != blank
+          unless spec_color_display contains cv_label
+            if spec_color_display != blank
+              assign spec_color_display = spec_color_display | append: ' · '
+            endif
+            assign spec_color_display = spec_color_display | append: cv_label
+          endunless
+        endif
+      endfor
+    else
+      assign cv_clean = spec_color_field.value | append: '' | strip
+      assign spec_color_display = cv_clean
+      if cv_clean == '纯色'
+        assign spec_color_display = 'yarn_collection.facet_color_solid' | t
+      elsif cv_clean == '段染渐变' or cv_clean == '段染' or cv_clean == '渐变' or cv_clean == '混色' or cv_clean == '彩虹色'
+        assign spec_color_display = 'yarn_collection.facet_color_variegated' | t
+      endif
+    endif
+  endif
+
+  if collections['yarn'] != blank
+    assign yarn_browse_url = collections['yarn'].url
+  else
+    capture yarn_browse_url
+      render 'yarn-local-url', url: '/collections/yarn'
+    endcapture
+    assign yarn_browse_url = yarn_browse_url | strip
+  endif
 -%}
 
+{%- capture spec_works_pills -%}
+  {%- for w_raw in y.works.value -%}
+    {%- assign w_clean = w_raw | strip -%}
+    {%- liquid
+      assign w_slug = ''
+      assign w_label = w_clean
+      case w_clean
+        when '毛衣'
+          assign w_slug = 'sweater'
+          assign w_label = 'yarn_collection.facet_works_sweater' | t
+        when '帽子'
+          assign w_slug = 'hat'
+          assign w_label = 'yarn_collection.facet_works_hat' | t
+        when '围巾'
+          assign w_slug = 'scarf'
+          assign w_label = 'yarn_collection.facet_works_scarf' | t
+        when '毯子'
+          assign w_slug = 'blanket'
+          assign w_label = 'yarn_collection.facet_works_blanket' | t
+        when '包包'
+          assign w_slug = 'bag'
+          assign w_label = 'yarn_collection.facet_works_bag' | t
+        when '玩偶'
+          assign w_slug = 'doll'
+          assign w_label = 'yarn_collection.facet_works_doll' | t
+      endcase
+    -%}
+    {%- if w_label != blank -%}
+      {%- if w_slug != blank -%}
+        <a class="yp-yarn-work-pill" href="{{ yarn_browse_url }}?ycb_works={{ w_slug }}" data-proof-content>{{ w_label | escape }}</a>
+      {%- else -%}
+        <span class="yp-yarn-work-pill" data-proof-content>{{ w_label | escape }}</span>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign spec_works_pills = spec_works_pills | strip -%}
+
 {%- capture spec_rows -%}
-  {%- if y.composition.value != blank -%}
-    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_material' | t }}</dt><dd data-proof-content>{{ y.composition.value | escape }}</dd></div>
+  {%- if spec_fiber_display != blank -%}
+    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_fiber' | t }}</dt><dd data-proof-content>{{ spec_fiber_display | escape }}</dd></div>
+  {%- endif -%}
+  {%- if spec_thickness_display != blank -%}
+    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_thickness' | t }}</dt><dd data-proof-content>{{ spec_thickness_display | escape }}</dd></div>
   {%- endif -%}
   {%- if spec_weight != blank and spec_length != blank -%}
     <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_weight_length' | t }}</dt><dd>{{ 'yarn_pdp.spec_weight_value' | t: weight: spec_weight }} · {{ 'yarn_pdp.spec_length_value' | t: length: spec_length }}</dd></div>
@@ -39,8 +137,14 @@
   {%- elsif spec_length != blank -%}
     <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_length' | t }}</dt><dd>{{ 'yarn_pdp.spec_length_value' | t: length: spec_length }}</dd></div>
   {%- endif -%}
-  {%- if spec_thickness_display != blank -%}
-    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_thickness' | t }}</dt><dd data-proof-content>{{ spec_thickness_display | escape }}</dd></div>
+  {%- if spec_color_display != blank -%}
+    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_color_type' | t }}</dt><dd data-proof-content>{{ spec_color_display | escape }}</dd></div>
+  {%- endif -%}
+  {%- if y.composition.value != blank -%}
+    <div class="yp-yarn-spec__row yp-yarn-spec__row--full yp-yarn-spec__row--composition"><dt>{{ 'yarn_pdp.spec_material' | t }}</dt><dd data-proof-content>{{ y.composition.value | escape }}</dd></div>
+  {%- endif -%}
+  {%- if spec_works_pills != blank -%}
+    <div class="yp-yarn-spec__row yp-yarn-spec__row--full yp-yarn-spec__row--works"><dt>{{ 'yarn_pdp.spec_works' | t }}</dt><dd class="yp-yarn-work-pills">{{ spec_works_pills }}</dd></div>
   {%- endif -%}
 {%- endcapture -%}
 
@@ -62,7 +166,7 @@
       {%- capture work_visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
       {%- if work_visible == 'true' -%}
         {%- assign work_shown = work_shown | plus: 1 -%}
-        {%- render 'yarn-project-pick-card', project: project -%}
+        {%- render 'yarn-project-pick-card', project: project, show_cta: true, clean_yarn_name: true -%}
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
@@ -71,10 +175,19 @@
 {%- assign care_lines = y.care.value -%}
 
 {%- liquid
+  assign has_specs = false
+  if spec_rows contains 'yp-yarn-spec__row'
+    assign has_specs = true
+  endif
   assign has_works = false
   if work_cards contains 'yx-project-pick'
     assign has_works = true
   endif
+  assign has_care = false
+  if care_lines != blank and care_lines.size > 0
+    assign has_care = true
+  endif
+  assign tabs_trimmed = tabs | strip
   assign about_html = ''
   assign about_text = ''
   if product.description != blank
@@ -83,117 +196,121 @@
     endcapture
     assign about_text = about_html | strip_html | strip
   endif
--%}
-
-{%- capture side_acc_items -%}
-  {%- if spec_rows contains 'yp-yarn-spec__row' -%}
-    <details class="yp-acc__item" open>
-      <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'hook-needles', size: 44, base: 'cream' %}<h2 class="yp-acc__title" id="YarnSpec-{{ section_id }}">{{ 'yarn_pdp.spec_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
-      <dl class="yp-yarn-spec">{{ spec_rows }}</dl>
-    </details>
-  {%- endif -%}
-
-  {%- if care_lines != blank and care_lines.size > 0 -%}
-    <details class="yp-acc__item" open>
-      <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'hand-wash', size: 44, base: 'cream' %}<h2 class="yp-acc__title" id="YarnCare-{{ section_id }}">{{ 'yarn_pdp.care_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
-      <ul class="yp-yarn-care">
-        {%- for line in care_lines -%}
-          {%- assign care_raw = line | strip -%}
-          {%- if care_raw != blank -%}
-            {%- liquid
-              assign care_icon = 'icon-washing.svg'
-              assign care_label = care_raw
-              case care_raw
-                when '手洗（30℃以下）'
-                  assign care_icon = 'icon-washing.svg'
-                  assign care_label = 'yarn_pdp.care_hand_wash' | t
-                when '不可漂白'
-                  assign care_icon = 'icon-close-small.svg'
-                  assign care_label = 'yarn_pdp.care_no_bleach' | t
-                when '不可烘干'
-                  assign care_icon = 'icon-close-small.svg'
-                  assign care_label = 'yarn_pdp.care_no_tumble_dry' | t
-                when '平铺阴干'
-                  assign care_icon = 'icon-checkmark.svg'
-                  assign care_label = 'yarn_pdp.care_flat_dry' | t
-                when '低温熨烫'
-                  assign care_icon = 'icon-iron.svg'
-                  assign care_label = 'yarn_pdp.care_low_iron' | t
-                when '不可熨烫'
-                  assign care_icon = 'icon-close-small.svg'
-                  assign care_label = 'yarn_pdp.care_no_iron' | t
-                when '不可干洗'
-                  assign care_icon = 'icon-close-small.svg'
-                  assign care_label = 'yarn_pdp.care_no_dry_clean' | t
-                else
-                  assign care_text = care_raw | downcase
-                  if care_text contains '漂白' or care_text contains 'bleach'
-                    assign care_icon = 'icon-close-small.svg'
-                  elsif care_text contains '熨' or care_text contains 'アイロン' or care_text contains 'iron'
-                    assign care_icon = 'icon-iron.svg'
-                  elsif care_text contains '晾' or care_text contains '干' or care_text contains '乾' or care_text contains '干し' or care_text contains 'dry'
-                    assign care_icon = 'icon-checkmark.svg'
-                  endif
-              endcase
-            -%}
-            <li><span class="svg-wrapper" aria-hidden="true">{{ care_icon | inline_asset_content }}</span><span data-proof-content>{{ care_label | escape }}</span></li>
-          {%- endif -%}
-        {%- endfor -%}
-      </ul>
-    </details>
-  {%- endif -%}
-  {{- tabs -}}
-{%- endcapture -%}
-{%- assign side_acc_trimmed = side_acc_items | strip -%}
-
-{%- liquid
+  assign has_primary = false
+  if about_text != blank or has_specs
+    assign has_primary = true
+  endif
   assign has_side = false
-  if has_works or side_acc_trimmed != blank
+  if has_care or tabs_trimmed != blank or has_works
     assign has_side = true
   endif
 -%}
-{%- if about_text != blank or has_side -%}
-<div class="yp-yarn-details{% if about_text == blank or has_side == false %} yp-yarn-details--single{% endif %}">
-  {%- if about_text != blank -%}
+
+{%- if has_primary or has_side -%}
+<div class="yp-yarn-details{% if has_primary == false or has_side == false %} yp-yarn-details--single{% endif %}">
+  {%- if has_primary -%}
     <div class="yp-yarn-details__about">
-      <div class="yp-acc">
-        <details class="yp-acc__item yp-acc__item--about" open>
-          <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' %}<h2 class="yp-acc__title" id="YarnAbout-{{ section_id }}">{{ 'yarn_pdp.about_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
-          <yarn-about-clamp class="yp-about-clamp">
-            <div class="yp-acc__text rte" id="YarnAboutText-{{ section_id }}" data-about-text>{{ about_html }}</div>
-            <button
-              type="button"
-              class="yp-status__link yp-about-clamp__toggle"
-              aria-expanded="false"
-              aria-controls="YarnAboutText-{{ section_id }}"
-              data-about-toggle
-              hidden
-            >
-              <span data-about-label-more>{{ 'yarn_pdp.about_read_more' | t }}</span>
-              <span data-about-label-less hidden>{{ 'yarn_pdp.about_show_less' | t }}</span>
-            </button>
-          </yarn-about-clamp>
-        </details>
-      </div>
+      {%- if about_text != blank -%}
+        <div class="yp-acc yp-acc--editorial">
+          <details class="yp-acc__item yp-acc__item--about" open>
+            <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'yarn-ball', size: 42 %}<h2 class="yp-acc__title yp-acc__title--editorial" id="YarnAbout-{{ section_id }}">{{ 'yarn_pdp.about_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
+            <yarn-about-clamp class="yp-about-clamp">
+              <div class="yp-acc__text rte" id="YarnAboutText-{{ section_id }}" data-about-text>{{ about_html }}</div>
+              <button
+                type="button"
+                class="yp-status__link yp-about-clamp__toggle"
+                aria-expanded="false"
+                aria-controls="YarnAboutText-{{ section_id }}"
+                data-about-toggle
+                hidden
+              >
+                <span data-about-label-more>{{ 'yarn_pdp.about_read_more' | t }}</span>
+                <span data-about-label-less hidden>{{ 'yarn_pdp.about_show_less' | t }}</span>
+              </button>
+            </yarn-about-clamp>
+          </details>
+        </div>
+      {%- endif -%}
+
+      {%- if has_specs -%}
+        <div class="yp-acc yp-acc--editorial yp-acc--spec">
+          <details class="yp-acc__item" open>
+            <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'hook-needles', size: 42 %}<h2 class="yp-acc__title yp-acc__title--editorial" id="YarnSpec-{{ section_id }}">{{ 'yarn_pdp.spec_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
+            <dl class="yp-yarn-spec">{{ spec_rows }}</dl>
+          </details>
+        </div>
+      {%- endif -%}
     </div>
   {%- endif -%}
 
   {%- if has_side -%}
     <div class="yp-yarn-details__side">
+      {%- if has_care -%}
+        <div class="yp-acc yp-acc--editorial yp-acc--care">
+          <details class="yp-acc__item" open>
+            <summary class="yp-acc__summary">{% render 'yarn-spot-icon', name: 'hand-wash', size: 42 %}<h2 class="yp-acc__title yp-acc__title--editorial" id="YarnCare-{{ section_id }}">{{ 'yarn_pdp.care_heading' | t }}</h2><span class="svg-wrapper yp-acc__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span></summary>
+            <ul class="yp-yarn-care">
+              {%- for line in care_lines -%}
+                {%- assign care_raw = line | strip -%}
+                {%- if care_raw != blank -%}
+                  {%- liquid
+                    assign care_icon = 'icon-washing.svg'
+                    assign care_label = care_raw
+                    case care_raw
+                      when '手洗（30℃以下）'
+                        assign care_icon = 'icon-washing.svg'
+                        assign care_label = 'yarn_pdp.care_hand_wash' | t
+                      when '不可漂白'
+                        assign care_icon = 'icon-close-small.svg'
+                        assign care_label = 'yarn_pdp.care_no_bleach' | t
+                      when '不可烘干'
+                        assign care_icon = 'icon-close-small.svg'
+                        assign care_label = 'yarn_pdp.care_no_tumble_dry' | t
+                      when '平铺阴干'
+                        assign care_icon = 'icon-checkmark.svg'
+                        assign care_label = 'yarn_pdp.care_flat_dry' | t
+                      when '低温熨烫'
+                        assign care_icon = 'icon-iron.svg'
+                        assign care_label = 'yarn_pdp.care_low_iron' | t
+                      when '不可熨烫'
+                        assign care_icon = 'icon-close-small.svg'
+                        assign care_label = 'yarn_pdp.care_no_iron' | t
+                      when '不可干洗'
+                        assign care_icon = 'icon-close-small.svg'
+                        assign care_label = 'yarn_pdp.care_no_dry_clean' | t
+                      else
+                        assign care_text = care_raw | downcase
+                        if care_text contains '漂白' or care_text contains 'bleach'
+                          assign care_icon = 'icon-close-small.svg'
+                        elsif care_text contains '熨' or care_text contains 'アイロン' or care_text contains 'iron'
+                          assign care_icon = 'icon-iron.svg'
+                        elsif care_text contains '晾' or care_text contains '干' or care_text contains '乾' or care_text contains '干し' or care_text contains 'dry'
+                          assign care_icon = 'icon-checkmark.svg'
+                        endif
+                    endcase
+                  -%}
+                  <li><span class="svg-wrapper" aria-hidden="true">{{ care_icon | inline_asset_content }}</span><span data-proof-content>{{ care_label | escape }}</span></li>
+                {%- endif -%}
+              {%- endfor -%}
+            </ul>
+          </details>
+        </div>
+      {%- endif -%}
+
+      {%- if tabs_trimmed != blank -%}
+        <div class="yp-acc yp-acc--policies">
+          {{- tabs -}}
+        </div>
+      {%- endif -%}
+
       {%- if has_works -%}
         <section class="yp-yarn-block yp-yarn-works" aria-labelledby="YarnWorks-{{ section_id }}">
           <div class="yp-yarn-block__head">
             <h2 class="yp-yarn-block__title yp-yarn-block__title--section" id="YarnWorks-{{ section_id }}">{{ 'yarn_pdp.works_heading' | t }}</h2>
-            <p>{{ 'yarn_pdp.works_note' | t }}</p>
+            <p>{{ 'yarn_pdp.works_note_editorial' | t }}</p>
           </div>
           <div class="yx-project-picks yp-yarn-grid">{{ work_cards }}</div>
         </section>
-      {%- endif -%}
-
-      {%- if side_acc_trimmed != blank -%}
-        <div class="yp-acc">
-          {{- side_acc_items -}}
-        </div>
       {%- endif -%}
     </div>
   {%- endif -%}
