@@ -7,8 +7,6 @@
     color: ['solid', 'variegated'],
     fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
     works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll'],
-    grams: ['small', 'mid', 'big'],
-    feature: ['fluffy', 'crochet'],
   };
   const FACET_GROUPS = Object.keys(FACET_ALLOWED);
   const SORT_VALUES = ['price-ascending', 'price-descending', 'created-descending'];
@@ -369,10 +367,6 @@
         this.setState({ ...this.state, stock: false, price: '' });
         return;
       }
-      if (menuKey === 'feature_grams') {
-        this.setState({ ...this.state, beginner: false, facets: { ...this.state.facets, feature: [], grams: [] } });
-        return;
-      }
       if (FACET_ALLOWED[menuKey]) {
         this.setState({ ...this.state, facets: { ...this.state.facets, [menuKey]: [] } });
       }
@@ -532,7 +526,6 @@
         if (key === 'sort') return;
         let selected = 0;
         if (key === 'price_stock') selected = (this.state.stock ? 1 : 0) + (this.state.price ? 1 : 0);
-        else if (key === 'feature_grams') selected = (this.state.beginner ? 1 : 0) + (this.state.facets.feature?.length || 0) + (this.state.facets.grams?.length || 0);
         else selected = this.state.facets[key]?.length || 0;
         menu.classList.toggle('has-active', selected > 0);
         const badge = menu.querySelector('[data-yfb-menu-count]');

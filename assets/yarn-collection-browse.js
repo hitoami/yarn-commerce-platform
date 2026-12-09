@@ -1,5 +1,5 @@
-/* 毛线目录（2026-11-20 Woobles 轻下拉胶囊 + 暖色波浪页头）：
-   与 Header 1:1 对齐的 6 个下拉胶囊（粗细 / 花色 / 材质 / 想织什么 / 特点与克重 / 价格与现货）；
+/* 毛线目录（Woobles 轻下拉胶囊 + 暖色波浪页头）：
+   与 Header 1:1 对齐的 5 个下拉胶囊（粗细 / 花色 / 材质 / 想织什么 / 价格与现货）；
    入口所在组自动隐去，同一组内多选取并集，不同组取交集；价格区间与「仅看现货」即时筛选并同步 URL 参数。 */
 (() => {
   const PRICE_KEYS = ['filter.v.price.gte', 'filter.v.price.lte'];
@@ -41,9 +41,9 @@
     return true;
   }
 
-  const FACET_GROUPS = ['thick', 'color', 'fiber', 'works', 'grams', 'feature'];
+  const FACET_GROUPS = ['thick', 'color', 'fiber', 'works'];
   const STATE_KEYS = ['ycb_beginner', ...FACET_GROUPS.map((group) => `ycb_${group}`)];
-  const RETIRED_KEYS = ['ycb_view', 'ycb_here', 'ycb_weight', 'ycb_cmp'];
+  const RETIRED_KEYS = ['ycb_view', 'ycb_here', 'ycb_weight', 'ycb_cmp', 'ycb_grams', 'ycb_feature'];
   const VALUE = /^[a-z_]{1,24}$/;
   const noFacets = () => Object.fromEntries(FACET_GROUPS.map((group) => [group, []]));
 
@@ -491,10 +491,6 @@
     section.querySelectorAll('[data-yfb-reset]').forEach((btn) => btn.addEventListener('click', () => {
       const grp = btn.dataset.yfbReset;
       if (grp === 'price_stock') { update({ inStock: false, priceBand: '' }); return; }
-      if (grp === 'feature_grams') {
-        update({ beginner: state.entry === 'beginner:yes', facets: { ...state.facets, feature: [], grams: [] } });
-        return;
-      }
       update({ facets: { ...state.facets, [grp]: [] } });
     }));
 

@@ -3,7 +3,7 @@
 (() => {
   const KEYS = new Set([
     'q', 'group', 'browse', 'sort_by', 'variant', 'preview_theme_id',
-    'ycb_beginner', 'ycb_thick', 'ycb_color', 'ycb_fiber', 'ycb_works', 'ycb_grams', 'ycb_feature',
+    'ycb_beginner', 'ycb_thick', 'ycb_color', 'ycb_fiber', 'ycb_works',
   ]);
   function languageUrl(href, currentHref) {
     const current = new URL(currentHref);

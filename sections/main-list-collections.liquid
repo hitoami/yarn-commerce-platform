@@ -189,36 +189,6 @@
                     </div>
                   {%- endfor -%}
                 </div>
-                <div class="ydir__strip">
-                  <span class="ydir__strip-label">{{ 'yarn_collection.facet_group_feature_grams' | t }}：</span>
-                  {%- assign dir_strip_items = 'feature:fluffy|feature:crochet|grams:big' | split: '|' -%}
-                  {%- for sdef in dir_strip_items -%}
-                    {%- liquid
-                      assign spair = sdef | split: ':'
-                      assign sgrp = spair[0]
-                      assign sval = spair[1]
-                      assign stok = ' ' | append: sdef | append: ' '
-                      assign scnt = 0
-                      for row in dir_rows
-                        if row contains stok
-                          assign scnt = scnt | plus: 1
-                        endif
-                      endfor
-                      if sdef == 'grams:big'
-                        assign skey = 'yarn_collection.nav_big'
-                      else
-                        assign skey = 'yarn_collection.facet_' | append: sgrp | append: '_' | append: sval
-                      endif
-                    -%}
-                    {%- if scnt > 0 -%}
-                      <a class="ydir__pill" href="{{ dir_yarn.url }}?ycb_{{ sgrp }}={{ sval }}">
-                        {%- render 'yarn-facet-icon', group: sgrp, value: sval, uid: 'DirStrip' -%}
-                        <span>{{ skey | t }}</span>
-                        <span class="ydir__pill-count">{{ scnt }}</span>
-                      </a>
-                    {%- endif -%}
-                  {%- endfor -%}
-                </div>
               </div>
 
               <div class="ydir__panel">
