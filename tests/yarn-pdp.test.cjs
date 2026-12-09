@@ -115,3 +115,18 @@ test('desktop about clamp uses accessible button and desktop-only truncation', (
   assert.match(js, /customElements\.define\('yarn-about-clamp', YarnAboutClamp\)/);
   assert.match(js, /scrollIntoView\(\{\s*block:\s*'nearest'\s*\}\)/);
 });
+
+test('PDP related products reuse homepage yarn-pick-card and keep recommendation tracking', () => {
+  const section = read('sections/related-products.liquid');
+  assert.match(section, /\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
+  assert.match(section, /render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, clean_title: true/);
+  assert.match(section, /render 'yarn-pick-card', card_product: recommendation, handmade: true/);
+  assert.doesNotMatch(section, /render 'card-product'/);
+  assert.match(section, /<li class="grid__item related-products__item">/);
+  assert.match(section, /<product-component view-event-payload="\{\{ recommendation \| standard_event_data: 'view', context: 'recommendation' \| escape \}\}">/);
+  const css = read('assets/section-related-products.css');
+  assert.match(css, /\.related-products-section\s*\{[\s\S]*background:\s*var\(--yarn-bg-page\)/);
+  assert.match(css, /\.related-products__grid > \.grid__item\s*\{[\s\S]*width:\s*auto/);
+  const globalJs = read('assets/global.js');
+  assert.match(globalJs, /this\.innerHTML = recommendations\.innerHTML;\s*window\.YarnFavorites\?\.render\?\.\(\);/);
+});
