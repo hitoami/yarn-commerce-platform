@@ -46,12 +46,12 @@ test('catalogue section reuses the shared yarn card and never invents placeholde
   assert.match(card, /if card_line and card_product\.metafields\.yarn\.card_line\.value != blank/);
 });
 
-const NONE = { thick: [], color: [], fiber: [], works: [], grams: [], feature: [] };
+const NONE = { thick: [], color: [], fiber: [], works: [] };
 const items = [
-  ' thick:fine fiber:wool_blend color:solid grams:small feature:fluffy ',
-  ' thick:fine fiber:wool works:hat beginner:yes grams:mid ',
-  ' thick:medium fiber:wool works:hat grams:big ',
-  ' thick:chunky fiber:synthetic grams:big beginner:yes ',
+  ' thick:fine fiber:wool_blend color:solid ',
+  ' thick:fine fiber:wool works:hat beginner:yes ',
+  ' thick:medium fiber:wool works:hat ',
+  ' thick:chunky fiber:synthetic beginner:yes ',
   ' fiber:cotton ',
 ];
 
@@ -115,7 +115,7 @@ test('beginner option reads beginner-picks collection; all circles and filter op
   const section = fs.readFileSync('sections/yarn-collection-browse.liquid', 'utf8');
   const menus = fs.readFileSync('snippets/yarn-filter-menus.liquid', 'utf8');
   assert.match(section, /collections\['beginner-picks'\]\.products \| map: 'handle'/);
-  assert.match(menus, /data-ycb-opt="beginner:yes"/);
+  assert.doesNotMatch(menus, /feature_grams|feature:fluffy|feature:crochet|grams:/);
   assert.doesNotMatch(section, /beginner_reason|ycb-reason/);
   assert.doesNotMatch(section, /unless cb_tokens contains cb_token -%\}\{%- continue/);
   const js = fs.readFileSync('assets/yarn-collection-browse.js', 'utf8');
@@ -123,18 +123,23 @@ test('beginner option reads beginner-picks collection; all circles and filter op
   assert.match(js, /button\.hidden = group === entryGroup\(\) \|\| \(\(baseCounts\[opt\] \|\| 0\) === 0 && !on\)/);
 });
 
-test('355 + 2026-11-21: list cards carry yarn-facets tokens; price and stock live in the unified price_stock pill menu', () => {
+test('2026-12-09: list cards carry 4-group yarn-facets tokens (direct fiber/thickness presets) and 5-pill filter bar', () => {
   const section = fs.readFileSync('sections/yarn-collection-browse.liquid', 'utf8');
   const menus = fs.readFileSync('snippets/yarn-filter-menus.liquid', 'utf8');
   assert.match(section, /data-ycb-facets="\{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%\}"/);
-  assert.match(menus, /'small,mid,big'/);
+  assert.doesNotMatch(menus, /'small,mid,big'|feature_grams/);
   assert.match(section, /data-ycb-facet="\{\{ cb_facet_pair\[0\] \}\}:\{\{ cb_facet_value \}\}"/);
   assert.match(menus, /'yarn_collection\.price_and_stock' \| t/);
   assert.match(section, /unless cb_sort_keys contains cb_sort/);
   assert.match(menus, /data-yfb-stock="1"/);
   assert.match(menus, /data-yfb-price=/);
   const facets = fs.readFileSync('snippets/yarn-facets.liquid', 'utf8');
-  for (const field of ['thickness', 'ball_length_m', 'ball_weight_g', 'composition', 'color_type', 'works', 'fluffy', 'crochet']) assert.match(facets, new RegExp(`metafields\\.yarn\\.${field}`), field);
+  for (const field of ['fiber', 'thickness', 'color_type', 'works']) assert.match(facets, new RegExp(`metafields\\.yarn\\.${field}`), field);
+  for (const retired of ['fluffy', 'crochet', 'composition', 'ball_weight_g', 'ball_length_m']) assert.doesNotMatch(facets, new RegExp(`metafields\\.yarn\\.${retired}`), retired);
+  const cardSpec = fs.readFileSync('snippets/yarn-card-spec.liquid', 'utf8');
+  assert.match(cardSpec, /metafields\.yarn\.ball_weight_g/);
+  assert.match(cardSpec, /metafields\.yarn\.ball_length_m/);
+  assert.doesNotMatch(cardSpec, /metafields\.yarn\.spec_line/);
 });
 
 test('2026-11-21: client-side price band and stock matching work cleanly on collection items', () => {
@@ -152,4 +157,14 @@ test('2026-11-21: client-side price band and stock matching work cleanly on coll
 
 test('366: collection pages use the translated collection name in <title>', () => {
   assert.match(fs.readFileSync('layout/theme.liquid', 'utf8'), /template\.name == 'collection' and collection\.title != blank/);
+});
+
+test('2026-12-09: yarn-facets renders exact tokens for 3-tier thickness and 4-option fiber presets', async () => {
+  const { Liquid } = require('liquidjs');
+  const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
+  const render = async (yarn) => (await engine.renderFile('yarn-facets', { product: { handle: 'p', metafields: { yarn } }, beginner_handles: [] })).trim();
+  assert.equal(await render({ thickness: { value: '轻柔细线' }, fiber: { value: '羊毛' } }), 'thick:fine fiber:wool');
+  assert.equal(await render({ thickness: { value: '粗细适中' }, fiber: { value: '羊毛混纺' } }), 'thick:medium fiber:wool_blend');
+  assert.equal(await render({ thickness: { value: '蓬蓬粗线' }, fiber: { value: '棉' } }), 'thick:chunky fiber:cotton');
+  assert.equal(await render({ thickness: { value: '中粗（蓬松）' }, fiber: { value: '合成纤维' }, color_type: { type: 'single_line_text_field', value: '段染渐变' }, works: { value: ['毛衣', '包包'] } }), 'thick:medium fiber:synthetic color:variegated works:sweater works:bag');
 });

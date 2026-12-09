@@ -24,13 +24,6 @@
             "aliases": "细线,极细,細い,細糸,極細,fine"
           }
         },
-        "category-big": {
-          "type": "category",
-          "settings": {
-            "filter": "grams:big",
-            "aliases": "大团,大玉,big ball,big balls"
-          }
-        },
         "category-solid": {
           "type": "category",
           "settings": {
@@ -43,7 +36,6 @@
         "category-beginner",
         "category-gradient",
         "category-fine",
-        "category-big",
         "category-solid"
       ],
       "settings": {

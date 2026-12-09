@@ -28,7 +28,7 @@ test('all Instagram integration theme files exist and templates wire properly', 
     assert.ok(fs.existsSync(file), `${file} exists`);
   }
 
-  const indexJson = JSON.parse(read('templates/index.json'));
+  const indexJson = JSON.parse(read('templates/index.json').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
   assert.equal(indexJson.sections['ig-showcase']?.type, 'yarn-ig-showcase');
   assert.ok(indexJson.order.includes('ig-showcase'), 'homepage order includes ig-showcase');
 

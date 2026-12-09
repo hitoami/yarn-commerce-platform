@@ -124,13 +124,17 @@
                 render 'yarn-ig-short-title', title: p_single_prod.title
               endcapture
               assign p_clean = p_clean | strip
+              capture p_spec
+                render 'yarn-card-spec', product: p_single_prod
+              endcapture
+              assign p_spec = p_spec | strip
             -%}
             {
               "title": {{ p_clean | json }},
               "url": {{ p_single_prod.url | json }},
               "price": {{ p_single_prod.price | money | strip_html | json }},
               "imageUrl": {{ p_img_url | json }},
-              "spec": {{ p_single_prod.metafields.yarn.spec_line.value | default: '' | json }}
+              "spec": {{ p_spec | json }}
             }
           {%- endif -%}
         {%- elsif p_products != blank -%}
@@ -147,6 +151,10 @@
                 render 'yarn-ig-short-title', title: prod.title
               endcapture
               assign p_clean = p_clean | strip
+              capture p_spec
+                render 'yarn-card-spec', product: prod
+              endcapture
+              assign p_spec = p_spec | strip
             -%}
             {%- if prod_emitted > 0 -%},{%- endif -%}
             {
@@ -154,7 +162,7 @@
               "url": {{ prod.url | json }},
               "price": {{ prod.price | money | strip_html | json }},
               "imageUrl": {{ p_img_url | json }},
-              "spec": {{ prod.metafields.yarn.spec_line.value | default: '' | json }}
+              "spec": {{ p_spec | json }}
             }
             {%- assign prod_emitted = prod_emitted | plus: 1 -%}
           {%- endfor -%}
