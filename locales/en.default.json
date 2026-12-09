@@ -641,7 +641,14 @@
     "sticky_selected": "Selected: {{ value }}",
     "about_read_more": "Read more",
     "about_show_less": "Show less",
-    "oos_colors_toggle": {"one":"Out of stock ({{ count }} color)","other":"Out of stock ({{ count }} colors)"}
+    "oos_colors_toggle": {"one":"Out of stock ({{ count }} color)","other":"Out of stock ({{ count }} colors)"},
+    "care_hand_wash": "Hand wash (30°C or below)",
+    "care_no_bleach": "Do not bleach",
+    "care_no_tumble_dry": "Do not tumble dry",
+    "care_flat_dry": "Dry flat in shade",
+    "care_low_iron": "Low iron",
+    "care_no_iron": "Do not iron",
+    "care_no_dry_clean": "Do not dry clean"
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",

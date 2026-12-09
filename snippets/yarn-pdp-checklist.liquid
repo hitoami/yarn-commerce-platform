@@ -1,17 +1,12 @@
 {%- comment -%}
-  毛线详情 v2 首屏 ✓ 清单与保障条（#182，Figma 03 页 v2，借鉴 Woobles 首屏承诺清单）。
-  每行只读 Shopify 已有数据，没有数据的行不渲染，不写示例值：
-  - 克重 · 成分：yarn.ball_weight_g / yarn.composition（无则 material）
+  毛线详情首屏 ✓ 清单与保障条（去重版，2026-12-09）：
+  克重与成分已统一呈现在下方常开的「线的规格」中，首屏清单只保留不重复的购买决策信息：
   - 可以织：引用本商品、可公开且有封面的 yarn_project 标题（最多 2 个）
-  - 参考团数：yarn.usage_estimates 第一条（作品名 + 团数）
-  - 选色状态：只有默认 Variant 且已定价、可售时显示「暂未开放选色」+ 询问入口（替代 #177 的选色说明面板）
-  保障条：免运费门槛（主题设置，0 不显示）/ 选线咨询（LINE 链接或联系页）/ 配送说明。
+  - 选色状态：只有默认 Variant 且已定价、可售时显示「暂未开放选色」+ 询问入口
+  保障条：免运费门槛 / 选线咨询（LINE 或联系页）/ 配送与退换说明。
   参数：product
 {%- endcomment -%}
 {%- liquid
-  assign y = product.metafields.yarn
-  assign ck_composition = y.composition.value | default: y.material.value
-  assign ck_weight = y.ball_weight_g.value
   assign ck_line = settings.yarn_line_url
   if ck_line == blank
     capture ck_line
@@ -48,39 +43,16 @@
       endif
     endif
   endfor
-  assign ck_usage = blank
-  for usage in y.usage_estimates.value
-    if usage.name.value != blank and usage.balls.value > 0
-      assign ck_usage = usage
-      break
-    endif
-  endfor
   assign ck_colour = false
   if product.price > 0 and product.available and product.has_only_default_variant
     assign ck_colour = true
   endif
 -%}
 {%- capture ck_rows -%}
-  {%- if ck_weight != blank or ck_composition != blank -%}
-    <li class="yp-check__row">
-      <span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span>
-      <span data-proof-content>
-        {%- if ck_weight != blank -%}{{ 'yarn_pdp.check_weight' | t: weight: ck_weight }}{%- endif -%}
-        {%- if ck_weight != blank and ck_composition != blank %} · {% endif -%}
-        {%- if ck_composition != blank -%}{{ ck_composition | escape }}{%- endif -%}
-      </span>
-    </li>
-  {%- endif -%}
   {%- if ck_kit_count > 0 -%}
     <li class="yp-check__row">
       <span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span>
       <span data-proof-content>{{ 'yarn_pdp.check_kits' | t: names: ck_kits | escape }}</span>
-    </li>
-  {%- endif -%}
-  {%- if ck_usage != blank -%}
-    <li class="yp-check__row">
-      <span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span>
-      <span data-proof-content>{{ 'yarn_pdp.check_usage' | t: work: ck_usage.name.value, count: ck_usage.balls.value | escape }}</span>
     </li>
   {%- endif -%}
   {%- if ck_colour -%}
@@ -100,7 +72,7 @@
 {%- endif -%}
 
 {%- comment -%}
-  保障条：手机为一行线描图标（免运费 / 选线咨询 / 配送说明）；桌面（#182 D1，用户 2026-10-17 确认）为三格插画：
+  保障条：手机为一行线描图标（免运费 / 选线咨询 / 配送说明）；桌面为三格插画：
   免运费 + 配送说明 / 选线咨询 / 退换（7 日内联系，与退换货说明一致）。
 {%- endcomment -%}
 {%- assign ck_threshold = settings.yarn_free_shipping_threshold -%}

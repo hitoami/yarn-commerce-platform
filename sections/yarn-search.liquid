@@ -53,9 +53,6 @@
             assign category_query = 'ycb_' | append: category_group | append: '=' | append: category_value
             assign category_key = 'yarn_collection.facet_' | append: category_group | append: '_' | append: category_value
           endif
-          if block.settings.filter == 'grams:big'
-            assign category_key = 'yarn_collection.nav_big'
-          endif
           assign category_name = category_key | t
           assign category_count = 0
           assign category_image = block.settings.image
@@ -330,7 +327,7 @@
       "name": "毛线分类",
       "limit": 8,
       "settings": [
-        { "type": "select", "id": "filter", "label": "筛选（与导航、首页吊牌同一套）", "options": [ { "value": "beginner:yes", "label": "新手推荐" }, { "value": "color:variegated", "label": "花色 · 段染渐变" }, { "value": "feature:fluffy", "label": "特点 · 毛茸茸" }, { "value": "thick:fine", "label": "粗细 · 轻柔细线" }, { "value": "feature:crochet", "label": "特点 · 钩针用线" }, { "value": "grams:big", "label": "克重 · 大团（≥150g）" }, { "value": "thick:medium", "label": "粗细 · 粗细适中" }, { "value": "thick:chunky", "label": "粗细 · 蓬蓬粗线" }, { "value": "color:solid", "label": "花色 · 纯色" }, { "value": "fiber:wool", "label": "材质 · 羊毛" }, { "value": "fiber:wool_blend", "label": "材质 · 羊毛混纺" }, { "value": "fiber:cotton", "label": "材质 · 棉" }, { "value": "fiber:synthetic", "label": "材质 · 合成纤维" } ], "default": "color:variegated", "info": "名称用导航里的同一个名字，三语在 Theme locales" },
+        { "type": "select", "id": "filter", "label": "筛选（与导航、首页吊牌同一套）", "options": [ { "value": "beginner:yes", "label": "新手推荐" }, { "value": "color:variegated", "label": "花色 · 段染渐变" }, { "value": "thick:fine", "label": "粗细 · 轻柔细线" }, { "value": "thick:medium", "label": "粗细 · 粗细适中" }, { "value": "thick:chunky", "label": "粗细 · 蓬蓬粗线" }, { "value": "color:solid", "label": "花色 · 纯色" }, { "value": "fiber:wool", "label": "材质 · 羊毛" }, { "value": "fiber:wool_blend", "label": "材质 · 羊毛混纺" }, { "value": "fiber:cotton", "label": "材质 · 棉" }, { "value": "fiber:synthetic", "label": "材质 · 合成纤维" } ], "default": "color:variegated", "info": "名称用导航里的同一个名字，三语在 Theme locales" },
         { "type": "text", "id": "aliases", "label": "搜索别名", "info": "用逗号分隔，三语都可以写，例如：段染,渐变,グラデーション,gradient。关键词对上名称或别名时，毛线结果旁显示「××分类 →」。" },
         { "type": "image_picker", "id": "image", "label": "胶囊小图", "info": "留空时用集合里第一件属于该分类的商品主图" }
       ]

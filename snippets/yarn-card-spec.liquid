@@ -1,8 +1,24 @@
-{%- comment -%}One specification role across cards. Missing data links readers to product facts; never infer yarn weight from shipping weight.{%- endcomment -%}
-{%- capture spec_kind -%}{%- render 'yarn-product-kind', product: product -%}{%- endcapture -%}
-{%- assign spec_kind = spec_kind | strip -%}
-{%- if product.metafields.yarn.spec_line.value != blank -%}
-  {{- product.metafields.yarn.spec_line.value | escape -}}
+{%- comment -%}One specification role across cards. Auto-composed from yarn.ball_weight_g and yarn.ball_length_m in the active locale; never infer yarn weight from shipping weight.{%- endcomment -%}
+{%- liquid
+  capture spec_kind
+    render 'yarn-product-kind', product: product
+  endcapture
+  assign spec_kind = spec_kind | strip
+  assign spec_w = product.metafields.yarn.ball_weight_g.value
+  assign spec_l = product.metafields.yarn.ball_length_m.value
+  if spec_l != blank
+    assign spec_l_whole = spec_l | round
+    if spec_l == spec_l_whole
+      assign spec_l = spec_l_whole
+    endif
+  endif
+-%}
+{%- if spec_w != blank and spec_l != blank -%}
+  {{- 'yarn_pdp.spec_weight_value' | t: weight: spec_w }} · {{ 'yarn_pdp.spec_length_value' | t: length: spec_l -}}
+{%- elsif spec_w != blank -%}
+  {{- 'yarn_pdp.spec_weight_value' | t: weight: spec_w -}}
+{%- elsif spec_l != blank -%}
+  {{- 'yarn_pdp.spec_length_value' | t: length: spec_l -}}
 {%- elsif spec_kind == 'kit' -%}
   {{- 'yarn_project.card_spec_kit' | t -}}
 {%- elsif spec_kind == 'finished' -%}

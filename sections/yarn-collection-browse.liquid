@@ -223,7 +223,7 @@
     </div>
   {%- else -%}
     <div hidden data-ycb-facet-labels>
-      {%- assign cb_facet_groups = 'thick:fine,medium,chunky|color:solid,variegated|fiber:wool,wool_blend,cotton,synthetic|works:sweater,hat,scarf,blanket,bag,doll|grams:small,mid,big|feature:fluffy,crochet' | split: '|' -%}
+      {%- assign cb_facet_groups = 'thick:fine,medium,chunky|color:solid,variegated|fiber:wool,wool_blend,cotton,synthetic|works:sweater,hat,scarf,blanket,bag,doll' | split: '|' -%}
       {%- for cb_facet_group in cb_facet_groups -%}
         {%- assign cb_facet_pair = cb_facet_group | split: ':' -%}
         {%- assign cb_facet_values = cb_facet_pair[1] | split: ',' -%}
@@ -237,8 +237,6 @@
       <span data-ycb-group-label="color">{{ 'yarn_collection.facet_group_color' | t }}</span>
       <span data-ycb-group-label="fiber">{{ 'yarn_collection.facet_group_fiber' | t }}</span>
       <span data-ycb-group-label="works">{{ 'yarn_collection.nav_works' | t }}</span>
-      <span data-ycb-group-label="grams">{{ 'yarn_collection.facet_group_grams' | t }}</span>
-      <span data-ycb-group-label="feature">{{ 'yarn_collection.facet_group_feature' | t }}</span>
     </div>
 
     {% render 'yarn-collection-load-error' %}
@@ -255,7 +253,7 @@
             {%- assign cb_item_image = product.metafields.yarn.card_image.value | default: product.featured_image -%}
             {%- assign cb_item_beginner = false -%}
             {%- if cb_beginner_handles contains product.handle -%}{%- assign cb_item_beginner = true -%}{%- endif -%}
-            <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-spec="{{ product.metafields.yarn.spec_line.value | escape }}" data-ycb-facets="{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
+            <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-facets="{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
               {%- assign cb_eager = false -%}
               {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}
               {%- if cb_handmade -%}
@@ -299,7 +297,7 @@
   ],
   "blocks": [
     { "type": "entry", "name": "入口（分类页标题与说明）", "settings": [
-      { "type": "select", "id": "filter", "label": "从哪个入口进来", "options": [ { "value": "beginner:yes", "label": "新手推荐" }, { "value": "color:variegated", "label": "花色 · 段染渐变" }, { "value": "color:solid", "label": "花色 · 纯色" }, { "value": "thick:fine", "label": "粗细 · 轻柔细线" }, { "value": "thick:medium", "label": "粗细 · 粗细适中" }, { "value": "thick:chunky", "label": "粗细 · 蓬蓬粗线" }, { "value": "works:sweater", "label": "想织什么 · 毛衣" }, { "value": "works:hat", "label": "想织什么 · 帽子" }, { "value": "works:scarf", "label": "想织什么 · 围巾" }, { "value": "works:blanket", "label": "想织什么 · 毯子" }, { "value": "works:bag", "label": "想织什么 · 包包" }, { "value": "works:doll", "label": "想织什么 · 玩偶" }, { "value": "fiber:wool", "label": "材质 · 羊毛" }, { "value": "fiber:wool_blend", "label": "材质 · 羊毛混纺" }, { "value": "fiber:cotton", "label": "材质 · 棉" }, { "value": "fiber:synthetic", "label": "材质 · 合成纤维" }, { "value": "grams:big", "label": "克重 · 大团" } ], "default": "color:variegated", "info": "导航、首页、搜索、圆图带这个筛选进来时，页头换成下面的标题和说明" },
+      { "type": "select", "id": "filter", "label": "从哪个入口进来", "options": [ { "value": "beginner:yes", "label": "新手推荐" }, { "value": "color:variegated", "label": "花色 · 段染渐变" }, { "value": "color:solid", "label": "花色 · 纯色" }, { "value": "thick:fine", "label": "粗细 · 轻柔细线" }, { "value": "thick:medium", "label": "粗细 · 粗细适中" }, { "value": "thick:chunky", "label": "粗细 · 蓬蓬粗线" }, { "value": "works:sweater", "label": "想织什么 · 毛衣" }, { "value": "works:hat", "label": "想织什么 · 帽子" }, { "value": "works:scarf", "label": "想织什么 · 围巾" }, { "value": "works:blanket", "label": "想织什么 · 毯子" }, { "value": "works:bag", "label": "想织什么 · 包包" }, { "value": "works:doll", "label": "想织什么 · 玩偶" }, { "value": "fiber:wool", "label": "材质 · 羊毛" }, { "value": "fiber:wool_blend", "label": "材质 · 羊毛混纺" }, { "value": "fiber:cotton", "label": "材质 · 棉" }, { "value": "fiber:synthetic", "label": "材质 · 合成纤维" } ], "default": "color:variegated", "info": "导航、首页、搜索、圆图带这个筛选进来时，页头换成下面的标题和说明" },
       { "type": "text", "id": "title", "label": "日文 · 标题" },
       { "type": "text", "id": "title_zh", "label": "中文 · 标题" },
       { "type": "text", "id": "title_en", "label": "英文 · 标题" },

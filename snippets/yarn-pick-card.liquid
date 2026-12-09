@@ -1,6 +1,6 @@
 {% comment %}
   商品卡(卡片家族):无框卡片,照片即卡片。图片优先读 metafield yarn.card_image(运营上传的场景图),无则用主图;
-  信息行显示品类与真实颜色数;规格行读 metafield yarn.spec_line(可选,无则省略);
+  信息行显示品类与真实颜色数;规格行由 yarn.ball_weight_g / ball_length_m 按三语自动拼装;
   原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏与加入购物车按钮浮在其上(#153)。
   加入购物车按钮见 snippets/yarn-card-cart.liquid(单款式直接加入,多款式去详情页,售罄禁用)。
   show_discount:在图片左上角显示真实折扣比例(只在有划线价时)。
@@ -88,14 +88,11 @@
         {{ card_image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: card_sizes, loading: 'lazy', alt: card_image.alt | default: card_product.title }}
       {%- endif -%}
     {%- endif -%}
-    {%- assign card_undyed = false -%}
-    {%- if card_product.metafields.yarn.undyed.value == true -%}{%- assign card_undyed = true -%}{%- endif -%}
-    {%- if card_off > 0 or card_stock != blank or beginner or card_undyed -%}
+    {%- if card_off > 0 or card_stock != blank or beginner -%}
       <div class="yx-product-card__media-badges">
         {%- if card_off > 0 -%}<span class="yx-product-card__off">-{{ card_off }}%</span>{%- endif -%}
         {%- if card_stock != blank -%}<span class="yx-product-card__stock{% if card_available == false %} yx-product-card__stock--out{% endif %}">{{ card_stock }}</span>{%- endif -%}
         {%- if beginner -%}<span class="yx-product-card__badge">{{ 'yarn_project.card_badge_beginner' | t }}</span>{%- endif -%}
-        {%- if card_undyed -%}<span class="yx-product-card__badge yx-product-card__badge--undyed">{{ 'yarn_project.card_badge_undyed' | t }}</span>{%- endif -%}
       </div>
     {%- endif -%}
     {%- render 'yarn-favorite-button', entity_type: 'product', entity_id: card_product.id, entity_title: card_product.title, modifier: 'yx-card-fav' -%}

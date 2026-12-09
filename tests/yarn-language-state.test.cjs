@@ -21,13 +21,11 @@ test('keeps the selected variant and redesigned #394 catalog/search facet state 
   assert.equal(next.searchParams.get('ycb_color'), 'variegated');
   assert.equal(next.searchParams.get('ycb_fiber'), 'wool');
   assert.equal(next.searchParams.get('ycb_works'), 'scarf');
-  assert.equal(next.searchParams.get('ycb_grams'), 'mid');
-  assert.equal(next.searchParams.get('ycb_feature'), 'fluffy');
   assert.equal(next.searchParams.get('ycb_beginner'), '1');
   assert.equal(next.searchParams.get('filter.v.availability'), '1');
   assert.equal(next.searchParams.get('filter.v.price.gte'), '500');
   assert.equal(next.searchParams.get('sort_by'), 'price-ascending');
-  for (const retired of ['ycb_view', 'ycb_weight']) assert.equal(next.searchParams.has(retired), false);
+  for (const retired of ['ycb_view', 'ycb_weight', 'ycb_grams', 'ycb_feature']) assert.equal(next.searchParams.has(retired), false);
 });
 
 test('never copies state to a cross-origin destination', () => {

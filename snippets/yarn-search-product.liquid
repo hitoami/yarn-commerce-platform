@@ -20,10 +20,15 @@
     when 'bundle'
       assign search_kind_words = '礼盒 礼品套装 ギフトセット bundle'
   endcase
-  assign search_colors = search_product.metafields.yarn.color_type.value | join: ' '
+  assign search_color_field = search_product.metafields.yarn.color_type
+  if search_color_field.type contains 'list'
+    assign search_colors = search_color_field.value | join: ' '
+  else
+    assign search_colors = search_color_field.value | append: ''
+  endif
   assign search_works = search_product.metafields.yarn.works.value | join: ' '
   assign search_text = search_product.description | strip_html | strip_newlines
-  assign search_text = search_text | append: ' ' | append: search_product.metafields.yarn.spec_line.value
+  assign search_text = search_text | append: ' ' | append: search_product.metafields.yarn.fiber.value
   assign search_text = search_text | append: ' ' | append: search_product.metafields.yarn.composition.value
   assign search_text = search_text | append: ' ' | append: search_product.metafields.yarn.thickness.value
   assign search_text = search_text | append: ' ' | append: search_product.metafields.yarn.card_line.value

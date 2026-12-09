@@ -1,100 +1,67 @@
 {%- comment -%}
-  #355 毛线的导航筛选标记：输出以空格分隔、首尾带空格的标记，如「 thick:fine fiber:wool color:solid works:hat grams:big 」。
-  页头下拉（只显示有商品的项）与毛线目录（网址 ycb_thick / ycb_color / ycb_fiber / ycb_works / ycb_grams / ycb_feature）共用这一份算法。
-  分类定稿（2026-11-19，锦晨确认）：粗细以选品表标注为准，花色只分纯色 / 段染渐变，马海毛并进羊毛混纺，毛茸茸与钩针用线是人工勾选。
-  - 粗细：商品字段 yarn.thickness（照选品表「粗细」列填，如「特粗」「中粗（蓬松）」「中细」，也认三档名字）：
-    特粗 / 超粗 / 粗 → chunky（蓬蓬粗线），中粗 → medium（粗细适中），中细 / 细 / 超细 → fine（轻柔细线）。
-    也认日文标注：並太 / 合太 → medium，極太 / 超極太 → chunky，中細 / 合細 / 極細 → fine。
-    没填时退回按每 100g 米数（yarn.ball_length_m / yarn.ball_weight_g）：≤200 chunky，≤350 medium，其余 fine；都缺不标。
-  - 材质：成分（yarn.composition，已按语言翻译，日 / 中 / 英关键词都认）：全是羊毛类（羊毛、美利奴、羊驼）→ wool；
-    含羊毛类或马海毛 → wool_blend；棉 ≥50% 或未写百分比的棉 → cotton；其余 → synthetic。
-  - 花色：yarn.color_type，纯色 → solid，段染 / 渐变 / 混色 / 彩虹色 / 段染渐变 → variegated。
-  - 织什么：yarn.works（后台中文选项，可多选），在这里换成英文标记。
-  - 克重：yarn.ball_weight_g，≤50g small，51–149g mid，≥150g big（大团）。
-  - 新手推荐（#365）：属于手动集合 beginner-picks 的毛线标 beginner:yes（调用方可预传 beginner_handles 避免重复读取集合）。
-  - 特点：yarn.fluffy 为真 → feature:fluffy（毛茸茸），yarn.crochet 为真 → feature:crochet（钩针用线），可以同时有。
+  毛线导航与目录筛选标记：输出以空格分隔、首尾带空格的标记，如「 thick:fine fiber:wool color:solid works:hat 」。
+  页头下拉（只显示有商品的项）、毛线目录（ycb_thick / ycb_color / ycb_fiber / ycb_works）与搜索页共用这一份算法。
+  最终 8 字段闭环（2026-12-09 锦晨定稿）：全部读预设单选/多选元字段，不做成分字符串推断，不再使用 fluffy / crochet / grams。
+  - 粗细：yarn.thickness（3 档预设：轻柔细线 → fine，粗细适中 → medium，蓬蓬粗线 → chunky；兼容旧中文/日文标注）。
+  - 材质：yarn.fiber（4 档预设：羊毛 → wool，羊毛混纺 → wool_blend，棉 → cotton，合成纤维 → synthetic）。
+  - 花色：yarn.color_type（2 档预设：纯色 → solid，段染渐变 → variegated；兼容旧多选列表和段染/渐变/混色/彩虹色）。
+  - 织什么：yarn.works（6 档预设多选：毛衣 / 帽子 / 围巾 / 毯子 / 包包 / 玩偶）。
+  - 新手推荐：属于手动集合 beginner-picks 的毛线标 beginner:yes。
   用法：{%- capture tokens -%}{%- render 'yarn-facets', product: p, beginner_handles: handles -%}{%- endcapture -%}
 {%- endcomment -%}
 {%- liquid
-  assign yf_w = product.metafields.yarn.ball_weight_g.value | plus: 0
-  assign yf_len = product.metafields.yarn.ball_length_m.value | plus: 0
   echo ' '
-  assign yf_th = product.metafields.yarn.thickness.value | append: '' | split: '（' | first | split: '(' | first | strip | downcase
-  if yf_th contains '中粗' or yf_th contains '粗细适中' or yf_th contains '並太' or yf_th contains '并太' or yf_th contains '合太' or yf_th contains 'medium'
-    echo 'thick:medium '
-  elsif yf_th contains '粗' or yf_th contains '太' or yf_th contains 'chunky'
-    echo 'thick:chunky '
-  elsif yf_th contains '细' or yf_th contains '細' or yf_th contains 'fine'
-    echo 'thick:fine '
-  elsif yf_w > 0 and yf_len > 0
-    assign yf_per = yf_len | times: 100 | divided_by: yf_w
-    if yf_per <= 200
-      echo 'thick:chunky '
-    elsif yf_per <= 350
-      echo 'thick:medium '
-    else
-      echo 'thick:fine '
-    endif
-  endif
 
-  assign yf_comp = product.metafields.yarn.composition.value | downcase | replace: '＋', '/' | replace: '+', '/'
-  if yf_comp != blank
-    assign yf_parts = yf_comp | split: '/'
-    assign yf_any_wool = false
-    assign yf_all_wool = true
-    assign yf_mohair = false
-    assign yf_cotton = false
-    for yf_part in yf_parts
-      assign yf_p = yf_part | strip
-      if yf_p == blank
-        continue
-      endif
-      assign yf_is_wool = false
-      if yf_p contains '马海' or yf_p contains 'モヘア' or yf_p contains 'mohair'
-        assign yf_mohair = true
-        assign yf_any_wool = true
-      endif
-      if yf_p contains '羊毛' or yf_p contains '美利奴' or yf_p contains '羊驼' or yf_p contains 'ウール' or yf_p contains 'メリノ' or yf_p contains 'アルパカ' or yf_p contains 'wool' or yf_p contains 'merino' or yf_p contains 'alpaca'
-        assign yf_is_wool = true
-        assign yf_any_wool = true
-      endif
-      unless yf_is_wool
-        assign yf_all_wool = false
-      endunless
-      if yf_p contains '棉' or yf_p contains '綿' or yf_p contains 'コットン' or yf_p contains 'cotton'
-        if yf_p contains '%'
-          assign yf_pct = yf_p | split: '%' | first | plus: 0
-          if yf_pct >= 50
-            assign yf_cotton = true
-          endif
-        else
-          assign yf_cotton = true
-        endif
-      endif
-    endfor
-    if yf_mohair
-      assign yf_all_wool = false
-    endif
-    if yf_all_wool
-      echo 'fiber:wool '
-    elsif yf_any_wool
-      echo 'fiber:wool_blend '
-    elsif yf_cotton
-      echo 'fiber:cotton '
+  assign yf_th = product.metafields.yarn.thickness.value | append: '' | split: '（' | first | split: '(' | first | strip | downcase
+  case yf_th
+    when '轻柔细线'
+      echo 'thick:fine '
+    when '粗细适中'
+      echo 'thick:medium '
+    when '蓬蓬粗线'
+      echo 'thick:chunky '
     else
+      if yf_th contains '中粗' or yf_th contains '並太' or yf_th contains '并太' or yf_th contains '合太' or yf_th contains 'medium'
+        echo 'thick:medium '
+      elsif yf_th contains '细' or yf_th contains '細' or yf_th contains 'fine'
+        echo 'thick:fine '
+      elsif yf_th contains '粗' or yf_th contains '太' or yf_th contains 'chunky'
+        echo 'thick:chunky '
+      endif
+  endcase
+
+  assign yf_fiber = product.metafields.yarn.fiber.value | append: '' | strip
+  case yf_fiber
+    when '羊毛'
+      echo 'fiber:wool '
+    when '羊毛混纺'
+      echo 'fiber:wool_blend '
+    when '棉'
+      echo 'fiber:cotton '
+    when '合成纤维'
       echo 'fiber:synthetic '
-    endif
-  endif
+  endcase
 
   assign yf_solid = false
   assign yf_multi = false
-  for yf_v in product.metafields.yarn.color_type.value
-    if yf_v == '纯色'
+  assign yf_color_field = product.metafields.yarn.color_type
+  if yf_color_field.type contains 'list'
+    for yf_v in yf_color_field.value
+      assign yf_cv = yf_v | strip
+      if yf_cv == '纯色'
+        assign yf_solid = true
+      elsif yf_cv == '段染渐变' or yf_cv == '段染' or yf_cv == '渐变' or yf_cv == '混色' or yf_cv == '彩虹色'
+        assign yf_multi = true
+      endif
+    endfor
+  else
+    assign yf_cv = yf_color_field.value | append: '' | strip
+    if yf_cv == '纯色'
       assign yf_solid = true
-    elsif yf_v == '段染' or yf_v == '渐变' or yf_v == '混色' or yf_v == '彩虹色' or yf_v == '段染渐变'
+    elsif yf_cv == '段染渐变' or yf_cv == '段染' or yf_cv == '渐变' or yf_cv == '混色' or yf_cv == '彩虹色'
       assign yf_multi = true
     endif
-  endfor
+  endif
   if yf_solid
     echo 'color:solid '
   endif
@@ -125,21 +92,5 @@
   endif
   if yf_beginner_handles contains product.handle
     echo 'beginner:yes '
-  endif
-  if product.metafields.yarn.fluffy.value == true
-    echo 'feature:fluffy '
-  endif
-  if product.metafields.yarn.crochet.value == true
-    echo 'feature:crochet '
-  endif
-
-  if yf_w > 0
-    if yf_w <= 50
-      echo 'grams:small '
-    elsif yf_w < 150
-      echo 'grams:mid '
-    else
-      echo 'grams:big '
-    endif
   endif
 -%}

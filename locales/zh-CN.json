@@ -641,7 +641,14 @@
     "sticky_selected": "已选：{{ value }}",
     "about_read_more": "展开全文",
     "about_show_less": "收起",
-    "oos_colors_toggle": {"one":"目前缺货（{{ count }} 色）","other":"目前缺货（{{ count }} 色）"}
+    "oos_colors_toggle": {"one":"目前缺货（{{ count }} 色）","other":"目前缺货（{{ count }} 色）"},
+    "care_hand_wash": "手洗（30℃以下）",
+    "care_no_bleach": "不可漂白",
+    "care_no_tumble_dry": "不可烘干",
+    "care_flat_dry": "平铺阴干",
+    "care_low_iron": "低温熨烫",
+    "care_no_iron": "不可熨烫",
+    "care_no_dry_clean": "不可干洗"
   },
   "yarn_project": {
     "kit_step1_title": "下单买线",
