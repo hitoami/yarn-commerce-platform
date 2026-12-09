@@ -1,9 +1,5 @@
 {
   "sections": {
-    "scroll-cat": {
-      "type": "yarn-scroll-cat",
-      "settings": {}
-    },
     "hero": {
       "type": "hitoami-hero",
       "blocks": {
@@ -21,7 +17,8 @@
             "text_en": "Tactile yarns, step-by-step knit kits, and warm handmade pieces—ready for your next gentle project.",
             "cta": "すべての商品を見る",
             "cta_zh": "浏览所有商品",
-            "cta_en": "Browse all products"
+            "cta_en": "Browse all products",
+            "link": ""
           }
         }
       },
@@ -31,146 +28,6 @@
       "settings": {
         "catalog_layout": true
       }
-    },
-    "guide-strip": {
-      "type": "yarn-guide-strip",
-      "blocks": {
-        "node-yarn": {
-          "type": "node",
-          "settings": {
-            "icon": "yarn",
-            "link": "shopify://collections/yarn",
-            "title": "毛糸を選ぶ",
-            "text": "太さと素材で糸を探す",
-            "title_zh": "挑毛线",
-            "text_zh": "按粗细和材质找线",
-            "title_en": "Pick yarn",
-            "text_en": "Find yarn by weight and fiber"
-          }
-        },
-        "node-kit": {
-          "type": "node",
-          "settings": {
-            "icon": "kit",
-            "link": "shopify://collections/knit-kits",
-            "title": "編みキットを見る",
-            "text": "糸と編み図をひとつに",
-            "title_zh": "看编织包",
-            "text_zh": "线材与图解配成一包",
-            "title_en": "Browse kits",
-            "text_en": "Yarn and pattern in one pack"
-          }
-        },
-        "node-finished": {
-          "type": "node",
-          "settings": {
-            "icon": "sweater",
-            "link": "shopify://collections/finished-goods",
-            "title": "完成品をおうちへ",
-            "text": "編まなくても手に入る",
-            "title_zh": "带成品回家",
-            "text_zh": "不动手也能拥有",
-            "title_en": "Take one home",
-            "text_en": "Yours without knitting"
-          }
-        },
-        "node-tools": {
-          "type": "node",
-          "settings": {
-            "icon": "tools",
-            "link": "/collections/tools",
-            "title": "道具を選ぶ",
-            "text": "かぎ針・棒針と小物",
-            "title_zh": "挑工具",
-            "text_zh": "钩针、棒针与小配件",
-            "title_en": "Pick tools",
-            "text_en": "Hooks, needles and notions"
-          }
-        }
-      },
-      "block_order": [
-        "node-yarn",
-        "node-kit",
-        "node-finished",
-        "node-tools"
-      ],
-      "settings": {},
-      "disabled": true
-    },
-    "story": {
-      "type": "hitoami-story",
-      "settings": {
-        "image": "shopify://shop_images/82764f4a29429f8f3178eb4b359d69ac.jpg",
-        "use_shop_video": true,
-        "hide_line": true,
-        "use_brand_scene": true,
-        "line_link": "https://lin.ee/p5xrDGo",
-        "story_heading": "最初のひと目から、\n編みもので、人と暮らしをやさしくつなぐ。",
-        "story_heading_zh": "从第一针开始，\n用编织，温柔连接人与生活。",
-        "story_heading_en": "From the first stitch,\nweaving warmth into everyday connections.",
-        "story_text": "<p>hitoami は、小さなオンラインの毛糸屋さんです。はじめて毛糸に触れる人も、手づくりが好きな人も、自分のペースで編みものを楽しめる場所でありたいと思っています。何を編もうか、どの糸にするか、何玉いるか迷ったら、LINE でスタッフに気軽に話しかけてください。急がなくて大丈夫、ゆっくりお話ししましょう。</p>",
-        "story_text_zh": "<p>hitoami 是一家小小的线上毛线店。无论初次拿起毛线，还是早已钟情手作，都能在这里按自己的节奏享受编织。想织点什么、不知道选哪团、要买几团，都可以在 LINE 上告诉店员。不急，我们慢慢聊。</p>",
-        "story_text_en": "<p>hitoami is a small online yarn shop. Whether you’re picking up yarn for the first time or have loved making things for years, this is a place to enjoy knitting at your own pace. Not sure what to make, which yarn to choose or how many balls you need? Just tell our staff on LINE. No rush, we’ll take it slowly together.</p>"
-      }
-    },
-    "yarn-entries": {
-      "type": "yarn-entry-circles",
-      "blocks": {
-        "entry-1": {
-          "type": "entry",
-          "settings": {
-            "field": "yarn.texture",
-            "entry": "gradient",
-            "source_photo": "hitoami-source-texture-7.jpeg"
-          }
-        },
-        "entry-2": {
-          "type": "entry",
-          "settings": {
-            "field": "yarn.texture",
-            "entry": "fluffy",
-            "source_photo": "hitoami-source-texture-14.jpeg"
-          }
-        },
-        "entry-3": {
-          "type": "entry",
-          "settings": {
-            "field": "yarn.texture",
-            "entry": "loop-fancy",
-            "source_photo": "hitoami-source-texture-23.jpeg"
-          }
-        },
-        "entry-4": {
-          "type": "entry",
-          "settings": {
-            "field": "yarn.texture",
-            "entry": "fine-airy",
-            "source_photo": "hitoami-source-texture-8.jpeg"
-          }
-        },
-        "entry-5": {
-          "type": "entry",
-          "settings": {
-            "field": "yarn.texture",
-            "entry": "basic-solid",
-            "source_photo": "hitoami-source-texture-5.jpeg"
-          }
-        }
-      },
-      "block_order": [
-        "entry-1",
-        "entry-2",
-        "entry-3",
-        "entry-4",
-        "entry-5"
-      ],
-      "settings": {
-        "collection": "yarn",
-        "heading_zh": "想找什么样的毛线？",
-        "heading": "どんな毛糸をお探しですか？",
-        "heading_en": "What kind of yarn are you looking for?"
-      },
-      "disabled": true
     },
     "sale-picks": {
       "type": "yarn-picks",
@@ -183,31 +40,186 @@
         "note_en": "",
         "collection": "sale",
         "mode": "sale",
+        "layout": "grid",
+        "clean_title": true,
+        "all_collection": "",
+        "all_link": "",
         "all_label": "セールをすべて見る",
         "all_label_zh": "全部折扣",
         "all_label_en": "All sale items",
-        "products_to_show": 10,
-        "columns_desktop": 4,
-        "exit_enabled": false,
-        "color_scheme": "scheme-1",
-        "layout": "grid",
-        "products_to_show_mobile": 4,
-        "clean_title": true,
         "show_empty": true,
         "empty_text": "いまセール中の商品はありません。",
         "empty_text_zh": "目前没有折扣商品，新折扣会出现在这里。",
-        "empty_text_en": "Nothing on sale right now. New offers will show up here."
+        "empty_text_en": "Nothing on sale right now. New offers will show up here.",
+        "products_to_show": 10,
+        "products_to_show_mobile": 4,
+        "columns_desktop": 4,
+        "exit_enabled": false,
+        "exit_title": "",
+        "exit_title_zh": "",
+        "exit_title_en": "",
+        "exit_text": "",
+        "exit_text_zh": "",
+        "exit_text_en": "",
+        "exit_cta": "",
+        "exit_cta_zh": "",
+        "exit_cta_en": "",
+        "exit_link": "",
+        "exit_note": "",
+        "exit_note_zh": "",
+        "exit_note_en": "",
+        "placeholder_count": 0,
+        "teaser_text": "スタッフが一つずつ編んでいます。入荷したら LINE でお知らせします。",
+        "teaser_text_zh": "店员正在一件件织，上架后会在 LINE 通知你。",
+        "teaser_text_en": "We are knitting them one by one. We will tell you on LINE when they arrive.",
+        "teaser_link": "",
+        "teaser_cta": "LINE で友だち追加",
+        "teaser_cta_zh": "加 LINE 好友",
+        "teaser_cta_en": "Add us on LINE",
+        "placeholder_label": "準備中",
+        "placeholder_label_zh": "准备中",
+        "placeholder_label_en": "Coming soon",
+        "placeholder_photo": "完成品の写真",
+        "placeholder_photo_zh": "成品照片",
+        "placeholder_photo_en": "Photo coming soon",
+        "color_scheme": "scheme-1"
+      }
+    },
+    "picks-featured": {
+      "type": "yarn-picks",
+      "settings": {
+        "heading": "店長のおすすめ毛糸",
+        "heading_zh": "本店精选毛线",
+        "heading_en": "Our picks",
+        "note": "迷ったら、まずはこの中から。",
+        "note_zh": "店里最想推荐给你的几款。",
+        "note_en": "The yarns we would pick first.",
+        "collection": "home-featured",
+        "mode": "collection",
+        "layout": "grid",
+        "clean_title": true,
+        "all_collection": "yarn",
+        "all_link": "",
+        "all_label": "すべての毛糸を見る",
+        "all_label_zh": "查看全部毛线",
+        "all_label_en": "View all yarn",
+        "show_empty": true,
+        "empty_text": "おすすめの毛糸を準備しています。",
+        "empty_text_zh": "精选正在整理中。",
+        "empty_text_en": "Our picks are on the way.",
+        "products_to_show": 8,
+        "products_to_show_mobile": 4,
+        "columns_desktop": 4,
+        "exit_enabled": false,
+        "exit_title": "",
+        "exit_title_zh": "",
+        "exit_title_en": "",
+        "exit_text": "",
+        "exit_text_zh": "",
+        "exit_text_en": "",
+        "exit_cta": "",
+        "exit_cta_zh": "",
+        "exit_cta_en": "",
+        "exit_link": "",
+        "exit_note": "",
+        "exit_note_zh": "",
+        "exit_note_en": "",
+        "placeholder_count": 0,
+        "teaser_text": "スタッフが一つずつ編んでいます。入荷したら LINE でお知らせします。",
+        "teaser_text_zh": "店员正在一件件织，上架后会在 LINE 通知你。",
+        "teaser_text_en": "We are knitting them one by one. We will tell you on LINE when they arrive.",
+        "teaser_link": "",
+        "teaser_cta": "LINE で友だち追加",
+        "teaser_cta_zh": "加 LINE 好友",
+        "teaser_cta_en": "Add us on LINE",
+        "placeholder_label": "準備中",
+        "placeholder_label_zh": "准备中",
+        "placeholder_label_en": "Coming soon",
+        "placeholder_photo": "完成品の写真",
+        "placeholder_photo_zh": "成品照片",
+        "placeholder_photo_en": "Photo coming soon",
+        "color_scheme": "scheme-1"
+      }
+    },
+    "season": {
+      "type": "yarn-season-feature",
+      "settings": {
+        "source_image": true,
+        "image": "shopify://shop_images/731400c7c342d78c02d88d23c6a08a2b.jpg",
+        "label": "",
+        "label_zh": "",
+        "label_en": "",
+        "heading": "この季節、\n編みたい色。",
+        "heading_zh": "这一季，\n想织的颜色。",
+        "heading_en": "This season,\ncolours to knit.",
+        "text": "店で選んだ今季の毛糸。ひと玉ごとに、色の物語があります。",
+        "text_zh": "店里挑选的当季毛线，每一团都有自己的颜色故事。",
+        "text_en": "Yarns we picked for the season, each ball with its own colour story.",
+        "link": "/pages/season?view=season",
+        "link_label": "今季の特集を読む",
+        "link_label_zh": "阅读本季专题",
+        "link_label_en": "Read this season's feature"
+      }
+    },
+    "picks-beginner": {
+      "type": "yarn-picks",
+      "settings": {
+        "heading": "はじめての方におすすめ",
+        "heading_zh": "第一次织，从这几款开始",
+        "heading_en": "Good first yarns",
+        "note": "太めで割れにくく、編み目が見やすい糸。",
+        "note_zh": "线粗、不分股、针目看得清。",
+        "note_en": "Thick, smooth yarn with stitches that are easy to see.",
+        "collection": "beginner-picks",
+        "mode": "beginner",
+        "layout": "grid",
+        "clean_title": true,
+        "all_collection": "yarn",
+        "all_link": "",
+        "all_label": "初心者向けをすべて見る",
+        "all_label_zh": "全部新手推荐",
+        "all_label_en": "All beginner picks",
+        "show_empty": true,
+        "empty_text": "初心者向けの毛糸を準備しています。",
+        "empty_text_zh": "新手推荐正在整理中。",
+        "empty_text_en": "Beginner picks are on the way.",
+        "products_to_show": 4,
+        "products_to_show_mobile": 4,
+        "columns_desktop": 4,
+        "exit_enabled": false,
+        "exit_title": "",
+        "exit_title_zh": "",
+        "exit_title_en": "",
+        "exit_text": "",
+        "exit_text_zh": "",
+        "exit_text_en": "",
+        "exit_cta": "",
+        "exit_cta_zh": "",
+        "exit_cta_en": "",
+        "exit_link": "",
+        "exit_note": "",
+        "exit_note_zh": "",
+        "exit_note_en": "",
+        "placeholder_count": 0,
+        "teaser_text": "スタッフが一つずつ編んでいます。入荷したら LINE でお知らせします。",
+        "teaser_text_zh": "店员正在一件件织，上架后会在 LINE 通知你。",
+        "teaser_text_en": "We are knitting them one by one. We will tell you on LINE when they arrive.",
+        "teaser_link": "",
+        "teaser_cta": "LINE で友だち追加",
+        "teaser_cta_zh": "加 LINE 好友",
+        "teaser_cta_en": "Add us on LINE",
+        "placeholder_label": "準備中",
+        "placeholder_label_zh": "准备中",
+        "placeholder_label_en": "Coming soon",
+        "placeholder_photo": "完成品の写真",
+        "placeholder_photo_zh": "成品照片",
+        "placeholder_photo_en": "Photo coming soon",
+        "color_scheme": "scheme-1"
       }
     },
     "project-picks": {
       "type": "yarn-project-picks",
       "settings": {
-        "limit": 4,
-        "all_link": "/pages/kits",
-        "all_label": "編みキットをすべて見る",
-        "all_label_zh": "全部材料包",
-        "all_label_en": "All knitting kits",
-        "color_scheme": "scheme-1",
         "heading": "編みキット",
         "heading_zh": "材料包",
         "heading_en": "Knitting kits",
@@ -231,204 +243,131 @@
         "step_2_note_en": "",
         "step_3_note": "",
         "step_3_note_zh": "",
-        "step_3_note_en": ""
-      }
-    },
-    "beginner-kits": {
-      "type": "yarn-picks",
-      "settings": {
-        "heading": "初心者向けの編みキット",
-        "heading_zh": "新手友好编织包",
-        "heading_en": "Beginner-friendly kits",
-        "note": "「初心者向け」のマークには、理由を添えています。",
-        "note_zh": "带「新手友好」标签的，都写明了理由。",
-        "note_en": "Every beginner-friendly tag comes with a reason.",
-        "collection": "knit-kits",
-        "mode": "collection",
-        "products_to_show": 4,
-        "columns_desktop": 4,
-        "exit_enabled": false,
+        "step_3_note_en": "",
+        "projects": [],
+        "limit": 4,
+        "all_link": "/pages/kits",
+        "all_label": "編みキットをすべて見る",
+        "all_label_zh": "全部材料包",
+        "all_label_en": "All knitting kits",
         "color_scheme": "scheme-1"
-      },
-      "disabled": true
-    },
-    "filter-switch": {
-      "type": "yarn-filter-switch",
-      "settings": {
-        "collection": "yarn",
-        "material_field": "yarn.material",
-        "weight_field": "yarn.weight"
-      },
-      "disabled": true
+      }
     },
     "picks-finished": {
       "type": "yarn-picks",
       "settings": {
         "heading": "手編みの完成品",
+        "heading_zh": "手工编织成品",
+        "heading_en": "Handmade pieces",
         "note": "",
+        "note_zh": "",
+        "note_en": "",
         "collection": "finished-goods",
+        "mode": "handmade",
+        "layout": "grid",
+        "clean_title": false,
+        "all_collection": "",
+        "all_link": "",
+        "all_label": "完成品をすべて見る",
+        "all_label_zh": "全部手织成品",
+        "all_label_en": "All handmade pieces",
+        "show_empty": false,
+        "empty_text": "",
+        "empty_text_zh": "",
+        "empty_text_en": "",
         "products_to_show": 4,
         "products_to_show_mobile": 2,
         "columns_desktop": 4,
         "exit_enabled": false,
-        "color_scheme": "scheme-1",
-        "heading_zh": "手工编织成品",
-        "heading_en": "Handmade pieces",
-        "all_label": "完成品をすべて見る",
-        "all_label_zh": "全部手织成品",
-        "all_label_en": "All handmade pieces",
-        "note_zh": "",
-        "note_en": "",
-        "mode": "handmade",
+        "exit_title": "",
+        "exit_title_zh": "",
+        "exit_title_en": "",
+        "exit_text": "",
+        "exit_text_zh": "",
+        "exit_text_en": "",
+        "exit_cta": "",
+        "exit_cta_zh": "",
+        "exit_cta_en": "",
+        "exit_link": "",
+        "exit_note": "",
+        "exit_note_zh": "",
+        "exit_note_en": "",
         "placeholder_count": 5,
+        "teaser_text": "スタッフが一つずつ編んでいます。入荷したら LINE でお知らせします。",
+        "teaser_text_zh": "店员正在一件件织，上架后会在 LINE 通知你。",
+        "teaser_text_en": "We are knitting them one by one. We will tell you on LINE when they arrive.",
+        "teaser_link": "",
+        "teaser_cta": "LINE で友だち追加",
+        "teaser_cta_zh": "加 LINE 好友",
+        "teaser_cta_en": "Add us on LINE",
         "placeholder_label": "準備中",
         "placeholder_label_zh": "准备中",
         "placeholder_label_en": "Coming soon",
         "placeholder_photo": "完成品の写真",
         "placeholder_photo_zh": "成品照片",
-        "placeholder_photo_en": "Photo coming soon"
+        "placeholder_photo_en": "Photo coming soon",
+        "color_scheme": "scheme-1"
       }
     },
-    "yarn-hero": {
-      "type": "yarn-hero",
+    "reviews": {
+      "type": "yarn-home-reviews",
       "settings": {
-        "color_scheme": "scheme-1",
-        "heading": "お気に入りの毛糸を、\nひと玉選ぼう。",
-        "text": "<p>ひと玉の毛糸から、あなたの日常を編み出そう。</p>",
-        "cta_label": "毛糸を選ぶ",
-        "flow_project": "編みキットを見る",
-        "flow_yarn": "毛糸を選ぶ",
-        "flow_tools": "完成品をおうちへ",
-        "flow_tutorial": "作り方を見る",
-        "heading_zh": "挑一团好线",
-        "text_zh": "<p>从一团线，织出你的日常。</p>",
-        "cta_label_zh": "开始挑选",
-        "flow_project_zh": "看编织包",
-        "flow_yarn_zh": "挑毛线",
-        "flow_tools_zh": "带成品回家",
-        "flow_tutorial_zh": "看教程",
-        "heading_en": "Pick a ball of\nyarn you love.",
-        "text_en": "<p>From one ball of yarn, knit your everyday.</p>",
-        "cta_label_en": "Start picking",
-        "flow_project_en": "Browse kits",
-        "flow_yarn_en": "Pick yarn",
-        "flow_tools_en": "Take one home",
-        "flow_tutorial_en": "View tutorial"
-      },
-      "disabled": true
-    },
-    "line-support": {
-      "type": "yarn-line-contact",
-      "settings": {
-        "compact_layout": true,
-        "heading": "糸選びの相談を、LINEで。",
-        "text": "<p>在庫、色合わせ、作品に必要な量など。選ぶ前に確認したいことを、気軽にご相談いただけます。</p>",
-        "primary_label": "LINEで相談する",
-        "primary_link": "",
-        "secondary_label": "お問い合わせ",
-        "secondary_link": "shopify://pages/contact",
-        "color_scheme": "scheme-3"
-      },
-      "disabled": true
-    },
-    "season": {
-      "type": "yarn-season-feature",
-      "settings": {
-        "label": "",
-        "label_zh": "",
-        "label_en": "",
-        "heading": "この季節、\n編みたい色。",
-        "heading_zh": "这一季，\n想织的颜色。",
-        "heading_en": "This season,\ncolours to knit.",
-        "text": "店で選んだ今季の毛糸。ひと玉ごとに、色の物語があります。",
-        "text_zh": "店里挑选的当季毛线，每一团都有自己的颜色故事。",
-        "text_en": "Yarns we picked for the season, each ball with its own colour story.",
-        "link": "/pages/season?view=season",
-        "link_label": "今季の特集を読む",
-        "link_label_zh": "阅读本季专题",
-        "link_label_en": "Read this season's feature",
-        "source_image": true
+        "heading": "お客さまの声",
+        "heading_zh": "买过的人怎么说",
+        "heading_en": "What customers say",
+        "note": "",
+        "note_zh": "",
+        "note_en": "",
+        "empty_text": "まだレビューがありません。最初のひと言をお待ちしています。",
+        "empty_text_zh": "还没有评价，欢迎写下第一条。",
+        "empty_text_en": "No reviews yet. Be the first to write one.",
+        "cta": "レビューを書く",
+        "cta_zh": "写评价",
+        "cta_en": "Write a review",
+        "cta_link": "shopify://pages/contact",
+        "color_scheme": "scheme-1"
       }
     },
-    "guide": {
-      "type": "yarn-home-guide",
-      "disabled": true,
+    "ig-showcase": {
+      "type": "yarn-ig-showcase",
       "settings": {
-        "heading": "はじめての方へ",
-        "heading_zh": "第一次来，从这里开始",
-        "heading_en": "New here? Start here.",
-        "note": "編みたいものから選べば、毛糸選びで迷いません。",
-        "note_zh": "从想织的作品出发，挑毛线就不再犹豫。",
-        "note_en": "Start from what you want to make, and choosing yarn gets easy."
-      },
-      "blocks": {
-        "item-1": {
-          "type": "item",
-          "settings": {
-            "title": "完成品を選ぶ",
-            "title_zh": "选一件想织的作品",
-            "title_en": "Choose a project",
-            "text": "作りたいものを写真から選びます。必要な毛糸と玉数は、それぞれのページに書いてあります。",
-            "text_zh": "从照片里挑选想做的作品，所需毛线和团数都写在各自的页面上。",
-            "text_en": "Pick what you want to make from the photos. Each page lists the yarn and number of balls you need."
-          }
-        },
-        "item-2": {
-          "type": "item",
-          "settings": {
-            "title": "毛糸をまとめて購入",
-            "title_zh": "一次买齐毛线",
-            "title_en": "Get all the yarn at once",
-            "text": "色と玉数はそろえてあります。ボタンひとつでまとめてカートへ。1つずつ追加もできます。",
-            "text_zh": "颜色和团数已经配好，一键全部加入购物车，也可以逐项添加。",
-            "text_en": "Colours and quantities are already set. Add everything to your cart in one tap, or add items one by one."
-          }
-        },
-        "item-3": {
-          "type": "item",
-          "settings": {
-            "title": "LINE で作り方を受け取る",
-            "title_zh": "通过 LINE 领取教程",
-            "title_en": "Get the instructions on LINE",
-            "text": "ご注文後、公式 LINE を追加すると作り方をお届けします。わからないことも気軽に相談できます。",
-            "text_zh": "下单后添加官方 LINE，我们会把教程发给你；有不明白的地方也可以随时问。",
-            "text_en": "After ordering, add our official LINE and we will send you the instructions. Ask us anything along the way."
-          }
-        }
-      },
-      "block_order": [
-        "item-1",
-        "item-2",
-        "item-3"
-      ]
+        "limit": 8,
+        "hub_url": "",
+        "intro": "毛糸と編みもののお店 hitoami の日常。かぎ針レッスン動画や作品の編み地紹介から、使った毛糸をすぐ探せます。",
+        "intro_zh": "毛线与编织小物店 hitoami 的日常。每周分享新手钩针短片、手编玩偶与配线实拍，点开即可找同款毛线。",
+        "intro_en": "Daily stitches from hitoami. Watch crochet tips and yarn swatches, and jump straight to the yarns we used."
+      }
+    },
+    "story": {
+      "type": "hitoami-story",
+      "settings": {
+        "use_shop_video": true,
+        "use_brand_scene": true,
+        "line_fallback": "毛糸選びについてお問い合わせ",
+        "line_fallback_zh": "选线遇到问题？联系我们",
+        "line_fallback_en": "Need help choosing yarn? Contact us",
+        "image": "shopify://shop_images/82764f4a29429f8f3178eb4b359d69ac.jpg",
+        "story_heading": "最初のひと目から、\n編みもので、人と暮らしをやさしくつなぐ。",
+        "story_heading_zh": "从第一针开始，\n用编织，温柔连接人与生活。",
+        "story_heading_en": "From the first stitch,\nweaving warmth into everyday connections.",
+        "story_text": "<p>hitoami は、小さなオンラインの毛糸屋さんです。はじめて毛糸に触れる人も、手づくりが好きな人も、自分のペースで編みものを楽しめる場所でありたいと思っています。何を編もうか、どの糸にするか、何玉いるか迷ったら、LINE でスタッフに気軽に話しかけてください。急がなくて大丈夫、ゆっくりお話ししましょう。</p>",
+        "story_text_zh": "<p>hitoami 是一家小小的线上毛线店。无论初次拿起毛线，还是早已钟情手作，都能在这里按自己的节奏享受编织。想织点什么、不知道选哪团、要买几团，都可以在 LINE 上告诉店员。不急，我们慢慢聊。</p>",
+        "story_text_en": "<p>hitoami is a small online yarn shop. Whether you’re picking up yarn for the first time or have loved making things for years, this is a place to enjoy knitting at your own pace. Not sure what to make, which yarn to choose or how many balls you need? Just tell our staff on LINE. No rush, we’ll take it slowly together.</p>",
+        "hide_line": true,
+        "line_link": "https://lin.ee/p5xrDGo",
+        "line_heading": "hitoami 公式 LINE",
+        "line_heading_zh": "hitoami 官方 LINE",
+        "line_heading_en": "hitoami on LINE",
+        "line_text": "糸選び、必要な量、作り方の受け取りまで、気軽にどうぞ。",
+        "line_text_zh": "选线、算用量、领取教程，都可以问我们。",
+        "line_text_en": "Ask us about yarn, amounts and getting your pattern.",
+        "line_cta": "LINE で友だち追加",
+        "line_cta_zh": "添加 LINE 好友",
+        "line_cta_en": "Add us on LINE"
+      }
     },
     "faq": {
       "type": "yarn-home-guide",
-      "settings": {
-        "faq_style": "cat",
-        "help_link": "https://lin.ee/p5xrDGo",
-        "mode": "faq",
-        "eyebrow": "Q&A",
-        "eyebrow_zh": "Q&A",
-        "eyebrow_en": "Q&A",
-        "heading": "よくある質問",
-        "heading_zh": "常见问题",
-        "heading_en": "Frequently asked questions",
-        "note": "はじめての方からよくいただく質問をまとめました。ほかに気になることは、LINE で気軽にどうぞ。",
-        "note_zh": "整理了新朋友最常问的问题。还有其他疑问，欢迎通过 LINE 随时咨询。",
-        "note_en": "Answers to the questions first-time visitors ask most. For anything else, just ask us on LINE.",
-        "open_first": true,
-        "help_title": "答えが見つからないときは",
-        "help_title_zh": "没找到答案？",
-        "help_title_en": "Can’t find your answer?",
-        "help_text": "糸選びや必要な量、作り方まで、スタッフが LINE でお答えします。",
-        "help_text_zh": "从选线、用量到织法，店员都会在 LINE 上为你解答。",
-        "help_text_en": "From choosing yarn to amounts and instructions, our staff will answer on LINE.",
-        "help_cta": "LINE で相談する",
-        "help_cta_zh": "在 LINE 上咨询",
-        "help_cta_en": "Ask on LINE",
-        "all_link": "/pages/faq"
-      },
       "blocks": {
         "item-1": {
           "type": "item",
@@ -516,70 +455,433 @@
         "item-5",
         "item-6",
         "item-7"
-      ]
-    },
-    "picks-featured": {
-      "type": "yarn-picks",
+      ],
       "settings": {
-        "heading": "店長のおすすめ毛糸",
-        "heading_zh": "本店精选毛线",
-        "heading_en": "Our picks",
-        "note": "迷ったら、まずはこの中から。",
-        "note_zh": "店里最想推荐给你的几款。",
-        "note_en": "The yarns we would pick first.",
-        "collection": "home-featured",
-        "all_collection": "yarn",
-        "all_label": "すべての毛糸を見る",
-        "all_label_zh": "查看全部毛线",
-        "all_label_en": "View all yarn",
+        "mode": "faq",
+        "eyebrow": "Q&A",
+        "eyebrow_zh": "Q&A",
+        "eyebrow_en": "Q&A",
+        "heading": "よくある質問",
+        "heading_zh": "常见问题",
+        "heading_en": "Frequently asked questions",
+        "note": "はじめての方からよくいただく質問をまとめました。ほかに気になることは、LINE で気軽にどうぞ。",
+        "note_zh": "整理了新朋友最常问的问题。还有其他疑问，欢迎通过 LINE 随时咨询。",
+        "note_en": "Answers to the questions first-time visitors ask most. For anything else, just ask us on LINE.",
+        "faq_style": "cat",
+        "chat_note": "質問を選ぶと、店員ねこがお答えします。",
+        "chat_note_zh": "点一个问题，店员猫来回答。",
+        "chat_note_en": "Pick a question and our shop cat will answer.",
+        "cat_name": "店員ねこ",
+        "cat_name_zh": "店员猫",
+        "cat_name_en": "Shop cat",
+        "open_first": true,
+        "help_title": "答えが見つからないときは",
+        "help_title_zh": "没找到答案？",
+        "help_title_en": "Can’t find your answer?",
+        "help_text": "糸選びや必要な量、作り方まで、スタッフが LINE でお答えします。",
+        "help_text_zh": "从选线、用量到织法，店员都会在 LINE 上为你解答。",
+        "help_text_en": "From choosing yarn to amounts and instructions, our staff will answer on LINE.",
+        "help_link": "https://lin.ee/p5xrDGo",
+        "help_cta": "LINE で相談する",
+        "help_cta_zh": "在 LINE 上咨询",
+        "help_cta_en": "Ask on LINE",
+        "help_fallback": "お問い合わせ",
+        "help_fallback_zh": "联系我们",
+        "help_fallback_en": "Contact us",
+        "all_link": "/pages/faq",
+        "all_label": "すべての質問を見る",
+        "all_label_zh": "查看全部问题",
+        "all_label_en": "See all questions"
+      }
+    },
+    "yarn-entries": {
+      "type": "yarn-entry-circles",
+      "blocks": {
+        "entry-1": {
+          "type": "entry",
+          "settings": {
+            "field": "yarn.texture",
+            "entry": "gradient",
+            "source_photo": "hitoami-source-texture-7.jpeg",
+            "hint": "",
+            "hint_zh": "",
+            "hint_en": ""
+          }
+        },
+        "entry-2": {
+          "type": "entry",
+          "settings": {
+            "field": "yarn.texture",
+            "entry": "fluffy",
+            "source_photo": "hitoami-source-texture-14.jpeg",
+            "hint": "",
+            "hint_zh": "",
+            "hint_en": ""
+          }
+        },
+        "entry-3": {
+          "type": "entry",
+          "settings": {
+            "field": "yarn.texture",
+            "entry": "loop-fancy",
+            "source_photo": "hitoami-source-texture-23.jpeg",
+            "hint": "",
+            "hint_zh": "",
+            "hint_en": ""
+          }
+        },
+        "entry-4": {
+          "type": "entry",
+          "settings": {
+            "field": "yarn.texture",
+            "entry": "fine-airy",
+            "source_photo": "hitoami-source-texture-8.jpeg",
+            "hint": "",
+            "hint_zh": "",
+            "hint_en": ""
+          }
+        },
+        "entry-5": {
+          "type": "entry",
+          "settings": {
+            "field": "yarn.texture",
+            "entry": "basic-solid",
+            "source_photo": "hitoami-source-texture-5.jpeg",
+            "hint": "",
+            "hint_zh": "",
+            "hint_en": ""
+          }
+        }
+      },
+      "block_order": [
+        "entry-1",
+        "entry-2",
+        "entry-3",
+        "entry-4",
+        "entry-5"
+      ],
+      "disabled": true,
+      "settings": {
+        "heading": "どんな毛糸をお探しですか？",
+        "heading_zh": "想找什么样的毛线？",
+        "heading_en": "What kind of yarn are you looking for?",
+        "collection": "yarn",
+        "tab_texture": "質感で選ぶ",
+        "tab_texture_zh": "按质感",
+        "tab_texture_en": "By texture",
+        "tab_use": "用途で選ぶ",
+        "tab_use_zh": "按用途",
+        "tab_use_en": "By use"
+      }
+    },
+    "guide": {
+      "type": "yarn-home-guide",
+      "blocks": {
+        "item-1": {
+          "type": "item",
+          "settings": {
+            "title": "完成品を選ぶ",
+            "title_zh": "选一件想织的作品",
+            "title_en": "Choose a project",
+            "text": "作りたいものを写真から選びます。必要な毛糸と玉数は、それぞれのページに書いてあります。",
+            "text_zh": "从照片里挑选想做的作品，所需毛线和团数都写在各自的页面上。",
+            "text_en": "Pick what you want to make from the photos. Each page lists the yarn and number of balls you need."
+          }
+        },
+        "item-2": {
+          "type": "item",
+          "settings": {
+            "title": "毛糸をまとめて購入",
+            "title_zh": "一次买齐毛线",
+            "title_en": "Get all the yarn at once",
+            "text": "色と玉数はそろえてあります。ボタンひとつでまとめてカートへ。1つずつ追加もできます。",
+            "text_zh": "颜色和团数已经配好，一键全部加入购物车，也可以逐项添加。",
+            "text_en": "Colours and quantities are already set. Add everything to your cart in one tap, or add items one by one."
+          }
+        },
+        "item-3": {
+          "type": "item",
+          "settings": {
+            "title": "LINE で作り方を受け取る",
+            "title_zh": "通过 LINE 领取教程",
+            "title_en": "Get the instructions on LINE",
+            "text": "ご注文後、公式 LINE を追加すると作り方をお届けします。わからないことも気軽に相談できます。",
+            "text_zh": "下单后添加官方 LINE，我们会把教程发给你；有不明白的地方也可以随时问。",
+            "text_en": "After ordering, add our official LINE and we will send you the instructions. Ask us anything along the way."
+          }
+        }
+      },
+      "block_order": [
+        "item-1",
+        "item-2",
+        "item-3"
+      ],
+      "disabled": true,
+      "settings": {
+        "mode": "steps",
+        "eyebrow": "",
+        "eyebrow_zh": "",
+        "eyebrow_en": "",
+        "heading": "はじめての方へ",
+        "heading_zh": "第一次来，从这里开始",
+        "heading_en": "New here? Start here.",
+        "note": "編みたいものから選べば、毛糸選びで迷いません。",
+        "note_zh": "从想织的作品出发，挑毛线就不再犹豫。",
+        "note_en": "Start from what you want to make, and choosing yarn gets easy.",
+        "faq_style": "list",
+        "chat_note": "質問を選ぶと、店員ねこがお答えします。",
+        "chat_note_zh": "点一个问题，店员猫来回答。",
+        "chat_note_en": "Pick a question and our shop cat will answer.",
+        "cat_name": "店員ねこ",
+        "cat_name_zh": "店员猫",
+        "cat_name_en": "Shop cat",
+        "open_first": true,
+        "help_title": "",
+        "help_title_zh": "",
+        "help_title_en": "",
+        "help_text": "",
+        "help_text_zh": "",
+        "help_text_en": "",
+        "help_link": "",
+        "help_cta": "",
+        "help_cta_zh": "",
+        "help_cta_en": "",
+        "help_fallback": "お問い合わせ",
+        "help_fallback_zh": "联系我们",
+        "help_fallback_en": "Contact us",
+        "all_link": "",
+        "all_label": "すべての質問を見る",
+        "all_label_zh": "查看全部问题",
+        "all_label_en": "See all questions"
+      }
+    },
+    "guide-strip": {
+      "type": "yarn-guide-strip",
+      "blocks": {
+        "node-yarn": {
+          "type": "node",
+          "settings": {
+            "icon": "yarn",
+            "link": "shopify://collections/yarn",
+            "title": "毛糸を選ぶ",
+            "text": "太さと素材で糸を探す",
+            "title_zh": "挑毛线",
+            "text_zh": "按粗细和材质找线",
+            "title_en": "Pick yarn",
+            "text_en": "Find yarn by weight and fiber"
+          }
+        },
+        "node-kit": {
+          "type": "node",
+          "settings": {
+            "icon": "kit",
+            "link": "shopify://collections/knit-kits",
+            "title": "編みキットを見る",
+            "text": "糸と編み図をひとつに",
+            "title_zh": "看编织包",
+            "text_zh": "线材与图解配成一包",
+            "title_en": "Browse kits",
+            "text_en": "Yarn and pattern in one pack"
+          }
+        },
+        "node-finished": {
+          "type": "node",
+          "settings": {
+            "icon": "sweater",
+            "link": "shopify://collections/finished-goods",
+            "title": "完成品をおうちへ",
+            "text": "編まなくても手に入る",
+            "title_zh": "带成品回家",
+            "text_zh": "不动手也能拥有",
+            "title_en": "Take one home",
+            "text_en": "Yours without knitting"
+          }
+        },
+        "node-tools": {
+          "type": "node",
+          "settings": {
+            "icon": "tools",
+            "link": "/collections/tools",
+            "title": "道具を選ぶ",
+            "text": "かぎ針・棒針と小物",
+            "title_zh": "挑工具",
+            "text_zh": "钩针、棒针与小配件",
+            "title_en": "Pick tools",
+            "text_en": "Hooks, needles and notions"
+          }
+        }
+      },
+      "block_order": [
+        "node-yarn",
+        "node-kit",
+        "node-finished",
+        "node-tools"
+      ],
+      "disabled": true,
+      "settings": {
+        "eyebrow": "ご案内",
+        "heading": "どこから始めますか？",
+        "eyebrow_zh": "导览",
+        "heading_zh": "从哪开始？",
+        "eyebrow_en": "Guide",
+        "heading_en": "Where to start?",
+        "starter_link": "",
+        "starter_title": "はじめて編む方へ",
+        "starter_text": "",
+        "starter_label": "はじめての方へ",
+        "starter_title_zh": "第一次织？从这里开始",
+        "starter_text_zh": "",
+        "starter_label_zh": "新手入门",
+        "starter_title_en": "New to knitting? Start here",
+        "starter_text_en": "",
+        "starter_label_en": "Beginner's guide"
+      }
+    },
+    "beginner-kits": {
+      "type": "yarn-picks",
+      "disabled": true,
+      "settings": {
+        "heading": "初心者向けの編みキット",
+        "heading_zh": "新手友好编织包",
+        "heading_en": "Beginner-friendly kits",
+        "note": "「初心者向け」のマークには、理由を添えています。",
+        "note_zh": "带「新手友好」标签的，都写明了理由。",
+        "note_en": "Every beginner-friendly tag comes with a reason.",
+        "collection": "knit-kits",
         "mode": "collection",
-        "products_to_show": 8,
-        "products_to_show_mobile": 4,
-        "columns_desktop": 4,
-        "clean_title": true,
-        "show_empty": true,
-        "exit_enabled": false,
-        "color_scheme": "scheme-1",
-        "empty_text": "おすすめの毛糸を準備しています。",
-        "empty_text_zh": "精选正在整理中。",
-        "empty_text_en": "Our picks are on the way."
-      }
-    },
-    "picks-beginner": {
-      "type": "yarn-picks",
-      "settings": {
-        "heading": "はじめての方におすすめ",
-        "heading_zh": "第一次织，从这几款开始",
-        "heading_en": "Good first yarns",
-        "note": "太めで割れにくく、編み目が見やすい糸。",
-        "note_zh": "线粗、不分股、针目看得清。",
-        "note_en": "Thick, smooth yarn with stitches that are easy to see.",
-        "collection": "beginner-picks",
-        "all_collection": "yarn",
-        "all_label": "初心者向けをすべて見る",
-        "all_label_zh": "全部新手推荐",
-        "all_label_en": "All beginner picks",
-        "mode": "beginner",
+        "layout": "grid",
+        "clean_title": false,
+        "all_collection": "",
+        "all_link": "",
+        "all_label": "",
+        "all_label_zh": "",
+        "all_label_en": "",
+        "show_empty": false,
+        "empty_text": "",
+        "empty_text_zh": "",
+        "empty_text_en": "",
         "products_to_show": 4,
-        "products_to_show_mobile": 4,
+        "products_to_show_mobile": 8,
         "columns_desktop": 4,
-        "clean_title": true,
-        "show_empty": true,
         "exit_enabled": false,
-        "color_scheme": "scheme-1",
-        "empty_text": "初心者向けの毛糸を準備しています。",
-        "empty_text_zh": "新手推荐正在整理中。",
-        "empty_text_en": "Beginner picks are on the way."
+        "exit_title": "",
+        "exit_title_zh": "",
+        "exit_title_en": "",
+        "exit_text": "",
+        "exit_text_zh": "",
+        "exit_text_en": "",
+        "exit_cta": "",
+        "exit_cta_zh": "",
+        "exit_cta_en": "",
+        "exit_link": "",
+        "exit_note": "",
+        "exit_note_zh": "",
+        "exit_note_en": "",
+        "placeholder_count": 0,
+        "teaser_text": "スタッフが一つずつ編んでいます。入荷したら LINE でお知らせします。",
+        "teaser_text_zh": "店员正在一件件织，上架后会在 LINE 通知你。",
+        "teaser_text_en": "We are knitting them one by one. We will tell you on LINE when they arrive.",
+        "teaser_link": "",
+        "teaser_cta": "LINE で友だち追加",
+        "teaser_cta_zh": "加 LINE 好友",
+        "teaser_cta_en": "Add us on LINE",
+        "placeholder_label": "準備中",
+        "placeholder_label_zh": "准备中",
+        "placeholder_label_en": "Coming soon",
+        "placeholder_photo": "完成品の写真",
+        "placeholder_photo_zh": "成品照片",
+        "placeholder_photo_en": "Photo coming soon",
+        "color_scheme": "scheme-1"
       }
     },
-    "reviews": {
-      "type": "yarn-home-reviews",
+    "filter-switch": {
+      "type": "yarn-filter-switch",
+      "disabled": true,
       "settings": {
-        "cta_link": "shopify://pages/contact"
+        "heading": "素材・太さから選ぶ",
+        "heading_zh": "按材质 / 粗细挑毛线",
+        "heading_en": "Shop yarn by fiber or weight",
+        "material_tab": "素材で選ぶ",
+        "material_tab_zh": "按材质",
+        "material_tab_en": "By fiber",
+        "weight_tab": "太さで選ぶ",
+        "weight_tab_zh": "按粗细",
+        "weight_tab_en": "By weight",
+        "collection": "yarn",
+        "default_tab": "weight",
+        "material_field": "yarn.material",
+        "weight_field": "yarn.weight"
       }
     },
-    "ig-showcase": {
-      "type": "yarn-ig-showcase",
+    "yarn-hero": {
+      "type": "yarn-hero",
+      "disabled": true,
+      "settings": {
+        "color_scheme": "scheme-1",
+        "heading": "お気に入りの毛糸を、\nひと玉選ぼう。",
+        "text": "<p>ひと玉の毛糸から、あなたの日常を編み出そう。</p>",
+        "cta_label": "毛糸を選ぶ",
+        "flow_project": "編みキットを見る",
+        "flow_yarn": "毛糸を選ぶ",
+        "flow_tools": "完成品をおうちへ",
+        "flow_tutorial": "作り方を見る",
+        "heading_zh": "挑一团好线",
+        "text_zh": "<p>从一团线，织出你的日常。</p>",
+        "cta_label_zh": "开始挑选",
+        "flow_project_zh": "看编织包",
+        "flow_yarn_zh": "挑毛线",
+        "flow_tools_zh": "带成品回家",
+        "flow_tutorial_zh": "看教程",
+        "heading_en": "Pick a ball of\nyarn you love.",
+        "text_en": "<p>From one ball of yarn, knit your everyday.</p>",
+        "cta_label_en": "Start picking",
+        "flow_project_en": "Browse kits",
+        "flow_yarn_en": "Pick yarn",
+        "flow_tools_en": "Take one home",
+        "flow_tutorial_en": "View tutorial"
+      }
+    },
+    "line-support": {
+      "type": "yarn-line-contact",
+      "disabled": true,
+      "settings": {
+        "compact_layout": true,
+        "compact_heading": "材料選びに迷ったら",
+        "compact_action": "相談する",
+        "compact_heading_zh": "选材料拿不准？",
+        "compact_action_zh": "问问我们",
+        "compact_heading_en": "Need help choosing materials?",
+        "compact_action_en": "Ask us",
+        "compact_text": "作りたいものを教えてください。糸と道具選びをお手伝いします。",
+        "compact_text_zh": "告诉我们想做什么，我们帮你配线和工具。",
+        "compact_text_en": "Tell us what you'd like to make and we'll help you pick yarn and tools.",
+        "fallback_heading": "迷ったら、つくりたいものからご相談ください。",
+        "fallback_text": "<p>色合わせや必要量、在庫で迷ったときは、お問い合わせフォームから気軽にお知らせください。</p>",
+        "heading": "糸選びの相談を、LINEで。",
+        "text": "<p>在庫、色合わせ、作品に必要な量など。選ぶ前に確認したいことを、気軽にご相談いただけます。</p>",
+        "primary_label": "LINEで相談する",
+        "primary_link": "",
+        "secondary_label": "お問い合わせ",
+        "secondary_link": "shopify://pages/contact",
+        "color_scheme": "scheme-3",
+        "heading_zh": "通过 LINE，聊聊怎么选毛线。",
+        "text_zh": "<p>库存、配色、作品用量等问题，都可以在下单前轻松咨询。</p>",
+        "primary_zh": "通过 LINE 咨询",
+        "secondary_zh": "联系我们",
+        "heading_en": "Talk yarn with us on LINE.",
+        "text_en": "<p>Ask about stock, colour combinations or how much yarn your project needs before you order.</p>",
+        "primary_en": "Ask on LINE",
+        "secondary_en": "Contact us",
+        "heading_zh_fallback": "还没决定？先聊聊你想做的作品。",
+        "text_zh_fallback": "<p>告诉我们你想做什么，或发来喜欢的作品方向。我们会一起确认合适的线、用量和工具。</p>",
+        "secondary_zh_fallback": "联系我们",
+        "heading_en_fallback": "Not sure yet? Tell us what you want to make.",
+        "text_en_fallback": "<p>If you are unsure about colour, quantity or stock, send us a note through the contact form.</p>",
+        "secondary_en_fallback": "Contact us"
+      }
+    },
+    "scroll-cat": {
+      "type": "yarn-scroll-cat",
       "settings": {}
     }
   },
