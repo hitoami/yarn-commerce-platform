@@ -14,27 +14,58 @@
     "footer": {
       "type": "footer",
       "blocks": {
+        "shop_links": {
+          "type": "link_list",
+          "settings": {
+            "heading": "ショップ",
+            "heading_zh": "选购",
+            "heading_en": "Shop",
+            "menu": "main-menu"
+          }
+        },
         "support_pages": {
           "type": "link_list",
           "settings": {
-            "heading": "",
+            "heading": "ご利用ガイド",
+            "heading_zh": "帮助与说明",
+            "heading_en": "Support",
             "menu": "support"
           }
         }
       },
-      "block_order": ["support_pages"],
+      "block_order": [
+        "shop_links",
+        "support_pages"
+      ],
       "settings": {
         "color_scheme": "scheme-1",
-        "newsletter_enable": true,
-        "enable_follow_on_shop": true,
+        "tagline": "最初のひと目から、編みもので、人と暮らしをやさしくつなぐ。",
+        "tagline_zh": "从第一针开始，用编织，温柔连接人与生活。",
+        "tagline_en": "From the first stitch, weaving warmth into everyday connections.",
+        "line_url": "https://lin.ee/p5xrDGo",
+        "line_label": "LINE で糸選び相談",
+        "line_label_zh": "LINE 选线咨询",
+        "line_label_en": "Ask on LINE",
         "show_social": true,
-        "enable_country_selector": true,
+        "instagram_handle": "@hitoami_official",
+        "show_contact_link": true,
+        "contact_link": "shopify://pages/contact",
+        "contact_label": "お問い合わせフォーム",
+        "contact_label_zh": "通过站内表单联系我们",
+        "contact_label_en": "Contact us via form",
+        "contact_email": "",
+        "contact_hours": "",
+        "contact_hours_zh": "",
+        "contact_hours_en": "",
+        "newsletter_enable": false,
+        "enable_follow_on_shop": false,
+        "enable_country_selector": false,
         "enable_language_selector": true,
         "payment_enable": true,
         "show_policy": true,
         "margin_top": 0,
-        "padding_top": 36,
-        "padding_bottom": 36
+        "padding_top": 52,
+        "padding_bottom": 32
       }
     }
   },

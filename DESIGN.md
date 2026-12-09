@@ -327,6 +327,8 @@ components:
 
 全站社媒按钮（LINE / Instagram，2026-12-08 锦晨确认方案 A）：与站内购买主 CTA（`action` 陶土实心胶囊）明确区分，统一采用暖白底细边胶囊（`bg-surface` + `border-card` + `text-heading`），左侧配官方原色图标（LINE 使用 `assets/line-brand-icon.png`，Instagram 使用几何居中构建的 `assets/icon-instagram-color.svg`）；首页 IG 精选的次入口「查看全部精选 →」降级为 `action` 色轻文字链。
 
+页脚（2026-12-09 锦晨确认 [Figma 方案 C](https://www.figma.com/design/BNSEHpAvxHVq5pmJlfJcKP?node-id=5-572)）：纯色 `bg-footer` 底、1200px 内容轴、顶部无分隔线；移除「在 Shop 中关注」紫色按钮、国家/地区选择器、邮件订阅框（主题设置中仍保留开关，默认关闭）与底部重复政策链接。桌面采用「左品牌社交名片 + 右两列目录」：左侧集中放字标（212px）、三语标语、LINE 咨询与 Instagram 双白底细边胶囊，以及站内联系表单入口（客服邮箱与接待说明为后台选填项，留空隐藏）；右侧并排「选购」（复用 `main-menu`）与「帮助与说明」（复用 `support`）两列目录。底栏以 `border-card` 细线分隔，左为版权与去重法务（仅保留 `privacy_policy` 与 `terms_of_service`），右为语言切换胶囊与付款方式图标；手机端（<750px）名片置顶、双胶囊等宽并排（隐藏 IG 账号副标签）、目录保持双列紧凑排布、底栏依次排语言胶囊、付款图标与版权法务。
+
 ## Do / Don't
 
 **Do**:延续暖纸+细线+深褐文字的世界;新增文案查三语断行与手机可读;运营内容一律映射到 Shopify 可编辑层;每轮实现后把规范变化蒸馏回本文。
