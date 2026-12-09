@@ -1243,6 +1243,7 @@ class ProductRecommendations extends HTMLElement {
 
         if (recommendations?.innerHTML.trim().length) {
           this.innerHTML = recommendations.innerHTML;
+          window.YarnFavorites?.render?.();
         }
 
         if (!this.querySelector('slideshow-component') && this.classList.contains('complementary-products')) {

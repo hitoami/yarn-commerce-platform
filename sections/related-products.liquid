@@ -1,10 +1,5 @@
-{{ 'component-card.css' | asset_url | stylesheet_tag }}
-{{ 'component-price.css' | asset_url | stylesheet_tag }}
+{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 {{ 'section-related-products.css' | asset_url | stylesheet_tag }}
-
-{% if section.settings.image_shape == 'blob' %}
-  {{ 'mask-blobs.css' | asset_url | stylesheet_tag }}
-{%- endif -%}
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -20,48 +15,61 @@
   }
 {%- endstyle -%}
 
-<div class="color-{{ section.settings.color_scheme }} gradient">
+<div class="related-products-section color-{{ section.settings.color_scheme }} gradient">
   <product-recommendations
     class="related-products page-width section-{{ section.id }}-padding isolate{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--slide-in{% endif %}"
     data-url="{{ routes.product_recommendations_url }}?limit={{ section.settings.products_to_show }}"
     data-section-id="{{ section.id }}"
     data-product-id="{{ product.id }}"
+    style="--yx-cols: {{ section.settings.columns_desktop }}; --yx-cols-mobile: {{ section.settings.columns_mobile }};"
   >
     {% if recommendations.performed and recommendations.products_count > 0 %}
       {%- liquid
         capture related_heading
           render 'yarn-setting-text', settings: section.settings, key: 'heading'
         endcapture
+        assign related_beginner_handles = ''
+        if collections['beginner-picks'] != blank
+          assign related_beginner_handles = collections['beginner-picks'].products | map: 'handle'
+        endif
       -%}
-      <h2 class="related-products__heading inline-richtext {{ section.settings.heading_size }}">
-        {{ related_heading }}
-      </h2>
+      <div class="yx-picks__head related-products__head">
+        <h2 class="related-products__heading inline-richtext {{ section.settings.heading_size }}">
+          {{ related_heading }}
+        </h2>
+      </div>
       <ul
-        class="grid product-grid grid--{{ section.settings.columns_desktop }}-col-desktop grid--{{ section.settings.columns_mobile }}-col-tablet-down"
+        class="related-products__grid yx-picks__grid list-unstyled"
         role="list"
       >
-        {% assign skip_card_product_styles = false %}
         {% for recommendation in recommendations.products %}
-          <li class="grid__item">
-            {% render 'card-product',
-              card_product: recommendation,
-              media_aspect_ratio: section.settings.image_ratio,
-              image_shape: section.settings.image_shape,
-              show_secondary_image: section.settings.show_secondary_image,
-              show_vendor: section.settings.show_vendor,
-              show_rating: section.settings.show_rating,
-              skip_styles: skip_card_product_styles,
-              product_view_context: 'recommendation'
-            %}
+          {%- liquid
+            capture rec_kind
+              render 'yarn-product-kind', product: recommendation
+            endcapture
+            assign rec_kind = rec_kind | strip
+            assign rec_handmade = false
+            if rec_kind == 'finished'
+              assign rec_handmade = true
+            endif
+            assign rec_beginner = false
+            if related_beginner_handles contains recommendation.handle
+              assign rec_beginner = true
+            endif
+          -%}
+          <li class="grid__item related-products__item">
+            <product-component view-event-payload="{{ recommendation | standard_event_data: 'view', context: 'recommendation' | escape }}">
+              {%- if rec_handmade -%}
+                {%- render 'yarn-pick-card', card_product: recommendation, handmade: true -%}
+              {%- else -%}
+                {%- render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, clean_title: true -%}
+              {%- endif -%}
+            </product-component>
           </li>
-          {%- assign skip_card_product_styles = true -%}
         {% endfor %}
       </ul>
     {% endif %}
   </product-recommendations>
-  {% if section.settings.image_shape == 'arch' %}
-    {{ 'mask-arch.svg' | inline_asset_content }}
-  {%- endif -%}
 </div>
 
 {% schema %}
