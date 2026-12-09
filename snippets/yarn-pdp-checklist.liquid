@@ -1,9 +1,9 @@
 {%- comment -%}
-  毛线详情首屏 ✓ 清单与保障条（去重版，2026-12-09）：
-  克重与成分已统一呈现在下方常开的「线的规格」中，首屏清单只保留不重复的购买决策信息：
-  - 可以织：引用本商品、可公开且有封面的 yarn_project 标题（最多 2 个）
-  - 选色状态：只有默认 Variant 且已定价、可售时显示「暂未开放选色」+ 询问入口
-  保障条：免运费门槛 / 选线咨询（LINE 或联系页）/ 配送与退换说明。
+  毛线详情首屏 ✓ 清单（方案 1A，2026-12-09 锦晨定稿）：
+  - 克重与成分已统一呈现在下方常开的「线的规格」中，首屏清单只保留不重复的购买决策信息：
+    - 可以织：引用本商品、可公开且有封面的 yarn_project 标题（最多 2 个）
+    - 选色状态：只有默认 Variant 且已定价、可售时显示「暂未开放选色」+ 询问入口
+  - 首屏加购下方不再渲染奶油黄保障条（yp-trust），避免与右侧折叠政策重复并拉高下方规格可见度。
   参数：product
 {%- endcomment -%}
 {%- liquid
@@ -70,32 +70,3 @@
 {%- if ck_rows contains 'yp-check__row' -%}
   <ul class="yp-check" role="list">{{ ck_rows }}</ul>
 {%- endif -%}
-
-{%- comment -%}
-  保障条：手机为一行线描图标（免运费 / 选线咨询 / 配送说明）；桌面为三格插画：
-  免运费 + 配送说明 / 选线咨询 / 退换（7 日内联系，与退换货说明一致）。
-{%- endcomment -%}
-{%- assign ck_threshold = settings.yarn_free_shipping_threshold -%}
-<ul class="yp-trust" role="list">
-  {%- if ck_threshold != blank and ck_threshold > 0 -%}
-    {%- assign ck_goal = ck_threshold | times: 100 | money_without_trailing_zeros -%}
-    <li>
-      <span class="svg-wrapper yp-trust__line" aria-hidden="true">{{ 'icon-truck.svg' | inline_asset_content }}</span>
-      {% render 'yarn-spot-icon', name: 'delivery', size: 44 %}
-      <span class="yp-trust__text"><strong>{{ 'yarn_pdp.trust_free' | t: amount: ck_goal }}</strong><small>{{ 'yarn_pdp.trust_ship' | t }}</small></span>
-    </li>
-  {%- endif -%}
-  <li>
-    <span class="svg-wrapper yp-trust__line" aria-hidden="true">{{ 'icon-chat-bubble.svg' | inline_asset_content }}</span>
-    {% render 'yarn-spot-icon', name: 'chat', size: 44 %}
-    <span class="yp-trust__text"><a href="{{ ck_line }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}><strong>{% if settings.yarn_line_url != blank %}{{ 'yarn_pdp.trust_line' | t }}{% else %}{{ 'yarn_pdp.trust_staff' | t }}{% endif %}</strong></a><small>{{ 'yarn_pdp.trust_line_note' | t }}</small></span>
-  </li>
-  <li class="yp-trust__mobile">
-    <span class="svg-wrapper yp-trust__line" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span>
-    <span class="yp-trust__text"><strong>{{ 'yarn_pdp.trust_ship' | t }}</strong></span>
-  </li>
-  <li class="yp-trust__desktop">
-    {% render 'yarn-spot-icon', name: 'return', size: 44 %}
-    <span class="yp-trust__text"><a href="{% render 'yarn-local-url', url: '/pages/returns-exchanges' %}"><strong>{{ 'yarn_pdp.trust_return' | t }}</strong></a><small>{{ 'yarn_pdp.trust_return_note' | t }}</small></span>
-  </li>
-</ul>

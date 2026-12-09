@@ -605,7 +605,7 @@
     "restock_ask_contact": "Contact us about restock",
     "see_similar": "See similar yarns",
     "spec_heading": "Yarn specs",
-    "spec_material": "Fiber",
+    "spec_material": "Composition",
     "spec_weight_length": "Weight / length",
     "spec_weight": "Weight",
     "spec_length": "Length",
@@ -648,7 +648,12 @@
     "care_flat_dry": "Dry flat in shade",
     "care_low_iron": "Low iron",
     "care_no_iron": "Do not iron",
-    "care_no_dry_clean": "Do not dry clean"
+    "care_no_dry_clean": "Do not dry clean",
+    "spec_fiber": "Fibre",
+    "spec_color_type": "Colour",
+    "spec_works": "Great for",
+    "works_cta": "View kit →",
+    "works_note_editorial": "Pre-measured yarn balls with free pattern via LINE"
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",

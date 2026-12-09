@@ -28,7 +28,7 @@
       assign kit_yarn_kinds = kit_yarn_kinds | plus: 1
       if kit_yarn_name == blank
         assign kit_yarn_name = kit_variant.product.title
-        if show_steps
+        if show_steps or clean_yarn_name
           assign kit_yarn_name = kit_yarn_name | split: '】' | last | split: '｜' | first | strip
         endif
         assign kit_yarn_count = kit_qty
@@ -109,5 +109,8 @@
         <span class="yx-project-pick__tutorial">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
       {%- endif -%}
     </span>
+    {%- if show_cta -%}
+      <span class="yx-project-pick__cta">{{ 'yarn_pdp.works_cta' | t }}</span>
+    {%- endif -%}
   </span>
 </a>
