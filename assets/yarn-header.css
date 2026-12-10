@@ -610,8 +610,7 @@
 .yarn-lang__check { margin-left: auto; }
 
 @media screen and (max-width: 749px) {
-  html:has(#YarnLang[open]),
-  body:has(#YarnLang[open]) { overflow: hidden; }
+  html:has(#YarnLang[open]) { overflow: hidden; overscroll-behavior: none; }
   .yarn-lang[open] .yarn-lang__scrim { display: block; position: fixed; inset: 0; z-index: 29; background: var(--yarn-overlay); }
   .yarn-lang__panel { position: fixed; right: 0; bottom: 0; left: 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px var(--yarn-shadow-soft); }
   .yarn-lang__grab { display: block; width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: var(--yarn-border-card); }

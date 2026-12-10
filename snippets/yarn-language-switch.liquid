@@ -54,10 +54,40 @@
 </details>
 <script>
   (() => {
-    {%- comment -%}点面板外、按 Esc 关闭；抽屉里的「语言」行先关抽屉再打开同一个面板。{%- endcomment -%}
+    {%- comment -%}点面板外、按 Esc 关闭；手机端（<750px）用 body fixed + top:-scrollY 锁滚兼容 iOS Safari，关闭时还原位置。{%- endcomment -%}
     const lang = document.getElementById('YarnLang');
     if (!lang || lang.dataset.ready) return;
     lang.dataset.ready = '1';
+    const mobileQuery = window.matchMedia('(max-width: 749px)');
+    let lockedY = null;
+    const lockScroll = () => {
+      if (lockedY !== null || !mobileQuery.matches) return;
+      lockedY = window.scrollY || document.documentElement.scrollTop || 0;
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${lockedY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+    };
+    const unlockScroll = () => {
+      if (lockedY === null) return;
+      const y = lockedY;
+      lockedY = null;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      window.scrollTo(0, y);
+    };
+    lang.addEventListener('toggle', () => {
+      if (lang.open) lockScroll();
+      else unlockScroll();
+    });
+    mobileQuery.addEventListener('change', (event) => {
+      if (!event.matches) unlockScroll();
+      else if (lang.open) lockScroll();
+    });
     document.addEventListener('click', (event) => {
       if (event.target.closest('[data-lang-open]')) {
         event.preventDefault();

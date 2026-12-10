@@ -212,9 +212,166 @@ test('docked header keeps backdrop-filter on ::before and drops forwards transfo
   assert.match(headerCss, /\.section-header\.yarn-header-docked \.header-wrapper::before \{[^}]*backdrop-filter: blur/);
 });
 
-test('open mobile language sheet locks page scroll and pauses sticky header hide (A05)', () => {
-  assert.match(headerCss, /html:has\(#YarnLang\[open\]\),[\s\S]*?body:has\(#YarnLang\[open\]\) \{ overflow: hidden; \}/);
-  assert.match(header, /if \(this\.querySelector\('#YarnLang\[open\]'\)\) return;/);
+test('language panel toggle recalculates StickyHeader dock/scroll state on close and locks mobile scroll with body fixed (A05)', () => {
+  const vm = require('node:vm');
+
+  // 1) 行为测试：StickyHeader 在 #YarnLang 打开时跳过滚动，关闭时（toggle）更新 currentScrollTop 并重算 dock/undock/direction。
+  const headerJs = header.match(/\{% javascript %\}([\s\S]*?)\{% endjavascript %\}/)[1];
+  const createClassList = () => {
+    const set = new Set();
+    return {
+      add: (...names) => names.forEach((n) => set.add(n)),
+      remove: (...names) => names.forEach((n) => set.delete(n)),
+      contains: (n) => set.has(n),
+    };
+  };
+  const makeTarget = () => {
+    const map = new Map();
+    return {
+      addEventListener(type, fn) { (map.get(type) || map.set(type, []).get(type)).push(fn); },
+      removeEventListener(type, fn) { const list = map.get(type); if (list) map.set(type, list.filter((f) => f !== fn)); },
+      dispatch(type, event = {}) { (map.get(type) || []).forEach((fn) => fn(event)); },
+    };
+  };
+
+  let desktopMatches = true;
+  let scrollY = 0;
+  let StickyHeaderCtor;
+  const headerEl = { classList: createClassList(), offsetHeight: 74, querySelectorAll: () => [] };
+  const langEl = { open: false, ...makeTarget() };
+  const winTarget = makeTarget();
+  const docTarget = makeTarget();
+
+  class FakeHTMLElement {
+    constructor() { this._events = makeTarget(); }
+    getAttribute(k) { return k === 'data-sticky-type' ? 'on-scroll-up' : null; }
+    addEventListener(t, fn) { this._events.addEventListener(t, fn); }
+    removeEventListener(t, fn) { this._events.removeEventListener(t, fn); }
+    querySelectorAll() { return []; }
+    querySelector(sel) {
+      if (sel === '#YarnLang') return langEl;
+      if (sel === '#YarnLang[open]') return langEl.open ? langEl : null;
+      return null;
+    }
+  }
+
+  const sandbox = {
+    HTMLElement: FakeHTMLElement,
+    IntersectionObserver: class {
+      constructor(cb) { this.cb = cb; }
+      observe() { this.cb([{ intersectionRect: { top: 0, bottom: 74 }, boundingClientRect: { height: 74 } }], this); }
+      disconnect() {}
+    },
+    customElements: { define(name, ctor) { if (name === 'sticky-header') StickyHeaderCtor = ctor; } },
+    requestAnimationFrame: (cb) => { cb(); return 1; },
+    cancelAnimationFrame: () => {},
+    setTimeout,
+    clearTimeout,
+    window: {
+      get pageYOffset() { return scrollY; },
+      matchMedia: (q) => ({
+        get matches() { return q.includes('1340px') ? desktopMatches : false; },
+        addEventListener() {},
+        removeEventListener() {},
+      }),
+      addEventListener: winTarget.addEventListener,
+      removeEventListener: winTarget.removeEventListener,
+      clearTimeout,
+    },
+    document: {
+      documentElement: {
+        get scrollTop() { return scrollY; },
+        style: { setProperty() {}, removeProperty() {} },
+      },
+      querySelector: (sel) => (sel === '.section-header' ? headerEl : null),
+      addEventListener: docTarget.addEventListener,
+    },
+  };
+  vm.runInNewContext(headerJs, sandbox);
+
+  const sticky = new StickyHeaderCtor();
+  sticky.connectedCallback();
+
+  // 桌面 ≥1340：打开浮层 → 滚过吸顶阈值 → 仍不吸顶 → 关闭浮层（不再滚）→ 立刻吸顶并同步 currentScrollTop。
+  langEl.open = true;
+  scrollY = 300;
+  winTarget.dispatch('scroll');
+  assert.equal(sticky.docked, false);
+  assert.equal(headerEl.classList.contains('yarn-header-docked'), false);
+
+  langEl.open = false;
+  langEl.dispatch('toggle');
+  assert.equal(sticky.docked, true);
+  assert.equal(headerEl.classList.contains('yarn-header-docked'), true);
+  assert.equal(sticky.currentScrollTop, 300);
+
+  // 桌面：开着浮层滚回顶部 → 关闭浮层 → 立刻取消吸顶。
+  langEl.open = true;
+  scrollY = 0;
+  winTarget.dispatch('scroll');
+  assert.equal(sticky.docked, true);
+  langEl.open = false;
+  langEl.dispatch('toggle');
+  assert.equal(sticky.docked, false);
+  assert.equal(headerEl.classList.contains('yarn-header-docked'), false);
+
+  // 非桌面（如平板 750-1339）：开着浮层滚到 400 → 关闭浮层同步 currentScrollTop=400 → 下一次向上微滚到 380 触发 reveal 而非误判 hide。
+  desktopMatches = false;
+  langEl.open = true;
+  scrollY = 400;
+  winTarget.dispatch('scroll');
+  langEl.open = false;
+  langEl.dispatch('toggle');
+  assert.equal(sticky.currentScrollTop, 400);
+  scrollY = 380;
+  winTarget.dispatch('scroll');
+  assert.equal(headerEl.classList.contains('shopify-section-header-hidden'), false);
+  assert.equal(headerEl.classList.contains('shopify-section-header-sticky'), true);
+
+  sticky.disconnectedCallback();
+
+  // 2) 行为测试：手机端（<750px）#YarnLang 打开时固定 body 并记下 scrollY，关闭时还原样式并 scrollTo 原位。
+  const sw = fs.readFileSync('snippets/yarn-language-switch.liquid', 'utf8');
+  const swJs = sw.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/\{%-? comment -?%\}[\s\S]*?\{%-? endcomment -?%\}/g, '');
+  let mobileMatches = true;
+  let mobileY = 520;
+  const scrollToCalls = [];
+  const bodyStyle = {};
+  const swLang = { open: false, dataset: {}, ...makeTarget(), contains: () => true, querySelector: () => ({ focus() {} }) };
+  const mqTarget = makeTarget();
+  vm.runInNewContext(swJs, {
+    window: {
+      get scrollY() { return mobileY; },
+      scrollTo: (x, y) => { scrollToCalls.push([x, y]); mobileY = y; },
+      matchMedia: () => ({
+        get matches() { return mobileMatches; },
+        addEventListener: mqTarget.addEventListener,
+      }),
+    },
+    document: {
+      documentElement: { get scrollTop() { return mobileY; } },
+      body: { style: bodyStyle },
+      getElementById: (id) => (id === 'YarnLang' ? swLang : null),
+      addEventListener() {},
+      querySelector: () => null,
+    },
+  });
+
+  swLang.open = true;
+  swLang.dispatch('toggle');
+  assert.equal(bodyStyle.position, 'fixed');
+  assert.equal(bodyStyle.top, '-520px');
+  assert.equal(bodyStyle.width, '100%');
+
+  // 模拟 iOS/浏览器把 body fixed 后 scrollY 归零，关闭面板时必须恢复原位 520。
+  mobileY = 0;
+  swLang.open = false;
+  swLang.dispatch('toggle');
+  assert.equal(bodyStyle.position, '');
+  assert.equal(bodyStyle.top, '');
+  assert.equal(bodyStyle.width, '');
+  assert.deepEqual(scrollToCalls, [[0, 520]]);
+  assert.equal(mobileY, 520);
 });
 
 test('#450: StickyHeader ResizeObserver falls back to offsetHeight when borderBoxSize is absent', () => {
