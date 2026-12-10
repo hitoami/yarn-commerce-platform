@@ -37,6 +37,12 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
 
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
       if (event.source === 'cart-items') return;
+      if (
+        this.tagName === 'CART-DRAWER-ITEMS' &&
+        (event.source === 'product-form' || event.source === 'yarn-card')
+      ) {
+        return;
+      }
       return this.onCartUpdate();
     });
   }
@@ -65,8 +71,8 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   }
 
   resetQuantityInput(id) {
-    const input = this.querySelector(`#Quantity-${id}`);
-    input.value = input.getAttribute('value');
+    const input = this.querySelector(`#Quantity-${id}`) || this.querySelector(`#Drawer-quantity-${id}`);
+    if (input) input.value = input.getAttribute('value');
     this.isEnterPressed = false;
   }
 
@@ -208,7 +214,7 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
           const items = document.querySelectorAll('.cart-item');
 
           if (parsedState.errors) {
-            quantityElement.value = quantityElement.getAttribute('value');
+            if (quantityElement) quantityElement.value = quantityElement.getAttribute('value');
             this.updateLiveRegions(line, parsedState.errors);
             return;
           }

@@ -78,7 +78,7 @@ module.exports = {
     { key: 'finished-collection', path: '/collections/finished-goods', requiredContent: [
       { selector: '.ycb-preparing__text', minimum: 1, label: '手工成品准备中说明' },
     ] },
-    { key: 'cart-recovery', path: '/products/mvp-yarn-12', openCart: true, flows: [
+    { key: 'cart-recovery', path: '/products/mvp-yarn-18', openCart: true, flows: [
       { key: 'network-recovery', label: '明确拒绝可重试、结果不明先核对', steps: [
         { run: require('./proof-network.cjs').cartRecovery }, { noOverflow: true }, { shot: true },
       ] },
@@ -121,7 +121,7 @@ module.exports = {
       { selector: '.yx-season-page__yarn', minimum: 7, label: '本季专题 7 款毛线' },
       { selector: '.yx-season-page__toc-thumb img', minimum: 7, label: '本季专题目录小图' },
     ] },
-    { key: 'cart-drawer', path: '/products/mvp-yarn-12', openCart: true, flows: [
+    { key: 'cart-drawer', path: '/products/mvp-yarn-18', openCart: true, flows: [
       { key: 'choose-options', label: '凑单选择规格与原规格加购', steps: [
         { run: require('./proof-cart.cjs').cartChoice }, { noOverflow: true }, { shot: true },
       ] },

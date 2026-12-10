@@ -32,7 +32,8 @@
   <div class="yarn-cart-spare">
     <span class="yarn-cart-spare__media">{%- if spare_item.image != blank -%}{{ spare_item.image | image_url: width: 112 | image_tag: widths: '56, 112', sizes: '56px', width: 56, height: 56, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</span>
     <div class="yarn-cart-spare__text">
-      <p class="yarn-cart-spare__title" data-proof-content>{{ 'yarn_cart.spare_title' | t: name: spare_item.product.title | escape }}</p>
+      {%- assign spare_title = 'yarn_cart.spare_title' | t: name: spare_item.product.title | escape -%}
+      <p class="yarn-cart-spare__title" title="{{ spare_title }}" data-proof-content>{{ spare_title }}</p>
       <p class="yarn-cart-spare__note">{{ 'yarn_cart.spare_note' | t }}</p>
       <p class="yarn-cart-spare__price">{{ spare_item.final_price | money }}</p>
     </div>
