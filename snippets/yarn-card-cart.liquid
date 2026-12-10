@@ -22,11 +22,11 @@
       type="button"
       data-card-add="{{ cart_product.selected_or_first_available_variant.id }}"
       data-state="idle"
-      aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: cart_product.title | escape }}"
-      data-added="{{ 'yarn_project.card_added_announce' | t: title: cart_product.title | escape }}"
-      data-error="{{ 'yarn_project.card_cart_error' | t | escape }}"
+      aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: cart_product.title }}"
+      data-added="{{ 'yarn_project.card_added_announce' | t: title: cart_product.title }}"
+      data-error="{{ 'yarn_project.card_cart_error' | t }}"
     >{{ cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></button>
   {%- else -%}
-    <a class="yx-card-cart" href="{{ cart_url | default: cart_product.url }}" aria-label="{{ 'yarn_project.card_choose_options' | t: title: cart_product.title | escape }}">{{ cart_icon }}</a>
+    <a class="yx-card-cart" href="{{ cart_url | default: cart_product.url }}" aria-label="{{ 'yarn_project.card_choose_options' | t: title: cart_product.title }}">{{ cart_icon }}</a>
   {%- endif -%}
 {%- endif -%}

@@ -167,7 +167,7 @@ body:has(.yarn-hero) .announcement-bar-section {
 .yarn-favorite[aria-busy='true'] { opacity: .55; cursor: progress; }
 .yarn-favorite:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 
-.yarn-search-page { background: var(--yarn-bg-surface); }
+.yarn-search-page { background: var(--yarn-bg-page); }
 .yarn-favorites-notice { position: fixed; z-index: 20; bottom: var(--yarn-space-5); left: 50%; transform: translateX(-50%); max-width: min(540px, calc(100% - 32px)); padding: var(--yarn-space-3) var(--yarn-space-5); border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); color: var(--yarn-text-primary); font-size: var(--yarn-fs-15); }
 .yarn-favorites-dialog { width: min(440px, calc(100% - 32px)); padding: var(--yarn-space-5); border: 0; border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); color: var(--yarn-text-primary); }
 .yarn-favorites-dialog h2 { font: 500 var(--yarn-fs-24)/1.5 var(--yarn-display); margin: 0; }

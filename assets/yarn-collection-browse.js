@@ -377,7 +377,8 @@
         tag(g ? `${g}${colon}${v}` : v, () => update({ facets: { ...state.facets, [group]: state.facets[group].filter((x) => x !== value) } }));
       }));
       if (state.inStock) {
-        tag(active.dataset.tStock || '仅看现货', () => update({ inStock: false }));
+        const stockLabel = active.dataset.tStock || stockButton?.querySelector('.yfb__opt-name')?.textContent.trim() || '';
+        tag(stockLabel, () => update({ inStock: false }));
       }
       if (state.priceBand) {
         const pb = priceButtons.find((b) => b.dataset.yfbPrice === state.priceBand);

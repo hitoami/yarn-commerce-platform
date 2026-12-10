@@ -203,3 +203,84 @@ test('cards and kit yarn rows render full Shopify product.title without splittin
   assert.match(cardsCss, /\.yx-product-card__title[\s\S]*-webkit-line-clamp:\s*2/);
   assert.match(cardsCss, /\.yx-project-pick__yarn[\s\S]*-webkit-line-clamp:\s*2/);
 });
+
+test('PDP status and checklist fall back to contact page without LINE copy/icon when yarn_line_url is blank', async () => {
+  const { Liquid } = require('liquidjs');
+  const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
+  engine.registerFilter('t', (key) => key);
+  engine.registerFilter('asset_url', (name) => `/assets/${name}`);
+  engine.registerFilter('inline_asset_content', () => '<svg></svg>');
+
+  const soldOutProduct = { price: 80000, available: false, has_only_default_variant: true };
+  const statusWithLine = await engine.renderFile('yarn-pdp-status', {
+    product: soldOutProduct,
+    settings: { yarn_line_url: 'https://lin.ee/example' },
+    pages: { contact: { url: '/pages/contact' } },
+    collections: { yarn: { url: '/collections/yarn' } },
+    routes: { all_products_collection_url: '/collections/all' },
+  });
+  assert.match(statusWithLine, /href="https:\/\/lin\.ee\/example"/);
+  assert.match(statusWithLine, /line-brand-icon\.png/);
+  assert.match(statusWithLine, /yarn_pdp\.restock_ask_line/);
+
+  const statusFallback = await engine.renderFile('yarn-pdp-status', {
+    product: soldOutProduct,
+    settings: { yarn_line_url: '' },
+    pages: { contact: { url: '/pages/contact' } },
+    collections: { yarn: { url: '/collections/yarn' } },
+    routes: { all_products_collection_url: '/collections/all' },
+  });
+  assert.match(statusFallback, /href="\/pages\/contact"/);
+  assert.doesNotMatch(statusFallback, /lin\.ee|line-brand-icon|restock_ask_line|target="_blank"/);
+  assert.match(statusFallback, /yarn_pdp\.restock_ask_contact/);
+
+  const defaultVarProduct = { price: 80000, available: true, has_only_default_variant: true };
+  const checkFallback = await engine.renderFile('yarn-pdp-checklist', {
+    product: defaultVarProduct,
+    settings: { yarn_line_url: '' },
+    pages: { contact: { url: '/pages/contact' } },
+  });
+  assert.match(checkFallback, /href="\/pages\/contact"/);
+  assert.doesNotMatch(checkFallback, /lin\.ee|colour_ask_line|target="_blank"/);
+  assert.match(checkFallback, /yarn_pdp\.colour_ask_contact/);
+});
+
+test('sticky buy bar prefers multi-value option over hidden single-value spec option', async () => {
+  const { Liquid } = require('liquidjs');
+  const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
+  engine.registerFilter('t', (key) => key);
+  engine.registerFilter('money', (v) => `¥${Math.round(Number(v) / 100)}`);
+  engine.registerFilter('inline_asset_content', () => '<svg></svg>');
+
+  const html = await engine.renderFile('yarn-pdp-sticky-buy', {
+    section_id: 'sec1',
+    product_title: 'Test Yarn',
+    shop: { money_format: '¥{{amount_no_decimals}}' },
+    product: {
+      has_only_default_variant: false,
+      selected_or_first_available_variant: {
+        price: 50000,
+        available: true,
+        title: '100g / 01 Cream',
+        quantity_rule: { min: 1 },
+      },
+      options_with_values: [
+        { name: 'Weight', values: ['100g'], selected_value: { toString: () => '100g', swatch: null } },
+        { name: 'Color', values: ['01 Cream', '02 Rose'], selected_value: { toString: () => '01 Cream', swatch: null } },
+      ],
+    },
+  });
+  assert.match(html, /class="yp-sticky__value"[^>]*>01 Cream</);
+  assert.doesNotMatch(html, /class="yp-sticky__value"[^>]*>100g</);
+});
+
+test('product-form network catch reports error and sticky bar syncs aria-disabled loading state; product-info preserves swatch toggle expansion', () => {
+  const formJs = read('assets/product-form.js');
+  assert.match(formJs, /\.catch\(\(e\)\s*=>\s*\{[\s\S]*window\.cartStrings\?\.error[\s\S]*publish\(PUB_SUB_EVENTS\.cartError[\s\S]*this\.handleErrorMessage\(errorMessage\)/);
+  const pdpJs = read('assets/yarn-pdp.js');
+  assert.match(pdpJs, /attributeFilter:\s*\['disabled',\s*'aria-disabled',\s*'class'\]/);
+  assert.match(pdpJs, /getAttribute\('aria-disabled'\)\s*===\s*'true'/);
+  assert.match(pdpJs, /setAttribute\('aria-busy',\s*'true'\)/);
+  const infoJs = read('assets/product-info.js');
+  assert.match(infoJs, /\[data-swatch-toggle\]\[aria-expanded="true"\]/);
+});

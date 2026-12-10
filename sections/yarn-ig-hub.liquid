@@ -126,7 +126,7 @@
           if item.settings.product != blank and item.settings.product.title != blank
             assign featured_sub = item.settings.product.title | strip
             assign featured_price = item.settings.product.price | money | strip_html
-            assign featured_sub = featured_sub | append: ' · ' | append: featured_price
+            assign featured_sub = featured_sub | append: ' · ' | append: featured_price | escape
           else
             assign featured_sub = 'yarn_ig.open_post' | t
           endif
@@ -155,7 +155,7 @@
           if first_pr != blank
             assign pr_clean = first_pr.title | strip
             assign pr_price = first_pr.price | money | strip_html
-            assign featured_sub = pr_clean | append: ' · ' | append: pr_price
+            assign featured_sub = pr_clean | append: ' · ' | append: pr_price | escape
           else
             assign featured_sub = 'yarn_ig.open_post' | t
           endif
@@ -190,7 +190,7 @@
           {{ featured_thumb | image_url: width: 160 | image_tag: widths: '100, 160', sizes: '50px', loading: 'eager', class: 'yig-hub__featured-thumb', alt: '' }}
           <span class="yig-hub__featured-copy">
             <strong>{{ 'yarn_ig.featured_badge' | t }}{% if featured_title != blank %} · {{ featured_title | truncate: 24 | escape }}{% endif %}</strong>
-            <span>{{ featured_sub | escape }} →</span>
+            <span>{{ featured_sub }} →</span>
           </span>
         </button>
       {%- endif -%}

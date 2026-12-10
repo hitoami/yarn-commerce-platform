@@ -331,6 +331,27 @@
   gap: 6px var(--yarn-space-4);
 }
 
+@media (max-width: 749px) {
+  .ydir__link,
+  .ydir__pill {
+    min-height: var(--yarn-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ydir__cat-card,
+  .ydir__cat-media img,
+  .ydir__link,
+  .ydir__pill,
+  .ydir__starter {
+    transition: none;
+  }
+  .ydir__cat-card:hover,
+  .ydir__cat-card:hover .ydir__cat-media img {
+    transform: none;
+  }
+}
+
 @media (min-width: 750px) {
   .ydir__title { font-size: var(--yarn-fs-40); }
   .ydir__cats { grid-template-columns: repeat(3, minmax(0, 1fr)); }

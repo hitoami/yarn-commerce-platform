@@ -609,8 +609,8 @@
     "spec_weight_length": "Weight / length",
     "spec_weight": "Weight",
     "spec_length": "Length",
-    "spec_weight_value": "{{ weight }} g",
-    "spec_length_value": "approx. {{ length }} m",
+    "spec_weight_value": "{{ weight }}\u00a0g",
+    "spec_length_value": "approx. {{ length }}\u00a0m",
     "spec_thickness": "Thickness",
     "spec_needle": "Recommended needle",
     "spec_gauge": "Gauge (10 cm)",
@@ -1141,7 +1141,10 @@
     "directory_kits_desc": "Matching yarn and LINE tutorial included to knit the piece in the photo.",
     "directory_finished_desc": "Our first handmade scarves and small pieces are being knitted and photographed.",
     "load_error": "We couldn’t load all products. Only part of the catalog is shown. Please retry.",
-    "filter_label": "Filter:"
+    "filter_label": "Filter:",
+    "price_band_low": "Under ¥500",
+    "price_band_mid": "¥500–1,499",
+    "price_band_high": "¥1,500 and up"
   },
   "yarn_ig": {
     "follow_ig": "Follow on Instagram",

@@ -1,14 +1,22 @@
 {%- comment -%}
   毛线详情页缺货面板（2026-12-10 锦晨定稿：全站 LINE 方案 A 暖白细边胶囊 + 官方原色 LINE 图标）：
   - 已定价但全款缺货：简洁说明 + 官方 LINE 询问到货按钮 + 看同类的其他毛线。
-  - LINE 链接优先读主题设置「官方 LINE 链接」，未填时默认官方 LINE（https://lin.ee/p5xrDGo）。
+  - 优先读主题设置「官方 LINE 链接」（settings.yarn_line_url），未配置时回退联系页并切换为联系店员文案、不显示 LINE 图标。
   参数：product
 {%- endcomment -%}
 {%- liquid
-  assign status_line = settings.yarn_line_url | default: 'https://lin.ee/p5xrDGo'
   assign is_line_link = false
-  if status_line contains 'lin.ee' or status_line contains 'line.me'
+  assign status_line = settings.yarn_line_url
+  if status_line != blank
     assign is_line_link = true
+  else
+    assign status_line = pages.contact.url
+    if status_line == blank
+      capture status_line
+        render 'yarn-local-url', url: '/pages/contact'
+      endcapture
+      assign status_line = status_line | strip
+    endif
   endif
 -%}
 {%- if product.price > 0 and product.available == false -%}
@@ -19,7 +27,7 @@
       <p class="yp-status__note">{{ 'yarn_pdp.sold_out_note' | t }}</p>
     </div>
     <div class="yp-status__actions">
-      <a class="yp-status__ask{% if is_line_link %} yp-status__ask--line{% endif %}" href="{{ status_line | escape }}" target="_blank" rel="noopener noreferrer">
+      <a class="yp-status__ask{% if is_line_link %} yp-status__ask--line{% endif %}" href="{{ status_line | escape }}"{% if is_line_link %} target="_blank" rel="noopener noreferrer"{% endif %}>
         {%- if is_line_link -%}
           <img class="yp-status__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="20" height="20" loading="lazy" decoding="async" alt="" aria-hidden="true">
           <span>{{ 'yarn_pdp.restock_ask_line' | t }}</span>

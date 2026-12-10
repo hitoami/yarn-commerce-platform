@@ -14,9 +14,9 @@
 -%}
 {%- capture product_url -%}{%- render 'yarn-project-product-url', url: chosen_variant.url, project: project, kind: kind, component_title: component_title -%}{%- endcapture -%}
 <yarn-project-purchase class="yp-purchase" data-details-id="{{ details_id | escape }}" data-currency="{{ cart.currency.iso_code | escape }}" data-locale="{{ request.locale.iso_code | escape }}"
-  data-available-label="{{ 'yarn_project.add_selected' | t | escape }}" data-sold-out-label="{{ 'yarn_project.unavailable' | t | escape }}">
-  <yarn-material-purchase data-pending="{{ 'yarn_project.part_adding' | t | escape }}" data-success="{{ 'yarn_project.selected_added' | t | escape }}"
-    data-error="{{ 'yarn_project.part_add_error' | t | escape }}" data-uncertain="{{ 'yarn_project.part_uncertain' | t | escape }}">
+  data-available-label="{{ 'yarn_project.add_selected' | t }}" data-sold-out-label="{{ 'yarn_project.unavailable' | t }}">
+  <yarn-material-purchase data-pending="{{ 'yarn_project.part_adding' | t }}" data-success="{{ 'yarn_project.selected_added' | t }}"
+    data-error="{{ 'yarn_project.part_add_error' | t }}" data-uncertain="{{ 'yarn_project.part_uncertain' | t }}">
     <form method="post" action="{{ routes.cart_add_url }}" id="{{ form_id }}">
       <input type="hidden" name="properties[Project]" value="{{ project.title.value | escape }}">
       <input type="hidden" name="properties[_Project ID]" value="{{ project.system.id | escape }}">

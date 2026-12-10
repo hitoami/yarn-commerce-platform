@@ -9,7 +9,7 @@
   </header>
   <div id="ProjectTrack-{{ section.id }}-{{ row_id }}" class="yp-row__track" data-row-track role="group" aria-labelledby="ProjectRowHeading-{{ section.id }}-{{ row_id }}" tabindex="0">{{ cards }}</div>
   <div class="yp-row__controls" data-row-controls hidden>
-    <button type="button" data-row-previous aria-label="{{ 'yarn_project.row_previous' | t: category: row_heading | escape }}" aria-controls="ProjectTrack-{{ section.id }}-{{ row_id }}" disabled><span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></button>
-    <button type="button" data-row-next aria-label="{{ 'yarn_project.row_next' | t: category: row_heading | escape }}" aria-controls="ProjectTrack-{{ section.id }}-{{ row_id }}"><span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></button>
+    <button type="button" data-row-previous aria-label="{{ 'yarn_project.row_previous' | t: category: row_heading }}" aria-controls="ProjectTrack-{{ section.id }}-{{ row_id }}" disabled><span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></button>
+    <button type="button" data-row-next aria-label="{{ 'yarn_project.row_next' | t: category: row_heading }}" aria-controls="ProjectTrack-{{ section.id }}-{{ row_id }}"><span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></button>
   </div>
 </yarn-project-row>

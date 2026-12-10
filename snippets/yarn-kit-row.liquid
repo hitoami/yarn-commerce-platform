@@ -45,9 +45,9 @@
     <div class="yk-row__buy">
       {%- if row_variant.price > 0 -%}<span class="yk-row__price" data-kit-price>{{ row_variant.price | money }}</span>{%- else -%}<span class="yk-soldout" data-kit-price>{{ 'yarn_project.kit_not_on_sale' | t }}</span>{%- endif -%}
       <div class="yk-step" data-kit-stepper{% unless row_ok %} hidden{% endunless %}>
-        <button type="button" data-kit-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: row_product.title | escape }}"><span class="svg-wrapper">{{- 'icon-minus.svg' | inline_asset_content -}}</span></button>
+        <button type="button" data-kit-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: row_product.title }}"><span class="svg-wrapper">{{- 'icon-minus.svg' | inline_asset_content -}}</span></button>
         <input type="number" data-kit-qty name="quantity" value="{{ row_qty }}" min="1" inputmode="numeric" aria-label="{{ 'yarn_project.kit_qty_label' | t }} · {{ row_product.title | escape }}">
-        <button type="button" data-kit-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: row_product.title | escape }}"><span class="svg-wrapper">{{- 'icon-plus.svg' | inline_asset_content -}}</span></button>
+        <button type="button" data-kit-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: row_product.title }}"><span class="svg-wrapper">{{- 'icon-plus.svg' | inline_asset_content -}}</span></button>
       </div>
     </div>
   </div>

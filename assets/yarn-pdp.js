@@ -97,7 +97,7 @@
       document.addEventListener('input', this.onChange);
 
       this.buttonObserver = new MutationObserver(() => this.render());
-      this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled'] });
+      this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'class'] });
 
       this.viewObserver = new IntersectionObserver(([entry]) => this.setVisible(!entry.isIntersecting));
       this.viewObserver.observe(main.closest('.product-form__buttons') || main);
@@ -162,10 +162,15 @@
         this.stepButtons[0].disabled = qty - step < min;
         this.stepButtons[1].disabled = qty + step > max;
       }
-      const disabled = !main || main.disabled;
+      const ariaDisabled = main?.getAttribute('aria-disabled') === 'true';
+      const soldOut = main?.querySelector('.sold-out-message:not(.hidden)');
+      const busy = Boolean(main && !main.disabled && (main.classList.contains('loading') || (ariaDisabled && !soldOut)));
+      const disabled = !main || main.disabled || ariaDisabled;
       this.addButton.disabled = disabled;
-      this.addButton.textContent = disabled
-        ? main?.querySelector('span')?.textContent.trim() || ''
+      if (busy) this.addButton.setAttribute('aria-busy', 'true');
+      else this.addButton.removeAttribute('aria-busy');
+      this.addButton.textContent = disabled && !busy
+        ? soldOut?.textContent.trim() || main?.querySelector('span')?.textContent.trim() || ''
         : this.dataset.label.replace('[price]', formatMoney(this.price * qty, this.dataset.moneyFormat));
     }
   }

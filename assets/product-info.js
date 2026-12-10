@@ -169,6 +169,25 @@ if (!customElements.get('product-info')) {
       updateOptionValues(html) {
         const variantSelects = html.querySelector('variant-selects');
         if (variantSelects) {
+          const expandedControls = new Set(
+            Array.from(this.variantSelectors?.querySelectorAll('[data-swatch-toggle][aria-expanded="true"]') || [])
+              .map((button) => button.getAttribute('aria-controls'))
+              .filter(Boolean)
+          );
+          if (expandedControls.size) {
+            variantSelects.querySelectorAll('[data-swatch-toggle]').forEach((button) => {
+              const controlsId = button.getAttribute('aria-controls');
+              if (!controlsId || !expandedControls.has(controlsId)) return;
+              const panel = html.getElementById(controlsId);
+              if (!panel) return;
+              panel.hidden = false;
+              button.setAttribute('aria-expanded', 'true');
+              const more = button.querySelector('[data-swatch-more]');
+              const less = button.querySelector('[data-swatch-less]');
+              if (more) more.hidden = true;
+              if (less) less.hidden = false;
+            });
+          }
           HTMLUpdateUtility.viewTransition(this.variantSelectors, variantSelects, this.preProcessHtmlCallbacks);
         }
       }

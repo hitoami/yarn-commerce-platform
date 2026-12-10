@@ -22,7 +22,7 @@
       {%- if ship_left > 0 -%}{{ 'yarn_cart.free_remaining' | t: amount: ship_left_money }}{%- else -%}{{ 'yarn_cart.free_reached' | t }}{%- endif -%}
     </p>
     <div class="yarn-cart-ship__track">
-      <div class="yarn-cart-ship__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ship_ratio }}" aria-label="{{ 'yarn_cart.free_rule' | t: amount: ship_goal_money | escape }}"><span style="width: {{ ship_ratio }}%"></span></div>
+      <div class="yarn-cart-ship__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ship_ratio }}" aria-label="{{ 'yarn_cart.free_rule' | t: amount: ship_goal_money }}"><span style="width: {{ ship_ratio }}%"></span></div>
       {%- comment -%}#182 v2：里程碑终点用配送插画；满额后换成勾。{%- endcomment -%}
       {%- if ship_left > 0 -%}
         {% render 'yarn-spot-icon', name: 'delivery', size: 40, base: 'cream' %}

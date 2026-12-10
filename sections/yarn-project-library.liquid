@@ -35,7 +35,7 @@
               if key == 'home'
                 assign category_label_key = 'yarn_project.category_living'
               endif
-              assign category_label = block.settings.heading
+              assign category_label = block.settings.heading | escape
               if category_label == blank
                 assign category_label = category_label_key | t
               endif
@@ -48,7 +48,7 @@
                   <img src="{{ category_asset | asset_url }}" alt="" width="120" height="117" loading="lazy">
                 {% endif %}
               </span>
-              <span>{{ category_label | escape }}</span>
+              <span>{{ category_label }}</span>
             </a>
           {% endfor %}
         </nav>

@@ -34,3 +34,29 @@ test('every _zh setting has an _en partner in the same schema', () => {
     }
   }
 });
+
+test('Liquid never double-escapes | t output with | escape', () => {
+  const withoutComments = text => withoutSchema(text).replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
+  const doubleEscapeRe = /\|\s*t(?:\b|:)[^%}]*\|\s*escape\b/;
+  for (const file of liquidFiles) {
+    const text = withoutComments(fs.readFileSync(file, 'utf8'));
+    for (const [tag] of text.matchAll(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g)) {
+      if (/^\{%-?\s*liquid\b/.test(tag)) {
+        for (const line of tag.split('\n')) {
+          const code = line.replace(/#.*$/, '');
+          assert.doesNotMatch(code, doubleEscapeRe, `${file}: | t 已自动转义 HTML，不得再接 | escape (${code.trim()})`);
+        }
+      } else {
+        assert.doesNotMatch(tag, doubleEscapeRe, `${file}: | t 已自动转义 HTML，不得再接 | escape (${tag.replace(/\s+/g, ' ').trim()})`);
+      }
+    }
+  }
+});
+
+test('sections/video.liquid passes unescaped poster_alt to image_tag while keeping escaped alt on aria-label', () => {
+  const video = withoutSchema(fs.readFileSync('sections/video.liquid', 'utf8'));
+  assert.match(video, /assign alt = 'sections\.video\.load_video' \| t: description: video_alt/);
+  assert.match(video, /assign poster_alt = 'sections\.video\.load_video' \| t: description: '__DESC__' \| replace: '__DESC__', video_alt/);
+  assert.match(video, /aria-label="\{\{ alt \}\}"/);
+  assert.match(video, /image_tag:[^\n]*alt: poster_alt/);
+});

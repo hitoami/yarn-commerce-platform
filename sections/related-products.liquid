@@ -60,9 +60,9 @@
           <li class="grid__item related-products__item">
             <product-component view-event-payload="{{ recommendation | standard_event_data: 'view', context: 'recommendation' | escape }}">
               {%- if rec_handmade -%}
-                {%- render 'yarn-pick-card', card_product: recommendation, handmade: true, card_kind: rec_kind -%}
+                {%- render 'yarn-pick-card', card_product: recommendation, handmade: true, card_kind: rec_kind, show_discount: true -%}
               {%- else -%}
-                {%- render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, card_kind: rec_kind -%}
+                {%- render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, card_kind: rec_kind, show_discount: true -%}
               {%- endif -%}
             </product-component>
           </li>

@@ -130,7 +130,7 @@
               {%- assign sp_full = sp_fallback | image_url: width: 2000 -%}
             {%- endif -%}
             {%- if sp_full != blank -%}
-              <button type="button" class="yx-season-page__shot" data-full="{{ sp_full }}" aria-label="{{ 'yarn_project.season_photo_open' | t: name: sp_item.title, index: sp_slot, total: '__SHOTS__' | escape }}">{{ sp_img }}{%- if sp_slot == 1 -%}<span class="yx-season-page__zoom" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>1/__SHOTS__</span>{%- endif -%}</button>
+              <button type="button" class="yx-season-page__shot" data-full="{{ sp_full }}" aria-label="{{ 'yarn_project.season_photo_open' | t: name: sp_item.title, index: sp_slot, total: '__SHOTS__' }}">{{ sp_img }}{%- if sp_slot == 1 -%}<span class="yx-season-page__zoom" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>1/__SHOTS__</span>{%- endif -%}</button>
             {%- endif -%}
           {%- endfor -%}
         {%- endcapture -%}

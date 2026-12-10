@@ -581,10 +581,12 @@
         const priceName = this.priceButtons.find((b) => b.dataset.yfbPrice === this.state.price)?.querySelector('.yfb__opt-name')?.textContent.trim() || this.state.price;
         tags.push({ text: `${this.dataset.labelPrice || ''}${colon}${priceName}`, remove: () => this.setState({ ...this.state, price: '' }) });
       }
+      const removeLabel = this.dataset.labelRemove || '';
       this.activeTags.replaceChildren(...tags.map((item) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'yfb__tag';
+        btn.setAttribute('aria-label', removeLabel ? `${item.text} · ${removeLabel}` : item.text);
         btn.append(document.createTextNode(item.text));
         const x = document.createElement('span');
         x.className = 'yfb__tag-x';

@@ -11,7 +11,7 @@
   assign y = product.metafields.yarn
 
   assign spec_fiber_raw = y.fiber.value | append: '' | strip
-  assign spec_fiber_display = spec_fiber_raw
+  assign spec_fiber_display = spec_fiber_raw | escape
   case spec_fiber_raw
     when '羊毛'
       assign spec_fiber_display = 'yarn_collection.facet_fiber_wool' | t
@@ -24,7 +24,7 @@
   endcase
 
   assign spec_thickness_raw = y.thickness.value | append: '' | strip
-  assign spec_thickness_display = spec_thickness_raw
+  assign spec_thickness_display = spec_thickness_raw | escape
   case spec_thickness_raw
     when '轻柔细线'
       assign spec_thickness_display = 'yarn_collection.facet_thick_fine' | t
@@ -49,7 +49,7 @@
     if spec_color_field.type contains 'list'
       for cv_item in spec_color_field.value
         assign cv_clean = cv_item | strip
-        assign cv_label = cv_clean
+        assign cv_label = cv_clean | escape
         if cv_clean == '纯色'
           assign cv_label = 'yarn_collection.facet_color_solid' | t
         elsif cv_clean == '段染渐变' or cv_clean == '段染' or cv_clean == '渐变' or cv_clean == '混色' or cv_clean == '彩虹色'
@@ -66,7 +66,7 @@
       endfor
     else
       assign cv_clean = spec_color_field.value | append: '' | strip
-      assign spec_color_display = cv_clean
+      assign spec_color_display = cv_clean | escape
       if cv_clean == '纯色'
         assign spec_color_display = 'yarn_collection.facet_color_solid' | t
       elsif cv_clean == '段染渐变' or cv_clean == '段染' or cv_clean == '渐变' or cv_clean == '混色' or cv_clean == '彩虹色'
@@ -90,7 +90,7 @@
     {%- assign w_clean = w_raw | strip -%}
     {%- liquid
       assign w_slug = ''
-      assign w_label = w_clean
+      assign w_label = w_clean | escape
       case w_clean
         when '毛衣'
           assign w_slug = 'sweater'
@@ -114,9 +114,9 @@
     -%}
     {%- if w_label != blank -%}
       {%- if w_slug != blank -%}
-        <a class="yp-yarn-work-pill" href="{{ yarn_browse_url }}?ycb_works={{ w_slug }}" data-proof-content>{{ w_label | escape }}</a>
+        <a class="yp-yarn-work-pill" href="{{ yarn_browse_url }}?ycb_works={{ w_slug }}" data-proof-content>{{ w_label }}</a>
       {%- else -%}
-        <span class="yp-yarn-work-pill" data-proof-content>{{ w_label | escape }}</span>
+        <span class="yp-yarn-work-pill" data-proof-content>{{ w_label }}</span>
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
@@ -125,10 +125,10 @@
 
 {%- capture spec_rows -%}
   {%- if spec_fiber_display != blank -%}
-    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_fiber' | t }}</dt><dd data-proof-content>{{ spec_fiber_display | escape }}</dd></div>
+    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_fiber' | t }}</dt><dd data-proof-content>{{ spec_fiber_display }}</dd></div>
   {%- endif -%}
   {%- if spec_thickness_display != blank -%}
-    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_thickness' | t }}</dt><dd data-proof-content>{{ spec_thickness_display | escape }}</dd></div>
+    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_thickness' | t }}</dt><dd data-proof-content>{{ spec_thickness_display }}</dd></div>
   {%- endif -%}
   {%- if spec_weight != blank and spec_length != blank -%}
     <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_weight_length' | t }}</dt><dd>{{ 'yarn_pdp.spec_weight_value' | t: weight: spec_weight }} · {{ 'yarn_pdp.spec_length_value' | t: length: spec_length }}</dd></div>
@@ -138,7 +138,7 @@
     <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_length' | t }}</dt><dd>{{ 'yarn_pdp.spec_length_value' | t: length: spec_length }}</dd></div>
   {%- endif -%}
   {%- if spec_color_display != blank -%}
-    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_color_type' | t }}</dt><dd data-proof-content>{{ spec_color_display | escape }}</dd></div>
+    <div class="yp-yarn-spec__row"><dt>{{ 'yarn_pdp.spec_color_type' | t }}</dt><dd data-proof-content>{{ spec_color_display }}</dd></div>
   {%- endif -%}
   {%- if y.composition.value != blank -%}
     <div class="yp-yarn-spec__row yp-yarn-spec__row--full yp-yarn-spec__row--composition"><dt>{{ 'yarn_pdp.spec_material' | t }}</dt><dd data-proof-content>{{ y.composition.value | escape }}</dd></div>
@@ -258,7 +258,7 @@
                 {%- if care_raw != blank -%}
                   {%- liquid
                     assign care_icon = 'icon-washing.svg'
-                    assign care_label = care_raw
+                    assign care_label = care_raw | escape
                     case care_raw
                       when '手洗（30℃以下）'
                         assign care_icon = 'icon-washing.svg'
@@ -292,7 +292,7 @@
                         endif
                     endcase
                   -%}
-                  <li><span class="svg-wrapper" aria-hidden="true">{{ care_icon | inline_asset_content }}</span><span data-proof-content>{{ care_label | escape }}</span></li>
+                  <li><span class="svg-wrapper" aria-hidden="true">{{ care_icon | inline_asset_content }}</span><span data-proof-content>{{ care_label }}</span></li>
                 {%- endif -%}
               {%- endfor -%}
             </ul>

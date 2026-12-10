@@ -32,11 +32,11 @@
   <div class="yarn-cart-spare">
     <span class="yarn-cart-spare__media">{%- if spare_item.image != blank -%}{{ spare_item.image | image_url: width: 112 | image_tag: widths: '56, 112', sizes: '56px', width: 56, height: 56, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</span>
     <div class="yarn-cart-spare__text">
-      <p class="yarn-cart-spare__title" data-proof-content>{{ 'yarn_cart.spare_title' | t: name: spare_item.product.title | escape }}</p>
+      <p class="yarn-cart-spare__title" data-proof-content>{{ 'yarn_cart.spare_title' | t: name: spare_item.product.title }}</p>
       <p class="yarn-cart-spare__note">{{ 'yarn_cart.spare_note' | t }}</p>
       <p class="yarn-cart-spare__price">{{ spare_item.final_price | money }}</p>
     </div>
-    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}" aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title | escape }}">{{ 'yarn_cart.spare_add' | t }}</button>
+    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}" aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title }}">{{ 'yarn_cart.spare_add' | t }}</button>
   </div>
 {%- endif -%}
 {%- if part == 'addons' and addon_threshold > 0 and addon_left > 0 -%}
@@ -58,9 +58,9 @@
             <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</a>
             <a class="yarn-cart-addon__text" href="{{ addon.url }}"><span data-proof-content>{{ addon_title | strip | escape }}</span><strong>{{ addon.price | money }}</strong></a>
             {%- if addon.variants.size > 1 -%}
-            <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip | escape }}">{{ 'yarn_cart.addon_choose' | t }}</a>
+            <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip }}">{{ 'yarn_cart.addon_choose' | t }}</a>
           {%- else -%}
-            <button type="button" class="yarn-cart-addon__add" data-cart-quick-add="{{ addon.selected_or_first_available_variant.id }}" aria-label="{{ 'yarn_cart.addon_add_label' | t: name: addon_title | strip | escape }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
+            <button type="button" class="yarn-cart-addon__add" data-cart-quick-add="{{ addon.selected_or_first_available_variant.id }}" aria-label="{{ 'yarn_cart.addon_add_label' | t: name: addon_title | strip }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
           {%- endif -%}
           </li>
         {%- endfor -%}
@@ -75,9 +75,9 @@
               <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</a>
               <a class="yarn-cart-addon__text" href="{{ addon.url }}"><span data-proof-content>{{ addon_title | strip | escape }}</span><strong>{{ addon.price | money }}</strong></a>
               {%- if addon.variants.size > 1 -%}
-            <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip | escape }}">{{ 'yarn_cart.addon_choose' | t }}</a>
+            <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip }}">{{ 'yarn_cart.addon_choose' | t }}</a>
           {%- else -%}
-            <button type="button" class="yarn-cart-addon__add" data-cart-quick-add="{{ addon.selected_or_first_available_variant.id }}" aria-label="{{ 'yarn_cart.addon_add_label' | t: name: addon_title | strip | escape }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
+            <button type="button" class="yarn-cart-addon__add" data-cart-quick-add="{{ addon.selected_or_first_available_variant.id }}" aria-label="{{ 'yarn_cart.addon_add_label' | t: name: addon_title | strip }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
           {%- endif -%}
             </li>
           {%- endfor -%}
@@ -93,6 +93,6 @@
   {%- endif -%}
 {%- endif -%}
 {%- if part == 'addons' -%}
-  <p class="yarn-cart-quick-status" role="status" data-cart-quick-status data-error="{{ 'yarn_cart.quick_error' | t | escape }}" data-uncertain="{{ 'yarn_cart.quick_uncertain' | t | escape }}" hidden></p>
+  <p class="yarn-cart-quick-status" role="status" data-cart-quick-status data-error="{{ 'yarn_cart.quick_error' | t }}" data-uncertain="{{ 'yarn_cart.quick_uncertain' | t }}" hidden></p>
   <a class="yarn-cart-quick-review" href="{{ routes.cart_url }}" data-cart-quick-review hidden>{{ 'yarn_cart.quick_view_cart' | t }}</a>
 {%- endif -%}

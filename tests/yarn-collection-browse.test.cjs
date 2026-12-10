@@ -176,3 +176,12 @@ test('#450: collection circle images let later entry blocks win and stop product
   assert.doesNotMatch(blockLoop[1], /\{%-?\s*break\s*-?%\}/, 'later matching entry block must overwrite earlier one');
   assert.match(section, /assign cb_image_picked = false[\s\S]*unless cb_image_picked[\s\S]*assign cb_circle_image = cb_circle_product\.metafields\.yarn\.card_image\.value \| default: cb_circle_product\.featured_image[\s\S]*assign cb_image_picked = true/);
 });
+
+test('collection browse avoids hardcoded Chinese fallback and top wave gap, and shows discount badges alongside color count', () => {
+  const js = fs.readFileSync('assets/yarn-collection-browse.js', 'utf8');
+  assert.doesNotMatch(js, /'仅看现货'/);
+  const css = fs.readFileSync('assets/yarn-collection-browse.css', 'utf8');
+  assert.doesNotMatch(css, /@media\s*\(min-width:\s*750px\)\s*\{[^}]*\.ycb\s*\{\s*padding-top:/);
+  const card = fs.readFileSync('snippets/yarn-pick-card.liquid', 'utf8');
+  assert.doesNotMatch(card, /unless card_has_was[\s\S]*yarn-card-color-count/);
+});

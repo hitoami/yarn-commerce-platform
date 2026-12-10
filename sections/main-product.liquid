@@ -161,7 +161,7 @@
                     assign yarn_subtitle = yp_y.subtitle.value | append: '' | strip
                     if yarn_pdp
                       assign yp_fiber_raw = yp_y.fiber.value | append: '' | strip
-                      assign yp_fiber_badge = yp_fiber_raw
+                      assign yp_fiber_badge = yp_fiber_raw | escape
                       case yp_fiber_raw
                         when '羊毛'
                           assign yp_fiber_badge = 'yarn_collection.facet_fiber_wool' | t
@@ -182,7 +182,7 @@
                         <span class="yp-yarn-badge yp-yarn-badge--beginner">{{ 'yarn_project.card_badge_beginner' | t }}</span>
                       {%- endif -%}
                       {%- if yp_fiber_badge != blank -%}
-                        <span class="yp-yarn-badge yp-yarn-badge--meta" data-proof-content>{{ yp_fiber_badge | escape }}</span>
+                        <span class="yp-yarn-badge yp-yarn-badge--meta" data-proof-content>{{ yp_fiber_badge }}</span>
                       {%- endif -%}
                       {%- if yp_weight_badge != blank -%}
                         <span class="yp-yarn-badge yp-yarn-badge--meta">{{ 'yarn_pdp.spec_weight_value' | t: weight: yp_weight_badge }}</span>
@@ -425,7 +425,7 @@
                       <quantity-input class="quantity" data-url="{{ product.url }}" data-section="{{ section.id }}">
                         <button class="quantity__button" name="minus" type="button">
                           <span class="visually-hidden">
-                            {{- 'products.product.quantity.decrease' | t: product: product_title | escape -}}
+                            {{- 'products.product.quantity.decrease' | t: product: product_title -}}
                           </span>
                           <span class="svg-wrapper">
                             {{- 'icon-minus.svg' | inline_asset_content -}}
@@ -449,7 +449,7 @@
                         >
                         <button class="quantity__button" name="plus" type="button">
                           <span class="visually-hidden">
-                            {{- 'products.product.quantity.increase' | t: product: product_title | escape -}}
+                            {{- 'products.product.quantity.increase' | t: product: product_title -}}
                           </span>
                           <span class="svg-wrapper">
                             {{- 'icon-plus.svg' | inline_asset_content -}}

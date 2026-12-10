@@ -90,7 +90,7 @@
             {%- assign entry_title = entry_collection.title | default: entry_page.title -%}
           {%- endif -%}
           {%- capture entry_desc -%}{%- render 'yarn-setting-text', settings: block.settings, key: 'desc', allow_blank: true -%}{%- endcapture -%}
-          {%- assign entry_desc = entry_desc | strip -%}
+          {%- assign entry_desc = entry_desc | strip | escape -%}
           {%- if entry_desc == blank -%}
             {%- if block.settings.kits_cover or entry_page != blank -%}
               {%- assign entry_desc = 'yarn_collection.directory_kits_desc' | t -%}
@@ -129,7 +129,7 @@
               </div>
               <div class="ydir__cat-body">
                 <h2 class="ydir__cat-title">{{ entry_title | escape }}</h2>
-                <p class="ydir__cat-desc">{{ entry_desc | escape }}</p>
+                <p class="ydir__cat-desc">{{ entry_desc }}</p>
               </div>
             </a>
           </li>
