@@ -36,6 +36,10 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
 .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 50% 100%; }
 .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(180deg, color-mix(in srgb, var(--yarn-bg-page) 45%, transparent), color-mix(in srgb, var(--yarn-bg-page) 15%, transparent) 36%, transparent 50%); }
 .hitoami-slide--default-scene[data-scene="kit"] .hitoami-scene img { object-position: 85% 50%; }
+/* 2026-12-10 手机：图里毛线顶部约在底部往上 0.96vw 处，首屏至少再留 340px 给文案，文字不压毛线。 */
+@media (max-width: 749px) {
+  .hitoami-slides:has(.hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])) { min-height: max(600px, min(84svh, 760px), calc(96vw + 340px)); }
+}
 /* Short phones: lift the copy so a two-line subtitle and link stay above the still life. */
 @media (max-width: 749px) and (max-height: 700px) {
   .hitoami-copy { padding-top: 88px; }
@@ -52,7 +56,7 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
   .hitoami-slide--default-scene .hitoami-scene img { object-position: 100% 50%; }
   /* W2/W1-B 16:9 焦糖手织毯全景满版铺开，左侧暖奶油墙自带留白，仅叠一层柔光雾保字清。 */
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene { left: 0; right: 0; width: 100%; aspect-ratio: auto; -webkit-mask-image: none; mask-image: none; }
-  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 62% 55%; }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 85% 55%; }
   .hitoami-slide::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-bg-page) 88%, transparent), color-mix(in srgb, var(--yarn-bg-page) 50%, transparent) 34%, transparent 56%); }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-bg-page) 58%, transparent), color-mix(in srgb, var(--yarn-bg-page) 26%, transparent) 34%, transparent 54%); }
   .hitoami-slide--light::after { background: linear-gradient(90deg, color-mix(in srgb, var(--yarn-text-warm) 88%, transparent), color-mix(in srgb, var(--yarn-text-warm) 55%, transparent) 34%, transparent 60%); }
@@ -67,12 +71,20 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
 }
 /* 窄屏平板与分屏（750–1023px）：文案提至左上干净暖奶油墙、右侧主体靠右下完整展示，避免副标题与小羊帽重叠。 */
 @media (min-width: 750px) and (max-width: 1023px) {
-  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 86% 100%; }
+  /* 2026-12-10 竖屏平板：16:9 全景按宽铺满并贴底，上方留 340px 奶油墙放文案，顶部淡入页面底色。 */
+  .hitoami-slides:has(.hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])) { height: max(640px, calc(56.25vw + 340px)); }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene { top: auto; height: auto; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(180deg, transparent, var(--yarn-text-primary) 18%); mask-image: linear-gradient(180deg, transparent, var(--yarn-text-primary) 18%); }
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene img { object-position: 50% 100%; }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"])::after { background: linear-gradient(155deg, color-mix(in srgb, var(--yarn-bg-page) 84%, transparent), color-mix(in srgb, var(--yarn-bg-page) 42%, transparent) 40%, transparent 64%); }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy { justify-content: flex-start; padding-top: 90px; }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-heading { margin-bottom: 10px; }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-subtitle { margin-bottom: 16px; }
   .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-copy > .hitoami-subtitle { max-width: min(24em, 56vw); }
+}
+
+/* 2026-12-10 小桌面（1024–1279）：全景铺满会让主体压到文案，改为右下角 78% 宽，左缘和上缘淡入页面底色。 */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .hitoami-slide--default-scene:is([data-scene="all"], [data-scene="yarn"]) .hitoami-scene { top: auto; left: auto; width: 78%; height: auto; aspect-ratio: 16 / 9; -webkit-mask-image: linear-gradient(90deg, transparent, var(--yarn-text-primary) 22%), linear-gradient(180deg, transparent, var(--yarn-text-primary) 22%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, var(--yarn-text-primary) 22%), linear-gradient(180deg, transparent, var(--yarn-text-primary) 22%); mask-composite: intersect; }
 }
 
 /* The ordinary Shopify header keeps its menu/search/cart behavior over the room. */

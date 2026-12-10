@@ -1,13 +1,9 @@
 {
-  "kind": "Mobile portrait derivative of approved W1-B hero image (pixel-identical right crop + seamless sunlit plaster top extension)",
-  "date": "2026-12-08",
-  "tool": "Exact 880×768 right-side crop of approved W1-B + seamless sunlit plaster top extension (PIL) + cwebp (q=90)",
-  "scope": "首页首屏主视觉（手机竖屏，880×1489，精确匹配 390×660 首屏比例）。由已获批桌面图 W1-B 右侧主体区域直接裁切并向上无缝延展暖奶油墙面，保证 4 只玩偶（含原图小兔子皮标）、3 团棉线腰封、右侧焦糖垫布与前景竹钩针在桌面与手机端 100% 像素一致、零重绘失真。",
-  "approval": "2026-12-08 锦晨审核通过 W1-B 精修定稿（w1b-final-approved.md）+ 方案 A 文案 + CTA 方案 1 暖陶土实心胶囊",
-  "slide": "首页主视觉（全品类 · 手机竖屏）",
-  "format": "mobile portrait 880×1489",
-  "references": {
-    "derived_from": "assets/hitoami-yarn-wide.webp",
-    "note": "无二次 AI 重绘，完整保留所有原图细节与脚底自然落地阴影"
-  }
+  "kind": "锦晨提供的首页首屏背景图",
+  "date": "2026-12-10",
+  "tool": "cwebp (q=80)",
+  "source_file": "IMG_9993.png（锦晨在会话中直接提供）",
+  "scope": "首页首屏主视觉（全品类）：hitoami 毛线、钩织玩偶与棒针织片。",
+  "approval": "2026-12-10 锦晨在会话中确认使用并要求合并",
+  "format": "mobile portrait 9:16 900×1600"
 }
