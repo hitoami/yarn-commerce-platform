@@ -10,5 +10,5 @@
 
 - 视觉稿由内置 ImageGen 基于 2026-10-24 线上中文品牌区截图生成；仅作构图依据。提示词要点：保留猫与编织品牌照片、暖底与原文，仅把联系链接替换成细分隔线和极简 LINE 横栏，二维码折叠显示；全稿简体中文。
 - 链接来自用户二维码：`https://lin.ee/p5xrDGo`，已解析至 LINE 账号 `@716cegzo`。只访问公开添加好友页，没有执行添加好友。
-- 官方图标来源见 `assets/line-brand-icon.png.source.json`；用户二维码来源见 `assets/hitoami-line-qr.png.source.json`。
+- 官方图标来源见 `assets/line-brand-icon.png.source.json`；用户二维码来源见 `assets/hitoami-line-qr.webp.source.json`。
 - 链接与上传二维码继续由品牌 Section settings 管理；更换链接时须同时更换二维码。未配置链接时保留现有联系页回退。

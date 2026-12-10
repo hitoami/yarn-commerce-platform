@@ -10,8 +10,8 @@
 {%- endcomment -%}
 {%- liquid
   assign spot_size = size | default: 44
-  assign spot_file = 'hitoami-spot-' | append: name | append: '.png'
+  assign spot_file = 'hitoami-spot-' | append: name | append: '.webp'
 -%}
 <span class="yarn-spot{% if base == 'cream' %} yarn-spot--cream{% endif %}" style="--spot-size: {{ spot_size }}px;" aria-hidden="true">
-  <img src="{{ spot_file | asset_url }}" width="160" height="160" alt="" loading="lazy" decoding="async">
+  <img src="{{ spot_file | asset_url }}" width="192" height="192" alt="" loading="lazy" decoding="async">
 </span>

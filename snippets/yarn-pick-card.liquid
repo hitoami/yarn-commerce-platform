@@ -83,9 +83,13 @@
   <div class="yx-product-card__media">
     {%- if card_image != blank -%}
       {%- if eager -%}
-        {{ card_image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: card_sizes, loading: 'eager', fetchpriority: 'high', alt: card_image.alt | default: card_product.title }}
+        {%- if priority == false -%}
+          {{ card_image | image_url: width: 600 | image_tag: widths: '160, 240, 300, 360, 450, 600', sizes: card_sizes, loading: 'eager', decoding: 'async', alt: card_image.alt | default: card_product.title }}
+        {%- else -%}
+          {{ card_image | image_url: width: 600 | image_tag: widths: '160, 240, 300, 360, 450, 600', sizes: card_sizes, loading: 'eager', fetchpriority: 'high', alt: card_image.alt | default: card_product.title }}
+        {%- endif -%}
       {%- else -%}
-        {{ card_image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: card_sizes, loading: 'lazy', alt: card_image.alt | default: card_product.title }}
+        {{ card_image | image_url: width: 600 | image_tag: widths: '160, 240, 300, 360, 450, 600', sizes: card_sizes, loading: 'lazy', decoding: 'async', alt: card_image.alt | default: card_product.title }}
       {%- endif -%}
     {%- endif -%}
     {%- if card_off > 0 or card_stock != blank or beginner -%}

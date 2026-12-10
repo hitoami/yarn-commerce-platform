@@ -9,6 +9,7 @@
   {% render 'product-media-modal' %}
 {% endcomment %}
 
+<style>.product-media-modal:not([open]) .product-media-modal__content { display: none; }</style>
 <product-modal id="ProductModal-{{ section.id }}" class="product-media-modal media-modal">
   <div
     class="product-media-modal__dialog color-{{ section.settings.color_scheme }} gradient"
