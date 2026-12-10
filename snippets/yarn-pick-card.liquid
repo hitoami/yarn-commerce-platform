@@ -31,6 +31,25 @@
     assign card_price = target_variant.price
     assign card_compare_at_price = target_variant.compare_at_price
     assign card_available = target_variant.available
+  elsif card_product.variants.size > 1
+    unless card_product.price_varies == false and card_product.compare_at_price_varies == false
+      assign card_price_variant = blank
+      for card_v in card_product.variants
+        if card_v.price == card_product.price
+          if card_v.available
+            assign card_price_variant = card_v
+            break
+          elsif card_price_variant == blank
+            assign card_price_variant = card_v
+          endif
+        endif
+      endfor
+      if card_price_variant != blank
+        assign card_compare_at_price = card_price_variant.compare_at_price
+      else
+        assign card_compare_at_price = blank
+      endif
+    endunless
   endif
   assign card_image = target_variant.featured_image
   if card_image == blank and preloaded_image != blank

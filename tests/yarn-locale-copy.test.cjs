@@ -52,3 +52,11 @@ test('Liquid never double-escapes | t output with | escape', () => {
     }
   }
 });
+
+test('sections/video.liquid passes unescaped poster_alt to image_tag while keeping escaped alt on aria-label', () => {
+  const video = withoutSchema(fs.readFileSync('sections/video.liquid', 'utf8'));
+  assert.match(video, /assign alt = 'sections\.video\.load_video' \| t: description: video_alt/);
+  assert.match(video, /assign poster_alt = 'sections\.video\.load_video' \| t: description: '__DESC__' \| replace: '__DESC__', video_alt/);
+  assert.match(video, /aria-label="\{\{ alt \}\}"/);
+  assert.match(video, /image_tag:[^\n]*alt: poster_alt/);
+});
