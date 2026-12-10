@@ -30,13 +30,13 @@ test('font shorthands and families only reference the language font tokens', () 
   assert.deepEqual([...fam, ...short].map(({ file, value }) => `${file}: ${value}`), []);
 });
 
-test('each language loads the rounded fonts its tokens name', () => {
+test('each language loads Plan A self-hosted Shopify Files fonts matching its tokens', () => {
   const tokens = read('assets/yarn-design-tokens.css');
   const layout = read('layout/theme.liquid');
-  assert.match(tokens, /:root:lang\(en\) \{[^}]*--yarn-display: 'Nunito'[^}]*--yarn-body: 'Source Sans 3'/);
-  // 2026-11-20：中文整页用思源黑体（Huninn 缺简体字，会混进系统字体）。
-  assert.match(tokens, /:root:lang\(zh\) \{[^}]*--yarn-display: 'Noto Sans SC', sans-serif;[^}]*--yarn-body: 'Noto Sans SC', sans-serif;/);
-  assert.match(layout, /family=Noto\+Sans\+SC:wght@400;500&display=swap/);
-  assert.doesNotMatch(layout, /family=Huninn/);
-  assert.match(layout, /family=Nunito:wght@500&family=Source\+Sans\+3:wght@400;500&/);
+  assert.match(tokens, /:root:lang\(en\) \{[^}]*--yarn-display: 'Fraunces'[^}]*--yarn-body: 'DM Sans'/);
+  assert.match(tokens, /:root:lang\(zh\) \{[^}]*--yarn-display: 'LXGW WenKai GB Lite'[^}]*--yarn-body: 'PingFang SC'/);
+  assert.match(layout, /font-hitoami-v1-zh\.css/);
+  assert.match(layout, /font-hitoami-v1-en\.css/);
+  assert.match(layout, /font-hitoami-v1-ja\.css/);
+  assert.doesNotMatch(layout, /fonts\.googleapis\.com/);
 });
