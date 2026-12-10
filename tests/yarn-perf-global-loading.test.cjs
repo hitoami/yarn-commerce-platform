@@ -4,12 +4,11 @@ const fs = require('node:fs');
 
 const layout = fs.readFileSync('layout/theme.liquid', 'utf8');
 
-test('font preconnects and critical styles precede content_for_header and global scripts', () => {
+test('same-origin font stylesheet and critical styles precede content_for_header and global scripts', () => {
   const cfh = layout.indexOf('{{ content_for_header }}');
   assert.ok(cfh > 0, 'content_for_header exists');
-  assert.ok(layout.indexOf('rel="preconnect" href="https://fonts.googleapis.com"') < cfh);
-  assert.ok(layout.indexOf('rel="preconnect" href="https://fonts.gstatic.com"') < cfh);
-  assert.ok(layout.indexOf('href="{{ yarn_fonts_url }}"') < cfh);
+  assert.doesNotMatch(layout, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.ok(layout.indexOf('{{ yarn_fonts_file | file_url | stylesheet_tag }}') < cfh);
   assert.ok(layout.indexOf("'base.css'") < cfh);
   assert.ok(layout.indexOf("'yarn-design-tokens.css'") < cfh);
   assert.ok(layout.indexOf("'yarn-prototype.css'") < cfh);

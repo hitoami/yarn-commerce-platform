@@ -5,11 +5,6 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="">
-    {% # #168 fonts: CDN-served web fonts until the hosting decision is made. Place preconnect at top of head so TLS starts in the first packet. %}
-    {% # theme-check-disable RemoteAsset %}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    {% # theme-check-enable RemoteAsset %}
     <link rel="canonical" href="{{ canonical_url }}">
 
     {%- if settings.favicon != blank -%}
@@ -60,24 +55,19 @@
     {% render 'meta-tags' %}
 
     {%- liquid
-      # #189: 样式表保持阻塞：改成 preload + onload 后页面提前排版，下方懒加载图提早开始下载，与首屏大图抢带宽，手机 LCP 反而慢 1–2 秒。
-      # #340：三语圆润字体，只载规范里的 400 / 500 两档。置于 content_for_header 之前以尽早发起下载。
+      # 2026-12-10 方案 A：三语字体全部托管在 Shopify Files（同源 /cdn/shop/files/，零额外 DNS/TLS 握手、中国大陆零 Google Fonts 阻塞）。
+      # 保持阻塞样式表放于 content_for_header 之前：既利用 Shopify HTML Streaming 尽早下载，又避免 #189 的 preload+onload 提前触发下方懒加载图抢 LCP 带宽。
       if request.locale.iso_code contains 'zh'
-        # 2026-11-20 锦晨决定：中文改用思源黑体（Noto Sans SC）。原来的 Huninn 是繁体字形，缺「线织时选编」等常用简体字，
-        # 浏览器拿系统字体补，同一行字忽大忽小。Google Fonts 按页面用到的字分块加载，只载 400 / 500。
-        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&display=swap'
+        assign yarn_fonts_file = 'font-hitoami-v1-zh.css'
       elsif request.locale.iso_code contains 'en'
-        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Nunito:wght@500&family=Source+Sans+3:wght@400;500&family=Zen+Maru+Gothic:wght@400;500&display=swap'
+        assign yarn_fonts_file = 'font-hitoami-v1-en.css'
       else
-        # #326：日文圆润方案。Zen Maru Gothic 只载 400 / 500。
-        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Maru+Gothic:wght@400;500&display=swap'
+        assign yarn_fonts_file = 'font-hitoami-v1-ja.css'
       endif
       assign scheme_classes = ''
     -%}
 
-    {% # theme-check-disable RemoteAsset %}
-    <link rel="stylesheet" href="{{ yarn_fonts_url }}">
-    {% # theme-check-enable RemoteAsset %}
+    {{ yarn_fonts_file | file_url | stylesheet_tag }}
 
     {% style %}
       {% # #189 / #340: 全站字体由上方 Google Fonts + yarn-design-tokens.css 提供，不再输出未用的 Shopify 默认字体（Murecho）@font-face。 %}
@@ -267,7 +257,7 @@
         min-height: 100%;
         margin: 0;
         font-size: 1.5rem;
-        letter-spacing: 0.06rem;
+        letter-spacing: 0;
         line-height: calc(1 + 0.8 / var(--font-body-scale));
         font-family: var(--font-body-family);
         font-style: var(--font-body-style);
