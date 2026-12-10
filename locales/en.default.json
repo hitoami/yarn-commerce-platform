@@ -64,7 +64,8 @@
       "next_slide": "Slide right",
       "previous_slide": "Slide left",
       "name": "Slider"
-    }
+    },
+    "meta": {"tags":"tagged \"{{ tags }}\""}
   },
   "newsletter": {
     "label": "Email",

@@ -64,7 +64,8 @@
       "next_slide": "右にスライド",
       "previous_slide": "左にスライド",
       "name": "スライダー"
-    }
+    },
+    "meta": {"tags":"タグ「{{ tags }}」"}
   },
   "newsletter": {
     "label": "メール",
