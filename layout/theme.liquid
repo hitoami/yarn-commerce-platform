@@ -358,10 +358,9 @@
     </script>
 
     <script src="{{ 'global.js' | asset_url }}" defer="defer"></script>
-    {%- if template.name == 'cart' or cart != empty -%}
-      <script src="{{ 'cart-disclosure-modal.js' | asset_url }}" defer="defer"></script>
-      <script src="{{ 'cart-disclosure-tooltip.js' | asset_url }}" defer="defer"></script>
-    {%- endif -%}
+    {%- # 始终加载：空车时 AJAX 加购写入抽屉的披露组件不会执行新脚本 -%}
+    <script src="{{ 'cart-disclosure-modal.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'cart-disclosure-tooltip.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'details-disclosure.js' | asset_url }}" defer="defer"></script>
     <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
     {%- if settings.predictive_search_enabled or template.name == 'search' -%}

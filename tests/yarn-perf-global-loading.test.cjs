@@ -34,7 +34,9 @@ test('off-screen cart drawer, localization form, and legacy discovery stylesheet
   }
 });
 
-test('cart disclosure scripts are conditional and cart-drawer renders after footer-group', () => {
-  assert.match(layout, /if template\.name == 'cart' or cart != empty[\s\S]*cart-disclosure-modal\.js[\s\S]*cart-disclosure-tooltip\.js/);
+test('cart disclosure scripts load unconditionally and cart-drawer renders after footer-group', () => {
+  // 空车 AJAX 加购后抽屉里的 <cart-disclosure-modal> 需要已定义
+  assert.doesNotMatch(layout, /if template\.name == 'cart' or cart != empty/);
+  assert.match(layout, /cart-disclosure-modal\.js[\s\S]*cart-disclosure-tooltip\.js/);
   assert.ok(layout.indexOf("{% sections 'footer-group' %}") < layout.indexOf("render 'cart-drawer'"));
 });
