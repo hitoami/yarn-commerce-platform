@@ -37,6 +37,12 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
 
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
       if (event.source === 'cart-items') return;
+      if (
+        this.tagName === 'CART-DRAWER-ITEMS' &&
+        (event.source === 'product-form' || event.source === 'yarn-card')
+      ) {
+        return;
+      }
       return this.onCartUpdate();
     });
   }
@@ -65,8 +71,8 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   }
 
   resetQuantityInput(id) {
-    const input = this.querySelector(`#Quantity-${id}`);
-    input.value = input.getAttribute('value');
+    const input = this.querySelector(`#Quantity-${id}`) || this.querySelector(`#Drawer-quantity-${id}`);
+    if (input) input.value = input.getAttribute('value');
     this.isEnterPressed = false;
   }
 
@@ -203,12 +209,17 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
         }
 
         CartPerformance.measure(`${eventTarget}:paint-updated-sections`, () => {
+          const isDrawer = this.tagName === 'CART-DRAWER-ITEMS';
+          const primaryQtyId = isDrawer ? `Drawer-quantity-${line}` : `Quantity-${line}`;
+          const fallbackQtyId = isDrawer ? `Quantity-${line}` : `Drawer-quantity-${line}`;
           const quantityElement =
-            document.getElementById(`Quantity-${line}`) || document.getElementById(`Drawer-quantity-${line}`);
+            (this.isConnected !== false && this.querySelector(`#${primaryQtyId}`)) ||
+            document.getElementById(primaryQtyId) ||
+            document.getElementById(fallbackQtyId);
           const items = document.querySelectorAll('.cart-item');
 
           if (parsedState.errors) {
-            quantityElement.value = quantityElement.getAttribute('value');
+            if (quantityElement) quantityElement.value = quantityElement.getAttribute('value');
             this.updateLiveRegions(line, parsedState.errors);
             return;
           }
@@ -302,14 +313,22 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   }
 
   updateLiveRegions(line, message) {
+    const isDrawer = this.tagName === 'CART-DRAWER-ITEMS';
+    const primaryErrorId = isDrawer ? `CartDrawer-LineItemError-${line}` : `Line-item-error-${line}`;
+    const fallbackErrorId = isDrawer ? `Line-item-error-${line}` : `CartDrawer-LineItemError-${line}`;
     const lineItemError =
-      document.getElementById(`Line-item-error-${line}`) || document.getElementById(`CartDrawer-LineItemError-${line}`);
+      (this.isConnected !== false && this.querySelector(`#${primaryErrorId}`)) ||
+      document.getElementById(primaryErrorId) ||
+      document.getElementById(fallbackErrorId);
     if (lineItemError) lineItemError.querySelector('.cart-item__error-text').textContent = message;
 
-    this.lineItemStatusElement.setAttribute('aria-hidden', true);
+    if (this.lineItemStatusElement) this.lineItemStatusElement.setAttribute('aria-hidden', true);
 
     const cartStatus =
-      document.getElementById('cart-live-region-text') || document.getElementById('CartDrawer-LiveRegionText');
+      document.getElementById(isDrawer ? 'CartDrawer-LiveRegionText' : 'cart-live-region-text') ||
+      document.getElementById('cart-live-region-text') ||
+      document.getElementById('CartDrawer-LiveRegionText');
+    if (!cartStatus) return;
     cartStatus.setAttribute('aria-hidden', false);
 
     setTimeout(() => {
