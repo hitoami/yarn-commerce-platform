@@ -120,10 +120,7 @@
               if p_img != blank
                 assign p_img_url = p_img | image_url: width: 240
               endif
-              capture p_clean
-                render 'yarn-ig-short-title', title: p_single_prod.title
-              endcapture
-              assign p_clean = p_clean | strip
+              assign p_clean = p_single_prod.title | strip
               capture p_spec
                 render 'yarn-card-spec', product: p_single_prod
               endcapture
@@ -147,10 +144,7 @@
               if p_img != blank
                 assign p_img_url = p_img | image_url: width: 240
               endif
-              capture p_clean
-                render 'yarn-ig-short-title', title: prod.title
-              endcapture
-              assign p_clean = p_clean | strip
+              assign p_clean = prod.title | strip
               capture p_spec
                 render 'yarn-card-spec', product: prod
               endcapture

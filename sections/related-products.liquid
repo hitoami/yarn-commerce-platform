@@ -62,7 +62,7 @@
               {%- if rec_handmade -%}
                 {%- render 'yarn-pick-card', card_product: recommendation, handmade: true, card_kind: rec_kind -%}
               {%- else -%}
-                {%- render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, clean_title: true, card_kind: rec_kind -%}
+                {%- render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, card_kind: rec_kind -%}
               {%- endif -%}
             </product-component>
           </li>

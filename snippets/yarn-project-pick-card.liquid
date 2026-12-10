@@ -1,7 +1,7 @@
 {%- comment -%}
   材料包卡(#131;原作品卡):首页「用我们的毛线可以织」与毛线详情页「用这款线能织」共用。
   封面 + 「材料包」角标 + 标题 + 所需毛线(配件里类型为「毛线」且关联了 Variant 的条目:商品名 × 团数)+ 参考价(各 Variant 价格 × 团数之和)+ 教程在 LINE。
-  show_steps 仅首页传入（Issue 311 方案 F）：三步只在区块标题下的面板里讲，卡上不出编号与教程行；毛线名去掉【】前缀和｜后的规格。
+  show_steps 仅首页传入（Issue 311 方案 F）：三步只在区块标题下的面板里讲，卡上不出编号与教程行；毛线名直接展示完整后台标题，超出由 CSS 两行省略号收口。
   eager(#189):材料包列表首屏的卡片不懒加载。
   教程段包在 __tutorial 里(#211):材料包列表手机版顶部已统一说明,隐藏卡上的重复。
   内容卡,不能直接加购;没有关联毛线的作品只显示封面与标题。调用方负责只传入可公开且有封面的 project。
@@ -36,9 +36,6 @@
         assign kit_yarn_kinds = kit_yarn_kinds | plus: 1
         if kit_yarn_name == blank
           assign kit_yarn_name = kit_variant.product.title
-          if show_steps or clean_yarn_name
-            assign kit_yarn_name = kit_yarn_name | split: '】' | last | split: '｜' | first | strip
-          endif
           assign kit_yarn_count = kit_qty
         endif
         assign kit_line = kit_variant.price | times: kit_qty

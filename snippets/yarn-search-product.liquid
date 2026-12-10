@@ -44,6 +44,6 @@
   {%- if group == 'finished' -%}
     {%- render 'yarn-pick-card', card_product: search_product, handmade: true, card_kind: search_kind -%}
   {%- else -%}
-    {%- render 'yarn-pick-card', card_product: search_product, beginner: is_beginner, clean_title: true, card_kind: search_kind -%}
+    {%- render 'yarn-pick-card', card_product: search_product, beginner: is_beginner, card_kind: search_kind -%}
   {%- endif -%}
 </div>

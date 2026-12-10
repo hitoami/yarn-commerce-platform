@@ -157,10 +157,9 @@
                   </p>
                 {%- when 'title' -%}
                   {%- liquid
-                    assign display_h1_title = product_title
-                    assign yarn_subtitle = ''
+                    assign yp_y = product.metafields.yarn
+                    assign yarn_subtitle = yp_y.subtitle.value | append: '' | strip
                     if yarn_pdp
-                      assign yp_y = product.metafields.yarn
                       assign yp_fiber_raw = yp_y.fiber.value | append: '' | strip
                       assign yp_fiber_badge = yp_fiber_raw
                       case yp_fiber_raw
@@ -174,30 +173,6 @@
                           assign yp_fiber_badge = 'yarn_collection.facet_fiber_synthetic' | t
                       endcase
                       assign yp_weight_badge = yp_y.ball_weight_g.value
-
-                      assign yp_title_body = product_title | split: '】' | last | strip
-                      if yp_title_body contains '｜'
-                        assign yp_title_parts = yp_title_body | split: '｜'
-                      elsif yp_title_body contains '|'
-                        assign yp_title_parts = yp_title_body | split: '|'
-                      else
-                        assign yp_title_parts = ''
-                      endif
-                      if yp_title_parts != blank
-                        assign yp_head_part = yp_title_parts[0] | strip
-                        if yp_head_part != blank
-                          assign display_h1_title = yp_head_part
-                        endif
-                        if yp_title_parts.size > 1
-                          assign yp_sub_cand = yp_title_parts[1] | strip
-                          assign yp_sub_num = yp_sub_cand | downcase | remove: ' ' | remove: 'g' | remove: 'm' | plus: 0
-                          if yp_sub_cand != blank and yp_sub_num == 0
-                            assign yarn_subtitle = yp_sub_cand
-                          endif
-                        endif
-                      elsif yp_title_body != blank
-                        assign display_h1_title = yp_title_body
-                      endif
                     endif
                   -%}
                   {%- if yarn_pdp -%}
@@ -215,13 +190,13 @@
                     </p>
                   {%- endif -%}
                   <div class="product__title" {{ block.shopify_attributes }}>
-                    <h1>{{ display_h1_title | escape }}</h1>
-                    {%- if yarn_pdp and yarn_subtitle != blank -%}
+                    <h1>{{ product_title | escape }}</h1>
+                    {%- if yarn_subtitle != blank -%}
                       <p class="yp-yarn-subtitle" data-proof-content>{{ yarn_subtitle | escape }}</p>
                     {%- endif -%}
                     <a href="{{ product.url }}" class="product__title">
                       <h2 class="h1">
-                        {{ display_h1_title | escape }}
+                        {{ product_title | escape }}
                       </h2>
                     </a>
                   </div>

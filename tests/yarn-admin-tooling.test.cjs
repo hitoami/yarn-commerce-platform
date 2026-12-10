@@ -198,7 +198,7 @@ test('isSystemMetaobject and isNarrativeMetafield follow docs/shopify-content-on
   assert.equal(admin.isSystemMetaobject({ type: 'shopify--material' }), true);
   assert.equal(admin.isSystemMetaobject({ type: 'yarn_project' }), false);
 
-  for (const key of ['spec_line', 'card_line', 'composition', 'care', 'beginner_reason']) {
+  for (const key of ['subtitle', 'spec_line', 'card_line', 'composition', 'care', 'beginner_reason']) {
     assert.equal(admin.isNarrativeMetafield({ namespace: 'yarn', key }), true, `yarn.${key} should be narrative`);
   }
   for (const key of ['thickness', 'color_type', 'works', 'fluffy', 'crochet', 'undyed', 'texture', 'use']) {

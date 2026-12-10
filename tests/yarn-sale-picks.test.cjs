@@ -68,7 +68,6 @@ async function renderSalePicks(products, extraSettings = {}) {
         products_to_show: 10,
         products_to_show_mobile: 4,
         columns_desktop: 4,
-        clean_title: true,
         show_empty: true,
         empty_text_zh: '目前没有折扣商品，新折扣会出现在这里。',
         color_scheme: 'scheme-1',
@@ -123,6 +122,7 @@ test('#428: single discounted variant appears in homepage sale picks and links d
   assert.match(html, /-10%/);
   assert.match(html, /<s class="yx-product-card__was">¥1000<\/s>/);
   assert.match(html, /¥900/);
+  assert.match(html, /【银丝混纺】きらめきコード｜闪闪银丝空心线｜100g/);
   assert.match(html, /yx-product-card__stock--out/);
 });
 
@@ -194,6 +194,7 @@ test('#428: sold-out discounted variant shows sold-out badge even when another n
 
   const html = await renderSalePicks([partialSoldOutSale]);
   assert.match(html, /href="\/zh\/products\/yarn-oos-sale\?variant=401"/);
+  assert.match(html, /【棉】清仓色号｜50g/);
   assert.match(html, /yx-product-card__stock--out/);
   assert.match(html, /yx-product-card__price--muted/);
 });
