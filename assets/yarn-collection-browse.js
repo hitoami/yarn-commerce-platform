@@ -23,13 +23,17 @@
     return bands.find(same) ?? null;
   }
 
+  const bandCache = new Map();
   function parseBand(band) {
     if (!band) return null;
+    if (bandCache.has(band)) return bandCache.get(band);
     const p = new URLSearchParams(band);
-    return {
+    const result = {
       gte: p.has('filter.v.price.gte') ? Number(p.get('filter.v.price.gte')) : null,
       lte: p.has('filter.v.price.lte') ? Number(p.get('filter.v.price.lte')) : null,
     };
+    bandCache.set(band, result);
+    return result;
   }
 
   function matchesPrice(price, band) {
@@ -144,8 +148,10 @@
     const lead = section.querySelector('[data-ycb-lead]');
     const crumb = section.querySelector('[data-ycb-crumb-entry]');
     const step = Number(grid?.dataset.ycbStep) || 12;
-    const label = (token) => section.querySelector(`[data-ycb-facet="${token}"]`)?.textContent.trim() || '';
-    const groupLabel = (grp) => section.querySelector(`[data-ycb-group-label="${grp}"]`)?.textContent.trim() || '';
+    const labelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-ycb-facet]'), (node) => [node.dataset.ycbFacet, node.textContent.trim()]));
+    const groupLabelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-ycb-group-label]'), (node) => [node.dataset.ycbGroupLabel, node.textContent.trim()]));
+    const label = (token) => labelMap[token] || '';
+    const groupLabel = (grp) => groupLabelMap[grp] || '';
     const entries = Object.fromEntries(Array.from(section.querySelector('[data-ycb-entries]')?.content.children || [], (node) => [node.dataset.entry, node]));
     const defaults = { title: title?.dataset.default ?? title?.textContent ?? '', lead: lead?.dataset.default ?? lead?.innerHTML ?? '' };
     const menus = Array.from(section.querySelectorAll('[data-yfb-menu]'));
@@ -397,10 +403,23 @@
       return { facets, beginner: state.entry === 'beginner:yes', inStock: false, priceBand: '' };
     }
 
+    let cachedBaseCounts = null;
+    let cachedBaseCountSize = -1;
+    const emptyBaseState = { facets: noFacets(), beginner: false, entry: '', inStock: false, priceBand: '' };
+    function getBaseCounts() {
+      if (cachedBaseCounts && cachedBaseCountSize === items.length) return cachedBaseCounts;
+      cachedBaseCounts = countOptions(items, emptyBaseState);
+      cachedBaseCountSize = items.length;
+      return cachedBaseCounts;
+    }
+
     function renderList(picked) {
       const matched = items.filter((item) => matchesItem(item, state));
-      items.forEach((item) => { item.li.hidden = true; });
-      matched.slice(0, limit).forEach((item) => { item.li.hidden = false; });
+      const visibleSet = new Set(matched.slice(0, limit));
+      items.forEach((item) => {
+        const nextHidden = !visibleSet.has(item);
+        if (item.li.hidden !== nextHidden) item.li.hidden = nextHidden;
+      });
       const shown = Math.min(limit, matched.length);
       if (none) none.hidden = matched.length > 0;
       if (more) more.hidden = matched.length === 0;
@@ -438,8 +457,8 @@
     }
 
     function render() {
-      const baseCounts = countOptions(items, { facets: noFacets(), beginner: false, entry: '', inStock: false, priceBand: '' });
-      const counts = countOptions(items, state);
+      const baseCounts = getBaseCounts();
+      const counts = isFiltered(state) ? countOptions(items, state) : baseCounts;
       renderHead();
       renderCircles(baseCounts);
       renderMenus(counts, baseCounts);

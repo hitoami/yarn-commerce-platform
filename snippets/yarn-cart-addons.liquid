@@ -30,7 +30,7 @@
 -%}
 {%- if part == 'spare' and spare_item != '' -%}
   <div class="yarn-cart-spare">
-    <span class="yarn-cart-spare__media">{%- if spare_item.image != blank -%}{{ spare_item.image | image_url: width: 112 | image_tag: width: 56, height: 56, loading: 'lazy', alt: '' }}{%- endif -%}</span>
+    <span class="yarn-cart-spare__media">{%- if spare_item.image != blank -%}{{ spare_item.image | image_url: width: 112 | image_tag: widths: '56, 112', sizes: '56px', width: 56, height: 56, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</span>
     <div class="yarn-cart-spare__text">
       <p class="yarn-cart-spare__title" data-proof-content>{{ 'yarn_cart.spare_title' | t: name: spare_item.product.title | escape }}</p>
       <p class="yarn-cart-spare__note">{{ 'yarn_cart.spare_note' | t }}</p>
@@ -55,7 +55,7 @@
           {%- assign addon_shown = addon_shown | plus: 1 -%}
           {%- capture addon_title -%}{%- render 'yarn-product-title', product: addon -%}{%- endcapture -%}
           <li class="yarn-cart-addon">
-            <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: width: 48, height: 48, loading: 'lazy', alt: '' }}{%- endif -%}</a>
+            <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</a>
             <a class="yarn-cart-addon__text" href="{{ addon.url }}"><span data-proof-content>{{ addon_title | strip | escape }}</span><strong>{{ addon.price | money }}</strong></a>
             {%- if addon.variants.size > 1 -%}
             <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip | escape }}">{{ 'yarn_cart.addon_choose' | t }}</a>
@@ -72,7 +72,7 @@
             {%- assign addon_shown = addon_shown | plus: 1 -%}
             {%- capture addon_title -%}{%- render 'yarn-product-title', product: addon -%}{%- endcapture -%}
             <li class="yarn-cart-addon">
-              <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: width: 48, height: 48, loading: 'lazy', alt: '' }}{%- endif -%}</a>
+              <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</a>
               <a class="yarn-cart-addon__text" href="{{ addon.url }}"><span data-proof-content>{{ addon_title | strip | escape }}</span><strong>{{ addon.price | money }}</strong></a>
               {%- if addon.variants.size > 1 -%}
             <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip | escape }}">{{ 'yarn_cart.addon_choose' | t }}</a>

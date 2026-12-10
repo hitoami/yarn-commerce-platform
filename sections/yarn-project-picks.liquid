@@ -1,4 +1,3 @@
-{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 {% comment %}
   首页「用我们的毛线可以织」:运营挑选的 yarn_project 材料包卡(未挑选时按作品库顺序),点击进入作品页选色与购买毛线。
   只显示通过 yarn-kit-visible 的作品;一件都没有时整块不渲染。
@@ -42,6 +41,7 @@
   {%- endfor -%}
 {%- endcapture -%}
 {%- if pp_cards contains 'yx-project-pick' -%}
+{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 <section class="yx-picks{% if pp_guided %} yx-picks--guided{% endif %} yarn-shell-block color-{{ section.settings.color_scheme }}" aria-labelledby="ProjectPicks-{{ section.id }}">
   <div class="yx-picks__inner page-width">
     <div class="yx-picks__head">

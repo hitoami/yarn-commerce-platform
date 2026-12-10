@@ -146,62 +146,33 @@ body:has(.yarn-hero) .announcement-bar-section {
   display: none;
 }
 
-@keyframes yarn-intro-rise {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
+.yarn-favorite {
+  position: absolute;
+  top: var(--yarn-space-2);
+  right: var(--yarn-space-2);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--yarn-touch);
+  height: var(--yarn-touch);
+  padding: var(--yarn-space-3);
+  border: 0;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-primary);
+  cursor: pointer;
 }
+.yarn-favorite svg { width: 22px; height: 22px; fill: currentColor; }
+.yarn-favorite:hover, .yarn-favorite[aria-pressed='true'] { color: var(--yarn-action); background: var(--yarn-action-subtle-bg); }
+.yarn-favorite[aria-busy='true'] { opacity: .55; cursor: progress; }
+.yarn-favorite:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 
-@keyframes yarn-thread-forward {
-  0% { opacity: 0; transform: translateX(-8px); }
-  58% { opacity: 1; transform: translateX(0); }
-  100% { opacity: 1; transform: translateX(0); }
-}
-
-body:has(.yarn-hero) .yarn-hero__heading,
-body:has(.yarn-hero) .yarn-hero__text,
-body:has(.yarn-hero) .yarn-hero__flow,
-body:has(.yarn-hero) .yarn-purpose__atlas {
-  animation: yarn-intro-rise 620ms cubic-bezier(.16, 1, .3, 1) both;
-}
-
-body:has(.yarn-hero) .yarn-hero__text { animation-delay: 90ms; }
-body:has(.yarn-hero) .yarn-hero__flow { animation-delay: 170ms; }
-body:has(.yarn-hero) .yarn-purpose__atlas { animation-delay: 260ms; }
-
-body:has(.yarn-hero) .yarn-hero__step:not(:last-child)::after {
-  animation: yarn-thread-forward 520ms cubic-bezier(.16, 1, .3, 1) both;
-  animation-delay: 520ms;
-}
-
-body:has(.yarn-hero) .yarn-hero__step:nth-child(2)::after { animation-delay: 700ms; }
-
-body:has(.yarn-hero) .yarn-purpose__cta span:last-child,
-body:has(.yarn-hero) .yarn-starter__action a span,
-body:has(.yarn-hero) .yarn-seasonal__link {
-  transition: transform 260ms cubic-bezier(.16, 1, .3, 1);
-}
-
-body:has(.yarn-hero) .yarn-purpose__cta:hover span:last-child,
-body:has(.yarn-hero) .yarn-starter__action a:hover span,
-body:has(.yarn-hero) .yarn-seasonal__link:hover {
-  transform: translateX(5px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body:has(.yarn-hero) .yarn-hero__heading,
-  body:has(.yarn-hero) .yarn-hero__text,
-  body:has(.yarn-hero) .yarn-hero__flow,
-  body:has(.yarn-hero) .yarn-purpose__atlas,
-  body:has(.yarn-hero) .yarn-hero__step:not(:last-child)::after {
-    animation: none;
-  }
-
-  body:has(.yarn-hero) .yarn-purpose__cta span:last-child,
-  body:has(.yarn-hero) .yarn-starter__action a span,
-  body:has(.yarn-hero) .yarn-seasonal__link {
-    transition: none;
-  }
-}
+.yarn-search-page { background: var(--yarn-bg-surface); }
+.yarn-favorites-notice { position: fixed; z-index: 20; bottom: var(--yarn-space-5); left: 50%; transform: translateX(-50%); max-width: min(540px, calc(100% - 32px)); padding: var(--yarn-space-3) var(--yarn-space-5); border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); color: var(--yarn-text-primary); font-size: var(--yarn-fs-15); }
+.yarn-favorites-dialog { width: min(440px, calc(100% - 32px)); padding: var(--yarn-space-5); border: 0; border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); color: var(--yarn-text-primary); }
+.yarn-favorites-dialog h2 { font: 500 var(--yarn-fs-24)/1.5 var(--yarn-display); margin: 0; }
+.yarn-favorites-dialog p { color: var(--yarn-text-muted); font-size: var(--yarn-fs-15); }
+.yarn-favorites-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: var(--yarn-space-3); }
 
 .header__menu-item,
 .menu-drawer__menu-item,
@@ -395,6 +366,10 @@ body:has(.yarn-hero) .yarn-seasonal__link:hover {
 }
 
 @media screen and (max-width: 749px) {
+  .yarn-search-page .section-header {
+    display: none;
+  }
+
   .announcement-bar__message {
     font-size: var(--yarn-fs-12);
   }

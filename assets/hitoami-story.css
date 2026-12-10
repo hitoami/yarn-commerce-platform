@@ -98,8 +98,10 @@
 }
 
 /* 店内小猫动画（品牌与常见问题合并，方向 B）：视频 16:9，桌面图文各占一半。 */
-.hitoami-story--video .hitoami-story__media { aspect-ratio: 16 / 9; }
+.hitoami-story--video .hitoami-story__media { position: relative; aspect-ratio: 16 / 9; }
 .hitoami-story__video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hitoami-story__play-gate { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.hitoami-story__play-gate:focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: -2px; }
 @media (min-width: 750px) {
   .hitoami-story--video .hitoami-story__media { aspect-ratio: 16 / 9; }
 }

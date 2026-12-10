@@ -59,13 +59,13 @@
    <div class="yarn-faq-chat__line-actions">
     <a class="yarn-faq-chat__line-cta{% if section.settings.help_link != blank %} yarn-faq-chat__line-cta--social{% endif %}" href="{{ help_href }}"{% if section.settings.help_link != blank %} target="_blank" rel="noopener"{% endif %}>
      {%- if section.settings.help_link != blank -%}
-      <img class="yarn-faq-chat__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="22" height="22" loading="lazy" alt="" aria-hidden="true">
+      <img class="yarn-faq-chat__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="22" height="22" loading="lazy" decoding="async" alt="" aria-hidden="true">
      {%- endif -%}
      <span>{{ help_cta | escape }}</span>
     </a>
     {%- if section.settings.help_link == 'https://lin.ee/p5xrDGo' -%}
      <figure class="yarn-faq-chat__qr">
-      <img src="{{ 'hitoami-line-qr-brown.png' | asset_url }}" width="184" height="194" loading="lazy" alt="{{ 'accessibility.line_qr_alt' | t | escape }}">
+      <img src="{{ 'hitoami-line-qr-brown.webp' | asset_url }}" width="184" height="194" loading="lazy" decoding="async" alt="{{ 'accessibility.line_qr_alt' | t | escape }}">
       <figcaption>{{ 'accessibility.scan_line_qr' | t }}</figcaption>
      </figure>
     {%- endif -%}
@@ -86,7 +86,7 @@
     {%- if help_text != blank -%}<p class="yarn-home-guide__help-text">{{ help_text | escape }}</p>{%- endif -%}
     <a class="yarn-home-guide__help-cta{% if section.settings.help_link != blank %} yarn-home-guide__help-cta--social{% endif %}" href="{{ help_href }}"{% if section.settings.help_link != blank %} target="_blank" rel="noopener"{% endif %}>
      {%- if section.settings.help_link != blank -%}
-      <img class="yarn-home-guide__help-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="20" height="20" loading="lazy" alt="" aria-hidden="true">
+      <img class="yarn-home-guide__help-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="20" height="20" loading="lazy" decoding="async" alt="" aria-hidden="true">
      {%- endif -%}
      <span>{{ help_cta | escape }}</span>
     </a>

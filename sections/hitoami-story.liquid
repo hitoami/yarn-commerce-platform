@@ -15,11 +15,11 @@
 <div class="hitoami-story{% if section.settings.use_shop_video %} hitoami-story--video{% endif %}" {% if story_heading != blank %}aria-labelledby="HitoamiStory-{{ section.id }}"{% endif %}>
   {% if section.settings.image != blank or section.settings.use_brand_scene or section.settings.use_shop_video %}<div class="hitoami-story__media">
     {%- if section.settings.use_shop_video -%}
-      {%- comment -%}店内小猫手绘动画：静音自动循环；系统偏好减少动态时停在封面并给出播放控件。{%- endcomment -%}
-      <video class="hitoami-story__video" src="{{ 'hitoami-shop-cats.mp4' | asset_url }}" poster="{{ 'hitoami-shop-cats-poster.webp' | asset_url }}" width="1280" height="720" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video>
-      <script>(function(v){if(v&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){v.removeAttribute('autoplay');v.pause();v.controls=true;v.removeAttribute('aria-hidden');}})(document.currentScript.previousElementSibling);</script>
+      {%- comment -%}店内小猫手绘动画：接近视口再加载封面与视频；静音自动循环，系统偏好减少动态时仅显示封面与控件，点击播放前不写 src（防止 iOS Safari 提前下载 MP4）。{%- endcomment -%}
+      <video class="hitoami-story__video" data-src="{{ 'hitoami-shop-cats.mp4' | asset_url }}" data-poster="{{ 'hitoami-shop-cats-poster.webp' | asset_url }}" data-play-label="{{ 'products.product.media.play_video' | t | escape }}" width="1280" height="720" muted loop playsinline preload="none" aria-hidden="true"></video>
+      <script>(function(v){if(!v)return;var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;var loaded=false,gate=null;function playOnDemand(){if(gate){gate.remove();gate=null;}if(!v.dataset.src||v.getAttribute('src'))return;v.src=v.dataset.src;v.focus();v.play().catch(function(){});}function activate(){if(loaded)return;loaded=true;if(v.dataset.poster&&!v.poster)v.poster=v.dataset.poster;if(reduce){v.controls=true;v.removeAttribute('aria-hidden');v.addEventListener('play',playOnDemand,{once:true});v.addEventListener('click',playOnDemand,{once:true});if(v.parentElement&&!v.getAttribute('src')){gate=document.createElement('button');gate.type='button';gate.className='hitoami-story__play-gate';gate.setAttribute('aria-label',v.dataset.playLabel||'Play video');gate.addEventListener('click',playOnDemand,{once:true});v.parentElement.appendChild(gate);}return;}if(v.dataset.src&&!v.getAttribute('src')){v.src=v.dataset.src;v.autoplay=true;v.play().catch(function(){});}}if('IntersectionObserver' in window){var io=new IntersectionObserver(function(entries){for(var i=0;i<entries.length;i++){if(entries[i].isIntersecting){activate();io.disconnect();break;}}},{rootMargin:'400px 0px'});io.observe(v);}else{activate();}})(document.currentScript.previousElementSibling);</script>
     {%- elsif section.settings.image != blank -%}
-      {{ section.settings.image | image_url: width: 1200 | image_tag: widths: '400, 600, 900, 1200', sizes: '(min-width: 750px) 46vw, calc(100vw - 32px)', loading: 'lazy', alt: section.settings.image.alt | escape }}
+      {{ section.settings.image | image_url: width: 1200 | image_tag: widths: '400, 600, 900, 1200', sizes: '(min-width: 750px) 46vw, calc(100vw - 32px)', loading: 'lazy', decoding: 'async', alt: section.settings.image.alt | escape }}
     {%- else -%}
       {%- comment -%}#189：原 PNG 2.6 MB，改为 768 / 1536 WebP（58 / 151 KB）按显示宽度选。{%- endcomment -%}
       <img src="{{ 'hitoami-brand-knitting-cat-768.webp' | asset_url }}" srcset="{{ 'hitoami-brand-knitting-cat-768.webp' | asset_url }} 768w, {{ 'hitoami-brand-knitting-cat-1536.webp' | asset_url }} 1536w" sizes="(min-width: 750px) 46vw, calc(100vw - 32px)" width="1536" height="1024" loading="lazy" decoding="async" alt="">
@@ -37,14 +37,14 @@
         {%- assign line_qr_alt = 'accessibility.line_qr_alt' | t -%}
         {%- capture line_qr_image -%}
           {%- if section.settings.line_qr != blank -%}
-            {{ section.settings.line_qr | image_url: width: 480 | image_tag: class: 'hitoami-story__qr-image', loading: 'lazy', alt: line_qr_alt }}
+            {{ section.settings.line_qr | image_url: width: 368 | image_tag: class: 'hitoami-story__qr-image', widths: '184, 368', sizes: '184px', loading: 'lazy', decoding: 'async', alt: line_qr_alt }}
           {%- else -%}
-            <img class="hitoami-story__qr-image" src="{{ 'hitoami-line-qr.png' | asset_url }}" width="184" height="194" loading="lazy" alt="{{ line_qr_alt | escape }}">
+            <img class="hitoami-story__qr-image" src="{{ 'hitoami-line-qr.webp' | asset_url }}" width="184" height="194" loading="lazy" decoding="async" alt="{{ line_qr_alt | escape }}">
           {%- endif -%}
         {%- endcapture -%}
         <div class="hitoami-story__line-row">
           <a class="hitoami-story__line-link" href="{{ line_href | escape }}" target="_blank" rel="noopener">
-            <img class="hitoami-story__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="40" height="40" loading="lazy" alt="">
+            <img class="hitoami-story__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="40" height="40" loading="lazy" decoding="async" alt="">
             <span class="hitoami-story__line-label">
               <span class="hitoami-story__line-name">{{ line_cta | escape }}</span>
               {%- if line_text != blank -%}<span class="hitoami-story__line-sub">{{ line_text | escape }}</span>{%- endif -%}
@@ -68,7 +68,7 @@
       {%- else -%}
       <div class="hitoami-story__line">
         {%- if section.settings.line_qr != blank -%}
-          <div class="hitoami-story__qr">{{ section.settings.line_qr | image_url: width: 240 | image_tag: width: 96, height: 96, loading: 'lazy', alt: '' }}</div>
+          <div class="hitoami-story__qr">{{ section.settings.line_qr | image_url: width: 192 | image_tag: widths: '96, 192', sizes: '96px', width: 96, height: 96, loading: 'lazy', decoding: 'async', alt: '' }}</div>
         {%- endif -%}
         <div class="hitoami-story__line-copy">
           {%- if line_heading != blank -%}<p class="hitoami-story__line-title">{{ line_heading | escape }}</p>{%- endif -%}

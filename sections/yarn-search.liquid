@@ -1,5 +1,4 @@
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
-{{ 'yarn-discovery.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-filter-bar.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-search.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'yarn-search.js' | asset_url }}" defer="defer"></script>
@@ -38,6 +37,7 @@
       {%- endfor -%}
     {%- endcapture -%}
     {%- assign search_token_rows = search_yarn_tokens | split: '|' -%}
+    {%- assign used_theme_images = ',' -%}
     {%- capture search_categories -%}
       {%- for block in section.blocks -%}
         {%- if block.type != 'category' -%}{%- continue -%}{%- endif -%}
@@ -53,37 +53,107 @@
             assign category_query = 'ycb_' | append: category_group | append: '=' | append: category_value
             assign category_key = 'yarn_collection.facet_' | append: category_group | append: '_' | append: category_value
           endif
+          assign category_hint_key = 'yarn_discovery.hint_' | append: category_group | append: '_' | append: category_value
           assign category_name = category_key | t
+          assign category_hint = category_hint_key | t
           assign category_count = 0
           assign category_image = block.settings.image
+          assign category_fallback_image = blank
           for category_row in search_token_rows
             if category_row contains category_token
               assign category_count = category_count | plus: 1
               if category_image == blank
                 assign category_product = yarn_collection.products[forloop.index0]
-                assign category_image = category_product.metafields.yarn.card_image.value | default: category_product.featured_image
+                assign candidate_image = category_product.metafields.yarn.card_image.value | default: category_product.featured_image
+                if candidate_image != blank
+                  if category_fallback_image == blank
+                    assign category_fallback_image = candidate_image
+                  endif
+                  assign candidate_key = ',' | append: candidate_image.id | append: ','
+                  unless used_theme_images contains candidate_key
+                    assign category_image = candidate_image
+                    assign used_theme_images = used_theme_images | append: candidate_image.id | append: ','
+                  endunless
+                endif
               endif
             endif
           endfor
+          if category_image == blank
+            assign category_image = category_fallback_image
+          endif
           if category_count == 0
             continue
           endif
         -%}
-        <li>
-          <a class="yd-search__chip" href="{{ yarn_collection.url }}?{{ category_query }}" data-search-category data-category-name="{{ category_name | escape }}" data-category-aliases="{{ block.settings.aliases | escape }}" {{ block.shopify_attributes }}>
-            <span class="yd-search__chip-photo">{%- if category_image != blank -%}{{ category_image | image_url: width: 120 | image_tag: widths: '80, 120', sizes: '40px', loading: 'lazy', alt: '' }}{%- endif -%}</span>
-            <span class="yd-search__chip-name">{{ category_name | escape }}</span>
-            <span class="yd-search__chip-count">{{ category_count }}</span>
+        <li class="yd-search__theme-item">
+          <a class="yd-search__theme-card" href="{{ yarn_collection.url }}?{{ category_query }}" data-search-category data-category-name="{{ category_name | escape }}" data-category-aliases="{{ block.settings.aliases | escape }}" {{ block.shopify_attributes }}>
+            <span class="yd-search__theme-photo">{%- if category_image != blank -%}{{ category_image | image_url: width: 160 | image_tag: widths: '100, 160', sizes: '72px', loading: 'lazy', alt: '' }}{%- endif -%}</span>
+            <span class="yd-search__theme-text">
+              <span class="yd-search__theme-name">{{ category_name | escape }}</span>
+              <span class="yd-search__theme-hint">{{ category_hint | escape }}</span>
+            </span>
           </a>
         </li>
       {%- endfor -%}
+    {%- endcapture -%}
+    {%- capture search_browse_yarns -%}
+      {%- assign browse_yarn_ids = ',' -%}
+      {%- assign browse_yarn_count = 0 -%}
+      {%- assign browse_featured = collections['home-featured'] -%}
+      {%- if browse_featured != blank -%}
+        {%- for browse_product in browse_featured.products limit: 12 -%}
+          {%- if browse_yarn_count >= 4 -%}{%- break -%}{%- endif -%}
+          {%- unless browse_product.available -%}{%- continue -%}{%- endunless -%}
+          {%- assign browse_id_token = ',' | append: browse_product.id | append: ',' -%}
+          {%- unless browse_yarn_ids contains browse_id_token -%}
+            {%- assign browse_yarn_ids = browse_yarn_ids | append: browse_product.id | append: ',' -%}
+            {%- assign browse_yarn_count = browse_yarn_count | plus: 1 -%}
+            {%- assign browse_is_beginner = false -%}
+            {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
+            <div class="yd-search__item">
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, clean_title: true, eager: true -%}
+            </div>
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- if browse_yarn_count < 4 -%}
+        {%- for browse_product in yarn_collection.products limit: 40 -%}
+          {%- if browse_yarn_count >= 4 -%}{%- break -%}{%- endif -%}
+          {%- unless browse_product.available -%}{%- continue -%}{%- endunless -%}
+          {%- assign browse_id_token = ',' | append: browse_product.id | append: ',' -%}
+          {%- unless browse_yarn_ids contains browse_id_token -%}
+            {%- assign browse_yarn_ids = browse_yarn_ids | append: browse_product.id | append: ',' -%}
+            {%- assign browse_yarn_count = browse_yarn_count | plus: 1 -%}
+            {%- assign browse_is_beginner = false -%}
+            {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
+            <div class="yd-search__item">
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, clean_title: true, eager: true -%}
+            </div>
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endif -%}
+      {%- if browse_yarn_count < 4 -%}
+        {%- for browse_product in yarn_collection.products limit: 8 -%}
+          {%- if browse_yarn_count >= 4 -%}{%- break -%}{%- endif -%}
+          {%- assign browse_id_token = ',' | append: browse_product.id | append: ',' -%}
+          {%- unless browse_yarn_ids contains browse_id_token -%}
+            {%- assign browse_yarn_ids = browse_yarn_ids | append: browse_product.id | append: ',' -%}
+            {%- assign browse_yarn_count = browse_yarn_count | plus: 1 -%}
+            {%- assign browse_is_beginner = false -%}
+            {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
+            <div class="yd-search__item">
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, clean_title: true, eager: true -%}
+            </div>
+          {%- endunless -%}
+        {%- endfor -%}
+      {%- endif -%}
     {%- endcapture -%}
     {%- capture search_yarn_grid -%}
       <div class="yd-search__grid" data-search-catalog="yarn">
         {%- for search_product in yarn_collection.products -%}
           {%- assign search_is_beginner = false -%}
           {%- if search_beginner_handles contains search_product.handle -%}{%- assign search_is_beginner = true -%}{%- endif -%}
-          {%- render 'yarn-search-product', search_product: search_product, group: 'yarn', is_beginner: search_is_beginner, beginner_handles: search_beginner_handles -%}
+          {%- render 'yarn-search-product', search_product: search_product, group: 'yarn', is_beginner: search_is_beginner, beginner_handles: search_beginner_handles, precomputed_facets: search_token_rows[forloop.index0] -%}
         {%- endfor -%}
       </div>
     {%- endcapture -%}
@@ -92,6 +162,20 @@
     {%- endcapture -%}
   {%- endpaginate -%}
 {%- endif -%}
+{%- capture search_browse_kits -%}
+  {%- assign browse_kit_count = 0 -%}
+  {%- for project in shop.metaobjects.yarn_project.values -%}
+    {%- if browse_kit_count >= 2 -%}{%- break -%}{%- endif -%}
+    {%- capture browse_kit_visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
+    {%- if browse_kit_visible != 'true' -%}{%- continue -%}{%- endif -%}
+    {%- assign browse_kit_count = browse_kit_count | plus: 1 -%}
+    <div class="yd-search__item">
+      {%- render 'yarn-project-pick-card', project: project -%}
+      {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: project.system.id, entity_title: project.title.value -%}
+    </div>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- assign search_browse_kits = search_browse_kits | strip -%}
 <yarn-discovery-search class="yd-search" data-search-url="{{ routes.search_url }}" data-section-id="{{ section.id }}"
   data-group-thick="{{ 'yarn_collection.facet_group_thick' | t | escape }}"
   data-group-color="{{ 'yarn_collection.facet_group_color' | t | escape }}"
@@ -102,23 +186,45 @@
   data-label-stock="{{ 'yarn_collection.in_stock_only' | t | escape }}"
   data-label-price="{{ 'yarn_collection.price' | t | escape }}">
   <div class="yd-search__hero">
-    <header class="yd-search__bar">
-      <a class="yd-search__back" href="{{ routes.root_url }}" data-search-back aria-label="{{ 'yarn_discovery.back' | t }}">{{ 'icon-arrow.svg' | inline_asset_content }}</a>
-      <h1 data-search-title data-title="{{ 'yarn_discovery.search' | t }}" data-favorites-title="{{ 'yarn_discovery.favorites' | t }}">{{ 'yarn_discovery.search' | t }}</h1>
-      <a class="yd-search__favorites" href="{{ routes.search_url }}?browse=favorites" data-favorites-link>{{ 'yarn_discovery.favorites' | t }}</a>
-    </header>
-    <form class="yd-search__form" action="{{ routes.search_url }}" method="get" role="search" data-search-form>
-      <div class="yd-search__field">
-        <button class="yd-search__icon" type="submit" aria-label="{{ 'yarn_discovery.search' | t }}">{{ 'icon-search.svg' | inline_asset_content }}</button>
-        <div>
+    <div class="yd-search__top">
+      <header class="yd-search__bar">
+        <a class="yd-search__back" href="{{ routes.root_url }}" data-search-back aria-label="{{ 'yarn_discovery.back' | t }}">{{ 'icon-arrow.svg' | inline_asset_content }}</a>
+        <div class="yd-search__title-group">
+          <h1 data-search-title data-title="{{ 'yarn_discovery.search' | t }}" data-favorites-title="{{ 'yarn_discovery.favorites' | t }}">{{ 'yarn_discovery.search' | t }}</h1>
+          <p class="yd-search__scope">{{ 'yarn_discovery.search_scope' | t }}</p>
+        </div>
+        <a class="yd-search__favorites" href="{{ routes.search_url }}?browse=favorites" data-favorites-link>{{ 'yarn_discovery.favorites' | t }}</a>
+      </header>
+      <form class="yd-search__form" action="{{ routes.search_url }}" method="get" role="search" data-search-form>
+        <div class="yd-search__field">
+          <span class="yd-search__icon yd-search__icon--lead" aria-hidden="true">{{ 'icon-search.svg' | inline_asset_content }}</span>
           <label class="visually-hidden" for="DiscoveryQuery-{{ section.id }}">{{ 'yarn_discovery.search_placeholder' | t }}</label>
           <input id="DiscoveryQuery-{{ section.id }}" name="q" type="search" value="{{ search.terms | escape }}" placeholder="{{ 'yarn_discovery.search_placeholder' | t }}" autocomplete="off">
-          <p>{{ 'yarn_discovery.search_scope' | t }}</p>
+          <button class="yd-search__icon yd-search__clear" type="button" data-search-clear aria-label="{{ 'yarn_discovery.clear_search' | t }}" {% if search.terms == blank %}hidden{% endif %}><span>{{ 'icon-close.svg' | inline_asset_content }}</span></button>
+          <button class="yd-search__submit" type="submit">{{ 'yarn_discovery.search' | t }}</button>
         </div>
-        <button class="yd-search__icon yd-search__clear" type="button" data-search-clear aria-label="{{ 'yarn_discovery.clear_search' | t }}" {% if search.terms == blank %}hidden{% endif %}><span>{{ 'icon-close.svg' | inline_asset_content }}</span></button>
+      </form>
+    </div>
+    <div class="yd-search__hot" data-search-hot{% if search.terms != blank %} hidden{% endif %}>
+      <span class="yd-search__hot-label">{{ 'yarn_discovery.try_searching' | t }}</span>
+      <div class="yd-search__examples">
+        {% assign example_count = 0 %}
+        {% for block in section.blocks %}
+          {% if block.type == 'suggestion' and block.settings.query != blank %}
+            <a href="{{ routes.search_url }}?q={{ block.settings.query | url_encode }}" data-search-suggestion="{{ block.settings.query | escape }}" {{ block.shopify_attributes }}>{{ block.settings.query | escape }}</a>
+            {% assign example_count = example_count | plus: 1 %}
+          {% endif %}
+        {% endfor %}
+        {% if example_count == 0 %}
+          {% for index in (1..6) %}
+            {% assign example_key = 'yarn_discovery.example_' | append: index %}
+            {% assign example_query = example_key | t %}
+            <a href="{{ routes.search_url }}?q={{ example_query | url_encode }}" data-search-suggestion="{{ example_query | escape }}">{{ example_query }}</a>
+          {% endfor %}
+        {% endif %}
       </div>
-    </form>
-    <nav class="yd-search__tabs" aria-label="{{ 'yarn_discovery.groups_label' | t }}">
+    </div>
+    <nav class="yd-search__tabs" data-search-tabs aria-label="{{ 'yarn_discovery.groups_label' | t }}"{% if search.terms == blank %} hidden{% endif %}>
       <button class="yd-search__tab" type="button" data-search-tab="" aria-pressed="true">{{ 'yarn_discovery.group_all' | t }} <span data-search-tab-count></span></button>
       <button class="yd-search__tab" type="button" data-search-tab="yarn" aria-pressed="false">{{ 'yarn_discovery.group_yarn' | t }} <span data-search-tab-count></span></button>
       <button class="yd-search__tab" type="button" data-search-tab="kit" aria-pressed="false">{{ 'yarn_discovery.group_kit' | t }} <span data-search-tab-count></span></button>
@@ -203,29 +309,29 @@
     <a class="yd-search__action" href="{{ yarn_collection.url | default: routes.all_products_collection_url }}">{{ 'yarn_discovery.browse_yarn' | t }}</a>
   </section>
   <div class="yd-search__browse" data-search-browse>
-    <section class="yd-search__examples-block">
-      <h2>{{ 'yarn_discovery.try_searching' | t }}</h2>
-      <div class="yd-search__examples">
-        {% assign example_count = 0 %}
-        {% for block in section.blocks %}
-          {% if block.type == 'suggestion' and block.settings.query != blank %}
-            <a href="{{ routes.search_url }}?q={{ block.settings.query | url_encode }}" data-search-suggestion="{{ block.settings.query | escape }}" {{ block.shopify_attributes }}>{{ block.settings.query | escape }}</a>
-            {% assign example_count = example_count | plus: 1 %}
-          {% endif %}
-        {% endfor %}
-        {% if example_count == 0 %}
-          {% for index in (1..4) %}
-            {% assign example_key = 'yarn_discovery.example_' | append: index %}
-            {% assign example_query = example_key | t %}
-            <a href="{{ routes.search_url }}?q={{ example_query | url_encode }}" data-search-suggestion="{{ example_query | escape }}">{{ example_query }}</a>
-          {% endfor %}
-        {% endif %}
-      </div>
-    </section>
     {%- if search_categories != blank -%}
-      <section class="yd-search__categories">
-        <h2>{{ 'yarn_discovery.browse_by_feel' | t }}</h2>
-        <ul class="yd-search__chips" role="list">{{ search_categories }}</ul>
+      <section class="yd-search__themes-section" aria-label="{{ 'yarn_discovery.browse_by_feel' | t }}">
+        <ul class="yd-search__themes" role="list">{{ search_categories }}</ul>
+      </section>
+    {%- endif -%}
+    {%- if search_browse_yarns != blank -%}
+      <section class="yd-search__picks" aria-labelledby="SearchBrowseYarns-{{ section.id }}">
+        <div class="yd-search__group-head">
+          <h2 id="SearchBrowseYarns-{{ section.id }}">{{ 'yarn_discovery.browse_yarns_title' | t }}</h2>
+          {%- if yarn_collection != blank -%}
+            <a class="yd-search__group-link" href="{{ yarn_collection.url }}">{{ 'yarn_discovery.browse_yarns_link' | t }}</a>
+          {%- endif -%}
+        </div>
+        <div class="yd-search__grid yd-search__grid--browse">{{ search_browse_yarns }}</div>
+      </section>
+    {%- endif -%}
+    {%- if search_browse_kits != blank -%}
+      <section class="yd-search__browse-kits" aria-labelledby="SearchBrowseKits-{{ section.id }}">
+        <div class="yd-search__group-head">
+          <h2 id="SearchBrowseKits-{{ section.id }}">{{ 'yarn_discovery.browse_kits_title' | t }}</h2>
+          <a class="yd-search__group-link" href="{{ kits_url }}">{{ 'yarn_discovery.all_kits' | t }}</a>
+        </div>
+        <div class="yd-search__kits">{{ search_browse_kits }}</div>
       </section>
     {%- endif -%}
   </div>
@@ -252,6 +358,8 @@
             {%- capture kit_visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
             {%- if kit_visible != 'true' -%}{%- continue -%}{%- endif -%}
             {%- liquid
+              assign kit_yarn_name = blank
+              assign kit_yarn_count = 0
               assign kit_total_minor = 0
               assign kit_avail_count = 0
               assign kit_kind_count = 0
@@ -261,6 +369,10 @@
                   assign kv = kit_comp.variant.value
                   assign kq = kit_comp.quantity.value | default: 1
                   assign kit_kind_count = kit_kind_count | plus: 1
+                  if kit_yarn_name == blank
+                    assign kit_yarn_name = kv.product.title
+                    assign kit_yarn_count = kq
+                  endif
                   if kv.price <= 0
                     assign kit_prices_ok = false
                   elsif kv.available
@@ -281,7 +393,7 @@
             <div class="yd-search__item" data-discovery-card data-entity-type="project" data-entity-id="{{ project.system.id }}" data-group="kit"
               data-title="{{ project.title.value | escape }}" data-summary="{{ project.summary.value | escape }}" data-tags=""
               data-facets="" data-price="{{ kit_total_minor | divided_by: 100.0 }}" data-available="{{ kit_is_avail }}" data-created="0">
-              {%- render 'yarn-project-pick-card', project: project -%}
+              {%- render 'yarn-project-pick-card', project: project, precomputed: true, pre_yarn_name: kit_yarn_name, pre_yarn_count: kit_yarn_count, pre_yarn_kinds: kit_kind_count, pre_total: kit_total_minor, pre_prices_ready: kit_prices_ok, pre_available_rows: kit_avail_count -%}
               {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: project.system.id, entity_title: project.title.value -%}
             </div>
           {%- endfor -%}

@@ -19,7 +19,8 @@
         {%- assign kl_shown = kl_shown | plus: 1 -%}
         {%- if project.tutorial_url.value == blank -%}{%- assign kl_tutorial_all = false -%}{%- endif -%}
         {%- assign kl_eager = false -%}{%- if kl_shown <= 4 -%}{%- assign kl_eager = true -%}{%- endif -%}
-        {%- render 'yarn-project-pick-card', project: project, eager: kl_eager -%}
+        {%- assign kl_priority = false -%}{%- if kl_shown <= 2 -%}{%- assign kl_priority = true -%}{%- endif -%}
+        {%- render 'yarn-project-pick-card', project: project, eager: kl_eager, priority: kl_priority -%}
       {%- endif -%}
     {%- endif -%}
   {%- endfor -%}

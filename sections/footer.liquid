@@ -1,9 +1,11 @@
 {% comment %}theme-check-disable UndefinedObject{% endcomment %}
 {{ 'section-footer.css' | asset_url | stylesheet_tag }}
-{{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-menu.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-payment.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-social.css' | asset_url | stylesheet_tag }}
+{%- if section.settings.newsletter_enable -%}
+  {{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+{%- if section.settings.payment_enable -%}
+  {{ 'component-list-payment.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
 {{ 'yarn-footer.css' | asset_url | stylesheet_tag }}
 
 {%- style -%}
@@ -90,6 +92,9 @@
 
   assign yarn_brand_name = 'hitoami'
 -%}
+{%- if has_other_social_icons -%}
+  {{ 'component-list-social.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
 
 <footer class="footer yarn-footer color-{{ section.settings.color_scheme }} gradient section-{{ section.id }}-padding">
   <div class="yarn-footer__inner page-width">
@@ -97,9 +102,9 @@
       <div class="yarn-footer__hub">
         <a class="yarn-footer__brand" href="{{ routes.root_url }}" aria-label="{{ yarn_brand_name }}">
           {%- if settings.logo != blank -%}
-            {{ settings.logo | image_url: width: 600 | image_tag: loading: 'lazy', widths: '300, 600', alt: shop.name }}
+            {{ settings.logo | image_url: width: 600 | image_tag: loading: 'lazy', decoding: 'async', widths: '200, 300, 400, 600', sizes: '200px', alt: shop.name }}
           {%- else -%}
-            {% render 'yarn-wordmark' %}
+            {% render 'yarn-wordmark', lazy: true %}
           {%- endif -%}
         </a>
 
@@ -122,6 +127,7 @@
                   width="20"
                   height="20"
                   loading="lazy"
+                  decoding="async"
                   alt=""
                   aria-hidden="true"
                 >
@@ -142,6 +148,7 @@
                   width="20"
                   height="20"
                   loading="lazy"
+                  decoding="async"
                   alt=""
                   aria-hidden="true"
                 >

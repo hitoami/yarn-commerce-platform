@@ -190,7 +190,10 @@
   assign tabs_trimmed = tabs | strip
   assign about_html = ''
   assign about_text = ''
-  if product.description != blank
+  if precomputed_about_html != blank
+    assign about_html = precomputed_about_html
+    assign about_text = about_html | strip_html | strip
+  elsif product.description != blank
     capture about_html
       render 'yarn-product-description', product: product
     endcapture

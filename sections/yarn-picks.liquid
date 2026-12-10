@@ -106,7 +106,7 @@
     <div class="yx-teaser">
       <div class="yx-teaser__media">
         {%- if section.settings.teaser_image != blank -%}
-          {{ section.settings.teaser_image | image_url: width: 1200 | image_tag: widths: '600, 900, 1200', sizes: '(min-width: 750px) 40vw, calc(100vw - 48px)', loading: 'lazy', alt: '' }}
+          {{ section.settings.teaser_image | image_url: width: 1200 | image_tag: widths: '600, 900, 1200', sizes: '(min-width: 750px) 40vw, calc(100vw - 48px)', loading: 'lazy', decoding: 'async', alt: '' }}
         {%- else -%}
           <img src="{{ 'hitoami-brand-knitting-cat-768.webp' | asset_url }}" srcset="{{ 'hitoami-brand-knitting-cat-768.webp' | asset_url }} 768w, {{ 'hitoami-brand-knitting-cat-1536.webp' | asset_url }} 1536w" sizes="(min-width: 750px) 40vw, calc(100vw - 48px)" width="1536" height="1024" loading="lazy" decoding="async" alt="">
         {%- endif -%}
@@ -163,7 +163,7 @@
           <a class="yx-exit__cta" href="{{ section.settings.exit_link | default: picks_collection.url }}">{{ exit_cta | escape }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
         </div>
         {%- assign exit_image = section.settings.exit_image | default: picks_collection.products.first.featured_image -%}
-        {%- if exit_image != blank -%}<div class="yx-exit__media">{{ exit_image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 750px) 420px, 45vw', loading: 'lazy', alt: '' }}</div>{%- endif -%}
+        {%- if exit_image != blank -%}<div class="yx-exit__media">{{ exit_image | image_url: width: 600 | image_tag: widths: '300, 450, 600', sizes: '(min-width: 750px) 420px, 45vw', loading: 'lazy', decoding: 'async', alt: '' }}</div>{%- endif -%}
         {%- if exit_note != blank -%}<p class="yx-exit__note">{{ exit_note | escape }}</p>{%- endif -%}
       </aside>
     {%- endif -%}

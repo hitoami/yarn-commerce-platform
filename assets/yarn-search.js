@@ -22,13 +22,16 @@
     return Object.fromEntries(FACET_GROUPS.map((group) => [group, []]));
   }
 
+  const priceBandCache = new Map();
   function parsePriceBand(band) {
     if (!band) return null;
+    if (priceBandCache.has(band)) return priceBandCache.get(band);
     const p = new URLSearchParams(band);
     const gte = p.has('filter.v.price.gte') ? Number(p.get('filter.v.price.gte')) : null;
     const lte = p.has('filter.v.price.lte') ? Number(p.get('filter.v.price.lte')) : null;
-    if (gte == null && lte == null) return null;
-    return { gte: Number.isFinite(gte) ? gte : null, lte: Number.isFinite(lte) ? lte : null };
+    const result = gte == null && lte == null ? null : { gte: Number.isFinite(gte) ? gte : null, lte: Number.isFinite(lte) ? lte : null };
+    priceBandCache.set(band, result);
+    return result;
   }
 
   function priceParamFromSearch(params) {
@@ -131,12 +134,14 @@
     return true;
   }
 
-  function matchesEntity(entity, state, favorites = new Set()) {
+  function matchesEntity(entity, state, favorites = new Set(), preNormalizedTerms = null) {
     if (state.group && entity.group !== state.group) return false;
     if (state.browse === 'favorites' && !favorites.has(entityKey(entity))) return false;
-    const ownCopy = normalizeText(`${entity.title || ''} ${entity.summary || ''} ${entity.tags || ''}`);
-    const terms = normalizeText(state.q).split(' ').filter(Boolean);
-    if (!terms.every((term) => ownCopy.includes(term))) return false;
+    const terms = preNormalizedTerms || normalizeText(state.q).split(' ').filter(Boolean);
+    if (terms.length) {
+      const ownCopy = entity._searchCopy ?? normalizeText(`${entity.title || ''} ${entity.summary || ''} ${entity.tags || ''}`);
+      if (!terms.every((term) => ownCopy.includes(term))) return false;
+    }
     return matchesFacets(entity, state);
   }
 
@@ -153,13 +158,17 @@
   function entityFromCard(card, order) {
     const rawPrice = card.dataset.price;
     const price = rawPrice !== undefined && rawPrice !== '' ? Number(rawPrice) : null;
+    const title = card.dataset.title || '';
+    const summary = card.dataset.summary || '';
+    const tags = card.dataset.tags || '';
     return {
       type: card.dataset.entityType,
       id: card.dataset.entityId,
       group: card.dataset.group || '',
-      title: card.dataset.title || '',
-      summary: card.dataset.summary || '',
-      tags: card.dataset.tags || '',
+      title,
+      summary,
+      tags,
+      _searchCopy: normalizeText(`${title} ${summary} ${tags}`),
       facets: card.dataset.facets ? ` ${card.dataset.facets.trim()} ` : '',
       price: Number.isFinite(price) ? price : null,
       available: card.dataset.available !== 'false',
@@ -238,6 +247,8 @@
       this.error = this.querySelector('[data-search-error]');
       this.loading = this.querySelector('[data-search-loading]');
       this.clearButton = this.querySelector('[data-search-clear]');
+      this.tabsNav = this.querySelector('[data-search-tabs]');
+      this.hotRow = this.querySelector('[data-search-hot]');
       this.tabs = Array.from(this.querySelectorAll('[data-search-tab]'));
       this.toolbar = this.querySelector('[data-search-toolbar]');
       this.count = this.querySelector('[data-search-count]');
@@ -318,9 +329,9 @@
           positionPopover(menu);
         });
       });
-      listen(window, 'scroll', syncOpenPopover);
-      listen(window, 'resize', syncOpenPopover);
-      listen(this.toolbar?.querySelector('.yfb__bar > .yfb__filters'), 'scroll', syncOpenPopover);
+      window.addEventListener('scroll', syncOpenPopover, { passive: true, signal });
+      window.addEventListener('resize', syncOpenPopover, { passive: true, signal });
+      this.toolbar?.querySelector('.yfb__bar > .yfb__filters')?.addEventListener('scroll', syncOpenPopover, { passive: true, signal });
       listen(document, 'click', (event) => {
         if (!event.target.closest('.yfb__menu')) this.menus.forEach((menu) => { menu.open = false; });
       });
@@ -441,12 +452,14 @@
       });
       this.hideStates();
       if (this.localNote) this.localNote.hidden = true;
+      if (this.tabsNav) this.tabsNav.hidden = !active;
+      if (this.hotRow) this.hotRow.hidden = active;
       if (this.toolbar) this.toolbar.hidden = !active;
       this.browsePanel.hidden = active;
       this.count.textContent = '';
       this.count.hidden = true;
       this.loading.hidden = !active;
-      if (!active) { this.updateTabCounts(null); return; }
+      if (!active) { this.updateTabCounts(null); window.YarnFavorites?.render?.(); return; }
       try {
         if (isFavorites) {
           if (!window.YarnFavorites) throw new Error('Favorites runtime unavailable');
@@ -477,18 +490,28 @@
 
     sortCatalogs() {
       const sort = this.state.sort || '';
+      let reordered = false;
       for (const source of Object.values(this.catalogs)) {
-        const children = Array.from(source.element.children);
-        children.sort((a, b) => compareEntities(this.entities.get(a), this.entities.get(b), sort));
-        source.element.append(...children);
+        const current = Array.from(source.element.children);
+        const sorted = [...current].sort((a, b) => compareEntities(this.entities.get(a), this.entities.get(b), sort));
+        const changed = sorted.some((node, index) => node !== current[index]);
+        if (changed) {
+          source.element.append(...sorted);
+          reordered = true;
+        }
       }
-      this.cards = Array.from(this.results.querySelectorAll('[data-discovery-card]'));
+      if (reordered) this.cards = Array.from(this.results.querySelectorAll('[data-discovery-card]'));
     }
 
-    updateFilterUI(favorites) {
+    updateFilterUI(favorites, preNormalizedTerms = null) {
       if (!this.toolbar) return;
       const baseQueryState = { q: this.state.q, group: this.state.group, browse: this.state.browse };
-      const baseEntities = this.cards.map((card) => this.entities.get(card)).filter((entity) => matchesEntity(entity, baseQueryState, favorites));
+      const terms = preNormalizedTerms || normalizeText(this.state.q).split(' ').filter(Boolean);
+      const baseEntities = [];
+      for (const card of this.cards) {
+        const entity = this.entities.get(card);
+        if (matchesEntity(entity, baseQueryState, favorites, terms)) baseEntities.push(entity);
+      }
 
       this.optButtons.forEach((button) => {
         const [group, value] = String(button.dataset.yfbOpt || '').split(':');
@@ -589,13 +612,15 @@
       const matches = { yarn: 0, kit: 0, finished: 0 };
       const counts = { yarn: 0, kit: 0, finished: 0 };
       const groupState = { ...this.state, group: '' };
+      const queryTerms = normalizeText(this.state.q).split(' ').filter(Boolean);
       for (const card of this.cards) {
         const entity = this.entities.get(card);
-        const matched = matchesEntity(entity, groupState, favorites);
+        const matched = matchesEntity(entity, groupState, favorites, queryTerms);
         if (matched && entity.group in counts) counts[entity.group] += 1;
         const inView = matched && (!this.state.group || entity.group === this.state.group);
         const previewed = !(entity.group === 'yarn' && !this.state.group && counts.yarn > YARN_PREVIEW);
-        card.hidden = !(inView && previewed);
+        const nextHidden = !(inView && previewed);
+        if (card.hidden !== nextHidden) card.hidden = nextHidden;
         if (inView && entity.group in matches) matches[entity.group] += 1;
       }
       for (const group of GROUPS) {
@@ -605,7 +630,7 @@
         if (groupCount) groupCount.textContent = matches[group] > 0 ? `(${matches[group]})` : '';
       }
       this.updateTabCounts(counts);
-      this.updateFilterUI(favorites);
+      this.updateFilterUI(favorites, queryTerms);
       const total = matches.yarn + matches.kit + matches.finished;
       const filtered = hasFacetFilters(this.state);
       const noResults = total === 0;
@@ -628,7 +653,9 @@
       this.empty.hidden = !noResults || noFavorites;
       if (this.emptyClear) this.emptyClear.hidden = !filtered;
       this.favoritesEmpty.hidden = !noResults || !noFavorites;
-      this.browsePanel.hidden = !noResults || noFavorites || this.state.browse === 'favorites' || filtered;
+      const showBrowseFallback = noResults && !noFavorites && this.state.browse !== 'favorites' && !filtered;
+      this.browsePanel.hidden = !showBrowseFallback;
+      if (this.hotRow) this.hotRow.hidden = !showBrowseFallback;
       if (this.toolbar) this.toolbar.hidden = noFavorites;
       if (noResults && !noFavorites && this.emptyTitle) {
         if (this.state.q && !filtered) renderTemplate(this.emptyTitle, this.emptyTitle.dataset.queryTemplate, { query: this.state.q }, ['query']);

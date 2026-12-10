@@ -23,6 +23,7 @@
       endif
       if c_img != blank
         assign valid_count = valid_count | plus: 1
+        break
       endif
     endfor
   endif
@@ -40,6 +41,7 @@
       endif
       if c_img != blank
         assign valid_count = valid_count | plus: 1
+        break
       endif
     endfor
   endif
@@ -51,7 +53,7 @@
     <div class="yig-home__layout">
       <div class="yig-profile">
         <div class="yig-profile__head">
-          <img class="yig-profile__avatar" src="{{ avatar_src }}" width="56" height="56" loading="lazy" alt="hitoami">
+          <img class="yig-profile__avatar" src="{{ avatar_src }}" width="56" height="56" loading="lazy" decoding="async" alt="hitoami">
           <div class="yig-profile__names">
             <h2 class="yig-profile__handle" id="YarnIgHome-{{ section.id }}">@hitoami_official</h2>
             <p class="yig-profile__tagline">One Stitch, More Warmth.</p>
@@ -62,6 +64,7 @@
             width="120"
             height="120"
             loading="lazy"
+            decoding="async"
             alt=""
           >
         </div>
@@ -77,11 +80,12 @@
             width="152"
             height="152"
             loading="lazy"
+            decoding="async"
             alt=""
           >
           <div class="yig-profile__btns">
             <a class="yig-btn-social" href="{{ ig_url | escape }}" target="_blank" rel="noopener noreferrer">
-              <img class="yig-social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="20" height="20" loading="lazy" alt="" aria-hidden="true">
+              <img class="yig-social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="20" height="20" loading="lazy" decoding="async" alt="" aria-hidden="true">
               <span>{{ 'yarn_ig.follow_ig' | t }} →</span>
             </a>
             <a class="yig-link-more" href="{{ hub_href | escape }}">

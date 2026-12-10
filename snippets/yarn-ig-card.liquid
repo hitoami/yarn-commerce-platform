@@ -87,7 +87,7 @@
     aria-label="{{ p_caption | default: badge_text | truncate: 40 | escape }} — {{ 'yarn_ig.open_post' | t | escape }}"
   >
     <span class="yig-card__media">
-      {{ cover_img | image_url: width: 640 | image_tag: widths: '320, 480, 640', sizes: card_sizes, loading: 'lazy', class: 'yig-card__img', alt: card_alt }}
+      {{ cover_img | image_url: width: 640 | image_tag: widths: '160, 240, 320, 480, 640', sizes: card_sizes, loading: 'lazy', decoding: 'async', class: 'yig-card__img', alt: card_alt }}
       {%- if card_variant != 'row' and badge_text != blank -%}
         <span class="yig-card__badge{% if badge_tone == 'butter' %} yig-card__badge--butter{% endif %}">{{ badge_text | escape }}</span>
       {%- endif -%}

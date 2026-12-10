@@ -10,33 +10,42 @@
   #369:有与作品同 handle、经 yarn-product-kind 判定为 kit 的上架商品时,价格与售罄改读这件商品(有多种价格时显示最低价起);毛线行仍说明包里有什么。
 {%- endcomment -%}
 {%- liquid
-  assign kit_yarn_name = blank
-  assign kit_yarn_count = 0
-  assign kit_yarn_kinds = 0
-  assign kit_total = 0
-  assign prices_ready = true
-  assign kit_available_rows = 0
-  for kit_component in project.components.value
-    if kit_component.component_type.value == '毛线' and kit_component.variant.value != blank
-      assign kit_variant = kit_component.variant.value
-      if kit_variant.price <= 0
-        assign prices_ready = false
-      elsif kit_variant.available
-        assign kit_available_rows = kit_available_rows | plus: 1
-      endif
-      assign kit_qty = kit_component.quantity.value | default: 1
-      assign kit_yarn_kinds = kit_yarn_kinds | plus: 1
-      if kit_yarn_name == blank
-        assign kit_yarn_name = kit_variant.product.title
-        if show_steps or clean_yarn_name
-          assign kit_yarn_name = kit_yarn_name | split: '】' | last | split: '｜' | first | strip
+  if precomputed
+    assign kit_yarn_name = pre_yarn_name
+    assign kit_yarn_count = pre_yarn_count | default: 0
+    assign kit_yarn_kinds = pre_yarn_kinds | default: 0
+    assign kit_total = pre_total | default: 0
+    assign prices_ready = pre_prices_ready
+    assign kit_available_rows = pre_available_rows | default: 0
+  else
+    assign kit_yarn_name = blank
+    assign kit_yarn_count = 0
+    assign kit_yarn_kinds = 0
+    assign kit_total = 0
+    assign prices_ready = true
+    assign kit_available_rows = 0
+    for kit_component in project.components.value
+      if kit_component.component_type.value == '毛线' and kit_component.variant.value != blank
+        assign kit_variant = kit_component.variant.value
+        if kit_variant.price <= 0
+          assign prices_ready = false
+        elsif kit_variant.available
+          assign kit_available_rows = kit_available_rows | plus: 1
         endif
-        assign kit_yarn_count = kit_qty
+        assign kit_qty = kit_component.quantity.value | default: 1
+        assign kit_yarn_kinds = kit_yarn_kinds | plus: 1
+        if kit_yarn_name == blank
+          assign kit_yarn_name = kit_variant.product.title
+          if show_steps or clean_yarn_name
+            assign kit_yarn_name = kit_yarn_name | split: '】' | last | split: '｜' | first | strip
+          endif
+          assign kit_yarn_count = kit_qty
+        endif
+        assign kit_line = kit_variant.price | times: kit_qty
+        assign kit_total = kit_total | plus: kit_line
       endif
-      assign kit_line = kit_variant.price | times: kit_qty
-      assign kit_total = kit_total | plus: kit_line
-    endif
-  endfor
+    endfor
+  endif
   assign kit_state = 'ready'
   if kit_yarn_kinds > 0
     if prices_ready == false
@@ -75,10 +84,18 @@
 -%}
 <a class="yx-project-pick" href="{{ project.system.url }}">
   <span class="yx-project-pick__media">
+    {%- assign kit_img_sizes = '(min-width: 750px) 300px, 45vw' -%}
+    {%- if show_cta -%}
+      {%- assign kit_img_sizes = '96px' -%}
+    {%- endif -%}
     {%- if eager -%}
-      {{ project.cover.value | image_url: width: 800 | image_tag: widths: '300, 450, 600, 800', sizes: '(min-width: 750px) 300px, 45vw', loading: 'eager', fetchpriority: 'high', alt: '' }}
+      {%- if priority == false -%}
+        {{ project.cover.value | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', decoding: 'async', alt: '' }}
+      {%- else -%}
+        {{ project.cover.value | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', fetchpriority: 'high', alt: '' }}
+      {%- endif -%}
     {%- else -%}
-      {{ project.cover.value | image_url: width: 800 | image_tag: widths: '300, 450, 600, 800', sizes: '(min-width: 750px) 300px, 45vw', loading: 'lazy', alt: '' }}
+      {{ project.cover.value | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
     {%- endif -%}
     <span class="yx-project-pick__badge">{{ 'yarn_project.kit_badge' | t }}</span>
     {%- if kit_state == 'blocked' or kit_state == 'sold_out' -%}<span class="yx-project-pick__stock">{{ 'yarn_project.kit_sold_out' | t }}</span>{%- elsif kit_state == 'partial' -%}<span class="yx-project-pick__stock yx-project-pick__stock--partial">{{ 'yarn_project.kit_partial_tag' | t }}</span>{%- endif -%}

@@ -61,7 +61,7 @@
         {%- comment -%}手机端（<750px）IKEA 同款顶部毛玻璃控件与底部悬浮导购卡{%- endcomment -%}
         <div class="yig-lightbox__m-top">
           <div class="yig-lightbox__m-acc">
-            <img src="{{ avatar_src }}" width="28" height="28" alt="" loading="lazy">
+            <img src="{{ avatar_src }}" width="28" height="28" alt="" loading="lazy" decoding="async">
             <span>@hitoami_official</span>
           </div>
           <div class="yig-lightbox__m-actions">
@@ -91,7 +91,7 @@
           </div>
           <div class="yig-lightbox__m-meta">
             <a class="yig-lightbox__m-ig" data-yig-m-ig href="#" target="_blank" rel="noopener noreferrer">
-              <img class="yig-lightbox__m-ig-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="16" height="16" loading="lazy" alt="" aria-hidden="true">
+              <img class="yig-lightbox__m-ig-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="16" height="16" loading="lazy" decoding="async" alt="" aria-hidden="true">
               <span>{{ 'yarn_ig.view_on_ig_mobile' | t }} ↗</span>
             </a>
             <span class="yig-lightbox__m-time" data-yig-m-time></span>
@@ -105,7 +105,7 @@
       <div class="yig-lightbox__details">
         <header class="yig-lightbox__head">
           <div class="yig-lightbox__profile">
-            <img class="yig-lightbox__avatar" src="{{ avatar_src }}" width="36" height="36" alt="" loading="lazy">
+            <img class="yig-lightbox__avatar" src="{{ avatar_src }}" width="36" height="36" alt="" loading="lazy" decoding="async">
             <div class="yig-lightbox__profile-meta">
               <span class="yig-lightbox__handle">@hitoami_official</span>
               <span class="yig-lightbox__cat" data-yig-category></span>
@@ -146,11 +146,11 @@
           <a class="yig-lightbox__primary-cta" data-yig-primary-cta href="#"></a>
           <div class="yig-lightbox__foot-row">
             <a class="yig-lightbox__ig-btn" data-yig-ig-link href="#" target="_blank" rel="noopener noreferrer">
-              <img class="yig-lightbox__social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="18" height="18" loading="lazy" alt="" aria-hidden="true">
+              <img class="yig-lightbox__social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="18" height="18" loading="lazy" decoding="async" alt="" aria-hidden="true">
               <span>{{ 'yarn_ig.view_on_ig' | t }} ↗</span>
             </a>
             <a class="yig-lightbox__line-btn" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
-              <img class="yig-lightbox__social-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" alt="" aria-hidden="true">
+              <img class="yig-lightbox__social-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" decoding="async" alt="" aria-hidden="true">
               <span>{{ line_label | escape }}</span>
             </a>
           </div>

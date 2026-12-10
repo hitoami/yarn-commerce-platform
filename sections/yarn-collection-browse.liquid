@@ -38,17 +38,19 @@
   assign cb_step = section.settings.products_per_page
 
   assign cb_beginner_handles = '' | split: ','
-  if collections['beginner-picks'] != blank
-    assign cb_beginner_handles = collections['beginner-picks'].products | map: 'handle'
-  endif
   assign cb_tokens = ''
-  unless cb_handmade
-    capture cb_tokens
-      for cb_product in collection.products limit: 48
-        render 'yarn-facets', product: cb_product, beginner_handles: cb_beginner_handles
-        echo '|'
-      endfor
-    endcapture
+  unless cb_empty
+    if collections['beginner-picks'] != blank
+      assign cb_beginner_handles = collections['beginner-picks'].products | map: 'handle'
+    endif
+    unless cb_handmade
+      capture cb_tokens
+        for cb_product in collection.products limit: 48
+          render 'yarn-facets', product: cb_product, beginner_handles: cb_beginner_handles
+          echo '|'
+        endfor
+      endcapture
+    endunless
   endunless
   assign cb_token_rows = cb_tokens | split: '|'
 -%}
@@ -119,23 +121,27 @@
                   {%- assign cb_circle_image = blank -%}
                   {%- assign cb_filter = cb_circle_group | append: ':' | append: cb_value -%}
                   {%- for block in section.blocks -%}
-                    {%- if block.type == 'entry' and block.settings.filter == cb_filter and block.settings.image != blank -%}{%- assign cb_circle_image = block.settings.image -%}{%- endif -%}
+                    {%- if block.type == 'entry' and block.settings.filter == cb_filter and block.settings.image != blank -%}
+                      {%- assign cb_circle_image = block.settings.image -%}
+                    {%- endif -%}
                   {%- endfor -%}
-                  {%- if cb_circle_image == blank -%}
-                    {%- for cb_row in cb_token_rows -%}
-                      {%- if cb_row contains cb_token -%}
+                  {%- assign cb_n = 0 -%}
+                  {%- assign cb_image_picked = false -%}
+                  {%- if cb_circle_image != blank -%}{%- assign cb_image_picked = true -%}{%- endif -%}
+                  {%- for cb_row in cb_token_rows -%}
+                    {%- if cb_row contains cb_token -%}
+                      {%- assign cb_n = cb_n | plus: 1 -%}
+                      {%- unless cb_image_picked -%}
                         {%- assign cb_circle_product = collection.products[forloop.index0] -%}
                         {%- assign cb_circle_image = cb_circle_product.metafields.yarn.card_image.value | default: cb_circle_product.featured_image -%}
-                        {%- break -%}
-                      {%- endif -%}
-                    {%- endfor -%}
-                  {%- endif -%}
-                  {%- assign cb_n = 0 -%}
-                  {%- for cb_row in cb_token_rows -%}{%- if cb_row contains cb_token -%}{%- assign cb_n = cb_n | plus: 1 -%}{%- endif -%}{%- endfor -%}
+                        {%- assign cb_image_picked = true -%}
+                      {%- endunless -%}
+                    {%- endif -%}
+                  {%- endfor -%}
                   {%- assign cb_value_key = 'yarn_collection.facet_' | append: cb_circle_group | append: '_' | append: cb_value -%}
                   <li{% if cb_n == 0 %} hidden{% endif %}>
                     <a class="ycb-circle" href="{{ collection.url }}?ycb_{{ cb_circle_group }}={{ cb_value }}" data-ycb-circle="{{ cb_filter }}">
-                      <span class="ycb-circle__photo">{%- if cb_circle_image != blank -%}{{ cb_circle_image | image_url: width: 200 | image_tag: widths: '120, 200', sizes: '72px', loading: 'lazy', alt: '' }}{%- endif -%}</span>
+                      <span class="ycb-circle__photo">{%- if cb_circle_image != blank -%}{{ cb_circle_image | image_url: width: 200 | image_tag: widths: '120, 200', sizes: '72px', loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</span>
                       <span class="ycb-circle__name">{{ cb_value_key | t }}</span>
                       <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' | escape }}">{{ 'yarn_collection.count' | t: n: cb_n }}</span>
                     </a>
@@ -255,11 +261,13 @@
             {%- if cb_beginner_handles contains product.handle -%}{%- assign cb_item_beginner = true -%}{%- endif -%}
             <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-facets="{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
               {%- assign cb_eager = false -%}
+              {%- assign cb_priority = false -%}
               {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}
+              {%- if forloop.index <= 2 -%}{%- assign cb_priority = true -%}{%- endif -%}
               {%- if cb_handmade -%}
-                {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager -%}
+                {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image -%}
               {%- else -%}
-                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, clean_title: true, card_line: true -%}
+                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, clean_title: true, card_line: true, priority: cb_priority, preloaded_image: cb_item_image -%}
               {%- endif -%}
             </li>
           {%- endfor -%}

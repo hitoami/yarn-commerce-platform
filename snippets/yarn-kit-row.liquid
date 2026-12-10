@@ -12,7 +12,7 @@
 -%}
 <li class="yk-row{% unless row_ok %} yk-row--out{% endunless %}" data-kit-row data-variant="{{ row_variant.id }}" data-price="{{ row_variant.price }}" data-available="{{ row_variant.available }}">
   <a class="yk-row__media" href="{{ row_variant.url }}" tabindex="-1" aria-hidden="true">
-    {%- if row_image != blank -%}{{ row_image | image_url: width: 200 | image_tag: width: 64, height: 64, loading: 'lazy', alt: '' }}{%- endif -%}
+    {%- if row_image != blank -%}{{ row_image | image_url: width: 128 | image_tag: widths: '64, 128', sizes: '64px', width: 64, height: 64, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}
   </a>
   <div class="yk-row__info">
     <p class="yk-row__title">

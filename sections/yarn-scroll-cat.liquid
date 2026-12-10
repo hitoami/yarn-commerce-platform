@@ -4,7 +4,12 @@
   停止滚动时坐下、再趴下睡觉；往回滚时转身；到页尾在线球旁睡着。只在桌面（≥990px）显示；减少动态时不播走路帧。
   复用导览条的九帧小猫精灵图（yarn-guide-cat.webp）。纯装饰，不可交互、不进读屏。
 {% endcomment %}
-{{ 'yarn-scroll-cat.css' | asset_url | stylesheet_tag }}
+<link rel="stylesheet" href="{{ 'yarn-scroll-cat.css' | asset_url }}" media="(min-width: 990px)">
+{%- style -%}
+  @media screen and (max-width: 989px) {
+    .yarn-scroll-cat { display: none; }
+  }
+{%- endstyle -%}
 <script src="{{ 'yarn-scroll-cat.js' | asset_url }}" defer="defer"></script>
 
 <yarn-scroll-cat class="yarn-scroll-cat" aria-hidden="true">

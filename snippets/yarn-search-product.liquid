@@ -4,7 +4,11 @@
   同时带 data-facets / data-price / data-available / data-created，支撑搜索页单行胶囊筛选与排序。
 {%- endcomment -%}
 {%- capture search_kind -%}{%- render 'yarn-product-kind', product: search_product -%}{%- endcapture -%}
-{%- capture search_facets -%}{%- render 'yarn-facets', product: search_product, beginner_handles: beginner_handles -%}{%- endcapture -%}
+{%- if precomputed_facets != blank -%}
+  {%- assign search_facets = precomputed_facets -%}
+{%- else -%}
+  {%- capture search_facets -%}{%- render 'yarn-facets', product: search_product, beginner_handles: beginner_handles -%}{%- endcapture -%}
+{%- endif -%}
 {%- liquid
   assign search_kind = search_kind | strip
   assign search_kind_words = ''
@@ -38,8 +42,8 @@
   data-title="{{ search_product.title | escape }}" data-summary="{{ search_text | strip | escape }}" data-tags="{{ search_kind_words | escape }}"
   data-facets="{{ search_facets }}" data-price="{{ search_product.price | divided_by: 100.0 }}" data-available="{{ search_product.available }}" data-created="{{ search_product.created_at | date: '%s' }}">
   {%- if group == 'finished' -%}
-    {%- render 'yarn-pick-card', card_product: search_product, handmade: true -%}
+    {%- render 'yarn-pick-card', card_product: search_product, handmade: true, card_kind: search_kind -%}
   {%- else -%}
-    {%- render 'yarn-pick-card', card_product: search_product, beginner: is_beginner, clean_title: true -%}
+    {%- render 'yarn-pick-card', card_product: search_product, beginner: is_beginner, clean_title: true, card_kind: search_kind -%}
   {%- endif -%}
 </div>
