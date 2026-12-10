@@ -105,19 +105,24 @@
       {%- if card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price -%}
         {%- assign card_has_was = true -%}
       {%- endif -%}
+      {%- assign card_has_colors = false -%}
       {%- if handmade -%}
         <span class="yx-product-card__spec">{{ 'yarn_project.card_handmade_note' | t }}</span>
       {%- else -%}
-        {%- unless card_has_was -%}
-          {%- capture card_colors %}{% render 'yarn-card-color-count', count_product: card_product %}{% endcapture -%}
-          {%- assign card_colors = card_colors | strip -%}
-        {%- endunless -%}
+        {%- capture card_colors %}{% render 'yarn-card-color-count', count_product: card_product %}{% endcapture -%}
+        {%- assign card_colors = card_colors | strip -%}
+        {%- if card_colors != blank -%}{%- assign card_has_colors = true -%}{%- endif -%}
         <span class="yx-product-card__spec">{% render 'yarn-card-spec', product: card_product, card_kind: card_kind %}</span>
       {%- endif -%}
-      {%- if card_has_was -%}
-        <s class="yx-product-card__was">{{ card_compare_at_price | money }}</s>
-      {%- elsif handmade != true and card_colors != blank -%}
-        <span class="yx-product-card__colors">{{ card_colors }}</span>
+      {%- if card_has_was or card_has_colors -%}
+        <span class="yx-product-card__sub-meta">
+          {%- if card_has_colors -%}
+            <span class="yx-product-card__colors">{{ card_colors }}</span>
+          {%- endif -%}
+          {%- if card_has_was -%}
+            <s class="yx-product-card__was">{{ card_compare_at_price | money }}</s>
+          {%- endif -%}
+        </span>
       {%- endif -%}
     </div>
     {%- if card_line and card_product.metafields.yarn.card_line.value != blank -%}

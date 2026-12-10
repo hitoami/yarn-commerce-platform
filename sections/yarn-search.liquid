@@ -86,11 +86,11 @@
           endif
         -%}
         <li class="yd-search__theme-item">
-          <a class="yd-search__theme-card" href="{{ yarn_collection.url }}?{{ category_query }}" data-search-category data-category-name="{{ category_name | escape }}" data-category-aliases="{{ block.settings.aliases | escape }}" {{ block.shopify_attributes }}>
+          <a class="yd-search__theme-card" href="{{ yarn_collection.url }}?{{ category_query }}" data-search-category data-category-name="{{ category_name }}" data-category-aliases="{{ block.settings.aliases | escape }}" {{ block.shopify_attributes }}>
             <span class="yd-search__theme-photo">{%- if category_image != blank -%}{{ category_image | image_url: width: 160 | image_tag: widths: '100, 160', sizes: '72px', loading: 'lazy', alt: '' }}{%- endif -%}</span>
             <span class="yd-search__theme-text">
-              <span class="yd-search__theme-name">{{ category_name | escape }}</span>
-              <span class="yd-search__theme-hint">{{ category_hint | escape }}</span>
+              <span class="yd-search__theme-name">{{ category_name }}</span>
+              <span class="yd-search__theme-hint">{{ category_hint }}</span>
             </span>
           </a>
         </li>
@@ -111,7 +111,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -127,7 +127,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -142,7 +142,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -177,14 +177,15 @@
 {%- endcapture -%}
 {%- assign search_browse_kits = search_browse_kits | strip -%}
 <yarn-discovery-search class="yd-search" data-search-url="{{ routes.search_url }}" data-section-id="{{ section.id }}"
-  data-group-thick="{{ 'yarn_collection.facet_group_thick' | t | escape }}"
-  data-group-color="{{ 'yarn_collection.facet_group_color' | t | escape }}"
-  data-group-fiber="{{ 'yarn_collection.facet_group_fiber' | t | escape }}"
-  data-group-works="{{ 'yarn_collection.nav_works' | t | escape }}"
-  data-group-grams="{{ 'yarn_collection.facet_group_grams' | t | escape }}"
-  data-group-feature="{{ 'yarn_collection.facet_group_feature' | t | escape }}"
-  data-label-stock="{{ 'yarn_collection.in_stock_only' | t | escape }}"
-  data-label-price="{{ 'yarn_collection.price' | t | escape }}">
+  data-group-thick="{{ 'yarn_collection.facet_group_thick' | t }}"
+  data-group-color="{{ 'yarn_collection.facet_group_color' | t }}"
+  data-group-fiber="{{ 'yarn_collection.facet_group_fiber' | t }}"
+  data-group-works="{{ 'yarn_collection.nav_works' | t }}"
+  data-group-grams="{{ 'yarn_collection.facet_group_grams' | t }}"
+  data-group-feature="{{ 'yarn_collection.facet_group_feature' | t }}"
+  data-label-stock="{{ 'yarn_collection.in_stock_only' | t }}"
+  data-label-price="{{ 'yarn_collection.price' | t }}"
+  data-label-remove="{{ 'accessibility.close' | t }}">
   <div class="yd-search__hero">
     <div class="yd-search__top">
       <header class="yd-search__bar">
@@ -219,7 +220,7 @@
           {% for index in (1..6) %}
             {% assign example_key = 'yarn_discovery.example_' | append: index %}
             {% assign example_query = example_key | t %}
-            <a href="{{ routes.search_url }}?q={{ example_query | url_encode }}" data-search-suggestion="{{ example_query | escape }}">{{ example_query }}</a>
+            <a href="{{ routes.search_url }}?q={{ example_query | url_encode }}" data-search-suggestion="{{ example_query }}">{{ example_query }}</a>
           {% endfor %}
         {% endif %}
       </div>
@@ -238,33 +239,33 @@
         {%- render 'yarn-filter-menus', uid: search_filter_uid -%}
       </div>
       <div class="yfb__meta">
-        <p class="yfb__count" data-search-count aria-live="polite" data-template="{{ 'yarn_discovery.result_line' | t: count: '[count]', query: '[query]' | escape }}" data-short-template="{{ 'yarn_collection.count_all' | t: n: '[count]' | escape }}" hidden></p>
+        <p class="yfb__count" data-search-count aria-live="polite" data-template="{{ 'yarn_discovery.result_line' | t: count: '[count]', query: '[query]' }}" data-short-template="{{ 'yarn_collection.count_all' | t: n: '[count]' }}" hidden></p>
         <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort">
           <summary class="yfb__trigger yfb__trigger--sort" aria-label="{{ 'yarn_collection.sort' | t }}">
-            <span data-search-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__N__' | escape }}">{{ 'yarn_collection.sort_option' | t: name: sort_rel_label }}</span>
+            <span data-search-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__N__' }}">{{ 'yarn_collection.sort_option' | t: name: sort_rel_label }}</span>
             <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="yfb__popover">
             <div class="yfb__pop-list">
-              <button class="yfb__opt" type="button" data-search-sort-opt="" data-sort-name="{{ sort_rel_label | escape }}" aria-pressed="true">
+              <button class="yfb__opt" type="button" data-search-sort-opt="" data-sort-name="{{ sort_rel_label }}" aria-pressed="true">
                 <span class="yfb__opt-left">
                   <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="yfb__opt-name">{{ sort_rel_label }}</span>
                 </span>
               </button>
-              <button class="yfb__opt" type="button" data-search-sort-opt="price-ascending" data-sort-name="{{ sort_pa_label | escape }}" aria-pressed="false">
+              <button class="yfb__opt" type="button" data-search-sort-opt="price-ascending" data-sort-name="{{ sort_pa_label }}" aria-pressed="false">
                 <span class="yfb__opt-left">
                   <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="yfb__opt-name">{{ sort_pa_label }}</span>
                 </span>
               </button>
-              <button class="yfb__opt" type="button" data-search-sort-opt="price-descending" data-sort-name="{{ sort_pd_label | escape }}" aria-pressed="false">
+              <button class="yfb__opt" type="button" data-search-sort-opt="price-descending" data-sort-name="{{ sort_pd_label }}" aria-pressed="false">
                 <span class="yfb__opt-left">
                   <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="yfb__opt-name">{{ sort_pd_label }}</span>
                 </span>
               </button>
-              <button class="yfb__opt" type="button" data-search-sort-opt="created-descending" data-sort-name="{{ sort_new_label | escape }}" aria-pressed="false">
+              <button class="yfb__opt" type="button" data-search-sort-opt="created-descending" data-sort-name="{{ sort_new_label }}" aria-pressed="false">
                 <span class="yfb__opt-left">
                   <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                   <span class="yfb__opt-name">{{ sort_new_label }}</span>
@@ -288,7 +289,7 @@
     <button class="yd-search__action" type="button" data-search-retry>{{ 'yarn_project.retry' | t }}</button>
   </section>
   <section class="yd-search__empty" data-search-empty hidden>
-    <h2 data-search-empty-title data-title="{{ 'yarn_discovery.empty' | t }}" data-query-template="{{ 'yarn_discovery.empty_query' | t: query: '[query]' | escape }}">{{ 'yarn_discovery.empty' | t }}</h2>
+    <h2 data-search-empty-title data-title="{{ 'yarn_discovery.empty' | t }}" data-query-template="{{ 'yarn_discovery.empty_query' | t: query: '[query]' }}">{{ 'yarn_discovery.empty' | t }}</h2>
     <p>{{ 'yarn_discovery.empty_hint' | t }}</p>
     <button class="yd-search__action" type="button" data-search-empty-clear hidden>{{ 'yarn_collection.clear_all' | t }}</button>
   </section>
@@ -339,13 +340,13 @@
     <section class="yd-search__group" data-search-group="yarn" aria-labelledby="SearchYarn-{{ section.id }}">
       <div class="yd-search__group-head">
         <h2 id="SearchYarn-{{ section.id }}">{{ 'yarn_discovery.group_yarn' | t }} <span class="yd-search__group-count" data-search-group-count="yarn"></span></h2>
-        <a class="yd-search__group-link" href="{{ yarn_collection.url }}" data-search-category-link data-template="{{ 'yarn_discovery.category_link' | t: name: '[name]' | escape }}" hidden></a>
+        <a class="yd-search__group-link" href="{{ yarn_collection.url }}" data-search-category-link data-template="{{ 'yarn_discovery.category_link' | t: name: '[name]' }}" hidden></a>
       </div>
       {%- if yarn_collection != blank -%}
         {{ search_yarn_grid }}
         {{ search_yarn_next }}
       {%- endif -%}
-      <button class="yd-search__more" type="button" data-search-show-all data-template="{{ 'yarn_discovery.show_all_yarn' | t: count: '[count]' | escape }}" hidden></button>
+      <button class="yd-search__more" type="button" data-search-show-all data-template="{{ 'yarn_discovery.show_all_yarn' | t: count: '[count]' }}" hidden></button>
     </section>
     <section class="yd-search__group" data-search-group="kit" aria-labelledby="SearchKits-{{ section.id }}">
       <div class="yd-search__group-head">

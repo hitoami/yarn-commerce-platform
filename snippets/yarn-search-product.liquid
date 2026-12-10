@@ -42,8 +42,8 @@
   data-title="{{ search_product.title | escape }}" data-summary="{{ search_text | strip | escape }}" data-tags="{{ search_kind_words | escape }}"
   data-facets="{{ search_facets }}" data-price="{{ search_product.price | divided_by: 100.0 }}" data-available="{{ search_product.available }}" data-created="{{ search_product.created_at | date: '%s' }}">
   {%- if group == 'finished' -%}
-    {%- render 'yarn-pick-card', card_product: search_product, handmade: true, card_kind: search_kind -%}
+    {%- render 'yarn-pick-card', card_product: search_product, handmade: true, card_kind: search_kind, show_discount: true -%}
   {%- else -%}
-    {%- render 'yarn-pick-card', card_product: search_product, beginner: is_beginner, card_kind: search_kind -%}
+    {%- render 'yarn-pick-card', card_product: search_product, beginner: is_beginner, card_kind: search_kind, show_discount: true -%}
   {%- endif -%}
 </div>

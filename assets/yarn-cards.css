@@ -23,14 +23,15 @@
 .yx-product-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .yx-product-card__media-badges { position: absolute; left: 8px; top: 8px; right: 56px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
 .yx-product-card__body { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px 2px 4px; }
-.yx-product-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.yx-product-card__sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.yx-product-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
+.yx-product-card__sub { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.yx-product-card__sub-meta { display: inline-flex; align-items: baseline; gap: 6px; flex: none; margin-left: auto; }
 .yx-card-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); line-height: 1.4; letter-spacing: 0.04em; }
 .yx-card-meta__colors { margin-left: auto; white-space: nowrap; }
 /* 色数在规格行里的副本：默认隐藏，只在手机毛线目录 / 搜索结果显示（Issue 246）。 */
 .yx-product-card__spec-colors { display: none; white-space: nowrap; }
 .yx-product-card__title, .yx-catalog-card .card__heading {
-  flex: 1; min-width: 0;
+  flex: 1 1 8em; min-width: 0;
   color: var(--yarn-text-heading); font-family: var(--yarn-display);
   font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4;
   margin: 0; min-height: 0; letter-spacing: 0;
@@ -209,7 +210,7 @@
   .yx-picks--duo:not(:has(.yx-picks__exit)) .yx-product-card__media { width: 100%; }
   .yx-picks--duo:not(:has(.yx-picks__exit)) .yx-product-card__body { justify-content: flex-start; padding: 12px 2px 4px; }
   .yx-product-card__body { padding-inline: 2px; }
-  .yx-product-card__head { gap: 6px; }
+  .yx-product-card__head { gap: 4px 6px; }
   .yx-product-card__title { font-size: var(--yarn-fs-14); }
   .yx-product-card__price { font-size: var(--yarn-fs-15); }
   .yx-product-card__spec { font-size: var(--yarn-fs-12); }

@@ -143,3 +143,18 @@ test('2026-12-10: default search page follows Scheme C (compact hero, hidden def
   const css = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.css'), 'utf8');
   assert.doesNotMatch(css, /\.yd-search__kits \.yd-search__item \+ \.yd-search__item\s*\{\s*border-top:\s*0/, 'desktop kit cards must keep full 4-sided border on 2nd+ items');
 });
+
+test('search filter price bands are localized, active tags carry aria-label, and action button uses terracotta hover', () => {
+  const menus = fs.readFileSync(path.join(__dirname, '../snippets/yarn-filter-menus.liquid'), 'utf8');
+  assert.doesNotMatch(menus, /&lt;\s*¥500|¥1,500\+/);
+  assert.match(menus, /'yarn_collection\.price_band_low'\s*\|\s*t/);
+  assert.match(menus, /'yarn_collection\.price_band_mid'\s*\|\s*t/);
+  assert.match(menus, /'yarn_collection\.price_band_high'\s*\|\s*t/);
+  const liquid = fs.readFileSync(path.join(__dirname, '../sections/yarn-search.liquid'), 'utf8');
+  assert.match(liquid, /data-label-remove=/);
+  const js = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.js'), 'utf8');
+  assert.match(js, /btn\.setAttribute\('aria-label',/);
+  const css = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.css'), 'utf8');
+  assert.match(css, /\.yd-search__action\s*\{[^}]*background:\s*var\(--yarn-action\)/);
+  assert.match(css, /\.yd-search__action:hover\s*\{[^}]*background:\s*var\(--yarn-action-strong\)/);
+});

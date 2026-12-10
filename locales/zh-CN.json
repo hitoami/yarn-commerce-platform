@@ -1141,7 +1141,10 @@
     "directory_kits_desc": "配齐同款毛线与 LINE 教程，照着成品图就能织。",
     "directory_finished_desc": "第一批手作围巾与小物正在编织与拍摄，敬请期待。",
     "load_error": "商品未能全部加载，目前只显示部分商品。请重试。",
-    "filter_label": "筛选："
+    "filter_label": "筛选：",
+    "price_band_low": "不足¥500",
+    "price_band_mid": "¥500–1499",
+    "price_band_high": "¥1500以上"
   },
   "yarn_ig": {
     "follow_ig": "关注 Instagram",

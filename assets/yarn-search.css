@@ -95,7 +95,8 @@
 .yd-search__empty h2, .yd-search__error h2 { font-size: var(--yarn-fs-20); }
 .yd-search__empty p, .yd-search__error p { margin: var(--yarn-space-2) 0 0; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-14); line-height: 1.7; }
 .yd-search__empty .yd-search__action, .yd-search__error .yd-search__action { margin-top: var(--yarn-space-4); }
-.yd-search__action { display: inline-flex; align-items: center; justify-content: center; min-height: var(--yarn-touch); padding: var(--yarn-space-2) var(--yarn-space-5); border: 0; border-radius: var(--yarn-radius-pill); background: var(--yarn-cta-bg); color: var(--yarn-text-on-cta) !important; font-size: var(--yarn-fs-15); font-weight: 500; cursor: pointer; text-decoration: none; }
+.yd-search__action { display: inline-flex; align-items: center; justify-content: center; min-height: var(--yarn-touch); padding: var(--yarn-space-2) var(--yarn-space-5); border: 0; border-radius: var(--yarn-radius-pill); background: var(--yarn-action); color: var(--yarn-text-on-action) !important; font-size: var(--yarn-fs-15); font-weight: 500; cursor: pointer; text-decoration: none; transition: background-color 160ms ease; }
+.yd-search__action:hover { background: var(--yarn-action-strong); }
 
 .yd-search__browse { display: grid; gap: var(--yarn-space-6); }
 .yd-search__themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -110,6 +111,11 @@
 
 @media (max-width: 749px) {
   .yd-search__submit { display: none; }
+  .yd-search__tabs {
+    padding-right: 24px;
+    -webkit-mask-image: linear-gradient(to right, var(--yarn-text-primary) calc(100% - 24px), transparent);
+    mask-image: linear-gradient(to right, var(--yarn-text-primary) calc(100% - 24px), transparent);
+  }
   .yd-search__hot { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--yarn-gutter)); padding-inline: var(--yarn-gutter); }
   .yd-search__hot::-webkit-scrollbar { display: none; }
   .yd-search__examples { flex-wrap: nowrap; }
