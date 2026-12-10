@@ -17,7 +17,6 @@ test('all Instagram integration theme files exist and templates wire properly', 
     'snippets/yarn-ig-posts-json.liquid',
     'snippets/yarn-ig-card.liquid',
     'snippets/yarn-ig-lightbox.liquid',
-    'snippets/yarn-ig-short-title.liquid',
     'snippets/yarn-pdp-ig.liquid',
     'templates/page.ig.json',
     'assets/yarn-ig.css',
@@ -87,4 +86,7 @@ test('Instagram and LINE buttons use official color brand icons and IG yarn card
   assert.match(faq, /'line-brand-icon\.png'\s*\|\s*asset_url/);
   assert.doesNotMatch(card, /yarn-card-cart|cart\/add/i);
   assert.doesNotMatch(read('assets/yarn-ig.js'), /cart\/add/i);
+  for (const file of ['sections/yarn-ig-hub.liquid', 'snippets/yarn-ig-card.liquid', 'snippets/yarn-ig-posts-json.liquid']) {
+    assert.doesNotMatch(read(file), /yarn-ig-short-title/, `${file} uses full product.title`);
+  }
 });

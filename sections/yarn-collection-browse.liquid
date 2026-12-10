@@ -267,7 +267,7 @@
               {%- if cb_handmade -%}
                 {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image -%}
               {%- else -%}
-                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, clean_title: true, card_line: true, priority: cb_priority, preloaded_image: cb_item_image -%}
+                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true, priority: cb_priority, preloaded_image: cb_item_image -%}
               {%- endif -%}
             </li>
           {%- endfor -%}

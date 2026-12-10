@@ -182,7 +182,7 @@ test('PDP renders full product.title directly and reads subtitle from yarn.subti
 test('PDP related products reuse homepage yarn-pick-card and keep recommendation tracking', () => {
   const section = read('sections/related-products.liquid');
   assert.match(section, /\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
-  assert.match(section, /render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, clean_title: true/);
+  assert.match(section, /render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, card_kind: rec_kind/);
   assert.match(section, /render 'yarn-pick-card', card_product: recommendation, handmade: true/);
   assert.doesNotMatch(section, /render 'card-product'/);
   assert.match(section, /<li class="grid__item related-products__item">/);
@@ -192,4 +192,14 @@ test('PDP related products reuse homepage yarn-pick-card and keep recommendation
   assert.match(css, /\.related-products__grid > \.grid__item\s*\{[\s\S]*width:\s*auto/);
   const globalJs = read('assets/global.js');
   assert.match(globalJs, /this\.innerHTML = recommendations\.innerHTML;\s*window\.YarnFavorites\?\.render\?\.\(\);/);
+});
+
+test('cards and kit yarn rows render full Shopify product.title without splitting and clamp overflow via CSS', () => {
+  const pickCard = read('snippets/yarn-pick-card.liquid');
+  const kitCard = read('snippets/yarn-project-pick-card.liquid');
+  const cardsCss = read('assets/yarn-cards.css');
+  assert.doesNotMatch(pickCard, /split:\s*'】'|split:\s*'｜'|split:\s*'\|'/);
+  assert.doesNotMatch(kitCard, /split:\s*'】'|split:\s*'｜'|split:\s*'\|'/);
+  assert.match(cardsCss, /\.yx-product-card__title[\s\S]*-webkit-line-clamp:\s*2/);
+  assert.match(cardsCss, /\.yx-project-pick__yarn[\s\S]*-webkit-line-clamp:\s*2/);
 });

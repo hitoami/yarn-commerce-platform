@@ -37,7 +37,7 @@ test('the collection template uses the catalogue section, one entry per nav / ho
 
 test('catalogue section reuses the shared yarn card and never invents placeholder products', () => {
   const liquid = fs.readFileSync('sections/yarn-collection-browse.liquid', 'utf8');
-  assert.match(liquid, /render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, clean_title: true, card_line: true/);
+  assert.match(liquid, /render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true/);
   assert.match(liquid, /collection\.all_products_count == 0/);
   const placeholder = liquid.slice(liquid.indexOf('ycb-grid--placeholder'), liquid.indexOf('ycb-exits'));
   assert.doesNotMatch(placeholder, /product\.|price|money/);
