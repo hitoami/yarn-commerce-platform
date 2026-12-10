@@ -134,7 +134,7 @@
         {%- endif -%}
         {%- if yarn_rows > 0 -%}
           <ul class="yk-check" role="list">
-            <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span data-proof-content>{{ 'yarn_project.kit_check_balls' | t: list: kit_balls_list | escape }}</span></li>
+            <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span data-proof-content>{{ 'yarn_project.kit_check_balls' | t: list: kit_balls_list }}</span></li>
             {%- if project.tutorial_url.value != blank -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
             <li class="yk-check__row yk-check__row--info"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-info.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}{% if colour_pending_any %} · {{ 'yarn_pdp.colour_pending' | t }}{% endif %}</span></li>
           </ul>
@@ -168,10 +168,10 @@
         endif
       -%}
       <yarn-kit-buy class="yk-buy{% if yarn_rows == 1 %} yk-buy--single{% endif %}"
-        data-all-label="{% if yarn_rows == 1 %}{{ 'yarn_project.kit_add' | t | escape }}{% else %}{{ 'yarn_project.kit_add_all' | t | escape }}{% endif %}" data-available-label="{{ 'yarn_project.kit_add_available' | t: count: '[count]' | escape }}" data-currency="{{ cart.currency.iso_code }}" data-money-format="{{ shop.money_format | strip_html | escape }}" data-locale="{{ request.locale.iso_code }}" data-total-label="{{ total_label_js | escape }}{{ tax_note | escape }}" data-not-on-sale="{{ 'yarn_project.kit_not_on_sale' | t | escape }}" data-sold-out="{{ 'yarn_project.kit_sold_out' | t | escape }}"
-        data-pending="{{ 'yarn_project.kit_adding' | t | escape }}" data-success="{{ 'yarn_project.kit_added' | t | escape }}"
-        data-incomplete="{{ 'yarn_project.kit_incomplete' | t | escape }}"
-        data-error="{{ 'yarn_project.kit_add_error' | t | escape }}" data-uncertain="{{ 'yarn_project.kit_uncertain' | t | escape }}"
+        data-all-label="{% if yarn_rows == 1 %}{{ 'yarn_project.kit_add' | t }}{% else %}{{ 'yarn_project.kit_add_all' | t }}{% endif %}" data-available-label="{{ 'yarn_project.kit_add_available' | t: count: '[count]' }}" data-currency="{{ cart.currency.iso_code }}" data-money-format="{{ shop.money_format | strip_html | escape }}" data-locale="{{ request.locale.iso_code }}" data-total-label="{{ total_label_js }}{{ tax_note }}" data-not-on-sale="{{ 'yarn_project.kit_not_on_sale' | t }}" data-sold-out="{{ 'yarn_project.kit_sold_out' | t }}"
+        data-pending="{{ 'yarn_project.kit_adding' | t }}" data-success="{{ 'yarn_project.kit_added' | t }}"
+        data-incomplete="{{ 'yarn_project.kit_incomplete' | t }}"
+        data-error="{{ 'yarn_project.kit_add_error' | t }}" data-uncertain="{{ 'yarn_project.kit_uncertain' | t }}"
         data-add-url="{{ routes.cart_add_url }}" data-kit="{{ project.title.value | escape }}" data-kit-handle="{{ project.system.handle | escape }}">
         <div class="yk-buy__head">
           <h2 class="yk-h2">{% if kit_mode %}{{ 'yarn_project.kit_buy_heading_set' | t }}{% else %}{{ 'yarn_project.kit_yarn_needed' | t }}{% endif %}</h2>
@@ -276,7 +276,7 @@
       <h2 class="yk-h2">{{ 'yarn_project.kit_tutorial_how' | t }}</h2>
       <ol class="yk-steps">
         <li>{% render 'yarn-spot-icon', name: 'tote-bag', size: 60 %}<span class="yk-steps__title">{{ 'yarn_project.kit_step1_title' | t }}</span><span class="yk-steps__note">{{ 'yarn_project.kit_step1_note' | t }}</span></li>
-        <li>{% render 'yarn-spot-icon', name: 'chat', size: 60 %}<span class="yk-steps__title">{{ 'yarn_project.kit_step2_title' | t }}</span><span class="yk-steps__note" data-proof-content>{{ 'yarn_project.kit_step2_note' | t: name: tut_name | escape }}</span></li>
+        <li>{% render 'yarn-spot-icon', name: 'chat', size: 60 %}<span class="yk-steps__title">{{ 'yarn_project.kit_step2_title' | t }}</span><span class="yk-steps__note" data-proof-content>{{ 'yarn_project.kit_step2_note' | t: name: tut_name }}</span></li>
         <li>{% render 'yarn-spot-icon', name: 'pattern-book', size: 60 %}<span class="yk-steps__title">{{ 'yarn_project.kit_step3_title' | t }}</span><span class="yk-steps__note">{{ 'yarn_project.kit_step3_note' | t }}</span></li>
       </ol>
       <a class="yk-tutorial__link" href="{{ project.tutorial_url.value | escape }}" target="_blank" rel="noopener noreferrer">{{ 'yarn_project.kit_tutorial_link' | t }} <span aria-hidden="true">→</span></a>

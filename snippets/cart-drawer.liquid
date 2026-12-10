@@ -136,7 +136,7 @@
                         class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}"
                         role="row"
                         {% if item.parent_relationship.parent != null %}
-                          aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
+                          aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title -}}"
                         {% endif %}
                       >
                         <td
@@ -317,7 +317,6 @@
                                       {{-
                                         'products.product.quantity.decrease'
                                         | t: product: localized_cart_title
-                                        | escape
                                       -}}
                                     </span>
                                     <span class="svg-wrapper">
@@ -340,7 +339,7 @@
                                     {% endif %}
                                     step="{{ item.variant.quantity_rule.increment }}"
                                     {% # theme-check-enable %}
-                                    aria-label="{{ 'products.product.quantity.input_label' | t: product: localized_cart_title | escape }}"
+                                    aria-label="{{ 'products.product.quantity.input_label' | t: product: localized_cart_title }}"
                                     id="Drawer-quantity-{{ item.index | plus: 1 }}"
                                     data-index="{{ item.index | plus: 1 }}"
                                     {% if item.instructions and item.instructions.can_update_quantity == false %}
@@ -359,7 +358,6 @@
                                       {{-
                                         'products.product.quantity.increase'
                                         | t: product: localized_cart_title
-                                        | escape
                                       -}}
                                     </span>
                                     <span class="svg-wrapper">
@@ -375,7 +373,7 @@
                                 <button
                                   type="button"
                                   class="button button--tertiary cart-remove-button"
-                                  aria-label="{{ 'sections.cart.remove_title' | t: title: item.title | escape }}"
+                                  aria-label="{{ 'sections.cart.remove_title' | t: title: item.title }}"
                                   data-variant-id="{{ item.variant.id }}"
                                   {% if item.instructions and item.instructions.can_remove == false %}
                                     class="hidden"

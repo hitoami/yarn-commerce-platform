@@ -34,3 +34,21 @@ test('every _zh setting has an _en partner in the same schema', () => {
     }
   }
 });
+
+test('Liquid never double-escapes | t output with | escape', () => {
+  const withoutComments = text => withoutSchema(text).replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
+  const doubleEscapeRe = /\|\s*t(?:\b|:)[^%}]*\|\s*escape\b/;
+  for (const file of liquidFiles) {
+    const text = withoutComments(fs.readFileSync(file, 'utf8'));
+    for (const [tag] of text.matchAll(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g)) {
+      if (/^\{%-?\s*liquid\b/.test(tag)) {
+        for (const line of tag.split('\n')) {
+          const code = line.replace(/#.*$/, '');
+          assert.doesNotMatch(code, doubleEscapeRe, `${file}: | t 已自动转义 HTML，不得再接 | escape (${code.trim()})`);
+        }
+      } else {
+        assert.doesNotMatch(tag, doubleEscapeRe, `${file}: | t 已自动转义 HTML，不得再接 | escape (${tag.replace(/\s+/g, ' ').trim()})`);
+      }
+    }
+  }
+});

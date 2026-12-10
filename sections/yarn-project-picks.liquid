@@ -6,7 +6,7 @@
 {%- capture pp_heading -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'heading' -%}{%- endcapture -%}
 {%- capture pp_note -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'note', allow_blank: true -%}{%- endcapture -%}
 {%- capture pp_all_label -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'all_label', allow_blank: true -%}{%- endcapture -%}
-{%- assign pp_all_label = pp_all_label | strip -%}
+{%- assign pp_all_label = pp_all_label | strip | escape -%}
 {%- if pp_all_label == blank -%}{%- assign pp_all_label = 'yarn_project.card_view_all' | t -%}{%- endif -%}
 {%- assign pp_guided = false -%}
 {%- if request.page_type == 'index' -%}{%- assign pp_guided = true -%}{%- endif -%}
@@ -49,7 +49,7 @@
         <h2 id="ProjectPicks-{{ section.id }}">{{ pp_heading | escape }}</h2>
         {%- if pp_note != blank -%}<p class="yx-picks__note">{{ pp_note | escape }}</p>{%- endif -%}
       </div>
-      {%- if section.settings.all_link != blank -%}<a class="yx-picks__all" href="{% render 'yarn-local-url', url: section.settings.all_link %}">{{ pp_all_label | escape }} →</a>{%- endif -%}
+      {%- if section.settings.all_link != blank -%}<a class="yx-picks__all" href="{% render 'yarn-local-url', url: section.settings.all_link %}">{{ pp_all_label }} →</a>{%- endif -%}
     </div>
     {%- if pp_steps != blank -%}<ol class="yx-picks__steps" role="list">{{ pp_steps }}</ol>{%- endif -%}
     <div class="yx-project-picks">{{ pp_cards }}</div>
