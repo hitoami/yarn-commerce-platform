@@ -60,9 +60,8 @@
     {% render 'meta-tags' %}
 
     {%- liquid
-      # #340：三语圆润字体，只载规范里的 400 / 500 两档。
-      # 使用 media="print" + onload 低优先级异步加载（而非 #189 测过的 High 优先级 preload+onload），
-      # 避免 88 KB CJK 字体样式表阻塞首屏渲染并与首屏 LCP 大图争抢带宽。
+      # #189: 样式表保持阻塞：改成 preload + onload 后页面提前排版，下方懒加载图提早开始下载，与首屏大图抢带宽，手机 LCP 反而慢 1–2 秒。
+      # #340：三语圆润字体，只载规范里的 400 / 500 两档。置于 content_for_header 之前以尽早发起下载。
       if request.locale.iso_code contains 'zh'
         # 2026-11-20 锦晨决定：中文改用思源黑体（Noto Sans SC）。原来的 Huninn 是繁体字形，缺「线织时选编」等常用简体字，
         # 浏览器拿系统字体补，同一行字忽大忽小。Google Fonts 按页面用到的字分块加载，只载 400 / 500。
@@ -77,8 +76,7 @@
     -%}
 
     {% # theme-check-disable RemoteAsset %}
-    <link rel="stylesheet" href="{{ yarn_fonts_url }}" media="print" onload="this.media='all'">
-    <noscript><link rel="stylesheet" href="{{ yarn_fonts_url }}"></noscript>
+    <link rel="stylesheet" href="{{ yarn_fonts_url }}">
     {% # theme-check-enable RemoteAsset %}
 
     {% style %}
