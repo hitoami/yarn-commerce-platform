@@ -119,7 +119,7 @@
           {%- if kit_yarn_kinds > 1 %} · {{ 'yarn_project.kit_yarn_more' | t: count: kit_yarn_kinds }}{% endif -%}
         </span>
       {%- endif -%}
-      {%- if project.tutorial_url.value != blank -%}
+      {%- if project.tutorial_url.value != blank and show_steps != true -%}
         <span class="yx-project-pick__tutorial">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
       {%- endif -%}
     </span>
