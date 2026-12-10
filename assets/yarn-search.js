@@ -247,6 +247,8 @@
       this.error = this.querySelector('[data-search-error]');
       this.loading = this.querySelector('[data-search-loading]');
       this.clearButton = this.querySelector('[data-search-clear]');
+      this.tabsNav = this.querySelector('[data-search-tabs]');
+      this.hotRow = this.querySelector('[data-search-hot]');
       this.tabs = Array.from(this.querySelectorAll('[data-search-tab]'));
       this.toolbar = this.querySelector('[data-search-toolbar]');
       this.count = this.querySelector('[data-search-count]');
@@ -450,12 +452,14 @@
       });
       this.hideStates();
       if (this.localNote) this.localNote.hidden = true;
+      if (this.tabsNav) this.tabsNav.hidden = !active;
+      if (this.hotRow) this.hotRow.hidden = active;
       if (this.toolbar) this.toolbar.hidden = !active;
       this.browsePanel.hidden = active;
       this.count.textContent = '';
       this.count.hidden = true;
       this.loading.hidden = !active;
-      if (!active) { this.updateTabCounts(null); return; }
+      if (!active) { this.updateTabCounts(null); window.YarnFavorites?.render?.(); return; }
       try {
         if (isFavorites) {
           if (!window.YarnFavorites) throw new Error('Favorites runtime unavailable');
@@ -649,7 +653,9 @@
       this.empty.hidden = !noResults || noFavorites;
       if (this.emptyClear) this.emptyClear.hidden = !filtered;
       this.favoritesEmpty.hidden = !noResults || !noFavorites;
-      this.browsePanel.hidden = !noResults || noFavorites || this.state.browse === 'favorites' || filtered;
+      const showBrowseFallback = noResults && !noFavorites && this.state.browse !== 'favorites' && !filtered;
+      this.browsePanel.hidden = !showBrowseFallback;
+      if (this.hotRow) this.hotRow.hidden = !showBrowseFallback;
       if (this.toolbar) this.toolbar.hidden = noFavorites;
       if (noResults && !noFavorites && this.emptyTitle) {
         if (this.state.q && !filtered) renderTemplate(this.emptyTitle, this.emptyTitle.dataset.queryTemplate, { query: this.state.q }, ['query']);
