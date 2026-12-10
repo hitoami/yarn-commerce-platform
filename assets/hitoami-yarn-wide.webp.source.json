@@ -1,18 +1,9 @@
 {
-  "kind": "Single-hop AI-composited studio hero image with pixel-exact original tag restoration (W1-B warm wood + right-side caramel mat)",
-  "date": "2026-12-08",
-  "tool": "Nano Banana single-hop studio grounding + PIL projective bunny-tag restoration from raw studio original + cwebp (q=90)",
-  "scope": "首页首屏主视觉（桌面 16:9，1376×768）。基于栗子拍摄的真实品牌棚拍原图单步融合：左侧暖光奶油墙与浅暖木桌面留白，右侧克制焦糖手织垫布（仅右下角一束流苏收边），承托 3 团 hitoami 棉线、4 只原图森系钩织玩偶（小羊与柴犬两枚小兔子皮标直接回贴原图实拍像素）与前景竹钩针鹅黄棉线织片。",
-  "approval": "2026-12-08 锦晨审核通过 W1-B 精修定稿（w1b-final-approved.md）+ 方案 A 文案 + CTA 方案 1 暖陶土实心胶囊",
-  "slide": "首页主视觉（全品类）",
-  "format": "desktop 16:9 1376×768",
-  "references": {
-    "studio_photos": [
-      "3 团马卡龙棉线（天蓝 / 樱花粉 / 鹅黄，含 hitoami 猫咪纸腰封与 One Stitch, More Warmth.）",
-      "森系钩织玩偶（眼镜小羊、蘑菇小牛、粉色鱼头套柴犬，原图小兔子皮标 1:1 像素回贴）",
-      "织毛线老鼠奶奶玩偶（棕色小帽、双细木针与粉织片，去除黑色底座）",
-      "焦糖栗棕 × 奶白 × 雾霾蓝手织流苏毯（折作右侧桌旗垫布）"
-    ],
-    "note": "全部基于品牌自有实拍素材单步融合与原图像素回贴，不虚构商品评价、销量或外部授权素材"
-  }
+  "kind": "锦晨提供的首页首屏背景图",
+  "date": "2026-12-10",
+  "tool": "cwebp (q=78)",
+  "source_file": "IMG_9992.png（锦晨在会话中直接提供）",
+  "scope": "首页首屏主视觉（全品类）：hitoami 毛线、钩织玩偶与棒针织片。",
+  "approval": "2026-12-10 锦晨在会话中确认使用并要求合并",
+  "format": "desktop 16:9 2000×1125"
 }
