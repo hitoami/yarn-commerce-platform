@@ -443,6 +443,7 @@
         const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
 
         if ([...this.predictiveSearches].some((predictiveSearch) => predictiveSearch.isOpen)) return;
+        if (this.querySelector('#YarnLang[open]')) return;
 
         if (this.desktopQuery.matches) {
           this.dock(scrollTop);
