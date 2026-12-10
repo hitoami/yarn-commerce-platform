@@ -6,33 +6,40 @@
 {%- endcomment -%}
 {%- liquid
   assign pdp_ig_limit = 6
-  assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
   assign match_count = 0
   assign ig_posts = shop.metaobjects.ig_post.values
-  if ig_posts != blank
-    for post in ig_posts
-      assign c_img = post.cover.value
-      if c_img == blank and post.video.value != blank and post.video.value.preview_image != blank
-        assign c_img = post.video.value.preview_image
-      endif
-      if c_img == blank
-        continue
-      endif
-      if post.products.value != blank
-        for prod in post.products.value
-          if prod != blank and prod.id == product.id
-            assign match_count = match_count | plus: 1
-            break
-          endif
-        endfor
-      endif
-      if match_count >= pdp_ig_limit
-        break
-      endif
-    endfor
-  endif
 -%}
+{%- capture pdp_ig_cards -%}
+  {%- if ig_posts != blank -%}
+    {%- for post in ig_posts -%}
+      {%- if match_count >= pdp_ig_limit -%}{%- break -%}{%- endif -%}
+      {%- liquid
+        assign c_img = post.cover.value
+        if c_img == blank and post.video.value != blank and post.video.value.preview_image != blank
+          assign c_img = post.video.value.preview_image
+        endif
+        if c_img == blank
+          continue
+        endif
+        assign post_matches = false
+        if post.products.value != blank
+          for prod in post.products.value
+            if prod != blank and prod.id == product.id
+              assign post_matches = true
+              break
+            endif
+          endfor
+        endif
+      -%}
+      {%- if post_matches -%}
+        {%- render 'yarn-ig-card', item: post, source_type: 'metaobject', index: match_count, variant: 'row' -%}
+        {%- assign match_count = match_count | plus: 1 -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
 {%- if match_count > 0 -%}
+  {%- assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn' -%}
   {{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
   <script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
   <section class="yig-pdp" aria-labelledby="YarnPdpIg-{{ section_id }}">
@@ -46,32 +53,7 @@
       </div>
 
       <div class="yig-pdp__grid">
-        {%- assign pdp_idx = 0 -%}
-        {%- for post in ig_posts -%}
-          {%- if pdp_idx >= pdp_ig_limit -%}{%- break -%}{%- endif -%}
-          {%- liquid
-            assign c_img = post.cover.value
-            if c_img == blank and post.video.value != blank and post.video.value.preview_image != blank
-              assign c_img = post.video.value.preview_image
-            endif
-            if c_img == blank
-              continue
-            endif
-            assign post_matches = false
-            if post.products.value != blank
-              for prod in post.products.value
-                if prod != blank and prod.id == product.id
-                  assign post_matches = true
-                  break
-                endif
-              endfor
-            endif
-          -%}
-          {%- if post_matches -%}
-            {%- render 'yarn-ig-card', item: post, source_type: 'metaobject', index: pdp_idx, variant: 'row' -%}
-            {%- assign pdp_idx = pdp_idx | plus: 1 -%}
-          {%- endif -%}
-        {%- endfor -%}
+        {{ pdp_ig_cards }}
       </div>
 
       {%- render 'yarn-ig-posts-json', items: ig_posts, source_type: 'metaobject', limit: pdp_ig_limit, filter_product_id: product.id, fallback_url: yarn_col_url -%}

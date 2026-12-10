@@ -168,3 +168,11 @@ test('2026-12-09: yarn-facets renders exact tokens for 3-tier thickness and 4-op
   assert.equal(await render({ thickness: { value: '蓬蓬粗线' }, fiber: { value: '棉' } }), 'thick:chunky fiber:cotton');
   assert.equal(await render({ thickness: { value: '中粗（蓬松）' }, fiber: { value: '合成纤维' }, color_type: { type: 'single_line_text_field', value: '段染渐变' }, works: { value: ['毛衣', '包包'] } }), 'thick:medium fiber:synthetic color:variegated works:sweater works:bag');
 });
+
+test('#450: collection circle images let later entry blocks win and stop product fallback at the first matching product', () => {
+  const section = fs.readFileSync('sections/yarn-collection-browse.liquid', 'utf8');
+  const blockLoop = section.match(/\{%- for block in section\.blocks -%\}([\s\S]*?)\{%- endfor -%\}/);
+  assert.ok(blockLoop, 'entry block loop present');
+  assert.doesNotMatch(blockLoop[1], /\{%-?\s*break\s*-?%\}/, 'later matching entry block must overwrite earlier one');
+  assert.match(section, /assign cb_image_picked = false[\s\S]*unless cb_image_picked[\s\S]*assign cb_circle_image = cb_circle_product\.metafields\.yarn\.card_image\.value \| default: cb_circle_product\.featured_image[\s\S]*assign cb_image_picked = true/);
+});

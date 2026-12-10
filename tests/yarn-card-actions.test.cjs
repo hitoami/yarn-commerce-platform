@@ -25,10 +25,23 @@ test('#161 the cart button covers single-variant add, multi-variant link and sol
   assert.match(cart, /{%- else -%}\s*<a class="yx-card-cart" href="{{ (?:cart_url \| default: )?cart_product\.url }}"/);
 });
 
-test('#169 the cart button only renders for finished goods, judged like search grouping', () => {
+test('#169 the cart button only renders for finished goods, judged like search grouping', async () => {
   const cart = read('snippets/yarn-card-cart.liquid');
+  const pickCard = read('snippets/yarn-pick-card.liquid');
   assert.match(cart, /render 'yarn-discovery-product-kind', product: cart_product/);
+  assert.doesNotMatch(cart, /card_kind/);
+  assert.doesNotMatch(pickCard, /render 'yarn-card-cart'[^%]*card_kind/);
   assert.match(cart, /{%- if cart_product\.price > 0 and cart_kind contains 'finished' -%}/);
+
+  const { Liquid } = require('liquidjs');
+  const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
+  engine.registerFilter('inline_asset_content', () => '<svg/>');
+  engine.registerFilter('t', (k) => k);
+  const renderCart = (cart_product, extra = {}) => engine.renderFile('yarn-card-cart', { cart_product, cart_url: '/products/x', ...extra });
+  const titleFinished = { id: 1, title: '手编围巾完成品', type: '', price: 2000, available: true, url: '/products/x', variants: [{ id: 11 }], selected_or_first_available_variant: { id: 11 }, collections: [], metafields: { yarn: {} } };
+  assert.match(await renderCart(titleFinished, { card_kind: 'yarn' }), /data-card-add="11"/, 'title 完成品 still renders cart button even if card_kind is passed');
+  const forcedMaterials = { ...titleFinished, type: '手工成品', metafields: { yarn: { discovery_kind: { value: 'materials' } } } };
+  assert.equal((await renderCart(forcedMaterials, { card_kind: 'finished' })).trim(), '', 'discovery_kind=materials hides cart button even if card_kind is finished');
 });
 
 test('#175 the header heart shows the favorites count and the card cart reuses the header cart icon', () => {

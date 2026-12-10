@@ -1,5 +1,4 @@
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
-{{ 'yarn-discovery.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-filter-bar.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-search.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'yarn-search.js' | asset_url }}" defer="defer"></script>
@@ -83,7 +82,7 @@
         {%- for search_product in yarn_collection.products -%}
           {%- assign search_is_beginner = false -%}
           {%- if search_beginner_handles contains search_product.handle -%}{%- assign search_is_beginner = true -%}{%- endif -%}
-          {%- render 'yarn-search-product', search_product: search_product, group: 'yarn', is_beginner: search_is_beginner, beginner_handles: search_beginner_handles -%}
+          {%- render 'yarn-search-product', search_product: search_product, group: 'yarn', is_beginner: search_is_beginner, beginner_handles: search_beginner_handles, precomputed_facets: search_token_rows[forloop.index0] -%}
         {%- endfor -%}
       </div>
     {%- endcapture -%}
@@ -252,6 +251,8 @@
             {%- capture kit_visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
             {%- if kit_visible != 'true' -%}{%- continue -%}{%- endif -%}
             {%- liquid
+              assign kit_yarn_name = blank
+              assign kit_yarn_count = 0
               assign kit_total_minor = 0
               assign kit_avail_count = 0
               assign kit_kind_count = 0
@@ -261,6 +262,10 @@
                   assign kv = kit_comp.variant.value
                   assign kq = kit_comp.quantity.value | default: 1
                   assign kit_kind_count = kit_kind_count | plus: 1
+                  if kit_yarn_name == blank
+                    assign kit_yarn_name = kv.product.title
+                    assign kit_yarn_count = kq
+                  endif
                   if kv.price <= 0
                     assign kit_prices_ok = false
                   elsif kv.available
@@ -281,7 +286,7 @@
             <div class="yd-search__item" data-discovery-card data-entity-type="project" data-entity-id="{{ project.system.id }}" data-group="kit"
               data-title="{{ project.title.value | escape }}" data-summary="{{ project.summary.value | escape }}" data-tags=""
               data-facets="" data-price="{{ kit_total_minor | divided_by: 100.0 }}" data-available="{{ kit_is_avail }}" data-created="0">
-              {%- render 'yarn-project-pick-card', project: project -%}
+              {%- render 'yarn-project-pick-card', project: project, precomputed: true, pre_yarn_name: kit_yarn_name, pre_yarn_count: kit_yarn_count, pre_yarn_kinds: kit_kind_count, pre_total: kit_total_minor, pre_prices_ready: kit_prices_ok, pre_available_rows: kit_avail_count -%}
               {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: project.system.id, entity_title: project.title.value -%}
             </div>
           {%- endfor -%}

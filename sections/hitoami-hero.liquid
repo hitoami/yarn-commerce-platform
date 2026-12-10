@@ -7,7 +7,9 @@
   三语文案经 yarn-setting-text 取:纯键名为日文默认,_zh/_en 为中英设置。
 {% endcomment %}
 {{ 'hitoami-hero.css' | asset_url | stylesheet_tag }}
-<script src="{{ 'hitoami-hero.js' | asset_url }}" defer="defer"></script>
+{%- if section.blocks.size > 1 or request.design_mode -%}
+  <script src="{{ 'hitoami-hero.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
 
 <hitoami-hero class="hitoami-hero-root{% if section.settings.catalog_layout %} hitoami-hero--catalog{% endif %}">
   {% if section.settings.catalog_layout %}{{ 'yarn-home-mobile.css' | asset_url | stylesheet_tag }}{% endif %}

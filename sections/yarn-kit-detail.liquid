@@ -19,6 +19,7 @@
 <script src="{{ 'yarn-kit.js' | asset_url }}" defer="defer"></script>
 {%- assign project = metaobject -%}
 {%- capture visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
+{%- if visible == 'true' -%}
 {%- liquid
   assign yarn_rows = 0
   assign self_rows = 0
@@ -99,6 +100,7 @@
     endif
   endif
 -%}
+{%- endif -%}
 <article class="yk-detail">
   {%- if visible == 'true' -%}
   {%- assign list_url = section.settings.list_url | default: '/pages/kits' -%}
@@ -225,30 +227,29 @@
       {%- endif -%}
 
       {%- if yarn_rows > 0 -%}
+        {%- assign kit_in_items = '' -%}
+        {%- assign kit_self_items = '' -%}
+        {%- for component in project.components.value -%}
+          {%- if component.component_type.value == '毛线' and component.variant.value != blank -%}
+            {%- assign get_qty = component.quantity.value | default: 1 -%}
+            {%- capture kit_in_item -%}<li>{% render 'yarn-spot-icon', name: 'yarn-ball', size: 52, base: 'cream' %}<span data-proof-content>{{ component.variant.value.product.title | escape }}<br>{{ 'yarn_project.kit_get_balls' | t: count: get_qty }}</span></li>{%- endcapture -%}
+            {%- assign kit_in_items = kit_in_items | append: kit_in_item -%}
+          {%- elsif self_rows > 0 -%}
+            {%- capture kit_self_item -%}<li><strong>{{ component.title.value | escape }}</strong>{%- if component.specification.value != blank -%}<span>{{ component.specification.value | escape }}</span>{%- endif -%}</li>{%- endcapture -%}
+            {%- assign kit_self_items = kit_self_items | append: kit_self_item -%}
+          {%- endif -%}
+        {%- endfor -%}
         <section class="yk-section yk-get" aria-labelledby="KitGet-{{ section.id }}">
           <h2 class="yk-h2" id="KitGet-{{ section.id }}">{{ 'yarn_project.kit_get_heading' | t }}</h2>
           <div class="yk-get__grid">
             <div class="yk-get__box yk-get__box--in">
               <h3 class="yk-get__title">{{ 'yarn_project.kit_get_in' | t }}</h3>
-              <ul class="yk-get__list" role="list">
-                {%- for component in project.components.value -%}
-                  {%- if component.component_type.value == '毛线' and component.variant.value != blank -%}
-                    {%- assign get_qty = component.quantity.value | default: 1 -%}
-                    <li>{% render 'yarn-spot-icon', name: 'yarn-ball', size: 52, base: 'cream' %}<span data-proof-content>{{ component.variant.value.product.title | escape }}<br>{{ 'yarn_project.kit_get_balls' | t: count: get_qty }}</span></li>
-                  {%- endif -%}
-                {%- endfor -%}
-              </ul>
+              <ul class="yk-get__list" role="list">{{ kit_in_items }}</ul>
             </div>
             <div class="yk-get__box yk-get__box--bring">
               <h3 class="yk-get__title">{{ 'yarn_project.kit_self_supply' | t }}</h3>
               {%- if self_rows > 0 -%}
-                <ul class="yk-self" role="list">
-                  {%- for component in project.components.value -%}
-                    {%- unless component.component_type.value == '毛线' and component.variant.value != blank -%}
-                      <li><strong>{{ component.title.value | escape }}</strong>{%- if component.specification.value != blank -%}<span>{{ component.specification.value | escape }}</span>{%- endif -%}</li>
-                    {%- endunless -%}
-                  {%- endfor -%}
-                </ul>
+                <ul class="yk-self" role="list">{{ kit_self_items }}</ul>
               {%- else -%}
                 <p class="yk-get__note">{{ 'yarn_project.kit_get_bring_default' | t }}</p>
               {%- endif -%}

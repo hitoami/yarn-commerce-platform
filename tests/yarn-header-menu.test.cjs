@@ -201,3 +201,11 @@ test('open language sheet lifts the sticky header above page bottom bars (Issue 
   const bar = Number(pdpCss.match(/\.yp-sticky \{[^}]*z-index: (\d+)/)[1]);
   assert.ok(Number(lift[1]) > bar, `header ${lift[1]} must sit above the product bottom bar ${bar}`);
 });
+
+test('#450: StickyHeader ResizeObserver falls back to offsetHeight when borderBoxSize is absent', () => {
+  const roBlock = header.match(/new ResizeObserver\(\(entries\) => \{([\s\S]*?)\}\);/);
+  assert.ok(roBlock, 'ResizeObserver callback present');
+  assert.match(roBlock[1], /borderBoxSize\?\.\[0\]\?\.blockSize/);
+  assert.match(roBlock[1], /this\.header\.offsetHeight/);
+  assert.doesNotMatch(roBlock[1], /contentRect\.height/);
+});

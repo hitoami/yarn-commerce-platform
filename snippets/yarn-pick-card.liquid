@@ -32,7 +32,13 @@
     assign card_compare_at_price = target_variant.compare_at_price
     assign card_available = target_variant.available
   endif
-  assign card_image = target_variant.featured_image | default: card_product.metafields.yarn.card_image.value | default: card_product.featured_image
+  assign card_image = target_variant.featured_image
+  if card_image == blank and preloaded_image != blank
+    assign card_image = preloaded_image
+  endif
+  if card_image == blank
+    assign card_image = card_product.metafields.yarn.card_image.value | default: card_product.featured_image
+  endif
   assign card_off = 0
   if show_discount and card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price
     assign card_off = card_compare_at_price | minus: card_price | times: 100 | divided_by: card_compare_at_price
@@ -109,14 +115,20 @@
       </span>
     </div>
     <div class="yx-product-card__sub">
+      {%- assign card_has_was = false -%}
+      {%- if card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price -%}
+        {%- assign card_has_was = true -%}
+      {%- endif -%}
       {%- if handmade -%}
         <span class="yx-product-card__spec">{{ 'yarn_project.card_handmade_note' | t }}</span>
       {%- else -%}
-        {%- capture card_colors %}{% render 'yarn-card-color-count', count_product: card_product %}{% endcapture -%}
-        {%- assign card_colors = card_colors | strip -%}
-        <span class="yx-product-card__spec">{% if card_material != blank %}{{ card_material | escape }} · {% endif %}{% render 'yarn-card-spec', product: card_product %}</span>
+        {%- unless card_has_was -%}
+          {%- capture card_colors %}{% render 'yarn-card-color-count', count_product: card_product %}{% endcapture -%}
+          {%- assign card_colors = card_colors | strip -%}
+        {%- endunless -%}
+        <span class="yx-product-card__spec">{% if card_material != blank %}{{ card_material | escape }} · {% endif %}{% render 'yarn-card-spec', product: card_product, card_kind: card_kind %}</span>
       {%- endif -%}
-      {%- if card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price -%}
+      {%- if card_has_was -%}
         <s class="yx-product-card__was">{{ card_compare_at_price | money }}</s>
       {%- elsif handmade != true and card_colors != blank -%}
         <span class="yx-product-card__colors">{{ card_colors }}</span>
@@ -129,7 +141,9 @@
     {%- if card_cart_html != blank -%}
       <div class="yx-product-card__buy">{{ card_cart_html }}</div>
     {%- endif -%}
-    {%- render 'yarn-card-buy', buy_product: card_product, buy_url: card_url -%}
+    {%- if request.page_type == 'search' -%}
+      {%- render 'yarn-card-buy', buy_product: card_product, buy_url: card_url -%}
+    {%- endif -%}
     {%- if layout == 'row' -%}<span class="yx-product-card__more">{{ 'yarn_project.season_view_yarn' | t }} <span aria-hidden="true">→</span></span>{%- endif -%}
   </div>
 </div>
