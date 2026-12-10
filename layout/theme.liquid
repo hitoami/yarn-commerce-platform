@@ -5,6 +5,11 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="theme-color" content="">
+    {% # #168 fonts: CDN-served web fonts until the hosting decision is made. Place preconnect at top of head so TLS starts in the first packet. %}
+    {% # theme-check-disable RemoteAsset %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    {% # theme-check-enable RemoteAsset %}
     <link rel="canonical" href="{{ canonical_url }}">
 
     {%- if settings.favicon != blank -%}
@@ -54,57 +59,28 @@
 
     {% render 'meta-tags' %}
 
-    <script type="module">
-      import * as StandardEvents from 'https://cdn.shopify.com/storefront/standard-events.js';
-
-      window.StandardEvents = StandardEvents;
-
-      customElements.define('collection-component', StandardEvents.createViewEventElement());
-      customElements.define(
-        'product-component',
-        StandardEvents.createViewEventElement(HTMLElement, { defaultTrigger: 'intersect' }),
-      );
-
-      document.addEventListener('DOMContentLoaded', () => {
-        const template = document.querySelector('main[data-template]')?.dataset.template || '';
-        document.dispatchEvent(
-          new StandardEvents.PageViewEvent({
-            page: { template, title: document.title, url: window.location.href },
-          })
-        );
-      }, { once: true });
-    </script>
-
-    <script src="{{ 'constants.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'pubsub.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'global.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cart-disclosure-modal.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'cart-disclosure-tooltip.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'details-disclosure.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'standard-actions-override.js' | asset_url }}" defer="defer"></script>
-
-    {%- if settings.animations_reveal_on_scroll -%}
-      <script src="{{ 'animations.js' | asset_url }}" defer="defer"></script>
-    {%- endif -%}
-
-    {{ content_for_header }}
-
     {%- liquid
-      assign body_font_bold = settings.type_body_font | font_modify: 'weight', 'bold'
-      assign body_font_italic = settings.type_body_font | font_modify: 'style', 'italic'
-      assign body_font_bold_italic = body_font_bold | font_modify: 'style', 'italic'
+      # #189: 样式表保持阻塞：改成 preload + onload 后页面提前排版，下方懒加载图提早开始下载，与首屏大图抢带宽，手机 LCP 反而慢 1–2 秒。
+      # #340：三语圆润字体，只载规范里的 400 / 500 两档。置于 content_for_header 之前以尽早发起下载。
+      if request.locale.iso_code contains 'zh'
+        # 2026-11-20 锦晨决定：中文改用思源黑体（Noto Sans SC）。原来的 Huninn 是繁体字形，缺「线织时选编」等常用简体字，
+        # 浏览器拿系统字体补，同一行字忽大忽小。Google Fonts 按页面用到的字分块加载，只载 400 / 500。
+        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&display=swap'
+      elsif request.locale.iso_code contains 'en'
+        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Nunito:wght@500&family=Source+Sans+3:wght@400;500&family=Zen+Maru+Gothic:wght@400;500&display=swap'
+      else
+        # #326：日文圆润方案。Zen Maru Gothic 只载 400 / 500。
+        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Maru+Gothic:wght@400;500&display=swap'
+      endif
       assign scheme_classes = ''
-    %}
+    -%}
+
+    {% # theme-check-disable RemoteAsset %}
+    <link rel="stylesheet" href="{{ yarn_fonts_url }}">
+    {% # theme-check-enable RemoteAsset %}
 
     {% style %}
-      {{ settings.type_body_font | font_face: font_display: 'swap' }}
-      {{ body_font_bold | font_face: font_display: 'swap' }}
-      {{ body_font_italic | font_face: font_display: 'swap' }}
-      {{ body_font_bold_italic | font_face: font_display: 'swap' }}
-      {{ settings.type_header_font | font_face: font_display: 'swap' }}
-
+      {% # #189 / #340: 全站字体由上方 Google Fonts + yarn-design-tokens.css 提供，不再输出未用的 Shopify 默认字体（Murecho）@font-face。 %}
       {% for scheme in settings.color_schemes -%}
         {% assign scheme_classes = scheme_classes | append: ', .color-' | append: scheme.id %}
         {% if forloop.index == 1 -%}
@@ -306,50 +282,41 @@
     {% endstyle %}
 
     {{ 'base.css' | asset_url | stylesheet_tag }}
-    {% # #168 fonts: CDN-served web fonts until the hosting decision is made. %}
-    {% # theme-check-disable RemoteAsset %}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    {%- liquid
-      # #189: 无衬线用可变字重（一份字体文件覆盖 400–700，原来是 4 个静态字重各一份；日文样式表 149 KB → 60 KB）。
-      # 样式表保持阻塞：改成 preload + onload 后页面提前排版，下方懒加载图提早开始下载，与首屏大图抢带宽，手机 LCP 反而慢 1–2 秒。
-      # #340：三语圆润字体，只载规范里的 400 / 500 两档。
-      if request.locale.iso_code contains 'zh'
-        # 2026-11-20 锦晨决定：中文改用思源黑体（Noto Sans SC）。原来的 Huninn 是繁体字形，缺「线织时选编」等常用简体字，
-        # 浏览器拿系统字体补，同一行字忽大忽小。Google Fonts 按页面用到的字分块加载，只载 400 / 500。
-        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500&display=swap'
-      elsif request.locale.iso_code contains 'en'
-        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Nunito:wght@500&family=Source+Sans+3:wght@400;500&family=Zen+Maru+Gothic:wght@400;500&display=swap'
-      else
-        # #326：日文圆润方案。Zen Maru Gothic 只载 400 / 500。
-        assign yarn_fonts_url = 'https://fonts.googleapis.com/css2?family=Kiwi+Maru:wght@500&family=Zen+Maru+Gothic:wght@400;500&display=swap'
-      endif
-    -%}
-    <link rel="stylesheet" href="{{ yarn_fonts_url }}">
-    {% # theme-check-enable RemoteAsset %}
-    {{ 'yarn-design-tokens.css' | asset_url | stylesheet_tag }}
+    <style>{{ 'yarn-design-tokens.css' | inline_asset_content }}</style>
     {{ 'yarn-prototype.css' | asset_url | stylesheet_tag }}
     {{ 'yarn-header.css' | asset_url | stylesheet_tag }}
-    {{ 'yarn-foundation.css' | asset_url | stylesheet_tag }}
-    {{ 'yarn-discovery.css' | asset_url | stylesheet_tag }}
-    <script src="{{ 'yarn-favorites.js' | asset_url }}" defer="defer"></script>
-    <script src="{{ 'yarn-card-actions.js' | asset_url }}" defer="defer"></script>
+    <style>{{ 'yarn-foundation.css' | inline_asset_content }}</style>
+
+    {{ content_for_header }}
+
+    <link rel="stylesheet" href="{{ 'yarn-discovery.css' | asset_url }}" media="print" onload="this.media='all'">
+    <noscript>{{ 'yarn-discovery.css' | asset_url | stylesheet_tag }}</noscript>
     <link rel="stylesheet" href="{{ 'component-cart-items.css' | asset_url }}" media="print" onload="this.media='all'">
 
     {%- if settings.cart_type == 'drawer' -%}
-      {{ 'component-cart-drawer.css' | asset_url | stylesheet_tag }}
-      {{ 'component-cart.css' | asset_url | stylesheet_tag }}
-      {{ 'component-totals.css' | asset_url | stylesheet_tag }}
-      {{ 'component-price.css' | asset_url | stylesheet_tag }}
-      {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
+      <link rel="stylesheet" href="{{ 'component-cart-drawer.css' | asset_url }}" media="print" onload="this.media='all'">
+      {%- if template.name == 'cart' -%}
+        {{ 'component-cart.css' | asset_url | stylesheet_tag }}
+        {{ 'component-totals.css' | asset_url | stylesheet_tag }}
+        {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
+      {%- else -%}
+        <link rel="stylesheet" href="{{ 'component-cart.css' | asset_url }}" media="print" onload="this.media='all'">
+        <link rel="stylesheet" href="{{ 'component-totals.css' | asset_url }}" media="print" onload="this.media='all'">
+        <link rel="stylesheet" href="{{ 'component-discounts.css' | asset_url }}" media="print" onload="this.media='all'">
+      {%- endif -%}
+      <link rel="stylesheet" href="{{ 'component-price.css' | asset_url }}" media="print" onload="this.media='all'">
+      <noscript>
+        {{ 'component-cart-drawer.css' | asset_url | stylesheet_tag }}
+        {{ 'component-cart.css' | asset_url | stylesheet_tag }}
+        {{ 'component-totals.css' | asset_url | stylesheet_tag }}
+        {{ 'component-price.css' | asset_url | stylesheet_tag }}
+        {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
+      </noscript>
     {%- endif -%}
 
-    {% # #189: Rise 默认字体 Murecho 被 #168 的 Noto / Source Serif / Figtree 覆盖，不再预加载（每页省约 311 KB 高优先级下载）。 %}
-
     {%- if localization.available_countries.size > 1 or localization.available_languages.size > 1 -%}
-      {{ 'component-localization-form.css' | asset_url | stylesheet_tag: preload: true }}
-      <script src="{{ 'localization-form.js' | asset_url }}" defer="defer"></script>
-      <script src="{{ 'yarn-language-state.js' | asset_url }}" defer="defer"></script>
+      <link rel="stylesheet" href="{{ 'component-localization-form.css' | asset_url }}" media="print" onload="this.media='all'">
+      <noscript>{{ 'component-localization-form.css' | asset_url | stylesheet_tag }}</noscript>
     {%- endif -%}
 
     {%- if settings.predictive_search_enabled -%}
@@ -365,7 +332,53 @@
       if (Shopify.designMode) {
         document.documentElement.classList.add('shopify-design-mode');
       }
+      {{ 'constants.js' | inline_asset_content }}
+      {{ 'pubsub.js' | inline_asset_content }}
     </script>
+
+    <script type="module">
+      import * as StandardEvents from 'https://cdn.shopify.com/storefront/standard-events.js';
+
+      window.StandardEvents = StandardEvents;
+
+      customElements.define('collection-component', StandardEvents.createViewEventElement());
+      customElements.define(
+        'product-component',
+        StandardEvents.createViewEventElement(HTMLElement, { defaultTrigger: 'intersect' }),
+      );
+
+      document.addEventListener('DOMContentLoaded', () => {
+        const template = document.querySelector('main[data-template]')?.dataset.template || '';
+        document.dispatchEvent(
+          new StandardEvents.PageViewEvent({
+            page: { template, title: document.title, url: window.location.href },
+          })
+        );
+      }, { once: true });
+    </script>
+
+    <script src="{{ 'global.js' | asset_url }}" defer="defer"></script>
+    {%- if template.name == 'cart' or cart != empty -%}
+      <script src="{{ 'cart-disclosure-modal.js' | asset_url }}" defer="defer"></script>
+      <script src="{{ 'cart-disclosure-tooltip.js' | asset_url }}" defer="defer"></script>
+    {%- endif -%}
+    <script src="{{ 'details-disclosure.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'details-modal.js' | asset_url }}" defer="defer"></script>
+    {%- if settings.predictive_search_enabled or template.name == 'search' -%}
+      <script src="{{ 'search-form.js' | asset_url }}" defer="defer"></script>
+    {%- endif -%}
+    <script src="{{ 'standard-actions-override.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'yarn-favorites.js' | asset_url }}" defer="defer"></script>
+    <script src="{{ 'yarn-card-actions.js' | asset_url }}" defer="defer"></script>
+
+    {%- if settings.animations_reveal_on_scroll -%}
+      <script src="{{ 'animations.js' | asset_url }}" defer="defer"></script>
+    {%- endif -%}
+
+    {%- if localization.available_countries.size > 1 or localization.available_languages.size > 1 -%}
+      <script src="{{ 'localization-form.js' | asset_url }}" defer="defer"></script>
+      <script src="{{ 'yarn-language-state.js' | asset_url }}" defer="defer"></script>
+    {%- endif -%}
   </head>
 
   <body class="gradient{% if request.page_type == 'search' %} yarn-search-page{% endif %}{% if metaobject.system.type == 'yarn_project' %} yarn-project-page{% endif %}{% if settings.animations_hover_elements != 'none' %} animate--hover-{{ settings.animations_hover_elements }}{% endif %}">
@@ -373,10 +386,6 @@
     <a class="skip-to-content-link button visually-hidden" href="#MainContent">
       {{ 'accessibility.skip_to_text' | t }}
     </a>
-
-    {%- if settings.cart_type == 'drawer' -%}
-      {%- render 'cart-drawer' -%}
-    {%- endif -%}
 
     {% sections 'header-group' %}
 
@@ -391,6 +400,10 @@
     </main>
 
     {% sections 'footer-group' %}
+
+    {%- if settings.cart_type == 'drawer' -%}
+      {%- render 'cart-drawer' -%}
+    {%- endif -%}
 
     <ul hidden>
       <li id="a11y-refresh-page-message">{{ 'accessibility.refresh_page' | t }}</li>

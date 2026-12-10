@@ -1,20 +1,5 @@
-/* Shared discovery cards and account actions. */
+/* Shared discovery project-library rows (deferred; active header/favorite/search rules live in yarn-header.css & yarn-prototype.css). */
 .yp-card { position: relative; }
-.header-wrapper .header__icon--favorites { position: relative; }
-.header-wrapper .header__icon--favorites .yarn-header-heart { fill: transparent; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; transition: fill 220ms ease, stroke 220ms ease; }
-.header-wrapper .header__icon--favorites.has-favorites .yarn-header-heart { fill: var(--yarn-action); stroke: var(--yarn-action); }
-.header-wrapper .header__icon--favorites .yarn-favorites-count[hidden] { display: none; }
-.header-wrapper .header__icon--favorites .yarn-favorites-count { box-shadow: 0 0 0 2px var(--yarn-bg-surface); }
-.yarn-favorite {
-  position: absolute; top: var(--yarn-space-2); right: var(--yarn-space-2); z-index: 1;
-  display: grid; place-items: center; width: var(--yarn-touch); height: var(--yarn-touch);
-  padding: var(--yarn-space-3); border: 0; border-radius: var(--yarn-radius-pill);
-  background: var(--yarn-bg-surface); color: var(--yarn-text-primary); cursor: pointer;
-}
-.yarn-favorite svg { width: 22px; height: 22px; fill: currentColor; }
-.yarn-favorite:hover, .yarn-favorite[aria-pressed='true'] { color: var(--yarn-action); background: var(--yarn-action-subtle-bg); }
-.yarn-favorite[aria-busy='true'] { opacity: .55; cursor: progress; }
-.yarn-favorite:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 .yp-library--rows .yp-card__summary {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%;
   overflow: hidden; margin: var(--yarn-space-1) 0 0; color: var(--yarn-text-muted);
@@ -65,19 +50,10 @@
 .yp-library--rows .yp-card__price, .yp-library--rows .yp-purchase-tags { grid-row: 3; align-self: end; }
 
 
-/* Search is a separate route; its compact bar replaces the mobile site header. */
-.yarn-search-page { background: var(--yarn-bg-surface); }
-.yarn-favorites-notice { position: fixed; z-index: 20; bottom: var(--yarn-space-5); left: 50%; transform: translateX(-50%); max-width: min(540px, calc(100% - 32px)); padding: var(--yarn-space-3) var(--yarn-space-5); border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); color: var(--yarn-text-primary); font-size: var(--yarn-fs-15); }
-.yarn-favorites-dialog { width: min(440px, calc(100% - 32px)); padding: var(--yarn-space-5); border: 0; border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); color: var(--yarn-text-primary); }
-.yarn-favorites-dialog h2 { font: 500 var(--yarn-fs-24)/1.5 var(--yarn-display); margin: 0; }
-.yarn-favorites-dialog p { color: var(--yarn-text-muted); font-size: var(--yarn-fs-15); }
-.yarn-favorites-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: var(--yarn-space-3); }
-
 @media (max-width: 989px) {
   .yp-finished-section::before { inset-inline: calc(-1 * var(--yarn-space-4)); }
 }
 @media (max-width: 749px) {
-  .yarn-search-page .section-header { display: none; }
   .yp-library--rows .yp-category-filters { grid-column: 1; grid-row: auto; }
   .yp-library--rows .yp-purchase-filters { grid-row: 2; gap: var(--yarn-space-2); }
   .yp-library--rows .yp-purchase-filters button { padding-inline: var(--yarn-space-3); font-size: var(--yarn-fs-13); }
