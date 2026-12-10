@@ -14,8 +14,8 @@
 .yarn-cart-ship--summary { display: none; }
 @media (min-width: 990px) {
   #MainContent:has(#main-cart-items):has(> .cart__footer-wrapper):not(:has(cart-items.is-empty)) {
-    display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 1fr auto; column-gap: 48px; align-items: start;
-    width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); margin-inline: auto;
+    display: grid; flex: 0 0 auto; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: 1fr auto; gap: 20px 48px; align-items: start;
+    width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); margin-inline: auto; margin-bottom: auto;
   }
   #MainContent:not(:has(cart-items.is-empty)) > .shopify-section:first-child { grid-column: 1; grid-row: 1 / span 2; }
   #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper { grid-column: 2; grid-row: 1; position: sticky; top: 96px; padding-top: 72px; }

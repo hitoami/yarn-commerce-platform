@@ -135,6 +135,83 @@ test('B08, A08/B24, B21, B14: cart drawer & /cart details, hover states, padlock
   assert.match(footerLiquid, /id="checkout"[\s\S]*?yarn-cart-lock[\s\S]*?icon-padlock\.svg/);
   assert.match(cartCss, /^\.cart__checkout-button\s*\{[^}]*display:\s*inline-flex/m);
 
-  // B14: explicit flexible row 1 so sticky checkout card travels across long item lists
-  assert.match(cartCss, /grid-template-rows:\s*1fr auto/);
+  // B14: explicit flexible row 1 without viewport flex-grow stretch so sticky works on long carts and short carts stay tight
+  assert.match(cartCss, /flex:\s*0 0 auto;[\s\S]*grid-template-rows:\s*1fr auto;[\s\S]*margin-bottom:\s*auto/);
+});
+
+test('Review #1: yarn-card-actions renders cart sections synchronously before publish and fly animation', () => {
+  const cardActions = fs.readFileSync('assets/yarn-card-actions.js', 'utf8');
+  assert.match(
+    cardActions,
+    /const bubble = renderCart\(data\.sections\);\s*if \(typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined'\) \{\s*publish\(PUB_SUB_EVENTS\.cartUpdate, \{ source: 'yarn-card'[\s\S]*?\}\);\s*\}\s*fly\(button, bubble\)\.then\(\(\) => bump\(bubble\)\);/
+  );
+});
+
+test('Review #3: drawer updateQuantity error writes back to drawer input/error instead of page elements when both exist', async () => {
+  const pageQty = { value: '5', getAttribute: (a) => (a === 'value' ? '5' : null) };
+  const drawerQty = { value: '99', getAttribute: (a) => (a === 'value' ? '2' : null), dataset: { quantityVariantId: '1', quantityLineKey: '' } };
+  const pageErrText = { textContent: '' };
+  const drawerErrText = { textContent: '' };
+  const pageErr = { querySelector: () => pageErrText };
+  const drawerErr = { querySelector: () => drawerErrText };
+  const drawerStatus = { setAttribute() {} };
+
+  const byId = {
+    'Quantity-1': pageQty,
+    'Drawer-quantity-1': drawerQty,
+    'Line-item-error-1': pageErr,
+    'CartDrawer-LineItemError-1': drawerErr,
+    'CartDrawer-LiveRegionText': drawerStatus,
+    'CartDrawer-CartItems': { classList: { add() {}, remove() {} } },
+  };
+  const defined = new Map();
+  class FakeElement {
+    addEventListener() {}
+    connectedCallback() {}
+  }
+  const sandbox = {
+    HTMLElement: FakeElement,
+    window: {
+      location: { pathname: '/cart' },
+      StandardEvents: { createViewEventElement: (Base) => class extends Base {} },
+      cartStrings: { error: 'err', quantityError: '[quantity]' },
+    },
+    document: {
+      getElementById: (id) => byId[id] || null,
+      querySelectorAll: () => [],
+      activeElement: { blur() {} },
+    },
+    customElements: { define: (n, c) => defined.set(n, c), get: (n) => defined.get(n) },
+    debounce: (fn) => fn,
+    ON_CHANGE_DEBOUNCE_TIMER: 300,
+    PUB_SUB_EVENTS: { cartUpdate: 'cart-update' },
+    routes: { cart_change_url: '/cart/change' },
+    fetchConfig: () => ({ method: 'POST', headers: {} }),
+    CartPerformance: { createStartingMarker: () => ({}), measure: (_, fn) => fn(), measureFromMarker() {} },
+    subscribe: () => () => {},
+    publish: () => {},
+    setTimeout: () => 1,
+    fetch: async () => ({ text: async () => JSON.stringify({ errors: '库存不足' }) }),
+  };
+  vm.runInNewContext(fs.readFileSync('assets/cart.js', 'utf8'), sandbox);
+
+  const CartItems = defined.get('cart-items');
+  const drawerItems = new CartItems();
+  drawerItems.tagName = 'CART-DRAWER-ITEMS';
+  drawerItems.isConnected = true;
+  drawerItems.lineItemStatusElement = { setAttribute() {} };
+  drawerItems.getSectionsToRender = () => [];
+  drawerItems.querySelectorAll = () => [];
+  drawerItems.querySelector = (sel) => ({
+    '#Drawer-quantity-1': drawerQty,
+    '#CartDrawer-LineItemError-1': drawerErr,
+  }[sel] || null);
+
+  drawerItems.updateQuantity(1, 99, { currentTarget: null }, 'updates[]', '1');
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(drawerQty.value, '2');
+  assert.equal(drawerErrText.textContent, '库存不足');
+  assert.equal(pageQty.value, '5');
+  assert.equal(pageErrText.textContent, '');
 });

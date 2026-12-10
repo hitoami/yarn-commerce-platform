@@ -111,11 +111,11 @@
       if (!response.ok) throw new Error(data.description || data.message || '');
       button.dataset.state = 'added';
       announce(button.dataset.added);
-      const bubble = document.getElementById('cart-icon-bubble');
-      fly(button, bubble).then(() => bump(renderCart(data.sections)));
+      const bubble = renderCart(data.sections);
       if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
         publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-card', productVariantId: button.dataset.cardAdd });
       }
+      fly(button, bubble).then(() => bump(bubble));
       button.yxTimer = setTimeout(() => { button.dataset.state = 'idle'; }, ADDED_MS);
     } catch (error) {
       button.dataset.state = 'error';
