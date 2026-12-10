@@ -929,7 +929,9 @@
     "kit_price_from": "{{ price }}から",
     "kit_buy_heading_set": "カラーを選ぶ",
     "kit_choose_set_colour": "カラー",
-    "kit_quick_hint_set": "カラーと数量は下で選べます"
+    "kit_quick_hint_set": "カラーと数量は下で選べます",
+    "kit_back_to_list": "材料セット一覧に戻る",
+    "blog_empty": "記事はただいま準備中です。公開まで、毛糸をご覧ください。"
   },
   "yarn_discovery": {
     "search": "検索",
@@ -1180,6 +1182,9 @@
     "play_pause": "再生・一時停止",
     "dialog_label": "Instagram 投稿の詳細",
     "open_post": "投稿を開く",
-    "empty_note": "Instagram の最新投稿は @hitoami_official でご覧いただけます。"
+    "empty_note": "Instagram の最新投稿は @hitoami_official でご覧いただけます。",
+    "ask_contact": "お問い合わせで相談",
+    "ask_contact_short": "お問い合わせ",
+    "fallback_body_contact": "まずは編みやすいおすすめの毛糸をご覧いただくか、お問い合わせフォームからお気軽にご相談ください。"
   }
 }

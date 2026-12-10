@@ -166,9 +166,34 @@
     endfor
   endif
 
-  assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
-  assign kits_url = pages['kits'].url | default: '/pages/kits'
-  assign line_url = settings.yarn_line_url | default: pages.contact.url | default: '/pages/contact'
+  assign raw_yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+  capture yarn_col_url
+    render 'yarn-local-url', url: raw_yarn_col_url
+  endcapture
+  assign yarn_col_url = yarn_col_url | strip
+
+  assign raw_kits_url = pages['kits'].url | default: '/pages/kits'
+  capture kits_url
+    render 'yarn-local-url', url: raw_kits_url
+  endcapture
+  assign kits_url = kits_url | strip
+
+  capture season_url
+    render 'yarn-local-url', url: '/pages/season?view=season'
+  endcapture
+  assign season_url = season_url | strip
+
+  assign has_line = false
+  if settings.yarn_line_url != blank
+    assign has_line = true
+    assign line_url = settings.yarn_line_url
+  else
+    assign raw_contact_url = pages.contact.url | default: '/pages/contact'
+    capture line_url
+      render 'yarn-local-url', url: raw_contact_url
+    endcapture
+    assign line_url = line_url | strip
+  endif
 -%}
 {%- capture hub_subtitle -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'subtitle' -%}{%- endcapture -%}
 
@@ -233,16 +258,22 @@
     <div class="yig-hub__links">
       <a class="yig-btn-primary" href="{{ yarn_col_url }}">{{ 'yarn_ig.browse_all_yarn' | t }} →</a>
       <a class="yig-btn-outline" href="{{ kits_url }}">{{ 'yarn_ig.browse_kits' | t }}</a>
-      <a class="yig-btn-outline yig-hub__season-link" href="/pages/season?view=season">{{ 'yarn_ig.browse_season' | t }}</a>
-      <a class="yig-btn-social" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
-        <img class="yig-social-icon yig-social-icon--sm" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" alt="" aria-hidden="true">
-        <span>{{ 'yarn_ig.ask_line_short' | t }}</span>
-      </a>
+      <a class="yig-btn-outline yig-hub__season-link" href="{{ season_url }}">{{ 'yarn_ig.browse_season' | t }}</a>
+      {%- if has_line -%}
+        <a class="yig-btn-social" href="{{ line_url | escape }}" target="_blank" rel="noopener noreferrer">
+          <img class="yig-social-icon yig-social-icon--sm" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" alt="" aria-hidden="true">
+          <span>{{ 'yarn_ig.ask_line_short' | t }}</span>
+        </a>
+      {%- else -%}
+        <a class="yig-btn-outline" href="{{ line_url | escape }}">
+          <span>{{ 'yarn_ig.ask_contact_short' | t }}</span>
+        </a>
+      {%- endif -%}
     </div>
 
     {%- if valid_count > 0 -%}
       {%- render 'yarn-ig-posts-json', items: raw_items, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
-      {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar -%}
+      {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar, fallback_url: yarn_col_url -%}
     {%- endif -%}
   </yarn-ig-gallery>
 </section>

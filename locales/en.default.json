@@ -929,7 +929,9 @@
     "kit_price_from": "From {{ price }}",
     "kit_buy_heading_set": "Choose a colourway",
     "kit_choose_set_colour": "Colourway",
-    "kit_quick_hint_set": "Choose the colourway and quantity below"
+    "kit_quick_hint_set": "Choose the colourway and quantity below",
+    "kit_back_to_list": "Back to knitting kits",
+    "blog_empty": "Articles are on the way. In the meantime, have a look at our yarn."
   },
   "yarn_discovery": {
     "search": "Search",
@@ -1180,6 +1182,9 @@
     "play_pause": "Play or pause",
     "dialog_label": "Instagram post details",
     "open_post": "Open post",
-    "empty_note": "Follow @hitoami_official for our latest knitting reels and yarn swatches."
+    "empty_note": "Follow @hitoami_official for our latest knitting reels and yarn swatches.",
+    "ask_contact": "Contact us",
+    "ask_contact_short": "Contact us",
+    "fallback_body_contact": "Browse our beginner-friendly yarns first, or reach out via our contact form for yarn pairing help."
   }
 }

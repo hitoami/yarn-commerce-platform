@@ -260,6 +260,13 @@ class YarnIgGallery extends HTMLElement {
     this.embedEl.appendChild(a);
   }
 
+  getFallbackUrl(item) {
+    if (item && item.fallbackUrl) return item.fallbackUrl;
+    if (this.dialog && this.dialog.dataset.fallbackUrl) return this.dialog.dataset.fallbackUrl;
+    const root = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
+    return `${root.replace(/\/+$/, '')}/collections/yarn`;
+  }
+
   renderDetails(item, count) {
     const d = this.dialog;
     d.querySelector('[data-yig-category]').textContent = item.categoryLabel || '';
@@ -342,7 +349,7 @@ class YarnIgGallery extends HTMLElement {
     } else {
       prodWrap.hidden = true;
       fallbackWrap.hidden = false;
-      primaryCta.href = item.fallbackUrl || '/collections/yarn';
+      primaryCta.href = this.getFallbackUrl(item);
       primaryCta.textContent = `${d.dataset.i18nBrowseBeginner || ''} →`;
     }
   }
@@ -388,7 +395,7 @@ class YarnIgGallery extends HTMLElement {
       }
       mProdTitle.textContent = d.dataset.i18nFallbackTitle || '';
       mProdMeta.textContent = item.categoryLabel || '';
-      mCta.href = item.fallbackUrl || '/collections/yarn';
+      mCta.href = this.getFallbackUrl(item);
       mCta.textContent = `${d.dataset.i18nViewYarnShort || ''} →`;
     }
   }

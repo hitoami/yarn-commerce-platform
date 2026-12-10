@@ -929,7 +929,9 @@
     "kit_price_from": "{{ price }} 起",
     "kit_buy_heading_set": "选择配色",
     "kit_choose_set_colour": "配色",
-    "kit_quick_hint_set": "配色和数量可以在下方选择"
+    "kit_quick_hint_set": "配色和数量可以在下方选择",
+    "kit_back_to_list": "返回材料包列表",
+    "blog_empty": "文章正在准备中，发布前可以先浏览毛线。"
   },
   "yarn_discovery": {
     "search": "搜索",
@@ -1180,6 +1182,9 @@
     "play_pause": "播放或暂停",
     "dialog_label": "Instagram 作品详情",
     "open_post": "查看作品短片",
-    "empty_note": "最新编织日常与教学短片可在 @hitoami_official 查看。"
+    "empty_note": "最新编织日常与教学短片可在 @hitoami_official 查看。",
+    "ask_contact": "联系我们咨询",
+    "ask_contact_short": "联系我们",
+    "fallback_body_contact": "可以先逛逛新手友好毛线，或通过联系表单向店员咨询配线建议。"
   }
 }
