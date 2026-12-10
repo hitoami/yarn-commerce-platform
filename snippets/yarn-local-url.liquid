@@ -1,15 +1,41 @@
-{%- comment -%}Preserve locale on root-relative editorial links. External and already-prefixed links pass through.{%- endcomment -%}
+{%- comment -%}Preserve locale on root-relative storefront links. External, protocol-relative, asset/CDN, and already-prefixed links pass through.{%- endcomment -%}
 {%- liquid
   comment
-    routes.root_url is '/' for the default language and '/ja' / '/en' otherwise; keep the leading slash.
+    routes.root_url is '/' for the default language and '/ja' / '/zh' / '/en' otherwise; keep the leading slash.
   endcomment
-  assign root = routes.root_url
+  assign root = routes.root_url | default: '/'
   if root == '/'
     assign root = ''
+  else
+    assign root_last = root | slice: -1, 1
+    if root_last == '/'
+      assign root_len = root.size | minus: 1
+      assign root = root | slice: 0, root_len
+    endif
   endif
-  assign page_prefix = url | slice: 0, 7
-  if root != blank and page_prefix == '/pages/'
+  assign clean_url = url | default: '' | strip
+  assign should_prefix = false
+  if root != blank and clean_url != blank
+    assign first_char = clean_url | slice: 0, 1
+    assign first_two = clean_url | slice: 0, 2
+    if first_char == '/' and first_two != '//'
+      assign head_cdn = clean_url | slice: 0, 5
+      assign head_assets = clean_url | slice: 0, 8
+      assign head_files = clean_url | slice: 0, 9
+      unless head_cdn == '/cdn/' or head_assets == '/assets/' or head_files == '/s/files/'
+        assign root_slash = root | append: '/'
+        assign root_query = root | append: '?'
+        assign root_hash = root | append: '#'
+        assign root_plus_len = root.size | plus: 1
+        assign head_plus = clean_url | slice: 0, root_plus_len
+        unless clean_url == root or head_plus == root_slash or head_plus == root_query or head_plus == root_hash
+          assign should_prefix = true
+        endunless
+      endunless
+    endif
+  endif
+  if should_prefix
     echo root
   endif
-  echo url
+  echo clean_url
 -%}

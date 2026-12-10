@@ -96,8 +96,18 @@ class YarnKitBuy extends HTMLElement {
     const total = this.querySelector('[data-kit-total]');
     if (total) {
       total.hidden = ready.length === 0;
-      total.querySelector('[data-kit-total-label]').textContent = this.dataset.totalLabel.replace('[count]', balls);
-      total.querySelector('[data-kit-total-price]').textContent = this.money(ready.reduce((sum, row) => sum + Number(row.dataset.price) * this.quantity(row), 0));
+      const totalLabel = total.querySelector('[data-kit-total-label]');
+      const totalPrice = total.querySelector('[data-kit-total-price]');
+      if (totalLabel) totalLabel.textContent = ready.length ? this.dataset.totalLabel.replace('[count]', balls) : '';
+      if (totalPrice) totalPrice.textContent = ready.length ? this.money(ready.reduce((sum, row) => sum + Number(row.dataset.price) * this.quantity(row), 0)) : '';
+    }
+    const sticky = document.querySelector('[data-kit-sticky]');
+    if (sticky && sticky.dataset && 'kitSticky' in sticky.dataset) {
+      sticky.hidden = ready.length === 0;
+      if (ready.length === 0) {
+        sticky.dataset.visible = 'false';
+        sticky.inert = true;
+      }
     }
   }
 
@@ -204,8 +214,8 @@ class YarnKitProxy extends HTMLElement {
       });
       const count = this.querySelector('[data-kit-proxy-count]');
       const total = this.querySelector('[data-kit-proxy-total]');
-      if (count && totalLabel) count.textContent = totalLabel;
-      if (total && totalPrice) total.textContent = totalPrice;
+      if (count) count.textContent = totalLabel || '';
+      if (total) total.textContent = totalPrice || '';
     };
     this.observer = new MutationObserver(this.sync);
     this.observer.observe(this.buy, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['disabled'] });
@@ -214,7 +224,7 @@ class YarnKitProxy extends HTMLElement {
       const visible = new Set();
       this.io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => (entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target)));
-        const show = visible.size === 0;
+        const show = visible.size === 0 && !this.hidden && !this.target.disabled;
         this.dataset.visible = String(show);
         this.inert = !show;
       });

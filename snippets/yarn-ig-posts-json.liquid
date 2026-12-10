@@ -11,7 +11,11 @@
 {%- liquid
   assign item_mode = source_type | default: 'metaobject'
   assign max_items = limit | default: 24
-  assign default_fallback = fallback_url | default: '/collections/yarn'
+  assign raw_fallback = fallback_url | default: '/collections/yarn'
+  capture default_fallback
+    render 'yarn-local-url', url: raw_fallback
+  endcapture
+  assign default_fallback = default_fallback | strip
   assign tag_has_yarn = 'yarn_ig.tag_has_yarn' | t
   assign tag_preview = 'yarn_ig.tag_preview' | t
   assign tag_course = 'yarn_ig.tag_course' | t

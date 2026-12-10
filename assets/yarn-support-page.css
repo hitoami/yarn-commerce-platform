@@ -1,12 +1,13 @@
 /* Reading layout for Shopify Page content; all text stays editable in Admin. */
-.yarn-support-page {
-  width: min(1050px, calc(100% - 2 * var(--yarn-gutter)));
+.yarn-support-page,
+.contact.page-width--narrow {
+  width: min(72.6rem, calc(100% - 2 * var(--yarn-gutter)));
   max-width: none;
   padding-inline: 0;
 }
 
 .yarn-support-page .main-page-title {
-  margin: 0 0 var(--yarn-space-7);
+  margin: 0 0 var(--yarn-space-6);
   padding-bottom: var(--yarn-space-5);
   border-bottom: 1px solid var(--yarn-border-subtle);
   color: var(--yarn-text-heading);
@@ -17,53 +18,109 @@
   overflow-wrap: anywhere;
 }
 
+/* Default single-column document flow for editorial support pages (returns, shipping, about, contact). */
 .yarn-support-page .rte {
-  display: grid;
-  grid-template-columns: minmax(0, 30%) minmax(0, 70%);
+  color: var(--yarn-text-primary);
+  font-family: var(--yarn-body);
+  font-size: var(--yarn-fs-15);
+  line-height: var(--yarn-lh-body);
+  overflow-wrap: anywhere;
+}
+
+.yarn-support-page .rte > h2 {
+  margin: var(--yarn-space-6) 0 var(--yarn-space-3);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-20);
+  font-weight: 500;
+  line-height: var(--yarn-lh-heading);
+}
+
+.yarn-support-page .rte > h2:first-child {
+  margin-top: 0;
+}
+
+.yarn-support-page .rte > h3 {
+  margin: var(--yarn-space-5) 0 var(--yarn-space-2);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-18);
+  font-weight: 500;
+  line-height: var(--yarn-lh-heading);
+}
+
+.yarn-support-page .rte > :is(p, ul, ol) {
+  margin: 0 0 var(--yarn-space-4);
+}
+
+.yarn-support-page .rte > :last-child {
+  margin-bottom: 0;
+}
+
+.yarn-support-page .rte a {
+  color: var(--yarn-action);
+  text-underline-offset: 3px;
+}
+
+/* Key-value table pages (commercial-disclosure, faq): stacked card on mobile, 2-column table on desktop. */
+.yarn-support-page--table .rte {
   border: 1px solid var(--yarn-border-card);
   border-radius: var(--yarn-card-radius);
   background: var(--yarn-bg-surface);
   overflow: hidden;
 }
 
-.yarn-support-page .rte > :is(h2, p) {
-  min-width: 0;
-  min-height: 72px;
+.yarn-support-page--table .rte > h2 {
   margin: 0;
-  padding: var(--yarn-space-4) var(--yarn-space-5);
-  border-bottom: 1px solid var(--yarn-border-subtle);
-  font-family: var(--yarn-body);
-  font-size: var(--yarn-fs-16);
-  line-height: 1.6;
-  align-content: center;
-  overflow-wrap: anywhere;
-}
-
-.yarn-support-page .rte > h2 {
+  padding: var(--yarn-space-4) var(--yarn-space-4) var(--yarn-space-1);
+  border-top: 1px solid var(--yarn-border-subtle);
   color: var(--yarn-text-muted);
+  font-family: var(--yarn-body);
+  font-size: var(--yarn-fs-13);
   font-weight: 500;
+  line-height: 1.5;
 }
 
-.yarn-support-page .rte > p {
+.yarn-support-page--table .rte > h2:first-child {
+  border-top: 0;
+}
+
+.yarn-support-page--table .rte > p {
+  margin: 0;
+  padding: 0 var(--yarn-space-4) var(--yarn-space-4);
   color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-15);
+  line-height: 1.7;
 }
 
-.yarn-support-page .rte > :nth-last-child(-n + 2) {
-  border-bottom: 0;
+@media screen and (min-width: 750px) {
+  .yarn-support-page--table {
+    width: min(1050px, calc(100% - 2 * var(--yarn-gutter)));
+  }
+
+  .yarn-support-page--table .rte {
+    display: grid;
+    grid-template-columns: minmax(0, 30%) minmax(0, 70%);
+  }
+
+  .yarn-support-page--table .rte > :is(h2, p) {
+    min-width: 0;
+    min-height: 72px;
+    margin: 0;
+    padding: var(--yarn-space-4) var(--yarn-space-5);
+    border-top: 0;
+    border-bottom: 1px solid var(--yarn-border-subtle);
+    font-family: var(--yarn-body);
+    font-size: var(--yarn-fs-16);
+    line-height: 1.6;
+    align-content: center;
+  }
+
+  .yarn-support-page--table .rte > :nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
 }
 
 @media screen and (max-width: 749px) {
   .yarn-support-page .main-page-title {
     font-size: var(--yarn-fs-32);
-  }
-
-  .yarn-support-page .rte {
-    grid-template-columns: minmax(0, 32%) minmax(0, 68%);
-  }
-
-  .yarn-support-page .rte > :is(h2, p) {
-    min-height: 0;
-    padding: var(--yarn-space-4) var(--yarn-space-3);
-    font-size: var(--yarn-fs-15);
   }
 }

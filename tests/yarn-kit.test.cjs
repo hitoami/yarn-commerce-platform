@@ -234,3 +234,43 @@ test('an empty 404 rejection is recoverable and never treated as an uncertain ac
   assert.match(ui.status.textContent, /Rejected/);
   assert.equal(Boolean(ui.element.uncertain), false);
 });
+
+test('refreshTotals clears totals and hides sticky bar when no row is purchasable', () => {
+  const totalLabel = { textContent: '合計' };
+  const totalPrice = { textContent: '¥1,200' };
+  const totalEl = {
+    hidden: false,
+    querySelector: (s) => ({ '[data-kit-total-label]': totalLabel, '[data-kit-total-price]': totalPrice })[s],
+  };
+  const addBtn = { dataset: { kitAdd: 'all' }, disabled: false, textContent: 'Add all' };
+  const sticky = { dataset: { kitSticky: '', visible: 'true' }, hidden: false, inert: false };
+  const unavailableRow = row(11, 2, false, 1200);
+  const registry = new Map();
+  class Element {
+    dataset = { allLabel: 'Add all', availableLabel: 'Add [count]', totalLabel: 'Total [count]', incomplete: 'Unavailable', currency: 'JPY', locale: 'ja' };
+    addEventListener() {}
+    querySelector(selector) {
+      return ({
+        '[data-kit-add="all"], [data-kit-add="available"]': addBtn,
+        '[data-kit-total]': totalEl,
+      })[selector];
+    }
+    querySelectorAll(selector) { return selector === '[data-kit-row]' ? [unavailableRow] : []; }
+  }
+  vm.runInNewContext(fs.readFileSync('assets/yarn-kit.js', 'utf8'), {
+    HTMLElement: Element,
+    customElements: { get: (k) => registry.get(k), define: (k, v) => registry.set(k, v) },
+    document: { querySelector: (s) => (s === '[data-kit-sticky]' ? sticky : null) },
+    window: { location: { pathname: '/' } },
+    AbortController, setTimeout: () => 1, clearTimeout: () => {}, JSON, Math, Number,
+  });
+  const el = new (registry.get('yarn-kit-buy'))();
+  el.refreshTotals();
+  assert.equal(addBtn.disabled, true);
+  assert.equal(totalEl.hidden, true);
+  assert.equal(totalLabel.textContent, '');
+  assert.equal(totalPrice.textContent, '');
+  assert.equal(sticky.hidden, true);
+  assert.equal(sticky.dataset.visible, 'false');
+  assert.equal(sticky.inert, true);
+});

@@ -6,11 +6,22 @@
   注意：本片段必须放在 overflow-x: auto 横滑容器外部，防止 iOS WebKit 裁剪 position: fixed 弹层。
 {%- endcomment -%}
 {%- liquid
-  assign line_url = settings.yarn_line_url
-  assign line_label = 'yarn_ig.ask_line' | t
-  if line_url == blank
-    assign line_url = pages.contact.url | default: '/pages/contact'
+  assign has_line = false
+  if settings.yarn_line_url != blank
+    assign has_line = true
+    assign line_url = settings.yarn_line_url
+  else
+    assign raw_contact_url = pages.contact.url | default: '/pages/contact'
+    capture line_url
+      render 'yarn-local-url', url: raw_contact_url
+    endcapture
+    assign line_url = line_url | strip
   endif
+  assign raw_fallback_url = fallback_url | default: collections['yarn'].url | default: '/collections/yarn'
+  capture localized_fallback_url
+    render 'yarn-local-url', url: raw_fallback_url
+  endcapture
+  assign localized_fallback_url = localized_fallback_url | strip
   assign avatar_src = 'hitoami-logo-400.webp' | asset_url
   if avatar != blank
     assign avatar_src = avatar | image_url: width: 160
@@ -21,6 +32,7 @@
   data-yig-dialog
   aria-modal="true"
   aria-label="{{ 'yarn_ig.dialog_label' | t }}"
+  data-fallback-url="{{ localized_fallback_url | escape }}"
   data-i18n-view-yarn="{{ 'yarn_ig.view_yarn' | t | escape }}"
   data-i18n-view-yarn-short="{{ 'yarn_ig.view_yarn_short' | t | escape }}"
   data-i18n-browse-beginner="{{ 'yarn_ig.browse_beginner' | t | escape }}"
@@ -138,7 +150,7 @@
               {% render 'yarn-spot-icon', name: 'yarn-ball', size: 36, base: 'cream' %}
               <h3>{{ 'yarn_ig.fallback_title' | t }}</h3>
             </div>
-            <p>{{ 'yarn_ig.fallback_body' | t }}</p>
+            <p>{% if has_line %}{{ 'yarn_ig.fallback_body' | t }}{% else %}{{ 'yarn_ig.fallback_body_contact' | t }}{% endif %}</p>
           </div>
         </div>
 
@@ -149,10 +161,16 @@
               <img class="yig-lightbox__social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="18" height="18" loading="lazy" decoding="async" alt="" aria-hidden="true">
               <span>{{ 'yarn_ig.view_on_ig' | t }} ↗</span>
             </a>
-            <a class="yig-lightbox__line-btn" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
-              <img class="yig-lightbox__social-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" decoding="async" alt="" aria-hidden="true">
-              <span>{{ line_label | escape }}</span>
-            </a>
+            {%- if has_line -%}
+              <a class="yig-lightbox__line-btn" href="{{ line_url | escape }}" target="_blank" rel="noopener noreferrer">
+                <img class="yig-lightbox__social-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" decoding="async" alt="" aria-hidden="true">
+                <span>{{ 'yarn_ig.ask_line' | t }}</span>
+              </a>
+            {%- else -%}
+              <a class="yig-lightbox__line-btn" href="{{ line_url | escape }}">
+                <span>{{ 'yarn_ig.ask_contact' | t }}</span>
+              </a>
+            {%- endif -%}
           </div>
         </footer>
       </div>

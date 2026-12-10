@@ -1,8 +1,15 @@
 {% liquid
+  assign line_primary_url = section.settings.primary_link | default: settings.yarn_line_url
   assign line_has_primary = false
-  if section.settings.primary_link != blank
+  if line_primary_url != blank
     assign line_has_primary = true
   endif
+  assign raw_contact_url = section.settings.secondary_link | default: pages.contact.url | default: '/pages/contact'
+  capture contact_url
+    render 'yarn-local-url', url: raw_contact_url
+  endcapture
+  assign contact_url = contact_url | strip
+
   capture line_heading
     render 'yarn-setting-text', settings: section.settings, key: 'heading'
   endcapture
@@ -31,9 +38,19 @@
     capture line_heading
       render 'yarn-setting-text', settings: section.settings, key: 'compact_heading'
     endcapture
-    capture line_secondary
+    capture compact_action_text
       render 'yarn-setting-text', settings: section.settings, key: 'compact_action'
     endcapture
+    assign compact_action_lower = compact_action_text | downcase
+    if line_has_primary
+      if compact_action_text != blank
+        assign line_primary = compact_action_text
+      endif
+    elsif compact_action_text != blank
+      unless compact_action_lower contains 'line'
+        assign line_secondary = compact_action_text
+      endunless
+    endif
     capture line_text
       render 'yarn-setting-text', settings: section.settings, key: 'compact_text'
     endcapture
@@ -50,15 +67,15 @@
       </div>
       <div class="yarn-line__actions">
         {% if line_has_primary %}
-          <a class="button yarn-line__primary" href="{{ section.settings.primary_link }}">
+          <a class="button yarn-line__primary" href="{{ line_primary_url | escape }}" target="_blank" rel="noopener noreferrer">
             <img class="yarn-line__icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="22" height="22" loading="lazy" alt="" aria-hidden="true">
             <span>{{ line_primary | escape }}</span>
           </a>
-          <a class="yarn-line__secondary" href="{{ section.settings.secondary_link | default: routes.contact_url }}">
+          <a class="yarn-line__secondary" href="{{ contact_url | escape }}">
             {{ line_secondary | escape }} <span aria-hidden="true">{{- 'icon-arrow.svg' | inline_asset_content -}}</span>
           </a>
         {% else %}
-          <a class="button yarn-line__fallback" href="{{ section.settings.secondary_link | default: routes.contact_url }}">
+          <a class="button yarn-line__fallback" href="{{ contact_url | escape }}">
             {{ line_secondary | escape }}{% if section.settings.compact_layout %}<span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>{% endif %}
           </a>
         {% endif %}
@@ -162,10 +179,21 @@
   }
 
   .yarn-line .yarn-line__fallback {
+    min-height: var(--yarn-touch);
+    border: 0;
     border-radius: var(--yarn-radius-pill);
-    border-color: var(--yarn-cta-bg);
-    background: var(--yarn-cta-bg);
-    color: var(--yarn-text-on-cta);
+    background: var(--yarn-home-action);
+    color: var(--yarn-text-on-action);
+    box-shadow: none;
+  }
+
+  .yarn-line .yarn-line__fallback::before,
+  .yarn-line .yarn-line__fallback::after {
+    display: none;
+  }
+
+  .yarn-line .yarn-line__fallback:hover {
+    background: var(--yarn-action-strong);
   }
 
   .yarn-line__secondary {
@@ -210,9 +238,10 @@
   .yarn-line--compact .yarn-line__copy h2 { max-width: none; font: 500 var(--yarn-fs-20)/1.4 var(--yarn-display); color: var(--yarn-text-primary); }
   .yarn-line__note { margin: 4px 0 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); line-height: 1.6; }
   .yarn-line--compact .yarn-line__actions { min-width: 0; }
-  .yarn-line--compact .yarn-line__fallback { min-height: 44px; padding: 0 24px; gap: 8px; border: 0; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); font: 500 var(--yarn-fs-15)/1.2 var(--yarn-body); box-shadow: none; }
+  .yarn-line--compact .yarn-line__primary { min-height: var(--yarn-touch); }
+  .yarn-line--compact .yarn-line__fallback { min-height: var(--yarn-touch); padding: 0 24px; gap: 8px; border: 0; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); font: 500 var(--yarn-fs-15)/1.2 var(--yarn-body); box-shadow: none; }
   .yarn-line--compact .yarn-line__fallback::before, .yarn-line--compact .yarn-line__fallback::after { display: none; }
-  .yarn-line--compact .yarn-line__fallback:hover { background: var(--yarn-text-warm); }
+  .yarn-line--compact .yarn-line__fallback:hover { background: var(--yarn-action-strong); }
   .yarn-line--compact .yarn-line__fallback svg { width: 16px; height: 16px; }
   @media (max-width: 749px) {
     .yarn-line.yarn-line--compact { padding: 24px 0 32px; }
@@ -221,7 +250,7 @@
     .yarn-line--compact .yarn-line__copy h2 { font-size: var(--yarn-fs-16); }
     .yarn-line__note { display: none; }
     .yarn-line--compact .yarn-line__actions { justify-self: start; }
-    .yarn-line--compact .yarn-line__fallback { justify-content: flex-start; min-width: 0; min-height: 32px; padding: 0; gap: 8px; background: transparent; color: var(--yarn-action); font: 400 var(--yarn-fs-14)/1.4 var(--yarn-body); }
+    .yarn-line--compact .yarn-line__fallback { justify-content: flex-start; min-width: 0; min-height: var(--yarn-touch); padding: 0; gap: 8px; background: transparent; color: var(--yarn-action); font: 400 var(--yarn-fs-14)/1.4 var(--yarn-body); }
     .yarn-line--compact .yarn-line__fallback:hover { background: transparent; text-decoration: underline; text-underline-offset: 5px; }
     .yarn-line--compact .yarn-line__fallback svg { width: 14px; height: 14px; }
   }

@@ -86,6 +86,10 @@
 /* #131 season page (Figma candidate E): the same card laid out as a row, photo left, text right. */
 .yx-product-card--row { flex-direction: row; align-items: center; gap: 16px; height: auto; }
 .yx-product-card--row .yx-product-card__media { flex: none; width: 112px; }
+.yx-product-card--row .yx-product-card__media-badges { top: auto; bottom: 6px; left: 6px; right: 6px; gap: 4px; }
+.yx-product-card--row .yx-product-card__stock,
+.yx-product-card--row .yx-product-card__off,
+.yx-product-card--row .yx-product-card__badge { padding: 2px 8px; white-space: nowrap; }
 .yx-product-card--row .yx-product-card__body { min-width: 0; padding: 0; }
 .yx-product-card--row .yx-product-card__price { margin-top: 0; }
 .yx-product-card__more { margin-top: 2px; color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; line-height: 1.4; }

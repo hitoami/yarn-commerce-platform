@@ -39,7 +39,17 @@
   {%- endif -%}
 {%- endcapture -%}
 {%- if match_count > 0 -%}
-  {%- assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn' -%}
+  {%- liquid
+    assign raw_yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+    capture yarn_col_url
+      render 'yarn-local-url', url: raw_yarn_col_url
+    endcapture
+    assign yarn_col_url = yarn_col_url | strip
+    capture ig_hub_url
+      render 'yarn-local-url', url: '/pages/ig'
+    endcapture
+    assign ig_hub_url = ig_hub_url | strip
+  -%}
   {{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
   <script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
   <section class="yig-pdp" aria-labelledby="YarnPdpIg-{{ section_id }}">
@@ -49,7 +59,7 @@
           <h2 class="yig-pdp__title" id="YarnPdpIg-{{ section_id }}">{{ 'yarn_ig.pdp_heading' | t }}</h2>
           <p class="yig-pdp__note">{{ 'yarn_ig.pdp_note' | t }}</p>
         </div>
-        <a class="yig-btn-outline" href="/pages/ig">{{ 'yarn_ig.pdp_all' | t }} →</a>
+        <a class="yig-btn-outline" href="{{ ig_hub_url }}">{{ 'yarn_ig.pdp_all' | t }} →</a>
       </div>
 
       <div class="yig-pdp__grid">
@@ -57,7 +67,7 @@
       </div>
 
       {%- render 'yarn-ig-posts-json', items: ig_posts, source_type: 'metaobject', limit: pdp_ig_limit, filter_product_id: product.id, fallback_url: yarn_col_url -%}
-      {%- render 'yarn-ig-lightbox' -%}
+      {%- render 'yarn-ig-lightbox', fallback_url: yarn_col_url -%}
     </yarn-ig-gallery>
   </section>
 {%- endif -%}

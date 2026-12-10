@@ -27,6 +27,8 @@
 .yp-kitstory__faq { border-bottom: 1px solid var(--yarn-border-subtle); }
 .yp-kitstory__faq > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--yarn-space-3); min-height: var(--yarn-touch); padding: var(--yarn-space-2) 0; font-size: var(--yarn-fs-15); color: var(--yarn-text-primary); cursor: pointer; list-style: none; }
 .yp-kitstory__faq > summary::-webkit-details-marker { display: none; }
+.yp-kitstory__faq > summary:focus-visible,
+.yp-kit-contents > summary:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 .yp-kitstory__faq[open] > summary .yp-supply__expand { transform: rotate(45deg); }
 .yp-kitstory__answer { padding: 0 0 var(--yarn-space-3); }
 .yp-kitstory__answer p { margin: 0; font-size: var(--yarn-fs-14); line-height: 1.7; color: var(--yarn-text-secondary); }
