@@ -126,3 +126,18 @@ test('#210: show-all click focuses the yarn tab after expanding', () => {
   const source = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.js'), 'utf8');
   assert.match(source, /listen\(this\.showAll, 'click', \(\) => \{\s*this\.setState\(\{ \.\.\.this\.state, group: 'yarn' \}\);[\s\S]*?this\.focusGroupTab\('yarn'\);\s*\}\);/);
 });
+
+test('2026-12-10: default search page follows Scheme C (compact hero, hidden default tabs, deduplicated themes, featured yarns and kits)', () => {
+  const liquid = fs.readFileSync(path.join(__dirname, '../sections/yarn-search.liquid'), 'utf8');
+  assert.match(liquid, /data-search-tabs aria-label="[^"]+"\{% if search\.terms == blank %\} hidden\{% endif %\}/);
+  assert.match(liquid, /data-search-hot/);
+  assert.match(liquid, /yd-search__theme-card/);
+  assert.match(liquid, /used_theme_images/);
+  assert.match(liquid, /yd-search__picks/);
+  assert.match(liquid, /yd-search__browse-kits/);
+  assert.match(liquid, /render 'yarn-pick-card', card_product: browse_product/);
+  assert.doesNotMatch(liquid, /yd-search__chip-count/);
+  const js = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.js'), 'utf8');
+  assert.match(js, /this\.tabsNav\.hidden = !active/);
+  assert.match(js, /this\.hotRow\.hidden = !showBrowseFallback/);
+});
