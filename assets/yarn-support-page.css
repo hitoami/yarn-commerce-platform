@@ -92,7 +92,7 @@
 }
 
 @media screen and (min-width: 750px) {
-  .yarn-support-page:has(> .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p))) {
+  .yarn-support-page:has(> .rte > h2:first-child):has(> .rte > p:last-child):not(:has(> .rte > :not(h2, p))):not(:has(> .rte > h2 + h2, > .rte > p + p)) {
     width: min(1050px, calc(100% - 2 * var(--yarn-gutter)));
   }
 
