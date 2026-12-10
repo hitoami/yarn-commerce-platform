@@ -136,6 +136,49 @@ test('PDP hero polish hides single-value options, folds long color walls, remove
   assert.match(protoCss, /\.quantity__button:focus[\s\S]*background-color:\s*transparent/);
 });
 
+test('PDP renders full product.title directly and reads subtitle from yarn.subtitle metafield', async () => {
+  const { Liquid } = require('liquidjs');
+  const section = read('sections/main-product.liquid');
+  assert.match(section, /yp_y\.subtitle\.value/);
+  assert.doesNotMatch(section, /display_title/, 'main title comes directly from Shopify product.title');
+  assert.doesNotMatch(section, /split:\s*'】'/, 'must not strip 【...】 prefix from product.title');
+  assert.doesNotMatch(section, /split:\s*'｜'/, 'must not split product.title on ｜');
+
+  const titleBlockMatch = section.match(/\{%- when 'title' -%\}([\s\S]*?)\{%- when 'price' -%\}/);
+  assert.ok(titleBlockMatch, 'title block should exist in main-product.liquid');
+  const engine = new Liquid();
+  engine.registerFilter('t', (key) => key);
+
+  const renderTitle = (product) => engine.parseAndRender(titleBlockMatch[1], {
+    product,
+    product_title: product.title,
+    yarn_pdp: true,
+    yarn_collection_handles: ['yarn'],
+    block: { shopify_attributes: '' },
+  });
+
+  const fullBackendTitle = '【柔软蓬松・羊毛混纺】雪ちゃん（纯色）｜秋冬毛绒编织线｜100g';
+  const withoutSubtitle = await renderTitle({
+    title: fullBackendTitle,
+    url: '/products/mvp-yarn-18',
+    metafields: { yarn: {} },
+  });
+  assert.match(withoutSubtitle, new RegExp(`<h1>${fullBackendTitle}</h1>`));
+  assert.doesNotMatch(withoutSubtitle, /yp-yarn-subtitle/);
+
+  const withSubtitle = await renderTitle({
+    title: fullBackendTitle,
+    url: '/products/mvp-yarn-18',
+    metafields: {
+      yarn: {
+        subtitle: { value: '秋冬毛绒编织线' },
+      },
+    },
+  });
+  assert.match(withSubtitle, new RegExp(`<h1>${fullBackendTitle}</h1>`));
+  assert.match(withSubtitle, /<p class="yp-yarn-subtitle" data-proof-content>秋冬毛绒编织线<\/p>/);
+});
+
 test('PDP related products reuse homepage yarn-pick-card and keep recommendation tracking', () => {
   const section = read('sections/related-products.liquid');
   assert.match(section, /\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);

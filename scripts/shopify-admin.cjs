@@ -66,6 +66,7 @@ const NON_TRANSLATABLE_METAOBJECT_KEYS = {
 // (yarn.thickness, yarn.color_type, yarn.works, yarn.fluffy, yarn.crochet,
 // yarn.undyed, internal.supplier, etc.) are excluded from coverage.
 const NARRATIVE_METAFIELD_KEYS = new Set([
+  'yarn.subtitle',
   'yarn.spec_line',
   'yarn.card_line',
   'yarn.composition',
