@@ -1,9 +1,11 @@
 {% comment %}theme-check-disable UndefinedObject{% endcomment %}
 {{ 'section-footer.css' | asset_url | stylesheet_tag }}
-{{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-menu.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-payment.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-social.css' | asset_url | stylesheet_tag }}
+{%- if section.settings.newsletter_enable -%}
+  {{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+{%- if section.settings.payment_enable -%}
+  {{ 'component-list-payment.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
 {{ 'yarn-footer.css' | asset_url | stylesheet_tag }}
 
 {%- style -%}
@@ -90,6 +92,9 @@
 
   assign yarn_brand_name = 'hitoami'
 -%}
+{%- if has_other_social_icons -%}
+  {{ 'component-list-social.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
 
 <footer class="footer yarn-footer color-{{ section.settings.color_scheme }} gradient section-{{ section.id }}-padding">
   <div class="yarn-footer__inner page-width">

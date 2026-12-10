@@ -1,14 +1,16 @@
 <link rel="stylesheet" href="{{ 'component-list-menu.css' | asset_url }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ 'component-search.css' | asset_url }}" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="{{ 'component-menu-drawer.css' | asset_url }}" media="print" onload="this.media='all'">
-<link
-  rel="stylesheet"
-  href="{{ 'component-cart-notification.css' | asset_url }}"
-  media="print"
-  onload="this.media='all'"
->
+{%- if settings.cart_type == 'notification' -%}
+  <link
+    rel="stylesheet"
+    href="{{ 'component-cart-notification.css' | asset_url }}"
+    media="print"
+    onload="this.media='all'"
+  >
+{%- endif -%}
 
-{%- if settings.predictive_search_enabled -%}
+{%- if settings.predictive_search_enabled and settings.cart_type != 'drawer' -%}
   <link rel="stylesheet" href="{{ 'component-price.css' | asset_url }}" media="print" onload="this.media='all'">
 {%- endif -%}
 
@@ -124,7 +126,9 @@
   }
 {%- endstyle -%}
 
-<script src="{{ 'cart-notification.js' | asset_url }}" defer="defer"></script>
+{%- if settings.cart_type == 'notification' -%}
+  <script src="{{ 'cart-notification.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
 
 {%- liquid
   for block in section.blocks
@@ -360,6 +364,9 @@
     constructor() {
       super();
       this.setHeaderHeight = this.setHeaderHeight.bind(this);
+      this.hide = this.hide.bind(this);
+      this.reveal = this.reveal.bind(this);
+      this.reset = this.reset.bind(this);
     }
 
     connectedCallback() {
@@ -372,8 +379,17 @@
       // 桌面（≥1340px）不随下滑隐藏：滚过页头后吸顶「落下」并收紧，回到顶部再还原（#131）。
       this.desktopQuery = window.matchMedia('(min-width: 1340px)');
       this.docked = false;
+      this.scrollRaf = 0;
 
-      this.setHeaderHeight();
+      if (typeof ResizeObserver === 'function') {
+        this.heightObserver = new ResizeObserver((entries) => {
+          const height = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize ?? entries[0]?.contentRect?.height ?? 0);
+          if (height > 0) document.documentElement.style.setProperty('--header-height', `${height}px`);
+        });
+        this.heightObserver.observe(this.header);
+      } else {
+        this.heightRaf = requestAnimationFrame(this.setHeaderHeight);
+      }
 
       this.mobileMediaQuery.addEventListener('change', this.setHeaderHeight);
 
@@ -389,7 +405,7 @@
       this.hideHeaderOnScrollUp = () => (this.preventReveal = true);
 
       this.addEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
-      window.addEventListener('scroll', this.onScrollHandler, false);
+      window.addEventListener('scroll', this.onScrollHandler, { passive: true });
 
       this.createObserver();
     }
@@ -399,6 +415,9 @@
     }
 
     disconnectedCallback() {
+      cancelAnimationFrame(this.heightRaf);
+      cancelAnimationFrame(this.scrollRaf);
+      this.heightObserver?.disconnect();
       this.mobileMediaQuery.removeEventListener('change', this.setHeaderHeight);
       this.removeEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
       window.removeEventListener('scroll', this.onScrollHandler);
@@ -407,6 +426,9 @@
     createObserver() {
       let observer = new IntersectionObserver((entries, observer) => {
         this.headerBounds = entries[0].intersectionRect;
+        if (!this.heightObserver && entries[0].boundingClientRect.height > 0) {
+          document.documentElement.style.setProperty('--header-height', `${Math.round(entries[0].boundingClientRect.height)}px`);
+        }
         observer.disconnect();
       });
 
@@ -414,40 +436,44 @@
     }
 
     onScroll() {
-      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      if (this.scrollRaf) return;
+      this.scrollRaf = requestAnimationFrame(() => {
+        this.scrollRaf = 0;
+        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
 
-      if ([...this.predictiveSearches].some((predictiveSearch) => predictiveSearch.isOpen)) return;
+        if ([...this.predictiveSearches].some((predictiveSearch) => predictiveSearch.isOpen)) return;
 
-      if (this.desktopQuery.matches) {
-        this.dock(scrollTop);
-        this.currentScrollTop = scrollTop;
-        return;
-      }
-      if (this.docked) this.undock();
-
-      if (scrollTop > this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
-        this.header.classList.add('scrolled-past-header');
-        if (this.preventHide) return;
-        requestAnimationFrame(this.hide.bind(this));
-      } else if (scrollTop < this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
-        this.header.classList.add('scrolled-past-header');
-        if (!this.preventReveal) {
-          requestAnimationFrame(this.reveal.bind(this));
-        } else {
-          window.clearTimeout(this.isScrolling);
-
-          this.isScrolling = setTimeout(() => {
-            this.preventReveal = false;
-          }, 66);
-
-          requestAnimationFrame(this.hide.bind(this));
+        if (this.desktopQuery.matches) {
+          this.dock(scrollTop);
+          this.currentScrollTop = scrollTop;
+          return;
         }
-      } else if (scrollTop <= this.headerBounds.top) {
-        this.header.classList.remove('scrolled-past-header');
-        requestAnimationFrame(this.reset.bind(this));
-      }
+        if (this.docked) this.undock();
 
-      this.currentScrollTop = scrollTop;
+        if (scrollTop > this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
+          this.header.classList.add('scrolled-past-header');
+          if (this.preventHide) return;
+          this.hide();
+        } else if (scrollTop < this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
+          this.header.classList.add('scrolled-past-header');
+          if (!this.preventReveal) {
+            this.reveal();
+          } else {
+            window.clearTimeout(this.isScrolling);
+
+            this.isScrolling = setTimeout(() => {
+              this.preventReveal = false;
+            }, 66);
+
+            this.hide();
+          }
+        } else if (scrollTop <= this.headerBounds.top) {
+          this.header.classList.remove('scrolled-past-header');
+          this.reset();
+        }
+
+        this.currentScrollTop = scrollTop;
+      });
     }
 
     dock(scrollTop) {

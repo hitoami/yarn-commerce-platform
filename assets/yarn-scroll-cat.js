@@ -19,17 +19,43 @@
       const { signal } = this.controller;
       this.cat = this.querySelector('.yarn-scroll-cat__cat');
       this.thread = this.querySelector('.yarn-scroll-cat__thread');
-      Object.assign(this, { x: null, facing: 1, stride: 0, idle: 0, wake: 0, frame: 0, raf: 0, last: 0 });
-      const kick = () => this.kick();
-      window.addEventListener('scroll', kick, { passive: true, signal });
+      Object.assign(this, { x: null, facing: 1, stride: 0, idle: 0, wake: 0, frame: 0, raf: 0, last: 0, maxScroll: 0 });
+      const syncDesktop = () => this.syncDesktop();
+      desktop.addEventListener('change', syncDesktop, { signal });
+      reduceMotion.addEventListener('change', () => this.kick(), { signal });
+      this.syncDesktop();
+    }
+
+    syncDesktop() {
+      this.desktopController?.abort();
+      this.desktopController = null;
+      this.docObserver?.disconnect();
+      this.docObserver = null;
+      if (!desktop.matches) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+        this.classList.remove('is-ready');
+        return;
+      }
+      this.desktopController = new AbortController();
+      const { signal } = this.desktopController;
+      window.addEventListener('scroll', () => this.kick(), { passive: true, signal });
       window.addEventListener('resize', () => this.measure(), { passive: true, signal });
-      desktop.addEventListener('change', () => this.measure(), { signal });
-      reduceMotion.addEventListener('change', kick, { signal });
+      if (typeof ResizeObserver === 'function') {
+        this.docObserver = new ResizeObserver(() => {
+          this.maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+        });
+        this.docObserver.observe(document.documentElement);
+      }
       this.measure();
     }
 
     disconnectedCallback() {
       cancelAnimationFrame(this.raf);
+      this.desktopController?.abort();
+      this.desktopController = null;
+      this.docObserver?.disconnect();
+      this.docObserver = null;
       this.controller?.abort();
       this.controller = null;
     }
@@ -42,6 +68,7 @@
         return;
       }
       const width = document.documentElement.clientWidth;
+      this.maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       this.minX = EDGE;
       this.maxX = width - EDGE - BALL - CAT_W + NOSE;
       // A loosely lying thread: a shallow wave across the whole width, revealed up to the ball by a clip.
@@ -55,7 +82,7 @@
     }
 
     target() {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const max = this.docObserver ? this.maxScroll : document.documentElement.scrollHeight - window.innerHeight;
       this.scrollable = max > 0;
       const progress = this.scrollable ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
       return this.minX + progress * (this.maxX - this.minX);

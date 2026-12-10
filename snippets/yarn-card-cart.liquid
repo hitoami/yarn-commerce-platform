@@ -7,7 +7,13 @@
   #175:图标与页头购物车同一个 icon-cart-empty.svg。
   cart_product:Product 对象。
 {% endcomment %}
-{%- capture cart_kind -%}{%- render 'yarn-discovery-product-kind', product: cart_product -%}{%- endcapture -%}
+{%- if card_kind != blank -%}
+  {%- assign cart_kind = card_kind -%}
+{%- elsif cart_product.price > 0 -%}
+  {%- capture cart_kind -%}{%- render 'yarn-discovery-product-kind', product: cart_product -%}{%- endcapture -%}
+{%- else -%}
+  {%- assign cart_kind = '' -%}
+{%- endif -%}
 {%- if cart_product.price > 0 and cart_kind contains 'finished' -%}
   {%- capture cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}</span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
   {%- if cart_product.available == false -%}

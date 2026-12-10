@@ -7,6 +7,24 @@
   if product_kind == 'yarn' or yarn_collection_handles contains 'yarn'
     assign yarn_pdp = true
   endif
+  assign has_rating_block = false
+  assign has_accordion_block = false
+  for block in section.blocks
+    if block.type == 'rating'
+      assign has_rating_block = true
+    elsif block.type == 'collapsible_tab' and yarn_pdp == false
+      assign has_accordion_block = true
+    elsif block.type == 'complementary' and block.settings.make_collapsible_row
+      assign has_accordion_block = true
+    endif
+  endfor
+  assign has_deferred_media = false
+  for media_item in product.media
+    if media_item.media_type != 'image'
+      assign has_deferred_media = true
+      break
+    endif
+  endfor
 -%}
 <product-info
   id="MainProduct-{{ section.id }}"
@@ -20,11 +38,19 @@
   {% endif %}
 >
   {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
-  {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
-  {{ 'component-price.css' | asset_url | stylesheet_tag }}
+  {%- if has_accordion_block -%}
+    {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
+  {%- endif -%}
+  {%- unless settings.cart_type == 'drawer' -%}
+    {{ 'component-price.css' | asset_url | stylesheet_tag }}
+  {%- endunless -%}
   {{ 'component-slider.css' | asset_url | stylesheet_tag }}
-  {{ 'component-rating.css' | asset_url | stylesheet_tag }}
-  {{ 'component-deferred-media.css' | asset_url | stylesheet_tag }}
+  {%- if has_rating_block -%}
+    {{ 'component-rating.css' | asset_url | stylesheet_tag }}
+  {%- endif -%}
+  {%- if has_deferred_media -%}
+    {{ 'component-deferred-media.css' | asset_url | stylesheet_tag }}
+  {%- endif -%}
 
   {% unless product.has_only_default_variant %}
     {{ 'component-product-variant-picker.css' | asset_url | stylesheet_tag }}
@@ -107,8 +133,7 @@
             class="product__info-container{% if section.settings.enable_sticky_info %} product__column-sticky{% endif %}"
           >
             {%- assign product_form_id = 'product-form-' | append: section.id -%}
-            {%- capture product_title -%}{%- render 'yarn-product-title', product: product -%}{%- endcapture -%}
-            {%- assign product_title = product_title | strip -%}
+            {%- assign product_title = product_title_text -%}
             <yarn-product-context class="yp-product-context" hidden data-product-id="{{ product.id }}">
               <p>{{ 'yarn_project.context_from' | t }} <a data-project-return></a></p>
               <p data-project-reference hidden>{{ 'yarn_project.context_reference' | t }}</p>
@@ -654,12 +679,14 @@
                     show_selected_value: yarn_pdp
                   %}
                 {%- when 'buy_buttons' -%}
+                  {%- assign show_pickup = true -%}
+                  {%- if yarn_pdp -%}{%- assign show_pickup = false -%}{%- endif -%}
                   {%- render 'buy-buttons',
                     block: block,
                     product: product,
                     product_form_id: product_form_id,
                     section_id: section.id,
-                    show_pickup_availability: true
+                    show_pickup_availability: show_pickup
                   -%}
                   {%- if product_kind == 'kit' -%}
                     {%- render 'yarn-kit-crosslinks', product: product, kind: 'yarn' -%}
@@ -866,7 +893,7 @@
 
       {%- comment -%}桌面通栏两列（左关于、右作品卡与其余折叠行）；手机单列保持原顺序。{%- endcomment -%}
       {%- if yarn_pdp -%}
-        {% render 'yarn-pdp-details', product: product, section_id: section.id, tabs: yarn_tabs %}
+        {% render 'yarn-pdp-details', product: product, section_id: section.id, tabs: yarn_tabs, precomputed_about_html: yarn_intro %}
       {%- endif -%}
 
       {%- if product_kind == 'kit' -%}

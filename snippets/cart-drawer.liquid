@@ -5,9 +5,13 @@
   {% render 'cart-drawer' %}
 {% endcomment %}
 
-{{ 'quantity-popover.css' | asset_url | stylesheet_tag }}
-{{ 'component-card.css' | asset_url | stylesheet_tag }}
-{{ 'yarn-cart.css' | asset_url | stylesheet_tag }}
+<link rel="stylesheet" href="{{ 'quantity-popover.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'quantity-popover.css' | asset_url | stylesheet_tag }}</noscript>
+{%- if settings.cart_drawer_collection != blank -%}
+  {{ 'component-card.css' | asset_url | stylesheet_tag }}
+{%- endif -%}
+<link rel="stylesheet" href="{{ 'yarn-cart.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'yarn-cart.css' | asset_url | stylesheet_tag }}</noscript>
 <script src="{{ 'yarn-cart.js' | asset_url }}" defer="defer"></script>
 
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>

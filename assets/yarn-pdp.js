@@ -189,12 +189,20 @@
       const { signal } = this.abortController;
       this.desktopQuery = window.matchMedia(DESKTOP_ABOUT_QUERY);
       this.lastWidth = 0;
+      this.measureRaf = 0;
+      const scheduleMeasure = () => {
+        if (this.measureRaf) return;
+        this.measureRaf = requestAnimationFrame(() => {
+          this.measureRaf = 0;
+          if (this.isConnected) this.measure();
+        });
+      };
 
       this.toggle.addEventListener('click', () => this.handleToggle(), { signal });
-      this.desktopQuery.addEventListener('change', () => this.measure(), { signal });
-      window.addEventListener('resize', () => this.measure(), { signal });
+      this.desktopQuery.addEventListener('change', scheduleMeasure, { signal });
+      window.addEventListener('resize', scheduleMeasure, { passive: true, signal });
       this.details?.addEventListener('toggle', () => {
-        if (this.details.open) this.measure();
+        if (this.details.open) scheduleMeasure();
       }, { signal });
 
       if (typeof ResizeObserver === 'function') {
@@ -202,18 +210,21 @@
           const width = Math.round(entries[0]?.contentRect?.width || 0);
           if (width === this.lastWidth) return;
           this.lastWidth = width;
-          this.measure();
+          scheduleMeasure();
         });
         this.resizeObserver.observe(this);
       }
 
-      this.measure();
-      document.fonts?.ready?.then(() => {
-        if (this.isConnected) this.measure();
-      });
+      if (this.desktopQuery.matches) {
+        scheduleMeasure();
+        document.fonts?.ready?.then(() => {
+          if (this.isConnected) scheduleMeasure();
+        });
+      }
     }
 
     disconnectedCallback() {
+      cancelAnimationFrame(this.measureRaf);
       this.abortController?.abort();
       this.resizeObserver?.disconnect();
     }
