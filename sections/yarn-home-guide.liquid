@@ -15,6 +15,7 @@
   无 JS 时问题按钮隐藏、所有回答依次显示；有 JS 时变成可用方向键切换的标签页。
 {%- endcomment -%}
 {{ 'yarn-home-faq-chat.css' | asset_url | stylesheet_tag }}
+<noscript><style>.js .yarn-faq-chat:not(.is-ready) .yarn-faq-chat__chips[hidden]{display:none}.js .yarn-faq-chat:not(.is-ready) .yarn-faq-chat__bubble:not(:first-child){display:block}.js .yarn-faq-chat .yarn-faq-chat__bubble::after{content:none}</style></noscript>
 <script src="{{ 'yarn-home-faq-chat.js' | asset_url }}" defer="defer"></script>
 {%- capture chat_note -%}{% render 'yarn-setting-text', settings: section.settings, key: 'chat_note' %}{%- endcapture -%}
 {%- capture cat_name -%}{% render 'yarn-setting-text', settings: section.settings, key: 'cat_name' %}{%- endcapture -%}
