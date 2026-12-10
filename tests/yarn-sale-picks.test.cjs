@@ -254,3 +254,68 @@ test('#428: PDP price snippet still shows compare-at price when use_variant is t
   });
   assert.match(productLevelHtml, /price--no-compare/);
 });
+
+test('homepage sale-picks hides completely when hide_sold_out_sale is enabled and no in-stock discounted variant exists', async () => {
+  const soldOutSale = makeProduct({
+    id: 10,
+    handle: 'yarn-suxin-silver',
+    title: '【银丝混纺】きらめきコード｜100g',
+    price: 90000,
+    compareAtPrice: 90000,
+    available: false,
+    variants: [
+      { id: 1001, title: '101', price: 90000, compare_at_price: 100000, available: false, url: '/zh/products/yarn-suxin-silver?variant=1001' },
+    ],
+  });
+
+  const hiddenHtml = await renderSalePicks([soldOutSale], { show_empty: false, hide_sold_out_sale: true });
+  assert.equal(hiddenHtml.trim(), '', 'section outputs nothing when only sold-out sale variants exist');
+
+  const inStockSale = makeProduct({
+    id: 11,
+    handle: 'yarn-in-stock-sale',
+    title: '【棉】在售折扣线｜50g',
+    price: 75000,
+    compareAtPrice: 100000,
+    available: true,
+    variants: [
+      { id: 1101, title: '01', price: 75000, compare_at_price: 100000, available: true, url: '/zh/products/yarn-in-stock-sale?variant=1101' },
+    ],
+  });
+
+  const visibleHtml = await renderSalePicks([soldOutSale, inStockSale], { show_empty: false, hide_sold_out_sale: true });
+  assert.match(visibleHtml, /<section/);
+  assert.match(visibleHtml, /yarn-in-stock-sale\?variant=1101/);
+  assert.doesNotMatch(visibleHtml, /yarn-suxin-silver/);
+});
+
+test('homepage reviews section hides completely when no app blocks are attached and show_empty is false', async () => {
+  const tpl = fs.readFileSync(path.resolve('sections/yarn-home-reviews.liquid'), 'utf8');
+  const baseSettings = {
+    heading: 'お客さまの声',
+    heading_zh: '买过的人怎么说',
+    heading_en: 'What customers say',
+    show_empty: false,
+    empty_text_zh: '还没有评价，欢迎写下第一条。',
+    cta_zh: '写评价',
+    cta_link: '/pages/contact',
+    color_scheme: 'scheme-1',
+  };
+
+  const storefrontEngine = createEngine({ request: { locale: { iso_code: 'zh-CN' }, design_mode: false } });
+  const storefrontHtml = await storefrontEngine.parseAndRender(tpl, {
+    section: { id: 'reviews', settings: baseSettings, blocks: [] },
+  });
+  assert.equal(storefrontHtml.trim(), '', 'empty reviews section renders nothing on live storefront');
+
+  const editorEngine = createEngine({ request: { locale: { iso_code: 'zh-CN' }, design_mode: true } });
+  const editorHtml = await editorEngine.parseAndRender(tpl, {
+    section: { id: 'reviews', settings: baseSettings, blocks: [] },
+  });
+  assert.match(editorHtml, /自动隐藏/);
+
+  const template = JSON.parse(fs.readFileSync(path.resolve('templates/index.json'), 'utf8'));
+  assert.equal(template.sections['sale-picks'].settings.show_empty, false);
+  assert.equal(template.sections['sale-picks'].settings.hide_sold_out_sale, true);
+  assert.equal(template.sections.reviews.settings.show_empty, false);
+});
