@@ -119,9 +119,9 @@ product-info.yarn-product-page--yarn .yp-oos-group__summary:hover {
   background: var(--yarn-action-subtle-bg); border-color: var(--yarn-border-card); color: var(--yarn-text-primary);
 }
 
-/* 页内加购：灰棕实心主按钮 */
+/* 页内加购：陶土实心主按钮 */
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit { background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-family: var(--yarn-body); font-size: var(--yarn-fs-16); font-weight: 500; }
-product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit:not([disabled]):hover { filter: brightness(0.92); }
+product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit:not([disabled]):hover { background: var(--yarn-action-strong); opacity: 1; }
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); opacity: 1; }
 
 /* 下方内容（方案 1A）：990px 以下单列顺读（关于 → 规格 → 怎么洗 → 政策折叠行 → 用这款线能织）；990px 及以上通栏两列 */
@@ -225,7 +225,7 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-sticky__error[hidden] { display: none; }
 .yp-sticky__bar {
   display: flex; align-items: center; gap: 10px;
-  padding: var(--yarn-space-3) var(--yarn-space-4) calc(var(--yarn-space-4) + env(safe-area-inset-bottom));
+  padding: var(--yarn-space-3) var(--yarn-space-4) calc(var(--yarn-space-4) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--yarn-border-subtle); background: var(--yarn-bg-surface);
 }
 .yp-sticky__chip { flex: none; display: grid; place-items: center; }
@@ -243,16 +243,32 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-sticky__qty-value { min-width: 28px; font-size: var(--yarn-fs-16); text-align: center; font-variant-numeric: tabular-nums; }
 .yp-sticky__add {
   flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 var(--yarn-space-4); border: 0; border-radius: var(--yarn-radius-pill);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-family: var(--yarn-body); font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-variant-numeric: tabular-nums;
 }
+.yp-sticky__add:not([disabled]):hover { background: var(--yarn-action-strong); }
 .yp-sticky__add:not([disabled]):active { transform: scale(0.98); }
 .yp-sticky__add[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); cursor: not-allowed; }
+.yp-sticky__add[aria-busy='true'] { background: var(--yarn-action-strong); color: var(--yarn-text-inverse); cursor: wait; }
+.yp-sticky__add[aria-busy='true']::after {
+  content: ''; flex: none; width: 14px; height: 14px;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: yp-sticky-spin 650ms linear infinite;
+}
+@keyframes yp-sticky-spin { to { transform: rotate(360deg); } }
 .yp-sticky button:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .yp-sticky { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .yp-sticky { transition: none; }
+  .yp-sticky__add[aria-busy='true']::after { animation: none; }
+}
 
 @media (max-width: 749px) {
-  body:has(product-info.yarn-product-page--yarn) { padding-bottom: 76px; }
+  body:has(product-info.yarn-product-page--yarn) { padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  product-info.yarn-product-page--yarn .yp-swatches-toggle,
+  product-info.yarn-product-page--yarn .yp-oos-group__summary,
+  .yp-yarn-work-pill { min-height: var(--yarn-touch); }
+  product-info.yarn-product-page--yarn .yp-oos-group__summary { padding: 8px 14px; }
   product-info.yarn-product-page--yarn { padding-top: var(--yarn-space-2); }
   /* #122：手机只保留底部常驻栏作为购买入口（视觉稿 1a）。原生表单与加购按钮仍在 DOM 中，由常驻栏驱动。 */
   product-info.yarn-product-page--yarn .product-form__quantity,

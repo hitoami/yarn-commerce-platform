@@ -107,7 +107,15 @@ if (!customElements.get('product-form')) {
           })
           .catch((e) => {
             console.error(e);
-            this.dispatchCartErrorEvent(e.message || 'Network error', 'SERVICE_UNAVAILABLE');
+            const errorMessage = window.cartStrings?.error || e.message || 'Network error';
+            publish(PUB_SUB_EVENTS.cartError, {
+              source: 'product-form',
+              productVariantId: variantId,
+              errors: errorMessage,
+              message: errorMessage,
+            });
+            this.handleErrorMessage(errorMessage);
+            this.dispatchCartErrorEvent(errorMessage, 'SERVICE_UNAVAILABLE');
             linesUpdateDeferred?.reject(e);
           })
           .finally(() => {

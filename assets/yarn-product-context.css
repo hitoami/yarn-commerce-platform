@@ -142,7 +142,7 @@ product-info.yarn-product-page .yp-kitstory__fact-icon { display: none; }
   product-info.yarn-product-page .yp-kitstory > h2 { font-size: var(--yarn-fs-24); }
 }
 
-body:has(product-info.yarn-product-page), product-info.yarn-product-page { background: var(--yarn-bg-surface); }
+body:has(product-info.yarn-product-page), product-info.yarn-product-page { background: var(--yarn-bg-page); }
 product-info.yarn-product-page .product-form__quantity { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 product-info.yarn-product-page .product-form__quantity .quantity__label { margin: 0; }
 product-info.yarn-product-page .quantity { min-height: 44px; height: 44px; width: 152px; }
