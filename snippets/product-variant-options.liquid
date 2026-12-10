@@ -19,6 +19,7 @@
 {% endcomment %}
 {%- liquid
   assign product_form_id = 'product-form-' | append: section.id
+  assign matched_index = 0
 -%}
 
 {%- for value in option.values -%}
@@ -26,6 +27,13 @@
     {%- continue -%}
   {%- endif -%}
   {%- if availability_filter == 'unavailable' and value.available -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- assign matched_index = matched_index | plus: 1 -%}
+  {%- if slice_mode == 'head' and matched_index > slice_limit -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- if slice_mode == 'tail' and matched_index <= slice_limit -%}
     {%- continue -%}
   {%- endif -%}
   {%- liquid

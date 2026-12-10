@@ -43,9 +43,14 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   for (const retired of ['guide', 'guide-strip', 'beginner-kits', 'line-support', 'filter-switch', 'yarn-hero', 'yarn-entries']) assert.equal(index.sections[retired].disabled, true, retired);
   for (const id of ['sale-picks', 'picks-featured', 'picks-beginner']) {
     assert.equal(index.sections[id].type, 'yarn-picks', id);
-    assert.equal(index.sections[id].settings.show_empty, true, id);
     assert.equal(index.sections[id].settings.clean_title, true, id);
   }
+  for (const id of ['picks-featured', 'picks-beginner']) {
+    assert.equal(index.sections[id].settings.show_empty, true, id);
+  }
+  // 锦晨 2026-12-10：限时折扣无在售折扣款、顾客评论无应用区块时从首页自动隐藏。
+  assert.equal(index.sections['sale-picks'].settings.show_empty, false);
+  assert.equal(index.sections['sale-picks'].settings.hide_sold_out_sale, true);
   assert.equal(index.sections['sale-picks'].settings.collection, 'sale');
   assert.equal(index.sections['sale-picks'].settings.mode, 'sale');
   assert.equal(index.sections['sale-picks'].settings.layout, 'grid');
@@ -57,6 +62,7 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   assert.equal(index.sections['picks-beginner'].settings.all_collection, 'yarn');
   assert.equal(index.sections['picks-beginner'].settings.mode, 'beginner');
   assert.equal(index.sections.reviews.type, 'yarn-home-reviews');
+  assert.equal(index.sections.reviews.settings.show_empty, false);
   // 锦晨 2026-11-19：编织包不再显示「选作品 → 买齐毛线 → LINE 领教程」三步（和现在材料包的定义不一致）。
   for (const n of [1, 2, 3]) for (const suf of ['', '_zh', '_en']) {
     assert.equal(index.sections['project-picks'].settings[`step_${n}${suf}`], '', `step_${n}${suf}`);

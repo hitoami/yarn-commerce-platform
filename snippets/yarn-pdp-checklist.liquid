@@ -1,72 +1,26 @@
 {%- comment -%}
-  毛线详情首屏 ✓ 清单（方案 1A，2026-12-09 锦晨定稿）：
-  - 克重与成分已统一呈现在下方常开的「线的规格」中，首屏清单只保留不重复的购买决策信息：
-    - 可以织：引用本商品、可公开且有封面的 yarn_project 标题（最多 2 个）
-    - 选色状态：只有默认 Variant 且已定价、可售时显示「暂未开放选色」+ 询问入口
-  - 首屏加购下方不再渲染奶油黄保障条（yp-trust），避免与右侧折叠政策重复并拉高下方规格可见度。
+  毛线详情首屏状态提示（2026-12-10 锦晨定稿）：
+  - 不再输出「可以织：…」重复行（下方「用这款线能织」材料包卡已承载）；
+  - 仅在只有默认 Variant 且已定价、可售时显示「暂未开放选色」+ 询问入口。
   参数：product
 {%- endcomment -%}
 {%- liquid
-  assign ck_line = settings.yarn_line_url
-  if ck_line == blank
-    capture ck_line
-      render 'yarn-local-url', url: '/pages/contact'
-    endcapture
-  endif
-  assign ck_kits = ''
-  assign ck_kit_count = 0
-  for project in shop.metaobjects.yarn_project.values
-    if ck_kit_count >= 2
-      break
-    endif
-    if project.cover.value == blank
-      continue
-    endif
-    assign ck_uses = false
-    for component in project.components.value
-      if component.variant.value.product.id == product.id
-        assign ck_uses = true
-        break
-      endif
-    endfor
-    if ck_uses
-      capture ck_visible
-        render 'yarn-kit-visible', project: project
-      endcapture
-      if ck_visible == 'true'
-        assign ck_name = project.title.value | split: '｜' | last | strip
-        if ck_kit_count > 0
-          assign ck_kits = ck_kits | append: '、'
-        endif
-        assign ck_kits = ck_kits | append: ck_name
-        assign ck_kit_count = ck_kit_count | plus: 1
-      endif
-    endif
-  endfor
+  assign ck_line = settings.yarn_line_url | default: 'https://lin.ee/p5xrDGo'
   assign ck_colour = false
   if product.price > 0 and product.available and product.has_only_default_variant
     assign ck_colour = true
   endif
 -%}
-{%- capture ck_rows -%}
-  {%- if ck_kit_count > 0 -%}
-    <li class="yp-check__row">
-      <span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span>
-      <span data-proof-content>{{ 'yarn_pdp.check_kits' | t: names: ck_kits | escape }}</span>
-    </li>
-  {%- endif -%}
-  {%- if ck_colour -%}
+{%- if ck_colour -%}
+  <ul class="yp-check" role="list">
     <li class="yp-check__row yp-check__row--info">
       <span class="svg-wrapper" aria-hidden="true">{{ 'icon-info.svg' | inline_asset_content }}</span>
       <span>
         {{- 'yarn_pdp.colour_pending' | t }} ·
-        <a href="{{ ck_line }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
-          {%- if settings.yarn_line_url != blank -%}{{ 'yarn_pdp.colour_ask_line' | t }}{%- else -%}{{ 'yarn_pdp.colour_ask_contact' | t }}{%- endif -%}
+        <a href="{{ ck_line | escape }}" target="_blank" rel="noopener noreferrer">
+          {{- 'yarn_pdp.colour_ask_line' | t -}}
         </a>
       </span>
     </li>
-  {%- endif -%}
-{%- endcapture -%}
-{%- if ck_rows contains 'yp-check__row' -%}
-  <ul class="yp-check" role="list">{{ ck_rows }}</ul>
+  </ul>
 {%- endif -%}

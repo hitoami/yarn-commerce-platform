@@ -256,4 +256,19 @@
   if (!customElements.get('yarn-about-clamp')) customElements.define('yarn-about-clamp', YarnAboutClamp);
   if (!customElements.get('yarn-usage-estimate')) customElements.define('yarn-usage-estimate', YarnUsageEstimate);
   if (!customElements.get('yarn-sticky-buy')) customElements.define('yarn-sticky-buy', YarnStickyBuy);
+
+  // 多色色板折叠开关（>20 色有货 / >10 色全缺货）：事件委托兼容 Shopify Section Rendering 局部替换 DOM。
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-swatch-toggle]');
+    if (!button) return;
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    if (!panel) return;
+    const next = button.getAttribute('aria-expanded') !== 'true';
+    panel.hidden = !next;
+    button.setAttribute('aria-expanded', String(next));
+    const more = button.querySelector('[data-swatch-more]');
+    const less = button.querySelector('[data-swatch-less]');
+    if (more) more.hidden = next;
+    if (less) less.hidden = !next;
+  });
 })();
