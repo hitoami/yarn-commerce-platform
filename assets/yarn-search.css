@@ -79,7 +79,9 @@
 
 /* 材料包：手机图文横行，桌面两列卡片。 */
 .yd-search__kits { display: grid; }
-.yd-search__kits .yd-search__item + .yd-search__item { border-top: 1px solid var(--yarn-border-subtle); }
+@media (max-width: 989px) {
+  .yd-search__kits .yd-search__item + .yd-search__item { border-top: 1px solid var(--yarn-border-subtle); }
+}
 .yd-search__kits .yx-project-pick { display: grid; grid-template-columns: 114px minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; column-gap: 14px; row-gap: 4px; padding-block: var(--yarn-space-3); }
 .yd-search__kits .yx-project-pick__media { grid-row: 1 / span 4; aspect-ratio: 114 / 112; border-radius: var(--yarn-radius-media); }
 .yd-search__kits .yx-project-pick__title { padding-top: 4px; font-size: var(--yarn-fs-15); }
@@ -148,7 +150,6 @@
   .yd-search__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px var(--yarn-space-5); }
   .yd-search__more { width: auto; margin-inline: auto; }
   .yd-search__kits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yarn-space-5); }
-  .yd-search__kits .yd-search__item + .yd-search__item { border-top: 0; }
   .yd-search__kits .yd-search__item { border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); }
   .yd-search__kits .yx-project-pick { grid-template-columns: 152px minmax(0, 1fr); column-gap: 20px; align-content: center; padding: var(--yarn-space-4) 20px var(--yarn-space-4) var(--yarn-space-4); }
   .yd-search__kits .yx-project-pick__media { aspect-ratio: 1; }

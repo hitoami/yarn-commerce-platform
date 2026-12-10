@@ -140,4 +140,6 @@ test('2026-12-10: default search page follows Scheme C (compact hero, hidden def
   const js = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.js'), 'utf8');
   assert.match(js, /this\.tabsNav\.hidden = !active/);
   assert.match(js, /this\.hotRow\.hidden = !showBrowseFallback/);
+  const css = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.css'), 'utf8');
+  assert.doesNotMatch(css, /\.yd-search__kits \.yd-search__item \+ \.yd-search__item\s*\{\s*border-top:\s*0/, 'desktop kit cards must keep full 4-sided border on 2nd+ items');
 });
