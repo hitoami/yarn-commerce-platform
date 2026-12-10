@@ -21,7 +21,7 @@
     <div class="yp-status__actions">
       <a class="yp-status__ask{% if is_line_link %} yp-status__ask--line{% endif %}" href="{{ status_line | escape }}" target="_blank" rel="noopener noreferrer">
         {%- if is_line_link -%}
-          <img class="yp-status__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="20" height="20" loading="lazy" alt="" aria-hidden="true">
+          <img class="yp-status__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="20" height="20" loading="lazy" decoding="async" alt="" aria-hidden="true">
           <span>{{ 'yarn_pdp.restock_ask_line' | t }}</span>
         {%- else -%}
           <span>{{ 'yarn_pdp.restock_ask_contact' | t }}</span>

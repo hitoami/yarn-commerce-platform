@@ -110,7 +110,7 @@
   <div class="yk-layout">
     <div class="yk-cover">
       {%- if project.cover.value != blank -%}
-        {{ project.cover.value | image_url: width: 1600 | image_tag: widths: '390, 600, 900, 1200, 1600', sizes: '(min-width: 990px) 50vw, 100vw', loading: 'eager', fetchpriority: 'high', alt: project.title.value }}
+        {{ project.cover.value | image_url: width: 1400 | image_tag: widths: '390, 560, 780, 1080, 1400', sizes: '(min-width: 990px) min(52vw, 630px), 100vw', loading: 'eager', fetchpriority: 'high', alt: project.title.value }}
       {%- else -%}
         <div class="yk-placeholder" aria-hidden="true"></div>
       {%- endif -%}
@@ -216,7 +216,7 @@
       {%- if ready_rows > 0 -%}
         <yarn-kit-proxy class="yk-sticky" data-kit-sticky data-visible="false" inert>
           <div class="yk-sticky__bar" role="region" aria-label="{{ 'yarn_pdp.sticky_label' | t }}">
-            {%- if project.cover.value != blank -%}<span class="yk-sticky__thumb" aria-hidden="true">{{ project.cover.value | image_url: width: 104 | image_tag: width: 52, height: 52, loading: 'lazy', alt: '' }}</span>{%- endif -%}
+            {%- if project.cover.value != blank -%}<span class="yk-sticky__thumb" aria-hidden="true">{{ project.cover.value | image_url: width: 104 | image_tag: widths: '52, 104', sizes: '52px', width: 52, height: 52, loading: 'lazy', decoding: 'async', alt: '' }}</span>{%- endif -%}
             <span class="yk-sticky__sum"><span data-kit-proxy-count>{% if kit_mode %}{{ 'yarn_project.kit_total_set' | t }}{% else %}{{ 'yarn_project.kit_total' | t: count: ready_balls }}{% endif %}</span><strong data-kit-proxy-total>{{ ready_total | money }}</strong></span>
             <button type="button" class="yk-sticky__add" data-kit-proxy data-kit-proxy-short>{% if kit_mode %}{{ 'yarn_project.kit_add' | t }}{% else %}{{ 'yarn_project.kit_sticky_add' | t }}{% endif %}</button>
           </div>

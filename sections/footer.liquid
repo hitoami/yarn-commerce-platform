@@ -97,9 +97,9 @@
       <div class="yarn-footer__hub">
         <a class="yarn-footer__brand" href="{{ routes.root_url }}" aria-label="{{ yarn_brand_name }}">
           {%- if settings.logo != blank -%}
-            {{ settings.logo | image_url: width: 600 | image_tag: loading: 'lazy', widths: '300, 600', alt: shop.name }}
+            {{ settings.logo | image_url: width: 600 | image_tag: loading: 'lazy', decoding: 'async', widths: '200, 300, 400, 600', sizes: '200px', alt: shop.name }}
           {%- else -%}
-            {% render 'yarn-wordmark' %}
+            {% render 'yarn-wordmark', lazy: true %}
           {%- endif -%}
         </a>
 
@@ -122,6 +122,7 @@
                   width="20"
                   height="20"
                   loading="lazy"
+                  decoding="async"
                   alt=""
                   aria-hidden="true"
                 >
@@ -142,6 +143,7 @@
                   width="20"
                   height="20"
                   loading="lazy"
+                  decoding="async"
                   alt=""
                   aria-hidden="true"
                 >

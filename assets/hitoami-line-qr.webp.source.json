@@ -1,5 +1,5 @@
 {
-  "source": "用户于 2026-10-24 提供的 LINE 二维码原图",
+  "source": "用户于 2026-10-24 提供的 LINE 二维码原图（原 PNG 经 cwebp -lossless -z 9 无损转为 WebP，184×194 逐像素一致）",
   "decoded_url": "https://lin.ee/p5xrDGo",
   "resolved_url": "https://line.me/R/ti/p/@716cegzo?oat_content=qr",
   "use": "首页手机 LINE 入口展开二维码；保留原图，不重绘；只有当前对应链接且未上传二维码时才回退使用。"

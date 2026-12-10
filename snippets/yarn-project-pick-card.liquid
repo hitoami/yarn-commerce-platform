@@ -75,10 +75,18 @@
 -%}
 <a class="yx-project-pick" href="{{ project.system.url }}">
   <span class="yx-project-pick__media">
+    {%- assign kit_img_sizes = '(min-width: 750px) 300px, 45vw' -%}
+    {%- if show_cta -%}
+      {%- assign kit_img_sizes = '96px' -%}
+    {%- endif -%}
     {%- if eager -%}
-      {{ project.cover.value | image_url: width: 800 | image_tag: widths: '300, 450, 600, 800', sizes: '(min-width: 750px) 300px, 45vw', loading: 'eager', fetchpriority: 'high', alt: '' }}
+      {%- if priority == false -%}
+        {{ project.cover.value | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', decoding: 'async', alt: '' }}
+      {%- else -%}
+        {{ project.cover.value | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', fetchpriority: 'high', alt: '' }}
+      {%- endif -%}
     {%- else -%}
-      {{ project.cover.value | image_url: width: 800 | image_tag: widths: '300, 450, 600, 800', sizes: '(min-width: 750px) 300px, 45vw', loading: 'lazy', alt: '' }}
+      {{ project.cover.value | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
     {%- endif -%}
     <span class="yx-project-pick__badge">{{ 'yarn_project.kit_badge' | t }}</span>
     {%- if kit_state == 'blocked' or kit_state == 'sold_out' -%}<span class="yx-project-pick__stock">{{ 'yarn_project.kit_sold_out' | t }}</span>{%- elsif kit_state == 'partial' -%}<span class="yx-project-pick__stock yx-project-pick__stock--partial">{{ 'yarn_project.kit_partial_tag' | t }}</span>{%- endif -%}

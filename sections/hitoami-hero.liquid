@@ -79,9 +79,9 @@
                 <source media="(max-width: 749px)" srcset="{{ mobile_asset | asset_url }}">
               {% endif %}
               {% if desktop_image != blank %}
-                <img src="{{ desktop_image | image_url: width: 2560 }}" srcset="{{ desktop_image | image_url: width: 900 }} 900w, {{ desktop_image | image_url: width: 1600 }} 1600w, {{ desktop_image | image_url: width: 2560 }} 2560w, {{ desktop_image | image_url: width: 3840 }} 3840w" sizes="100vw" width="{{ desktop_image.width }}" height="{{ desktop_image.height }}" alt="" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+                <img src="{{ desktop_image | image_url: width: 2560 }}" srcset="{{ desktop_image | image_url: width: 900 }} 900w, {{ desktop_image | image_url: width: 1600 }} 1600w, {{ desktop_image | image_url: width: 2560 }} 2560w, {{ desktop_image | image_url: width: 3840 }} 3840w" sizes="100vw" width="{{ desktop_image.width }}" height="{{ desktop_image.height }}" alt="" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
               {% else %}
-                <img src="{{ desktop_asset | asset_url }}" width="{{ desktop_width }}" height="{{ desktop_height }}" alt="" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+                <img src="{{ desktop_asset | asset_url }}" width="{{ desktop_width }}" height="{{ desktop_height }}" alt="" {% if forloop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy" decoding="async"{% endif %}>
               {% endif %}
             </picture>
             {%- endif -%}
