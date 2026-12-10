@@ -2,7 +2,7 @@
 // parameters must not turn the destination into a partial HTML response.
 (() => {
   const KEYS = new Set([
-    'q', 'group', 'browse', 'sort_by', 'variant', 'preview_theme_id',
+    'q', 'group', 'browse', 'sort_by', 'variant', 'view', 'preview_theme_id',
     'ycb_beginner', 'ycb_thick', 'ycb_color', 'ycb_fiber', 'ycb_works',
   ]);
   function languageUrl(href, currentHref) {

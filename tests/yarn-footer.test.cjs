@@ -45,4 +45,8 @@ test('footer template wires official LINE/IG assets, trilingual settings, and de
 
   // Secondary social icons exclude Instagram when shown as primary pill.
   assert.match(liquid, /render 'social-icons',[\s\S]*exclude_instagram: has_ig_pill/);
+
+  // Contact link fallback uses pages.contact.url (routes.contact_url does not exist in Shopify Liquid).
+  assert.match(liquid, /default: pages\.contact\.url/);
+  assert.doesNotMatch(liquid, /routes\.contact_url/);
 });

@@ -43,8 +43,8 @@
 
     <title>
       {%- if template.name == 'search' -%}{{ 'yarn_discovery.search' | t }}{%- else -%}{{ yarn_page_title }}{%- endif -%}
-      {%- if current_tags %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
-      {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
+      {%- if current_tags %}{% assign yarn_meta_tags = current_tags | join: ', ' %} &ndash; {{ 'general.meta.tags' | t: tags: yarn_meta_tags }}{% endif -%}
+      {%- if current_page != 1 %} &ndash; {{ 'general.pagination.page' | t: number: current_page }}{% endif -%}
       {%- unless yarn_page_title contains yarn_shop_name %} &ndash; {{ yarn_shop_name }}{% endunless -%}
     </title>
 
@@ -370,7 +370,7 @@
     {%- endif -%}
   </head>
 
-  <body class="gradient{% if request.page_type == 'search' %} yarn-search-page{% endif %}{% if metaobject.system.type == 'yarn_project' %} yarn-project-page{% endif %}{% if settings.animations_hover_elements != 'none' %} animate--hover-{{ settings.animations_hover_elements }}{% endif %}">
+  <body class="gradient{% if request.page_type == 'index' %} yarn-home-page{% endif %}{% if request.page_type == 'search' %} yarn-search-page{% endif %}{% if metaobject.system.type == 'yarn_project' %} yarn-project-page{% endif %}{% if settings.animations_hover_elements != 'none' %} animate--hover-{{ settings.animations_hover_elements }}{% endif %}">
     {% render 'yarn-favorites-runtime' %}
     <a class="skip-to-content-link button visually-hidden" href="#MainContent">
       {{ 'accessibility.skip_to_text' | t }}

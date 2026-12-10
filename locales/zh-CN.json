@@ -64,7 +64,8 @@
       "next_slide": "向右滑动",
       "previous_slide": "向左滑动",
       "name": "滑块"
-    }
+    },
+    "meta": {"tags":"标签「{{ tags }}」"}
   },
   "newsletter": {
     "label": "电子邮件",

@@ -401,11 +401,14 @@
       this.currentScrollTop = 0;
       this.preventReveal = false;
       this.predictiveSearches = this.querySelectorAll('predictive-search');
+      this.langMenu = this.querySelector('#YarnLang');
 
       this.onScrollHandler = this.onScroll.bind(this);
+      this.onLangToggleHandler = this.onLangToggle.bind(this);
       this.hideHeaderOnScrollUp = () => (this.preventReveal = true);
 
       this.addEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
+      this.langMenu?.addEventListener('toggle', this.onLangToggleHandler);
       window.addEventListener('scroll', this.onScrollHandler, { passive: true });
 
       this.createObserver();
@@ -421,6 +424,7 @@
       this.heightObserver?.disconnect();
       this.mobileMediaQuery.removeEventListener('change', this.setHeaderHeight);
       this.removeEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
+      this.langMenu?.removeEventListener('toggle', this.onLangToggleHandler);
       window.removeEventListener('scroll', this.onScrollHandler);
     }
 
@@ -440,41 +444,54 @@
       if (this.scrollRaf) return;
       this.scrollRaf = requestAnimationFrame(() => {
         this.scrollRaf = 0;
-        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-
-        if ([...this.predictiveSearches].some((predictiveSearch) => predictiveSearch.isOpen)) return;
-
-        if (this.desktopQuery.matches) {
-          this.dock(scrollTop);
-          this.currentScrollTop = scrollTop;
-          return;
-        }
-        if (this.docked) this.undock();
-
-        if (scrollTop > this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
-          this.header.classList.add('scrolled-past-header');
-          if (this.preventHide) return;
-          this.hide();
-        } else if (scrollTop < this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
-          this.header.classList.add('scrolled-past-header');
-          if (!this.preventReveal) {
-            this.reveal();
-          } else {
-            window.clearTimeout(this.isScrolling);
-
-            this.isScrolling = setTimeout(() => {
-              this.preventReveal = false;
-            }, 66);
-
-            this.hide();
-          }
-        } else if (scrollTop <= this.headerBounds.top) {
-          this.header.classList.remove('scrolled-past-header');
-          this.reset();
-        }
-
-        this.currentScrollTop = scrollTop;
+        this.applyScrollState();
       });
+    }
+
+    onLangToggle() {
+      if (this.langMenu?.open) return;
+      cancelAnimationFrame(this.scrollRaf);
+      this.scrollRaf = 0;
+      this.currentScrollTop = window.pageYOffset || document.documentElement.scrollTop;
+      this.applyScrollState();
+    }
+
+    applyScrollState() {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+      if ([...this.predictiveSearches].some((predictiveSearch) => predictiveSearch.isOpen)) return;
+      if (this.langMenu?.open || this.querySelector('#YarnLang[open]')) return;
+
+      if (this.desktopQuery.matches) {
+        this.dock(scrollTop);
+        this.currentScrollTop = scrollTop;
+        return;
+      }
+      if (this.docked) this.undock();
+
+      if (scrollTop > this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
+        this.header.classList.add('scrolled-past-header');
+        if (this.preventHide) return;
+        this.hide();
+      } else if (scrollTop < this.currentScrollTop && scrollTop > this.headerBounds.bottom) {
+        this.header.classList.add('scrolled-past-header');
+        if (!this.preventReveal) {
+          this.reveal();
+        } else {
+          window.clearTimeout(this.isScrolling);
+
+          this.isScrolling = setTimeout(() => {
+            this.preventReveal = false;
+          }, 66);
+
+          this.hide();
+        }
+      } else if (scrollTop <= this.headerBounds.top) {
+        this.header.classList.remove('scrolled-past-header');
+        this.reset();
+      }
+
+      this.currentScrollTop = scrollTop;
     }
 
     dock(scrollTop) {

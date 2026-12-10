@@ -59,3 +59,7 @@
   .yarn-scroll-cat__ball circle { fill: var(--yarn-home-logo); }
   .yarn-scroll-cat__ball path { fill: none; stroke: var(--yarn-bg-page); stroke-width: 0.75; stroke-linecap: round; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .yarn-scroll-cat { transition: none; }
+}

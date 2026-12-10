@@ -516,13 +516,16 @@
   .section-header .header__heading-link > .yarn-wordmark { transform-origin: left center; }
 
   .section-header.yarn-header-docked { position: sticky; top: 0; }
+  /* Issue 290：磨砂画在 ::before 上且动画不保留 forwards transform，避免外层成为 fixed 遮罩的包含块导致桌面 mega 菜单遮罩塌成 0 高。 */
   .section-header.yarn-header-docked .header-wrapper {
-    background: color-mix(in srgb, var(--yarn-bg-surface) 86%, transparent);
     border-bottom-color: transparent;
     box-shadow: 0 10px 28px var(--yarn-shadow-soft);
+    animation: yarn-header-drop 0.62s cubic-bezier(0.18, 1.25, 0.4, 1);
+  }
+  .section-header.yarn-header-docked .header-wrapper::before {
+    background: color-mix(in srgb, var(--yarn-bg-surface) 86%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.15);
     backdrop-filter: blur(14px) saturate(1.15);
-    animation: yarn-header-drop 0.62s cubic-bezier(0.18, 1.25, 0.4, 1) both;
   }
   .section-header.yarn-header-docked #YarnHeader { min-height: 64px; padding-block: 4px; }
   .section-header.yarn-header-docked .header__heading-link > .yarn-wordmark { transform: scale(0.8); }
@@ -580,9 +583,11 @@
   font-family: var(--yarn-body);
 }
 .yarn-lang[open] .yarn-lang__panel { display: block; }
-/* Issue 305: the sticky header section is its own layer (z-index 3), so the sheet's 30 cannot escape it; page bars such as
-   the product page's bottom buy bar (also 3, later in the DOM) would paint over it. Lift the whole header while the menu is open. */
-.section-header:has(.yarn-lang[open]) { z-index: 40; }
+/* Issue 305: the sticky header section is its own layer (z-index 3), so the sheet's 30 or full-screen drawer cannot escape it;
+   page bars such as the product/kit bottom buy bar (z-index 3, later in the DOM) and announcement bar (z-index 4) would paint over it.
+   Lift the whole header while the language sheet or mobile menu drawer is open. */
+.section-header:has(.yarn-lang[open], #Details-menu-drawer-container[open]),
+.section-header.menu-open { z-index: 40; }
 .yarn-lang__grab { display: none; }
 .yarn-lang__title { margin: 0 8px 6px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.5; }
 .yarn-lang__list { margin: 0; padding: 0; }
@@ -605,6 +610,7 @@
 .yarn-lang__check { margin-left: auto; }
 
 @media screen and (max-width: 749px) {
+  html:has(#YarnLang[open]) { overflow: hidden; overscroll-behavior: none; }
   .yarn-lang[open] .yarn-lang__scrim { display: block; position: fixed; inset: 0; z-index: 29; background: var(--yarn-overlay); }
   .yarn-lang__panel { position: fixed; right: 0; bottom: 0; left: 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px var(--yarn-shadow-soft); }
   .yarn-lang__grab { display: block; width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: var(--yarn-border-card); }
@@ -723,8 +729,6 @@
   }
   /* 抽屉已铺满整屏，Rise 原本铺在页面上的半透明遮罩不再需要，否则会盖在抽屉上并挡住点击。 */
   .header-wrapper .header__icon--menu[aria-expanded='true']::before { content: none; }
-  /* 页面小猫（z-index 4）在页头之上，抽屉打开时先藏起来。 */
-  body:has(#Details-menu-drawer-container[open]) yarn-scroll-cat { visibility: hidden; }
   .header-wrapper .menu-drawer__inner-container,
   .header-wrapper .menu-drawer__navigation-container { height: auto; overflow: visible; }
   .header-wrapper .menu-drawer__navigation { box-sizing: border-box; width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 24px calc(16px + env(safe-area-inset-bottom)); } /* 24 = 首屏与分类区的手机左边距 */
@@ -758,4 +762,26 @@
   .header-wrapper .menu-drawer__inner-submenu { box-sizing: border-box; width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 24px calc(40px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
   .header-wrapper .menu-drawer__inner-submenu .menu-drawer__close-button { margin: 0 0 4px; padding: 0; background: none; font-size: var(--yarn-fs-15); }
   .header-wrapper .yarn-drawer-facets .menu-drawer__menu-item { padding: 0; font-size: var(--yarn-fs-16); }
+}
+
+/* 首页首屏叠在页头下方：规则放在 <head> 阻塞加载的 yarn-header.css，并在首页 body（.yarn-home-page）尚未流式解析到 <main> 时就生效，
+   避免首帧先画公告条与普通页头间距、随后 <main> 或 hitoami-hero.css 到达时整页上跳（CLS）。若首区块被运营换成非首屏区块则自动回退。
+   首屏上移「胶囊高 + 上方留白」：手机 68 + 10、平板 72 + 10、桌面 60 + 14；吸顶后沿用全站统一的 86% 磨砂 ::before。 */
+body.yarn-home-page:not(:has(#MainContent > .shopify-section:first-child:not(.hitoami-hero-section))) .announcement-bar-section,
+body:has(#MainContent > .shopify-section:first-child hitoami-hero) .announcement-bar-section { display: none; }
+body.yarn-home-page:not(:has(#MainContent > .shopify-section:first-child:not(.hitoami-hero-section))) .section-header,
+body:has(#MainContent > .shopify-section:first-child hitoami-hero) .section-header { margin-bottom: -78px; }
+@media (min-width: 600px) {
+  body.yarn-home-page:not(:has(#MainContent > .shopify-section:first-child:not(.hitoami-hero-section))) .section-header,
+  body:has(#MainContent > .shopify-section:first-child hitoami-hero) .section-header { margin-bottom: -82px; }
+}
+@media (min-width: 990px) {
+  body.yarn-home-page:not(:has(#MainContent > .shopify-section:first-child:not(.hitoami-hero-section))) .section-header,
+  body:has(#MainContent > .shopify-section:first-child hitoami-hero) .section-header { margin-bottom: -74px; }
+}
+body.yarn-home-page:not(:has(#MainContent > .shopify-section:first-child:not(.hitoami-hero-section))) .header-wrapper:not(.scrolled-past-header .header-wrapper)::before,
+body:has(#MainContent > .shopify-section:first-child hitoami-hero) .header-wrapper:not(.scrolled-past-header .header-wrapper)::before {
+  background: color-mix(in srgb, var(--yarn-bg-surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
