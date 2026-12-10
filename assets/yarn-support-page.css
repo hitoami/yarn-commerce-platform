@@ -60,15 +60,15 @@
   text-underline-offset: 3px;
 }
 
-/* Strict alternating h2 + p key-value structure (e.g. commercial disclosure, FAQ): stacked card on mobile, 2-column table on desktop. */
-.yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) {
+/* Key-value table pages (commercial-disclosure, faq): stacked card on mobile, 2-column table on desktop. */
+.yarn-support-page--table .rte {
   border: 1px solid var(--yarn-border-card);
   border-radius: var(--yarn-card-radius);
   background: var(--yarn-bg-surface);
   overflow: hidden;
 }
 
-.yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) > h2 {
+.yarn-support-page--table .rte > h2 {
   margin: 0;
   padding: var(--yarn-space-4) var(--yarn-space-4) var(--yarn-space-1);
   border-top: 1px solid var(--yarn-border-subtle);
@@ -79,11 +79,11 @@
   line-height: 1.5;
 }
 
-.yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) > h2:first-child {
+.yarn-support-page--table .rte > h2:first-child {
   border-top: 0;
 }
 
-.yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) > p {
+.yarn-support-page--table .rte > p {
   margin: 0;
   padding: 0 var(--yarn-space-4) var(--yarn-space-4);
   color: var(--yarn-text-primary);
@@ -92,16 +92,16 @@
 }
 
 @media screen and (min-width: 750px) {
-  .yarn-support-page:has(> .rte > h2:first-child):has(> .rte > p:last-child):not(:has(> .rte > :not(h2, p))):not(:has(> .rte > h2 + h2, > .rte > p + p)) {
+  .yarn-support-page--table {
     width: min(1050px, calc(100% - 2 * var(--yarn-gutter)));
   }
 
-  .yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) {
+  .yarn-support-page--table .rte {
     display: grid;
     grid-template-columns: minmax(0, 30%) minmax(0, 70%);
   }
 
-  .yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) > :is(h2, p) {
+  .yarn-support-page--table .rte > :is(h2, p) {
     min-width: 0;
     min-height: 72px;
     margin: 0;
@@ -114,7 +114,7 @@
     align-content: center;
   }
 
-  .yarn-support-page .rte:has(> h2:first-child):has(> p:last-child):not(:has(> :not(h2, p))):not(:has(> h2 + h2, > p + p)) > :nth-last-child(-n + 2) {
+  .yarn-support-page--table .rte > :nth-last-child(-n + 2) {
     border-bottom: 0;
   }
 }
