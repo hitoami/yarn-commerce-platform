@@ -57,10 +57,7 @@
 
   assign first_prod_name = ''
   if first_prod != blank
-    capture first_prod_name
-      render 'yarn-ig-short-title', title: first_prod.title
-    endcapture
-    assign first_prod_name = first_prod_name | strip
+    assign first_prod_name = first_prod.title | strip
   endif
 
   assign badge_tone = 'neutral'
@@ -107,7 +104,7 @@
           <span class="yig-card__sub">{{ p_note | escape }}</span>
         {%- endif -%}
       {%- elsif first_prod != blank -%}
-        <span class="yig-card__meta yig-card__meta--product">{{ first_prod_name | escape }} · {{ first_prod.price | money | strip_html }}</span>
+        <span class="yig-card__meta yig-card__meta--product"><span class="yig-card__meta-name">{{ first_prod_name | escape }}</span><span class="yig-card__meta-price"> · {{ first_prod.price | money | strip_html }}</span></span>
       {%- elsif is_video -%}
         <span class="yig-card__meta">{{ 'yarn_ig.browse_beginner' | t }} →</span>
       {%- else -%}

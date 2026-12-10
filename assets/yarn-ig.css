@@ -327,7 +327,23 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-card__meta--product {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
   color: var(--yarn-accent);
+}
+
+.yig-card__meta-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yig-card__meta-price {
+  flex: none;
+  white-space: nowrap;
 }
 
 .yig-empty-note {
@@ -394,6 +410,10 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-hub__featured-copy span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   color: var(--yarn-action);
   font-size: var(--yarn-fs-12);
   font-weight: 500;
@@ -1085,6 +1105,10 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-lightbox__prod-info strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   color: var(--yarn-text-heading);
   font-size: var(--yarn-fs-14);
   font-weight: 500;

@@ -43,7 +43,7 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   for (const retired of ['guide', 'guide-strip', 'beginner-kits', 'line-support', 'filter-switch', 'yarn-hero', 'yarn-entries']) assert.equal(index.sections[retired].disabled, true, retired);
   for (const id of ['sale-picks', 'picks-featured', 'picks-beginner']) {
     assert.equal(index.sections[id].type, 'yarn-picks', id);
-    assert.equal(index.sections[id].settings.clean_title, true, id);
+    assert.equal(index.sections[id].settings.clean_title, undefined, id);
   }
   for (const id of ['picks-featured', 'picks-beginner']) {
     assert.equal(index.sections[id].settings.show_empty, true, id);

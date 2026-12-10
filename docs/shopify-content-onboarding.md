@@ -45,7 +45,7 @@ Shopify Product、Variant、价格和库存始终是交易事实来源。作品�
 ## 中文、日文和英文
 
 1. 中文主内容在 Project、作品配件或 Product 本身维护。
-2. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 维护日文和英文叙述字段（标题、描述、`yarn.spec_line`、`yarn.card_line`）。
+2. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 维护日文和英文叙述字段（标题、描述、`yarn.subtitle`、`yarn.spec_line`、`yarn.card_line`）。
 3. **禁止翻译的内部/筛选字段**：
    - 商品「产品类型（Product type）」统一填 `毛线` / `编织包` / `手工成品` / `工具`，不在 Translate & Adapt 里翻译（前台三语角标由主题 `locales` 负责）；
    - 毛线筛选元字段（`yarn.thickness`、`yarn.color_type`、`yarn.works`、`yarn.fluffy`、`yarn.crochet`、`yarn.undyed`）填固定值，不翻译；

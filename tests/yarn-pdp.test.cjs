@@ -136,10 +136,53 @@ test('PDP hero polish hides single-value options, folds long color walls, remove
   assert.match(protoCss, /\.quantity__button:focus[\s\S]*background-color:\s*transparent/);
 });
 
+test('PDP renders full product.title directly and reads subtitle from yarn.subtitle metafield', async () => {
+  const { Liquid } = require('liquidjs');
+  const section = read('sections/main-product.liquid');
+  assert.match(section, /yp_y\.subtitle\.value/);
+  assert.doesNotMatch(section, /display_title/, 'main title comes directly from Shopify product.title');
+  assert.doesNotMatch(section, /split:\s*'】'/, 'must not strip 【...】 prefix from product.title');
+  assert.doesNotMatch(section, /split:\s*'｜'/, 'must not split product.title on ｜');
+
+  const titleBlockMatch = section.match(/\{%- when 'title' -%\}([\s\S]*?)\{%- when 'price' -%\}/);
+  assert.ok(titleBlockMatch, 'title block should exist in main-product.liquid');
+  const engine = new Liquid();
+  engine.registerFilter('t', (key) => key);
+
+  const renderTitle = (product) => engine.parseAndRender(titleBlockMatch[1], {
+    product,
+    product_title: product.title,
+    yarn_pdp: true,
+    yarn_collection_handles: ['yarn'],
+    block: { shopify_attributes: '' },
+  });
+
+  const fullBackendTitle = '【柔软蓬松・羊毛混纺】雪ちゃん（纯色）｜秋冬毛绒编织线｜100g';
+  const withoutSubtitle = await renderTitle({
+    title: fullBackendTitle,
+    url: '/products/mvp-yarn-18',
+    metafields: { yarn: {} },
+  });
+  assert.match(withoutSubtitle, new RegExp(`<h1>${fullBackendTitle}</h1>`));
+  assert.doesNotMatch(withoutSubtitle, /yp-yarn-subtitle/);
+
+  const withSubtitle = await renderTitle({
+    title: fullBackendTitle,
+    url: '/products/mvp-yarn-18',
+    metafields: {
+      yarn: {
+        subtitle: { value: '秋冬毛绒编织线' },
+      },
+    },
+  });
+  assert.match(withSubtitle, new RegExp(`<h1>${fullBackendTitle}</h1>`));
+  assert.match(withSubtitle, /<p class="yp-yarn-subtitle" data-proof-content>秋冬毛绒编织线<\/p>/);
+});
+
 test('PDP related products reuse homepage yarn-pick-card and keep recommendation tracking', () => {
   const section = read('sections/related-products.liquid');
   assert.match(section, /\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
-  assert.match(section, /render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, clean_title: true/);
+  assert.match(section, /render 'yarn-pick-card', card_product: recommendation, beginner: rec_beginner, card_kind: rec_kind/);
   assert.match(section, /render 'yarn-pick-card', card_product: recommendation, handmade: true/);
   assert.doesNotMatch(section, /render 'card-product'/);
   assert.match(section, /<li class="grid__item related-products__item">/);
@@ -149,4 +192,14 @@ test('PDP related products reuse homepage yarn-pick-card and keep recommendation
   assert.match(css, /\.related-products__grid > \.grid__item\s*\{[\s\S]*width:\s*auto/);
   const globalJs = read('assets/global.js');
   assert.match(globalJs, /this\.innerHTML = recommendations\.innerHTML;\s*window\.YarnFavorites\?\.render\?\.\(\);/);
+});
+
+test('cards and kit yarn rows render full Shopify product.title without splitting and clamp overflow via CSS', () => {
+  const pickCard = read('snippets/yarn-pick-card.liquid');
+  const kitCard = read('snippets/yarn-project-pick-card.liquid');
+  const cardsCss = read('assets/yarn-cards.css');
+  assert.doesNotMatch(pickCard, /split:\s*'】'|split:\s*'｜'|split:\s*'\|'/);
+  assert.doesNotMatch(kitCard, /split:\s*'】'|split:\s*'｜'|split:\s*'\|'/);
+  assert.match(cardsCss, /\.yx-product-card__title[\s\S]*-webkit-line-clamp:\s*2/);
+  assert.match(cardsCss, /\.yx-project-pick__yarn[\s\S]*-webkit-line-clamp:\s*2/);
 });

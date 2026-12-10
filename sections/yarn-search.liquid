@@ -4,7 +4,7 @@
 <script src="{{ 'yarn-search.js' | asset_url }}" defer="defer"></script>
 {%- comment -%}
   #149 搜索结果按「毛线 / 材料包 / 手工成品」分组，并在结果上方接入与 Collection 页一致的 6 维度单行胶囊筛选条与胶囊排序。
-  毛线 = 毛线集合（默认 yarn）的商品，卡片与目录同一张 yarn-pick-card（clean_title: true）；材料包 = 通过 yarn-kit-visible 的 yarn_project；
+  毛线 = 毛线集合（默认 yarn）的商品，卡片与目录同一张 yarn-pick-card（直接展示完整后台标题）；材料包 = 通过 yarn-kit-visible 的 yarn_project；
   手工成品 = 成品集合（默认 finished-goods）。成品集合为空时标签显示「准备中」并禁用。
 {%- endcomment -%}
 {%- liquid
@@ -111,7 +111,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, clean_title: true, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -127,7 +127,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, clean_title: true, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -142,7 +142,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, clean_title: true, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}

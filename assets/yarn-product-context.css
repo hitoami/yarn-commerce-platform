@@ -25,6 +25,7 @@
 /* Issue 55 product family: a compact gallery and a clear purchase column. */
 product-info.yarn-product-page > product-component > .page-width { max-width: 1296px; padding-inline: 48px; }
 product-info.yarn-product-page .product__title h1 { color: var(--yarn-text-heading); font-size: var(--yarn-fs-40); font-weight: 500; line-height: 1.25; }
+product-info.yarn-product-page .yp-yarn-subtitle { margin: 6px 0 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); font-weight: 400; line-height: 1.5; }
 product-info.yarn-product-page .price { color: var(--yarn-accent); font-size: var(--yarn-fs-24); font-weight: 500; }
 product-info.yarn-product-page .product__tax, product-info.yarn-product-page .product__text { color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); line-height: 1.5; }
 product-info.yarn-product-page .product__media { border-radius: var(--yarn-card-radius); }
