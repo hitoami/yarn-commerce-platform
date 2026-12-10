@@ -1,26 +1,33 @@
 {%- comment -%}
-  毛线详情页说明下方的状态块（#177 R1，Figma「02 重设计 · 手机稿 v1」）：
-  - #182 起「暂未开放选色」改为首屏 ✓ 清单里的一行（snippets/yarn-pdp-checklist.liquid），本块只处理缺货。
-  - 已定价但缺货：说明 + 询问到货 + 同类毛线（指向毛线集合，URL 由 Shopify 按当前语言生成）。
-  询问入口读主题设置「官方 LINE 链接」，留空时指向联系页并改用「联系店员」文案（PRODUCT.md）。不另存库存或价格。
+  毛线详情页缺货面板（2026-12-10 锦晨定稿：全站 LINE 方案 A 暖白细边胶囊 + 官方原色 LINE 图标）：
+  - 已定价但全款缺货：简洁说明 + 官方 LINE 询问到货按钮 + 看同类的其他毛线。
+  - LINE 链接优先读主题设置「官方 LINE 链接」，未填时默认官方 LINE（https://lin.ee/p5xrDGo）。
   参数：product
 {%- endcomment -%}
 {%- liquid
-  assign status_line = settings.yarn_line_url
-  if status_line == blank
-    capture status_line
-      render 'yarn-local-url', url: '/pages/contact'
-    endcapture
+  assign status_line = settings.yarn_line_url | default: 'https://lin.ee/p5xrDGo'
+  assign is_line_link = false
+  if status_line contains 'lin.ee' or status_line contains 'line.me'
+    assign is_line_link = true
   endif
 -%}
 {%- if product.price > 0 and product.available == false -%}
   {%- assign similar_url = collections['yarn'].url | default: routes.all_products_collection_url -%}
   <div class="yp-status yp-status--sold-out" role="status">
-    <p class="yp-status__title">{{ 'yarn_pdp.sold_out_title' | t }}</p>
-    <p class="yp-status__note">{{ 'yarn_pdp.sold_out_note' | t }}</p>
-    <a class="yp-status__ask" href="{{ status_line }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
-      {%- if settings.yarn_line_url != blank -%}{{ 'yarn_pdp.restock_ask_line' | t }}{%- else -%}{{ 'yarn_pdp.restock_ask_contact' | t }}{%- endif -%}
-    </a>
-    <a class="yp-status__link" href="{{ similar_url }}">{{ 'yarn_pdp.see_similar' | t }} <span aria-hidden="true">→</span></a>
+    <div class="yp-status__copy">
+      <p class="yp-status__title">{{ 'yarn_pdp.sold_out_title' | t }}</p>
+      <p class="yp-status__note">{{ 'yarn_pdp.sold_out_note' | t }}</p>
+    </div>
+    <div class="yp-status__actions">
+      <a class="yp-status__ask{% if is_line_link %} yp-status__ask--line{% endif %}" href="{{ status_line | escape }}" target="_blank" rel="noopener noreferrer">
+        {%- if is_line_link -%}
+          <img class="yp-status__line-icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="20" height="20" loading="lazy" alt="" aria-hidden="true">
+          <span>{{ 'yarn_pdp.restock_ask_line' | t }}</span>
+        {%- else -%}
+          <span>{{ 'yarn_pdp.restock_ask_contact' | t }}</span>
+        {%- endif -%}
+      </a>
+      <a class="yp-status__link" href="{{ similar_url }}">{{ 'yarn_pdp.see_similar' | t }} <span aria-hidden="true">→</span></a>
+    </div>
   </div>
 {%- endif -%}

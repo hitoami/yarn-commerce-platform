@@ -116,6 +116,24 @@ test('desktop about clamp uses accessible button and desktop-only truncation', (
   assert.match(js, /scrollIntoView\(\{\s*block:\s*'nearest'\s*\}\)/);
 });
 
+test('PDP hero polish hides single-value options, folds long color walls, removes check_kits, and uses LINE icon on sold-out card', () => {
+  const picker = read('snippets/product-variant-picker.liquid');
+  assert.match(picker, /yp-option-single-hidden/);
+  assert.match(picker, /unavailable_count > 10/);
+  assert.match(picker, /available_count > 20/);
+  assert.match(picker, /data-swatch-toggle/);
+  const js = read('assets/yarn-pdp.js');
+  assert.match(js, /\[data-swatch-toggle\]/);
+  const checklist = read('snippets/yarn-pdp-checklist.liquid');
+  assert.doesNotMatch(checklist, /check_kits/, 'check_kits row removed from hero buy box');
+  const status = read('snippets/yarn-pdp-status.liquid');
+  assert.match(status, /line-brand-icon\.png/);
+  const section = read('sections/main-product.liquid');
+  assert.match(section, /yp-yarn--sold-out/);
+  assert.match(section, /yp-yarn-badge--meta/);
+  assert.match(section, /yp-yarn-subtitle/);
+});
+
 test('PDP related products reuse homepage yarn-pick-card and keep recommendation tracking', () => {
   const section = read('sections/related-products.liquid');
   assert.match(section, /\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);

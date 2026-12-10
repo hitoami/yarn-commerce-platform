@@ -653,7 +653,10 @@
     "spec_color_type": "色柄",
     "spec_works": "向いている作品",
     "works_cta": "キットを見る →",
-    "works_note_editorial": "必要な玉数をセットに。編み図は公式LINEでお届けします"
+    "works_note_editorial": "必要な玉数をセットに。編み図は公式LINEでお届けします",
+    "swatches_expand_all": "すべての {{ count }} 色を見る",
+    "swatches_expand_oos": "全 {{ count }} 色のカラー参考を見る",
+    "swatches_collapse": "色を折りたたむ"
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",

@@ -76,10 +76,49 @@
             endif
           endif
         endif
+
+        assign hide_single_option = false
+        if show_selected_value and option.values.size == 1 and is_color_option == false
+          assign hide_single_option = true
+        endif
+
+        assign swatch_fold_limit = 0
+        assign swatch_fold_total = 0
+        assign swatch_fold_oos = false
+        assign selected_beyond_limit = false
+        if show_selected_value and is_color_option and hide_single_option == false
+          if picker_type == 'swatch' or picker_type == 'button'
+            if color_group_mode == 'all_unavailable' and unavailable_count > 10
+              assign swatch_fold_limit = 10
+              assign swatch_fold_total = unavailable_count
+              assign swatch_fold_oos = true
+            elsif color_group_mode == 'split' and available_count > 20
+              assign swatch_fold_limit = 20
+              assign swatch_fold_total = available_count
+            elsif color_group_mode == 'none' and option.values.size > 20
+              assign swatch_fold_limit = 20
+              assign swatch_fold_total = option.values.size
+            endif
+
+            if swatch_fold_limit > 0
+              assign fold_pos = 0
+              for val in option.values
+                if color_group_mode == 'split' and val.available == false
+                  continue
+                endif
+                assign fold_pos = fold_pos | plus: 1
+                if val.selected and fold_pos > swatch_fold_limit
+                  assign selected_beyond_limit = true
+                  break
+                endif
+              endfor
+            endif
+          endif
+        endif
       -%}
       {%- capture localized_option_name -%}{%- render 'yarn-option-label', option_name: option.name -%}{%- endcapture -%}
       {%- if picker_type == 'swatch' -%}
-        <fieldset class="js product-form__input product-form__input--swatch{% if color_group_mode == 'split' %} yp-color-options--split{% elsif color_group_mode == 'all_unavailable' %} yp-color-options--all-out{% endif %}">
+        <fieldset class="js product-form__input product-form__input--swatch{% if color_group_mode == 'split' %} yp-color-options--split{% elsif color_group_mode == 'all_unavailable' %} yp-color-options--all-out{% endif %}{% if hide_single_option %} yp-option-single-hidden{% endif %}">
           <legend class="form__label">
             {%- if show_selected_value -%}
               {%- comment -%}毛线详情（#122）：「颜色：奶油白」，标签 muted；data-selected-value 由 Rise 在切换时更新。{%- endcomment -%}
@@ -93,13 +132,47 @@
             </span>
           </legend>
           {%- if color_group_mode == 'split' -%}
-            {% render 'product-variant-options',
-              product: product,
-              option: option,
-              block: block,
-              picker_type: picker_type,
-              availability_filter: 'available'
-            %}
+            {%- if swatch_fold_limit > 0 -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type,
+                availability_filter: 'available',
+                slice_mode: 'head',
+                slice_limit: swatch_fold_limit
+              %}
+              <div class="yp-swatches-extra" id="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"{% unless selected_beyond_limit %} hidden{% endunless %}>
+                {% render 'product-variant-options',
+                  product: product,
+                  option: option,
+                  block: block,
+                  picker_type: picker_type,
+                  availability_filter: 'available',
+                  slice_mode: 'tail',
+                  slice_limit: swatch_fold_limit
+                %}
+              </div>
+              <button
+                type="button"
+                class="yp-swatches-toggle"
+                aria-expanded="{% if selected_beyond_limit %}true{% else %}false{% endif %}"
+                aria-controls="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"
+                data-swatch-toggle
+              >
+                <span data-swatch-more{% if selected_beyond_limit %} hidden{% endif %}>{{ 'yarn_pdp.swatches_expand_all' | t: count: swatch_fold_total }}</span>
+                <span data-swatch-less{% unless selected_beyond_limit %} hidden{% endunless %}>{{ 'yarn_pdp.swatches_collapse' | t }}</span>
+                <span class="svg-wrapper yp-swatches-toggle__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+              </button>
+            {%- else -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type,
+                availability_filter: 'available'
+              %}
+            {%- endif -%}
             <details class="yp-oos-group"{% if selected_is_unavailable %} open{% endif %}>
               <summary class="yp-oos-group__summary">
                 <span class="yp-oos-group__title">{{ 'yarn_pdp.oos_colors_toggle' | t: count: unavailable_count }}</span>
@@ -116,16 +189,50 @@
               </div>
             </details>
           {%- else -%}
-            {% render 'product-variant-options',
-              product: product,
-              option: option,
-              block: block,
-              picker_type: picker_type
-            %}
+            {%- if swatch_fold_limit > 0 -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type,
+                slice_mode: 'head',
+                slice_limit: swatch_fold_limit
+              %}
+              <div class="yp-swatches-extra" id="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"{% unless selected_beyond_limit %} hidden{% endunless %}>
+                {% render 'product-variant-options',
+                  product: product,
+                  option: option,
+                  block: block,
+                  picker_type: picker_type,
+                  slice_mode: 'tail',
+                  slice_limit: swatch_fold_limit
+                %}
+              </div>
+              <button
+                type="button"
+                class="yp-swatches-toggle"
+                aria-expanded="{% if selected_beyond_limit %}true{% else %}false{% endif %}"
+                aria-controls="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"
+                data-swatch-toggle
+              >
+                <span data-swatch-more{% if selected_beyond_limit %} hidden{% endif %}>
+                  {%- if swatch_fold_oos -%}{{ 'yarn_pdp.swatches_expand_oos' | t: count: swatch_fold_total }}{%- else -%}{{ 'yarn_pdp.swatches_expand_all' | t: count: swatch_fold_total }}{%- endif -%}
+                </span>
+                <span data-swatch-less{% unless selected_beyond_limit %} hidden{% endunless %}>{{ 'yarn_pdp.swatches_collapse' | t }}</span>
+                <span class="svg-wrapper yp-swatches-toggle__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+              </button>
+            {%- else -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type
+              %}
+            {%- endif -%}
           {%- endif -%}
         </fieldset>
       {%- elsif picker_type == 'button' -%}
-        <fieldset class="js product-form__input product-form__input--pill{% if color_group_mode == 'split' %} yp-color-options--split{% elsif color_group_mode == 'all_unavailable' %} yp-color-options--all-out{% endif %}">
+        <fieldset class="js product-form__input product-form__input--pill{% if color_group_mode == 'split' %} yp-color-options--split{% elsif color_group_mode == 'all_unavailable' %} yp-color-options--all-out{% endif %}{% if hide_single_option %} yp-option-single-hidden{% endif %}">
           {%- if show_selected_value -%}
             {%- liquid
               # 毛线只有颜色一个选项；后台默认名「选项 / Title」显示为「颜色」。
@@ -141,13 +248,47 @@
             <legend class="form__label">{{ localized_option_name | strip }}</legend>
           {%- endif -%}
           {%- if color_group_mode == 'split' -%}
-            {% render 'product-variant-options',
-              product: product,
-              option: option,
-              block: block,
-              picker_type: picker_type,
-              availability_filter: 'available'
-            %}
+            {%- if swatch_fold_limit > 0 -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type,
+                availability_filter: 'available',
+                slice_mode: 'head',
+                slice_limit: swatch_fold_limit
+              %}
+              <div class="yp-swatches-extra" id="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"{% unless selected_beyond_limit %} hidden{% endunless %}>
+                {% render 'product-variant-options',
+                  product: product,
+                  option: option,
+                  block: block,
+                  picker_type: picker_type,
+                  availability_filter: 'available',
+                  slice_mode: 'tail',
+                  slice_limit: swatch_fold_limit
+                %}
+              </div>
+              <button
+                type="button"
+                class="yp-swatches-toggle"
+                aria-expanded="{% if selected_beyond_limit %}true{% else %}false{% endif %}"
+                aria-controls="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"
+                data-swatch-toggle
+              >
+                <span data-swatch-more{% if selected_beyond_limit %} hidden{% endif %}>{{ 'yarn_pdp.swatches_expand_all' | t: count: swatch_fold_total }}</span>
+                <span data-swatch-less{% unless selected_beyond_limit %} hidden{% endunless %}>{{ 'yarn_pdp.swatches_collapse' | t }}</span>
+                <span class="svg-wrapper yp-swatches-toggle__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+              </button>
+            {%- else -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type,
+                availability_filter: 'available'
+              %}
+            {%- endif -%}
             <details class="yp-oos-group"{% if selected_is_unavailable %} open{% endif %}>
               <summary class="yp-oos-group__summary">
                 <span class="yp-oos-group__title">{{ 'yarn_pdp.oos_colors_toggle' | t: count: unavailable_count }}</span>
@@ -164,12 +305,46 @@
               </div>
             </details>
           {%- else -%}
-            {% render 'product-variant-options',
-              product: product,
-              option: option,
-              block: block,
-              picker_type: picker_type
-            %}
+            {%- if swatch_fold_limit > 0 -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type,
+                slice_mode: 'head',
+                slice_limit: swatch_fold_limit
+              %}
+              <div class="yp-swatches-extra" id="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"{% unless selected_beyond_limit %} hidden{% endunless %}>
+                {% render 'product-variant-options',
+                  product: product,
+                  option: option,
+                  block: block,
+                  picker_type: picker_type,
+                  slice_mode: 'tail',
+                  slice_limit: swatch_fold_limit
+                %}
+              </div>
+              <button
+                type="button"
+                class="yp-swatches-toggle"
+                aria-expanded="{% if selected_beyond_limit %}true{% else %}false{% endif %}"
+                aria-controls="YarnSwatchesExtra-{{ section.id }}-{{ option.position }}"
+                data-swatch-toggle
+              >
+                <span data-swatch-more{% if selected_beyond_limit %} hidden{% endif %}>
+                  {%- if swatch_fold_oos -%}{{ 'yarn_pdp.swatches_expand_oos' | t: count: swatch_fold_total }}{%- else -%}{{ 'yarn_pdp.swatches_expand_all' | t: count: swatch_fold_total }}{%- endif -%}
+                </span>
+                <span data-swatch-less{% unless selected_beyond_limit %} hidden{% endunless %}>{{ 'yarn_pdp.swatches_collapse' | t }}</span>
+                <span class="svg-wrapper yp-swatches-toggle__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+              </button>
+            {%- else -%}
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type
+              %}
+            {%- endif -%}
           {%- endif -%}
         </fieldset>
       {%- else -%}
