@@ -383,7 +383,8 @@
 
       if (typeof ResizeObserver === 'function') {
         this.heightObserver = new ResizeObserver((entries) => {
-          const height = Math.round(entries[0]?.borderBoxSize?.[0]?.blockSize ?? entries[0]?.contentRect?.height ?? 0);
+          const borderHeight = entries[0]?.borderBoxSize?.[0]?.blockSize;
+          const height = Math.round(borderHeight != null ? borderHeight : this.header.offsetHeight);
           if (height > 0) document.documentElement.style.setProperty('--header-height', `${height}px`);
         });
         this.heightObserver.observe(this.header);

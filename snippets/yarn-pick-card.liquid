@@ -119,10 +119,6 @@
       {%- if card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price -%}
         {%- assign card_has_was = true -%}
       {%- endif -%}
-      {%- assign card_resolved_kind = card_kind -%}
-      {%- if card_resolved_kind == blank and handmade -%}
-        {%- assign card_resolved_kind = 'finished' -%}
-      {%- endif -%}
       {%- if handmade -%}
         <span class="yx-product-card__spec">{{ 'yarn_project.card_handmade_note' | t }}</span>
       {%- else -%}
@@ -130,7 +126,7 @@
           {%- capture card_colors %}{% render 'yarn-card-color-count', count_product: card_product %}{% endcapture -%}
           {%- assign card_colors = card_colors | strip -%}
         {%- endunless -%}
-        <span class="yx-product-card__spec">{% if card_material != blank %}{{ card_material | escape }} · {% endif %}{% render 'yarn-card-spec', product: card_product, card_kind: card_resolved_kind %}</span>
+        <span class="yx-product-card__spec">{% if card_material != blank %}{{ card_material | escape }} · {% endif %}{% render 'yarn-card-spec', product: card_product, card_kind: card_kind %}</span>
       {%- endif -%}
       {%- if card_has_was -%}
         <s class="yx-product-card__was">{{ card_compare_at_price | money }}</s>
@@ -141,7 +137,7 @@
     {%- if card_line and card_product.metafields.yarn.card_line.value != blank -%}
       <span class="yx-product-card__line">{{ card_product.metafields.yarn.card_line.value | escape }}</span>
     {%- endif -%}
-    {%- capture card_cart_html -%}{%- render 'yarn-card-cart', cart_product: card_product, cart_url: card_url, card_kind: card_resolved_kind -%}{%- endcapture -%}
+    {%- capture card_cart_html -%}{%- render 'yarn-card-cart', cart_product: card_product, cart_url: card_url -%}{%- endcapture -%}
     {%- if card_cart_html != blank -%}
       <div class="yx-product-card__buy">{{ card_cart_html }}</div>
     {%- endif -%}

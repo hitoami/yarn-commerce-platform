@@ -7,9 +7,7 @@
   #175:图标与页头购物车同一个 icon-cart-empty.svg。
   cart_product:Product 对象。
 {% endcomment %}
-{%- if card_kind != blank -%}
-  {%- assign cart_kind = card_kind -%}
-{%- elsif cart_product.price > 0 -%}
+{%- if cart_product.price > 0 -%}
   {%- capture cart_kind -%}{%- render 'yarn-discovery-product-kind', product: cart_product -%}{%- endcapture -%}
 {%- else -%}
   {%- assign cart_kind = '' -%}

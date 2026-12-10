@@ -123,17 +123,19 @@
                   {%- for block in section.blocks -%}
                     {%- if block.type == 'entry' and block.settings.filter == cb_filter and block.settings.image != blank -%}
                       {%- assign cb_circle_image = block.settings.image -%}
-                      {%- break -%}
                     {%- endif -%}
                   {%- endfor -%}
                   {%- assign cb_n = 0 -%}
+                  {%- assign cb_image_picked = false -%}
+                  {%- if cb_circle_image != blank -%}{%- assign cb_image_picked = true -%}{%- endif -%}
                   {%- for cb_row in cb_token_rows -%}
                     {%- if cb_row contains cb_token -%}
                       {%- assign cb_n = cb_n | plus: 1 -%}
-                      {%- if cb_circle_image == blank -%}
+                      {%- unless cb_image_picked -%}
                         {%- assign cb_circle_product = collection.products[forloop.index0] -%}
                         {%- assign cb_circle_image = cb_circle_product.metafields.yarn.card_image.value | default: cb_circle_product.featured_image -%}
-                      {%- endif -%}
+                        {%- assign cb_image_picked = true -%}
+                      {%- endunless -%}
                     {%- endif -%}
                   {%- endfor -%}
                   {%- assign cb_value_key = 'yarn_collection.facet_' | append: cb_circle_group | append: '_' | append: cb_value -%}
