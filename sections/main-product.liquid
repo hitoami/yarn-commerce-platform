@@ -41,9 +41,7 @@
   {%- if has_accordion_block -%}
     {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
   {%- endif -%}
-  {%- unless settings.cart_type == 'drawer' -%}
-    {{ 'component-price.css' | asset_url | stylesheet_tag }}
-  {%- endunless -%}
+  {{ 'component-price.css' | asset_url | stylesheet_tag }}
   {{ 'component-slider.css' | asset_url | stylesheet_tag }}
   {%- if has_rating_block -%}
     {{ 'component-rating.css' | asset_url | stylesheet_tag }}
