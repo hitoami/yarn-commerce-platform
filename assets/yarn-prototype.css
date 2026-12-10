@@ -245,6 +245,31 @@ body:has(.yarn-hero) .yarn-seasonal__link:hover {
   background: var(--yarn-bg-surface);
 }
 
+/* 防止 Rise base.css 里 .quantity__button:focus 涂白底+z-index:2 把胶囊左右圆角边框盖掉。 */
+.quantity {
+  overflow: hidden;
+}
+
+.quantity::before,
+.quantity::after {
+  border-radius: var(--yarn-radius-field);
+}
+
+.quantity__button:focus,
+.quantity__button:focus-visible,
+.quantity__input:focus,
+.quantity__input:focus-visible {
+  background-color: transparent;
+  z-index: auto;
+}
+
+.quantity__button:focus-visible,
+.quantity__input:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: -3px;
+  border-radius: var(--yarn-radius-pill);
+}
+
 /* One focus ring for the whole storefront. */
 *:focus-visible {
   outline: var(--yarn-focus-width) solid var(--yarn-focus);

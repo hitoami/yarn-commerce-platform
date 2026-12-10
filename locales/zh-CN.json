@@ -653,7 +653,10 @@
     "spec_color_type": "花色",
     "spec_works": "适合织什么",
     "works_cta": "查看材料包 →",
-    "works_note_editorial": "按团数算好，教程在官方 LINE 免费领取"
+    "works_note_editorial": "按团数算好，教程在官方 LINE 免费领取",
+    "swatches_expand_all": "展开全部 {{ count }} 色",
+    "swatches_expand_oos": "展开全部 {{ count }} 色参考",
+    "swatches_collapse": "收起部分色号"
   },
   "yarn_project": {
     "kit_step1_title": "下单买线",

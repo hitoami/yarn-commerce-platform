@@ -653,7 +653,10 @@
     "spec_color_type": "Colour",
     "spec_works": "Great for",
     "works_cta": "View kit →",
-    "works_note_editorial": "Pre-measured yarn balls with free pattern via LINE"
+    "works_note_editorial": "Pre-measured yarn balls with free pattern via LINE",
+    "swatches_expand_all": "Show all {{ count }} colors",
+    "swatches_expand_oos": "View all {{ count }} color references",
+    "swatches_collapse": "Show fewer colors"
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",
