@@ -28,9 +28,9 @@ test('every display-font rule is covered by the Japanese heading tracking list',
   assert.deepEqual(missing, [], `把这些选择器加进 yarn-design-tokens.css 的日文标题字距列表：\n${missing.join('\n')}`);
 });
 
-test('Japanese pages load exactly the rounded fonts the tokens name', () => {
+test('Japanese pages load Kiwi Maru from Shopify Files and system rounded body stack', () => {
   const tokens = read('assets/yarn-design-tokens.css');
   assert.match(tokens, /--yarn-display: 'Kiwi Maru'/);
-  assert.match(tokens, /--yarn-body: 'Zen Maru Gothic'/);
-  assert.match(read('layout/theme.liquid'), /family=Kiwi\+Maru:wght@500&family=Zen\+Maru\+Gothic:wght@400;500&/);
+  assert.match(tokens, /--yarn-body: 'Hiragino Maru Gothic ProN'/);
+  assert.match(read('layout/theme.liquid'), /font-hitoami-v1-ja\.css/);
 });

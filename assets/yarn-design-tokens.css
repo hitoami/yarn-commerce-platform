@@ -1,30 +1,46 @@
-/* Issue 340（用户 2026-11-07 选定）：三语都用圆润风格——日文 Kiwi Maru 标题 + Zen Maru Gothic 正文（#326 原样），
-   中文思源黑体 Noto Sans SC（标题正文同一款，400 / 500；2026-11-20 取代缺简体字的 Huninn），英文 Nunito 标题 + Source Sans 3 正文。字体只在这里按语言指定，页面只引用 --yarn-display / --yarn-body。 */
+/* 2026-12-10 方案 A（Shopify Files 同源托管）：三语均用单字重特色标题定调「暖纸手作编织志」温度，中/日正文走 0 KB 高质量系统栈，英文独立走 Fraunces (SOFT=100) + DM Sans。字体只在这里按语言指定，页面只引用 --yarn-display / --yarn-body。 */
+@font-face {
+  font-family: 'Kiwi Maru Fallback';
+  src: local('Hiragino Maru Gothic ProN'), local('Hiragino Sans'), local('BIZ UDPGothic'), local('Yu Gothic UI'), local('Meiryo');
+  ascent-override: 116%;
+  descent-override: 28.8%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'LXGW WenKai Fallback';
+  src: local('PingFang SC'), local('Hiragino Sans GB'), local('Microsoft YaHei');
+  ascent-override: 92.8%;
+  descent-override: 25.6%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Fraunces Fallback';
+  src: local('Georgia'), local('Times New Roman');
+  size-adjust: 105%;
+  ascent-override: 93%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
 :root {
-  --yarn-display: 'Kiwi Maru', 'Zen Maru Gothic', serif;
-  --yarn-body: 'Zen Maru Gothic', sans-serif;
+  /* 日文：Kiwi Maru (500) 标题 + 原生丸体优先正文栈（iOS/macOS 原生冬青丸体 0 KB，Windows 回退 BIZ UDPGothic / Yu Gothic UI）。 */
+  --yarn-display: 'Kiwi Maru', 'Kiwi Maru Fallback', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'BIZ UDPGothic', 'Yu Gothic UI', sans-serif;
+  --yarn-body: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'BIZ UDPGothic', 'Yu Gothic UI', 'Meiryo', sans-serif;
 }
 :root:lang(en) {
-  /* 英文页里夹带的日文（商品名等）落到 Zen Maru Gothic，保持圆润。 */
-  --yarn-display: 'Nunito', 'Zen Maru Gothic', sans-serif;
-  --yarn-body: 'Source Sans 3', 'Zen Maru Gothic', sans-serif;
+  /* 英文：Fraunces (SOFT=100, 600 映射 500-600) 标题 + DM Sans (400-600) 正文，不再加载日文字体库。 */
+  --yarn-display: 'Fraunces', 'Fraunces Fallback', Georgia, serif;
+  --yarn-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 :root:lang(zh) {
-  /* 2026-11-20：思源黑体简体字全、标点按简体习惯靠左下；不再用 Huninn（繁体字形，缺简体字时混进系统字体）。 */
-  --yarn-display: 'Noto Sans SC', sans-serif;
-  --yarn-body: 'Noto Sans SC', sans-serif;
+  /* 中文：霞鹜文楷 GB Lite (Medium 500，完整覆盖 GB2312 6763 简体字) 标题 + 系统无衬线正文（0 KB，小字规格清晰）。 */
+  --yarn-display: 'LXGW WenKai GB Lite', 'LXGW WenKai Fallback', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --yarn-body: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
 }
-/* Issue 311：衬线标题字体只加载 500 一档；禁止浏览器把 600 / 700 伪加粗（会发糊、发硬），没加载的字重回落到最接近的真实字重。 */
+/* Issue 311：标题字体只加载单档主字重；禁止浏览器伪加粗（会发糊、发硬），没加载的字重回落到最接近的真实字重。 */
 html { font-synthesis-weight: none; }
 
-/* Japanese: proportional kana and punctuation. Set on every element because the `font` shorthand resets it. */
-:root:lang(ja),
-:root:lang(ja) * {
-  font-feature-settings: "palt";
-}
-
-/* #326：Kiwi Maru / Zen Maru Gothic 的 Google Fonts 版不带 palt，假名等宽排列；日文标题统一收紧 −0.05em（实测区块标题宽度与原 Noto + palt 一致）。
-   选择器 = 所有用标题字体的规则；:is() 取其中最高的优先级，盖过各组件为 Noto 调的字距。新增标题字体规则时同步加到这里。正文不调。 */
+/* Issue 326：Kiwi Maru 假名偏宽，日文标题统一收紧 -0.05em。
+   选择器 = 所有用标题字体的规则；:is() 取其中最高的优先级，盖过各组件字距。新增标题字体规则时同步加到这里。正文不调。 */
 :root:lang(ja) :is(
   h1, h2, h3, h4, h5, .h0, .h1, .h2, .h3, .h4, .h5,
   .cart-disclosure-modal__title, .hitoami-heading, .hitoami-story h2,
@@ -49,6 +65,14 @@ html { font-synthesis-weight: none; }
   .yig-profile__handle, .yig-hub__heading, .yig-pdp__title, .yig-lightbox__m-title, .yig-lightbox__title
 ) {
   letter-spacing: -0.05em;
+}
+/* 纯拉丁 IG 账号不吃日文负字距，避免 @hitoami_official 字母挤紧。 */
+:root:lang(ja) .yig-profile__handle {
+  letter-spacing: 0;
+}
+/* 覆盖 base.css 遗留给英文标题的 +0.06rem 字距，Fraunces 大字轻收更利落。 */
+:root:lang(en) :is(h1, h2, h3, h4, h5, .h0, .h1, .h2, .h3, .h4, .h5) {
+  letter-spacing: -0.015em;
 }
 html[lang]:root {
   --font-body-family: var(--yarn-body);
