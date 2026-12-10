@@ -132,6 +132,8 @@ test('PDP hero polish hides single-value options, folds long color walls, remove
   assert.match(section, /yp-yarn--sold-out/);
   assert.match(section, /yp-yarn-badge--meta/);
   assert.match(section, /yp-yarn-subtitle/);
+  const protoCss = read('assets/yarn-prototype.css');
+  assert.match(protoCss, /\.quantity__button:focus[\s\S]*background-color:\s*transparent/);
 });
 
 test('PDP related products reuse homepage yarn-pick-card and keep recommendation tracking', () => {
