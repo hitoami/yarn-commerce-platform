@@ -1,19 +1,16 @@
 {% comment %}
-  商品间互链出口卡(卡片家族 yx-exit,Issue #55 C 裁决):
-  一律数据驱动——metafield 有真实配对才显示配对卡;毛线侧允许降级为诚实的通用入口。
-  kind:
-    'yarn'            kit PDP → 相关毛线(metafield yarn.related_products 列表;
-                      无配对时降级为「想配自己的线?毛线精选」通用入口)
-    'finished'        kit PDP → 同款成品(metafield yarn.finished_counterpart 单引用;无则不渲染)
-    'kits-teaser'     毛线 PDP → 编织包(metafield yarn.related_kits 列表;
-                      无配对时降级为「想看看线能织成什么?」通用入口)
-    'kit-from-finished' 成品 PDP → 配套编织包(metafield yarn.kit_counterpart 单引用;无则不渲染)
+  商品间互链出口卡（卡片家族 yx-exit，方案 B 纯 Product 架构）：
+  一律数据驱动，目标商品必须可售（available 且 price > 0）才渲染配对卡：
+    'yarn'              kit PDP → 所用毛线（product.metafields.kit.yarns 列表；无配对时降级为毛线精选入口）
+    'finished'          kit PDP → 同款成品（product.metafields.kit.finished_product 单引用；未发布或售罄自动隐藏）
+    'kit-from-finished' 成品 PDP → 同款材料包（反查 collections['knit-kits'].products 匹配 kit.finished_product；材料包售罄自动隐藏）
+    'product'           指定商品 PDP 的紧凑出口卡（target 为商品对象，cta_label 为已翻译文案）
 {% endcomment %}
 {%- liquid
   assign cross_kind = kind | default: 'yarn'
 -%}
 {%- if cross_kind == 'yarn' -%}
-  {%- assign related = product.metafields.yarn.related_products.value -%}
+  {%- assign related = product.metafields.kit.yarns.value -%}
   {%- assign yarn_collection = collections['yarn'] -%}
   <aside class="yx-exit">
     <div>
@@ -38,56 +35,41 @@
     {%- if related == blank or related.count == 0 -%}<p class="yx-exit__note">{{ 'yarn_project.pairing_note' | t }}</p>{%- endif -%}
   </aside>
 {%- elsif cross_kind == 'finished' -%}
-  {%- assign fin = product.metafields.yarn.finished_counterpart.value -%}
-  {%- if fin != blank -%}
+  {%- assign fin = product.metafields.kit.finished_product.value -%}
+  {%- if fin != blank and fin.available and fin.price > 0 -%}
     <aside class="yx-exit yx-exit--compact">
       <div class="yx-exit__media"><a href="{{ fin.url }}">{%- if fin.featured_image != blank -%}{{ fin.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: fin.title }}{%- endif -%}</a></div>
       <div>
         <h3 class="yx-exit__title">{{ 'yarn_project.kit_finished_link' | t }}</h3>
-        <p class="yx-exit__text">{{ fin.title | escape }}</p>
+        <p class="yx-exit__text">{{ fin.title | escape }} · {{ fin.price | money_without_trailing_zeros }}</p>
       </div>
-      <a class="yx-exit__cta" href="{{ fin.url }}"><span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
+      <a class="yx-exit__cta" href="{{ fin.url }}">{{ 'yarn_project.kit_view_finished' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
     </aside>
   {%- endif -%}
-{%- elsif cross_kind == 'kits-teaser' -%}
-  {%- assign kits = product.metafields.yarn.related_kits.value -%}
-  {%- assign kits_collection = collections['knit-kits'] -%}
-  <aside class="yx-exit">
-    <div>
-      {%- if kits != blank and kits.count > 0 -%}
-        <h3 class="yx-exit__title">{{ 'yarn_project.yarn_makes_what' | t }}</h3>
-      {%- else -%}
-        <h3 class="yx-exit__title">{{ 'yarn_project.yarn_makes_what_teaser' | t }}</h3>
-      {%- endif -%}
-      <a class="yx-exit__cta" href="{{ kits_collection.url | default: routes.all_products_collection_url }}">{{ 'yarn_project.view_kits' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
-    </div>
-    <div class="yx-exit__media yx-exit__media--row">
-      {%- if kits != blank and kits.count > 0 -%}
-        {%- for rp in kits limit: 3 -%}
-          <a href="{{ rp.url }}">{%- if rp.featured_image != blank -%}{{ rp.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '88px', loading: 'lazy', alt: rp.title }}{%- endif -%}</a>
-        {%- endfor -%}
-      {%- elsif kits_collection != blank -%}
-        {%- for rp in kits_collection.products limit: 2 -%}
-          <a href="{{ rp.url }}">{%- if rp.featured_image != blank -%}{{ rp.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '88px', loading: 'lazy', alt: rp.title }}{%- endif -%}</a>
-        {%- endfor -%}
-      {%- endif -%}
-    </div>
-    {%- if kits == blank or kits.count == 0 -%}<p class="yx-exit__note">{{ 'yarn_project.pairing_note' | t }}</p>{%- endif -%}
-  </aside>
 {%- elsif cross_kind == 'kit-from-finished' -%}
-  {%- assign kit = product.metafields.yarn.kit_counterpart.value -%}
-  {%- if kit != blank -%}
-    <aside class="yx-exit">
+  {%- comment -%}shortcut: 遍历 collections['knit-kits'].products 最多 50 件，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
+  {%- assign matched_kit = blank -%}
+  {%- assign kits_col = collections['knit-kits'] -%}
+  {%- if kits_col != blank -%}
+    {%- for candidate in kits_col.products -%}
+      {%- assign candidate_fin = candidate.metafields.kit.finished_product.value -%}
+      {%- if candidate_fin != blank and candidate_fin.id == product.id -%}
+        {%- assign matched_kit = candidate -%}
+        {%- break -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+  {%- if matched_kit != blank and matched_kit.available and matched_kit.price > 0 -%}
+    <aside class="yx-exit yx-exit--compact">
+      <div class="yx-exit__media"><a href="{{ matched_kit.url }}">{%- if matched_kit.featured_image != blank -%}{{ matched_kit.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: matched_kit.title }}{%- endif -%}</a></div>
       <div>
         <h3 class="yx-exit__title">{{ 'yarn_project.make_it_yourself' | t }}</h3>
-        <p class="yx-exit__text">{{ 'yarn_project.make_it_yourself_sub' | t }}</p>
-        <a class="yx-exit__cta" href="{{ kit.url }}">{{ 'yarn_project.view_matching_kit' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
+        <p class="yx-exit__text">{{ matched_kit.title | escape }} · {{ matched_kit.price | money_without_trailing_zeros }}</p>
       </div>
-      <div class="yx-exit__media"><a href="{{ kit.url }}">{%- if kit.featured_image != blank -%}{{ kit.featured_image | image_url: width: 400 | image_tag: widths: '200, 400', sizes: '(min-width: 750px) 320px, 40vw', loading: 'lazy', alt: kit.title }}{%- endif -%}</a></div>
+      <a class="yx-exit__cta" href="{{ matched_kit.url }}">{{ 'yarn_project.view_matching_kit' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
     </aside>
   {%- endif -%}
 {%- elsif cross_kind == 'product' -%}
-  {%- comment -%} 内容页等场景 → 指定商品 PDP 的紧凑出口卡;target 为商品对象,cta_label 为已翻译文案 {%- endcomment -%}
   {%- if target != blank -%}
     <aside class="yx-exit yx-exit--compact">
       <div class="yx-exit__media"><a href="{{ target.url }}">{%- if target.featured_image != blank -%}{{ target.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: target.title }}{%- endif -%}</a></div>

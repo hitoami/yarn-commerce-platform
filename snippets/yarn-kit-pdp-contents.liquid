@@ -1,0 +1,19 @@
+{%- comment -%}
+  方案 B 材料包加购区实时内容卡：读当前选中 Variant 的 kit.contents 与 Product 的 kit.tools。
+  切换配色时，assets/product-info.js 通过 #KitContents-<section_id> 自动同步刷新。
+{%- endcomment -%}
+{%- liquid
+  assign kit_variant = product.selected_or_first_available_variant
+  assign kit_contents = kit_variant.metafields.kit.contents.value | append: '' | strip
+  assign kit_tools = product.metafields.kit.tools.value | append: '' | strip
+-%}
+<div class="yk-pdp-contents{% if kit_contents == blank and kit_tools == blank %} hidden{% endif %}" id="KitContents-{{ section_id }}" role="status" aria-live="polite">
+  {%- if kit_contents != blank -%}
+    <p class="yk-pdp-contents__label">{{ 'yarn_project.kit_selected_contents' | t }}</p>
+    <p class="yk-pdp-contents__value" data-proof-content>{{ kit_contents | escape }}</p>
+  {%- endif -%}
+  <p class="yk-pdp-contents__note">
+    {{- 'yarn_project.kit_check_no_tools' | t -}}
+    {%- if kit_tools != blank -%} · {{ 'yarn_project.kit_self_supply' | t }}：{{ kit_tools | escape }}{%- endif -%}
+  </p>
+</div>

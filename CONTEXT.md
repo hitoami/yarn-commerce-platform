@@ -25,15 +25,15 @@ _Avoid_: Inspiration, Published Project
 _Avoid_: Project, Tutorial
 
 **Project Kit**:
-某个 Project 打包好的实物商品，团队与消费者称「材料包」。它是独立 Product（2026-11-14 用户决定）：有自己的库存和售价，每种固定配色是一个 Variant；购物车中是材料包 Variant 本身，不拆成毛线。
-_Avoid_: Project, Tutorial
+打包好的实物材料包商品，团队与消费者称「材料包」。它是独立 Shopify Product（`Product type = 编织包`，自动归入 `knit-kits` 集合，使用 `product.kit.json` 模板）：有自己的库存、售价、多图画廊与固定配色 Variant；购物车中是材料包 Variant 本身，不拆成毛线。通过 4 个 Product 元字段（`kit.yarns`、`kit.tools`、`kit.video_url`、`kit.finished_product`）与 1 个 Variant 元字段（`kit.contents`）管理内容。
+_Avoid_: Tutorial
 
 **Season Feature（本季主推）**:
 按季节编辑的毛线专题内容页（`/pages/season`），只介绍目录内毛线并链接到毛线详情，本身不可购买，也不是 Collection 的替代。
 _Avoid_: Season Collection, Kit
 
 **Finished Piece（成品）**:
-可直接购买的手工实物，是 Product 的一种。当前独立购买，不与材料包互链；按实际库存展示余量，售罄保留。
+可直接购买的手工实物，是 Product 的一种（`Product type = 手工成品`，自动归入 `finished-goods` 集合）。按实际库存展示余量，售罄保留。同款成品与材料包允许轻量双向互链（由材料包单向填写 `kit.finished_product` 自动双向生效），但保持独立商品与独立购买。
 _Avoid_: Member Work, Project
 
 **Yarn Product（毛线）**:
@@ -61,7 +61,7 @@ Project Kit 里装的一项毛线及其团数，用于向顾客说明包里有�
 _Avoid_: Variant, Copied Product
 
 **Tutorial**:
-帮助完成 Project 的图解、视频或步骤资料。只随 Project Kit 提供：购买材料包后发送到下单邮箱；只买毛线不提供（2026-11-14 用户决定）。本轮没有站内教程阅读。
+帮助完成作品的视频或图解资料。2026-12-13 决定：官方视频教程通过 `kit.video_url` 直接在材料包商品页内播放；无视频的纯图解材料包自动隐藏视频区。
 _Avoid_: Project
 
 **Customization Inquiry**:
@@ -116,8 +116,8 @@ _Avoid_: Project, Product
 - **Material Requirement** 描述制作要求；**Product Recommendation** 关联适用商品。**Kit Components** 只说明 **Project Kit** 里装了什么，不参与它的库存与定价。
 - 顾客只能在 **Project Kit** 已有的固定配色 **Variant** 里选，不能自己换线或换色；材料包售罄按它自己的库存显示。
 - **Project** 的公开完整性与库存不同：材料包售罄不自动隐藏真实作品。
-- **Finished Piece** 独立销售，当前不与材料包互链，不推定顾客可以从成品购买材料或教程。
-- **Tutorial** 只随 **Project Kit** 的订单发送到邮箱；购买毛线（包括材料包里用到的同款毛线）不获得教程。
+- **Finished Piece** 独立销售，可与同款 **Project Kit** 轻量双向互链（目标商品售罄或未发布时自动隐藏互链卡），不合并购买或库存。
+- **Tutorial** 视频通过 `kit.video_url` 直接在材料包商品页内播放。
 - **Visitor** 可以浏览并购买；**Shopify Customer** 是商业身份记录，可能早于首笔订单。**Buyer** 表示已购买角色，不是额外账号。
 - **Favorite**、**My Project**、**Making**、**Member Work** 与社区属于各自既有或后续平台范围，不能从材料包购买推定已经创建制作记录或获得创作者身份。
 

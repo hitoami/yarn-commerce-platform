@@ -242,7 +242,7 @@
         "step_3_note": "",
         "step_3_note_zh": "",
         "step_3_note_en": "",
-        "projects": [],
+        "kit_products": [],
         "limit": 4,
         "all_link": "/pages/kits",
         "all_label": "編みキットをすべて見る",
@@ -356,9 +356,9 @@
         "line_heading": "hitoami 公式 LINE",
         "line_heading_zh": "hitoami 官方 LINE",
         "line_heading_en": "hitoami on LINE",
-        "line_text": "糸選び、必要な量、作り方の受け取りまで、気軽にどうぞ。",
-        "line_text_zh": "选线、算用量、领取教程，都可以问我们。",
-        "line_text_en": "Ask us about yarn, amounts and getting your pattern.",
+        "line_text": "糸選びや必要な玉数など、気軽にどうぞ。",
+        "line_text_zh": "选线、算用量、配线建议，都可以问我们。",
+        "line_text_en": "Ask us about yarn choices and how much you need.",
         "line_cta": "LINE で友だち追加",
         "line_cta_zh": "添加 LINE 好友",
         "line_cta_en": "Add us on LINE"
@@ -373,9 +373,9 @@
             "title": "初心者でも編めますか？",
             "title_zh": "新手也能织吗？",
             "title_en": "Can beginners knit these?",
-            "text": "材料セットには完成写真と必要な毛糸の量が書いてあります。作り方はご注文後に公式 LINE でお届けし、わからないところはそのまま LINE で質問できます。",
-            "text_zh": "材料包页面写有成品照片和所需毛线用量。下单后通过官方 LINE 发送教程，不明白的地方也可以直接在 LINE 上提问。",
-            "text_en": "Each yarn set shows a photo of the finished piece and how much yarn you need. We send the instructions through our official LINE after you order, and you can ask questions there too."
+            "text": "編みキットには完成写真と必要な毛糸のカラー・玉数がすべて揃っています。動画付きキットは商品ページでそのまま視聴でき、わからないところは LINE でも質問できます。",
+            "text_zh": "材料包已按作品配好毛线色号和团数。附视频教程的材料包可在商品页直接观看，不明白的地方也可以在 LINE 上咨询。",
+            "text_en": "Each knitting kit comes with the yarn colours and quantities worked out for you. Video guides can be watched right on the kit page, and you can ask questions on LINE too."
           }
         },
         "item-2": {
@@ -384,9 +384,9 @@
             "title": "毛糸は何玉買えばいいですか？",
             "title_zh": "毛线要买几团？",
             "title_en": "How many balls of yarn should I buy?",
-            "text": "材料セットのページに、作品に必要な玉数を書いています。迷ったときは LINE でご相談ください。",
+            "text": "編みキットのページに、作品に必要な玉数を書いています。迷ったときは LINE でご相談ください。",
             "text_zh": "材料包页面写有作品所需的团数。拿不准时，欢迎通过 LINE 咨询。",
-            "text_en": "Each yarn set page lists the number of balls the project needs. If you are unsure, ask us on LINE."
+            "text_en": "Each knitting kit page lists the number of balls the project needs. If you are unsure, ask us on LINE."
           }
         },
         "item-3": {
@@ -395,9 +395,9 @@
             "title": "作り方はどこで見られますか？",
             "title_zh": "在哪里看教程？",
             "title_en": "Where can I find the instructions?",
-            "text": "ご注文後、公式 LINE で注文番号と作品名をお知らせいただくと、スタッフが確認して作り方をお送りします。",
-            "text_zh": "下单后，请通过官方 LINE 告知订单号和作品名称，店员核对后会发送教程。",
-            "text_en": "After ordering, send your order number and project name through our official LINE. Our staff will check your order and send the instructions."
+            "text": "動画チュートリアル付きの編みキットは、各商品ページ内でそのまま動画をご覧いただけます。",
+            "text_zh": "附视频教程的材料包，可以直接在对应材料包的商品页内观看视频教程。",
+            "text_en": "For kits with video tutorials, you can watch the step-by-step video directly on the kit product page."
           }
         },
         "item-4": {

@@ -38,6 +38,12 @@
   {% endif %}
 >
   {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+  {%- if product_kind == 'kit' -%}
+    {{ 'yarn-kit-pdp.css' | asset_url | stylesheet_tag }}
+    {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
+  {%- elsif product_kind == 'finished' -%}
+    {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
+  {%- endif -%}
   {%- if has_accordion_block -%}
     {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
   {%- endif -%}
@@ -308,13 +314,10 @@
                 {%- when 'description' -%}
                   <div class="product__description rte quick-add-hidden" {{ block.shopify_attributes }}>
                     {% if product_kind == 'kit' %}
-                      {{ 'yarn-kit-story.css' | asset_url | stylesheet_tag }}
-                      {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
-                      {% comment %}Full kit narrative follows the purchase section.{% endcomment %}
+                      {% comment %}Full kit narrative follows the purchase section (snippets/yarn-kit-pdp-body.liquid).{% endcomment %}
                     {% elsif yarn_pdp %}
                       {% comment %}Rendered after the price; see the price block.{% endcomment %}
                     {% elsif product_kind == 'finished' %}
-                      {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
                       {% assign show_product_details = true %}
                     {% else %}
                       {% render 'yarn-product-description', product: product %}
@@ -651,6 +654,9 @@
                     product_form_id: product_form_id,
                     show_selected_value: yarn_pdp
                   %}
+                  {%- if product_kind == 'kit' -%}
+                    {%- render 'yarn-kit-pdp-contents', product: product, section_id: section.id -%}
+                  {%- endif -%}
                 {%- when 'buy_buttons' -%}
                   {%- assign show_pickup = true -%}
                   {%- if yarn_pdp -%}{%- assign show_pickup = false -%}{%- endif -%}
@@ -662,7 +668,10 @@
                     show_pickup_availability: show_pickup
                   -%}
                   {%- if product_kind == 'kit' -%}
+                    {%- render 'yarn-kit-crosslinks', product: product, kind: 'finished' -%}
                     {%- render 'yarn-kit-crosslinks', product: product, kind: 'yarn' -%}
+                  {%- elsif product_kind == 'finished' -%}
+                    {%- render 'yarn-kit-crosslinks', product: product, kind: 'kit-from-finished' -%}
                   {%- endif -%}
                 {%- when 'rating' -%}
                   {%- if product.metafields.reviews.rating.value != blank -%}
@@ -870,11 +879,7 @@
       {%- endif -%}
 
       {%- if product_kind == 'kit' -%}
-        <div class="yarn-kit-story-full">
-          {% render 'yarn-kit-story', product: product, part: 'about', fallback: 'raw' %}
-          {% render 'yarn-kit-story', product: product, part: 'body', fallback: 'none', show_fact_icons: true %}
-          {% render 'yarn-kit-story', product: product, part: 'faq', fallback: 'none' %}
-        </div>
+        {% render 'yarn-kit-pdp-body', product: product, section_id: section.id %}
       {%- endif -%}
 
       {%- if yarn_pdp -%}

@@ -1,45 +1,40 @@
-# 内容队员上手：用 Shopify 维护作品、配件与库存
+# 内容队员上手：用 Shopify 维护毛线、材料包、成品与库存
 
-任务来源：[Issue #15](https://github.com/hitoami/yarn-commerce-platform/issues/15)。当前首页与作品体验已经由 [Issue #23](https://github.com/hitoami/yarn-commerce-platform/issues/23) 和 [PR #24](https://github.com/hitoami/yarn-commerce-platform/pull/24) 更新；本页按当前 `main` 说明日常入口，不保留旧版首页结构。
+本页按当前方案 B（纯 Shopify Product 架构，2026-12-13 起停用 `yarn_project` / `yarn_material`）说明日常后台入口与操作规则。
 
-## 先理解四类内容
+## 先理解三类商品与库存
 
 | 内容 | Shopify 入口 | 维护什么 |
 | --- | --- | --- |
-| 编织作品（Project） | [内容 → 元对象 → 编织作品](https://admin.shopify.com/store/tutaka-54/content/metaobjects/entries/yarn_project) | 作品名称、图片、难度、制作准备、教程、配件与成品关系 |
-| 作品配件 | [内容 → 元对象 → 作品配件](https://admin.shopify.com/store/tutaka-54/content/metaobjects/entries/yarn_material) | 每项毛线、工具或其他材料的类型、图片、规格、供给方式、建议采购数量和具体 Variant |
-| 商品与 Variant | [Products](https://admin.shopify.com/store/tutaka-54/products) | 商品标题、图片、规格、价格和可售配置 |
-| 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 每个 Variant 在各地点的真实库存 |
+| 毛线 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 毛线`） | 标题、图库、色号 Variant、8 个毛线核心元字段、自动归入 `yarn` 集合 |
+| 材料包（编织包） | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 编织包`，模板选 `kit`） | 标题、实拍图、固定配色 Variant（含 `kit.contents` 与含色号的 SKU）、`kit.yarns` / `kit.tools` / `kit.video_url` / `kit.finished_product`，自动归入 `knit-kits` 集合 |
+| 手工成品 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 手工成品`） | 标题、成品实拍图（不含毛线球合照）、配色 Variant、独立售价与真实库存，自动归入 `finished-goods` 集合 |
+| 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 每个 Variant 在各地点的真实库存（全部开启库存跟踪并禁止超卖） |
 
-Shopify Product、Variant、价格和库存始终是交易事实来源。作品和作品配件只引用商品，不复制价格或库存。一个作品可以只提供部分材料；需自备或资料待补的项目继续显示，不把部分供给称为完整材料包。
+## 新增一款材料包
 
-## 新增一件作品
+1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 新建商品，Handle 用简短英文（如 `kit-yukichan-fluffy-scarf`），**产品类型（Product type）填 `编织包`**（不翻译），**主题模板（Theme template）选 `kit`**。
+2. 上传成品平铺图、上身图和毛线合照；设置规格名 `配色` 并建立各固定配色 Variant，给每个配色绑定对应上身图、独立售价、独立库存、含色号×团数的 SKU（方便仓库拣货），以及 Variant 元字段 **`kit.contents`**（例如 `雪宝 58号×2团 ＋ 63号×2团（共4团）`）。
+3. 填写 Product 元字段：
+   - **`yarn.subtitle`**：一句话短简介
+   - **`kit.yarns`**：选择用到的店铺毛线商品（自动驱动毛线详情页「用这款线能织」）
+   - **`kit.tools`**：需自备的工具（如 `9mm 棒针`，留空显示通用提示）
+   - **`kit.video_url`**：YouTube 官方教程链接（可选；无视频的纯图解材料包留空即可自动隐藏视频区）
+   - **`kit.finished_product`**：如同时售卖同款手工成品，单向关联成品商品（自动触发材料包 ↔ 成品双向轻量互链，售罄自动隐藏）
+4. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 补齐日文和英文翻译（含标题、描述、选项名、配色名、`yarn.subtitle`、`kit.tools`、`kit.contents`）。
+5. 确认已勾选 **Online Store** 销售渠道，在手机（390）与桌面（1440）检查日/中/英三语展示与加购。
 
-1. 在“编织作品”中新建 Entry。第一次保存先使用简短 ASCII 名称，例如 `demo-pouch`，让 Shopify 生成合法 Handle。
-2. 保存后把标题改为中文，保留已有 Handle。填写简介、封面、类别、难度、预计时间、制作准备和教程。
-3. 内部演示内容把发布范围设为“仅内部原型”。未知的用量、适配、教程来源或供货情况明确写“待核实”，不要猜测。
-4. 在“逐项配件清单”选择现有配件，或就地新建配件。按实际展示顺序排列。
-5. 回到未发布 Theme 预览，检查作品卡、详情、材料清单和教程。只有完成内容与素材审核后，才把条目当作可公开作品。
-6. 如需放入首页精选，在 Theme Editor 的“作品库与新手精选”中选择该 Project，并调整“新手精选及顺序”。
+## 新增一款手工成品
 
-完整字段与编辑规则见[编织作品内容模型](project-content-model.md)和[作品团队演示操作指南](project-prototype-operator-guide.md)。
-
-## 添加或替换一项配件
-
-1. 打开“作品配件”，填写名称、规格与用途，并选择毛线、工具或其他材料。每个作品的毛线配件必须配图。
-2. 选择供给方式：本店提供、需自行准备或信息待补充。
-3. 本店提供的配件关联具体商品 Variant。缺少有效关联时不显示购买按钮；缺货状态直接读取 Shopify 库存。
-4. 填写建议采购数量和必要说明。采购件数不等于作品实际耗用量；未经核实的数量必须标记待核实。
-5. 如果一条配件被多个作品引用，修改会同步影响所有引用它的作品。规格或用途不同就新建一条，不覆盖原记录。
-
-顾客逐项选择购买，工具不会自动加入购物车。替换关联 Variant 后，需要重新检查商品页、库存状态和购物车中的作品来源信息。
+1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 新建商品，**产品类型填 `手工成品`**（不翻译），自动归入 `finished-goods` 集合。
+2. 只上传成品实拍图（不放毛线球合照），设置配色 Variant、独立售价、开启库存跟踪与禁止超卖（`DENY`），无需新增专用元字段。
+3. 如与某款材料包为同款，只需在对应材料包的 `kit.finished_product` 里关联它，成品页会自动出现「想自己织同款？」材料包入口。
 
 ## 补货和盘点
 
-- 日常库存从 Inventory 入口维护，以 Variant 为一行。先按商品、SKU 或地点筛选，再批量编辑需要修改的行。
+- 日常库存从 Inventory 入口维护，以 Variant 为一行。材料包与单卖毛线库存分开计算；上架材料包时请线下预留对应团数毛线。
 - 操作前先确认是在“增加本次到货数量”还是“把现有数量改成盘点结果”；两者含义不同，不能混用。
-- 同一 Variant 被多个作品引用时只改这一处，作品页会读取新的可售状态。
-- 不在 Project、配件说明或 Theme 设置中手写“有货”“缺货”或库存数字。
+- 不在描述或 Theme 设置中手写“有货”“缺货”或库存数字。
 - 大批量导入前先导出备份，并用少量行验证列、地点和数量含义；不要用不完整的商品文件覆盖 Variant 结构。
 
 ## 中文、日文和英文
