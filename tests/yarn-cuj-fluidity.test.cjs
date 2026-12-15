@@ -263,8 +263,7 @@ test('Review regressions: drawer empty-space click, sticky header bounds on bfca
   assert.match(recipientForm, /event\.data\.sectionId === this\.dataset\.sectionId && event\.data\.variant/);
 
   // Minor #2: CartDrawer restores focus when re-rendered while already .active
-  assert.match(cartDrawerJs, /const wasActive = this\.classList\.contains\('active'\)/);
-  assert.match(cartDrawerJs, /if \(wasActive \|\| reducedMotion \|\| !inner\)/);
+  assert.match(cartDrawerJs, /if \(this\.classList\.contains\('active'\)\)\s*\{\s*if \(!this\.contains\(document\.activeElement\)\) this\.trapDrawerFocus\(\);\s*return;/);
 
   // Minor #3: Language switch only removes focus trap when it set one
   assert.match(langSwitch, /let focusTrapped = false/);

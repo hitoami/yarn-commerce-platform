@@ -28,8 +28,22 @@ class CartDrawer extends HTMLElement {
     });
   }
 
+  trapDrawerFocus() {
+    if (!this.classList.contains('active')) return;
+    const containerToTrapFocusOn = this.classList.contains('is-empty')
+      ? this.querySelector('.drawer__inner-empty')
+      : document.getElementById('CartDrawer');
+    const focusElement = this.querySelector('.drawer__inner') || this.querySelector('.drawer__close');
+    if (containerToTrapFocusOn && focusElement) {
+      trapFocus(containerToTrapFocusOn, focusElement, { preventScroll: true });
+    }
+  }
+
   open(triggeredBy) {
-    if (this.classList.contains('active')) return;
+    if (this.classList.contains('active')) {
+      if (!this.contains(document.activeElement)) this.trapDrawerFocus();
+      return;
+    }
     if (triggeredBy) this.setActiveElement(triggeredBy);
     const cartDrawerNote = this.querySelector('[id^="Details-"] summary');
     if (cartDrawerNote && !cartDrawerNote.hasAttribute('role')) this.setSummaryAccessibility(cartDrawerNote);
@@ -38,34 +52,22 @@ class CartDrawer extends HTMLElement {
     window.YarnScrollLock?.lock(this);
     document.body.classList.add('overflow-hidden');
 
-    const finishFocus = () => {
-      if (!this.classList.contains('active')) return;
-      const containerToTrapFocusOn = this.classList.contains('is-empty')
-        ? this.querySelector('.drawer__inner-empty')
-        : document.getElementById('CartDrawer');
-      const focusElement = this.querySelector('.drawer__inner') || this.querySelector('.drawer__close');
-      if (containerToTrapFocusOn && focusElement) {
-        trapFocus(containerToTrapFocusOn, focusElement, { preventScroll: true });
-      }
-    };
-
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inner = this.querySelector('.drawer__inner');
-    const wasActive = this.classList.contains('active');
     this._cancelFocusWait?.();
 
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         this.classList.add('animate', 'active');
-        if (wasActive || reducedMotion || !inner) {
-          finishFocus();
+        if (reducedMotion || !inner) {
+          this.trapDrawerFocus();
         } else {
           let settled = false;
           const done = () => {
             if (settled) return;
             settled = true;
             this._cancelFocusWait?.();
-            finishFocus();
+            this.trapDrawerFocus();
           };
           const onEnd = (e) => {
             if (e.target !== inner || e.propertyName !== 'transform') return;
