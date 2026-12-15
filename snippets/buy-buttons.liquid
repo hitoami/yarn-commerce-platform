@@ -76,6 +76,9 @@
             type="submit"
             name="add"
             class="product-form__submit button button--full-width {% if show_dynamic_checkout %}button--secondary{% else %}button--primary{% endif %}"
+            {% if product_kind == 'kit' %}
+              data-add-label="{{ 'yarn_project.kit_add_to_cart' | t | escape }}"
+            {% endif %}
             {% if product.selected_or_first_available_variant.available == false
               or quantity_rule_soldout
               or product.selected_or_first_available_variant == null
