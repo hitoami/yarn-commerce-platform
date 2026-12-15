@@ -493,6 +493,7 @@
               </div>
               {%- render 'yarn-cart-addons', part: 'addons' -%}
               {%- render 'yarn-cart-kit-note' -%}
+              {%- render 'yarn-cart-address-paste', placement: 'drawer' -%}
             {%- endif -%}
             <p id="CartDrawer-LiveRegionText" class="visually-hidden" role="status"></p>
             <p id="CartDrawer-LineItemStatus" class="visually-hidden" aria-hidden="true" role="status">
@@ -588,10 +589,6 @@
         </div>
 
         <!-- CTAs -->
-        {%- if cart != empty -%}
-          {%- render 'yarn-cart-address-paste', placement: 'drawer' -%}
-        {%- endif -%}
-
         <div class="cart__ctas" {{ block.shopify_attributes }}>
           <button
             type="submit"
@@ -606,6 +603,18 @@
             <span class="svg-wrapper yarn-cart-lock" aria-hidden="true">{{- 'icon-padlock.svg' | inline_asset_content -}}</span>
             {{ 'sections.cart.checkout' | t }}
           </button>
+          {%- if cart != empty -%}
+            <button
+              type="button"
+              class="yarn-addr-linkage"
+              data-yarn-addr-linkage="drawer"
+              data-tpl="{{ 'yarn_cart.addr_checkout_hint' | t }}"
+              hidden
+            >
+              <span class="yarn-addr-linkage__icon" aria-hidden="true">{{- 'icon-checkmark.svg' | inline_asset_content -}}</span>
+              <span data-addr-linkage-text></span>
+            </button>
+          {%- endif -%}
           <p class="yarn-cart-trust">{{ 'yarn_cart.footer_trust' | t }}</p>
         </div>
       </div>
