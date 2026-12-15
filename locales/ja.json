@@ -196,7 +196,12 @@
     },
     "modal": {
       "label": "メディアギャラリー",
-      "counter": "{{ total }}枚中{{ current }}枚目"
+      "counter": "{{ total }}枚中{{ current }}枚目",
+      "previous": "前のメディア",
+      "next": "次のメディア",
+      "thumbnails": "メディア一覧",
+      "video_badge": "動画",
+      "model_badge": "3Dモデル"
     },
     "facets": {
       "apply": "適用",

@@ -196,7 +196,12 @@
     },
     "modal": {
       "label": "媒体图库",
-      "counter": "第 {{ current }} 张，共 {{ total }} 张"
+      "counter": "第 {{ current }} 张，共 {{ total }} 张",
+      "previous": "上一张",
+      "next": "下一张",
+      "thumbnails": "媒体缩略图",
+      "video_badge": "视频",
+      "model_badge": "3D 模型"
     },
     "facets": {
       "apply": "应用",

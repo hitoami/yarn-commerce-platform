@@ -36,10 +36,16 @@
     width="1100"
     height="{{ 1100 | divided_by: media.preview_image.aspect_ratio | ceil }}"
     data-media-id="{{ media.id }}"
+    data-media-type="image"
   >
 {%- else -%}
   {%- if media.media_type == 'model' -%}
-    <div class="product-media-modal__model" data-media-id="{{ media.id }}">
+    <div
+      class="product-media-modal__model"
+      data-media-id="{{ media.id }}"
+      data-media-type="model"
+      data-media-alt="{{ media.alt | escape }}"
+    >
       <product-model
         class="deferred-media media media--transparent global-media-settings global-media-settings--no-shadow"
         style="padding-top: min(calc(100vh - 12rem), 100%)"
@@ -49,13 +55,15 @@
       class="deferred-media media global-media-settings global-media-settings--no-shadow"
       style="padding-top: min(calc(100vh - 12rem), {{ 1 | divided_by: media.aspect_ratio | times: 100 }}%)"
       data-media-id="{{ media.id }}"
+      data-media-type="{{ media.media_type }}"
+      data-media-alt="{{ media.alt | escape }}"
     >
   {%- endif -%}
 
-  <button id="Deferred-Poster-Modal-{{ media.id }}" class="deferred-media__poster" type="button">
+  <button id="Deferred-Poster-Lightbox-{{ media.id }}" class="deferred-media__poster" type="button">
     <span class="deferred-media__poster-button motion-reduce">
       {%- if media.media_type == 'model' -%}
-        <span class="svg-wrapper">{{ 'icon-3d-model' | inline_asset_content }}</span>
+        <span class="svg-wrapper">{{ 'icon-3d-model.svg' | inline_asset_content }}</span>
       {%- else -%}
         <span class="svg-wrapper">{{ 'icon-play.svg' | inline_asset_content }}</span>
       {%- endif -%}

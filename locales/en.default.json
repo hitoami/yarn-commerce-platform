@@ -196,7 +196,12 @@
     },
     "modal": {
       "label": "Media gallery",
-      "counter": "Image {{ current }} of {{ total }}"
+      "counter": "Image {{ current }} of {{ total }}",
+      "previous": "Previous media",
+      "next": "Next media",
+      "thumbnails": "Media thumbnails",
+      "video_badge": "Video",
+      "model_badge": "3D model"
     },
     "facets": {
       "filter_and_operator_subtitle": "Match all",
