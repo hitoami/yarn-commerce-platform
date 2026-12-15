@@ -1,6 +1,6 @@
-/* Scheme B prototype: Japanese full-address paste parser & Shopify Checkout prefill.
- * Pure browser-side parsing (no customer address sent to third-party servers except
- * optional public zipcloud postal-code lookup when prefecture/city is missing).
+/* Japanese full-address paste parser & Shopify Checkout prefill (Scheme B).
+ * Parses locally in the browser; only queries public zipcloud postal API when
+ * a 7-digit JP postal code is present but prefecture/city is missing.
  * Exports pure functions under CommonJS for node:test unit testing. */
 ((root, factory) => {
   const api = factory();
@@ -17,7 +17,8 @@
     }
   }
 })(typeof globalThis !== 'undefined' ? globalThis : window, () => {
-  const STORAGE_KEY = 'yarn_jp_addr_paste_v1';
+  const STORAGE_KEY = 'yarn_jp_addr_paste_v2';
+  const ZIPCLOUD_EMPTY_TOWN = '以下に掲載がない場合';
 
   const PREFECTURES = [
     ['JP-01', '北海道', ['北海道', 'Hokkaido']],
@@ -71,10 +72,19 @@
 
   const PREF_BY_CODE = Object.fromEntries(PREFECTURES.map(([code, name]) => [code, name]));
   const PREF_ALIASES = PREFECTURES
-    .flatMap(([code, name, aliases]) => aliases.map((alias) => ({ code, name, alias })))
+    .flatMap(([code, name, aliases]) => aliases.map((alias) => ({
+      code,
+      name,
+      alias,
+      isLatin: /^[A-Za-z]+$/.test(alias),
+      re: /^[A-Za-z]+$/.test(alias) ? new RegExp(`(?<![A-Za-z])${alias}(?![A-Za-z])`, 'i') : null,
+    })))
     .sort((a, b) => b.alias.length - a.alias.length);
 
   const BUILDING_HINT_RE = /(マンション|ハイツ|コーポ|メゾン|レジデンス|アパート|ビル|タワー|ヒルズ|テラス|ハウス|コート|プラザ|パレス|ヴィラ|シャトー|ロイヤル|グランド|パーク|荘|棟|号室|\d+\s*(?:階|F|号)|^\d{2,4}[A-Za-z]?$)/i;
+  const STREET_CONT_RE = /^\d+(?:-\d+)*(?:番地?|号)?$/;
+  const STREET_DONE_RE = /(?:\d+-\d+|番地?|号)$/;
+  const NON_NAME_CHAT_RE = /(?:谢谢|謝謝|麻烦|麻煩|发货|發貨|尽快|儘快|老板|老闆|请|請|感谢|感謝|注意|备注|備註|配送|快递|快遞|hello|thanks|thank|please|world|urgent|shipping)/i;
 
   const JP_3CHAR_SURNAMES = [
     '五十嵐', '佐々木', '長谷川', '宇都宮', '久保田', '小野寺', '大久保', '小笠原',
@@ -103,6 +113,23 @@
   const CN_1CHAR_SURNAMES = new Set(
     '王李张刘陈杨黄赵周吴徐孙马朱胡郭林何高罗郑梁谢宋唐许邓冯韩曹曾彭萧蔡潘田董袁于余叶蒋杜苏魏程吕丁沈任姚卢傅钟姜崔谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤張劉陳楊黃趙吳孫馬胡鄭謝鄧馮韓蕭葉蔣蘇呂鍾譚陸範韋鄒龍嚴錢湯'.split('')
   );
+
+  function createSeqGuard() {
+    let seq = 0;
+    return {
+      next() {
+        seq += 1;
+        return seq;
+      },
+      invalidate() {
+        seq += 1;
+        return seq;
+      },
+      isCurrent(token) {
+        return token === seq;
+      },
+    };
+  }
 
   function toHalfWidth(str) {
     return String(str || '')
@@ -138,7 +165,6 @@
   }
 
   function extractPhone(text) {
-    // Match +81 or 0-prefixed JP phone numbers (10-11 digits total)
     const patterns = [
       /(?:(?:電話|電話番号|携帯|手机|电话|联系电话|TEL|Tel|Phone)\s*[:：]?\s*)?(\+81[\s\-−―‐－]?\d{1,4}[\s\-−―‐－]?\d{1,4}[\s\-−―‐－]?\d{3,4})/i,
       /(?:(?:電話|電話番号|携帯|手机|电话|联系电话|TEL|Tel|Phone)\s*[:：]?\s*)?(0(?:70|80|90|50)[\s\-−―‐－]?\d{4}[\s\-−―‐－]?\d{4})/i,
@@ -165,16 +191,20 @@
       /(?:(?:郵便番号|邮编|邮政编码|ZIP|Zip)\s*[:：]?\s*)?〒\s*(\d{3})[\s\-−―‐－]?(\d{4})(?!\d)/i,
       /(?:(?:郵便番号|邮编|邮政编码|ZIP|Zip)\s*[:：]\s*)(?<!\d)(\d{3})[\s\-−―‐－]?(\d{4})(?!\d)/i,
       /(?<!\d)(\d{3})[\-−―‐－](\d{4})(?!\d)/,
+      // Glued 7-digit postal code directly preceding Japanese characters (e.g. "1500001東京都...")
+      /(?<!\d)(\d{3})(\d{4})(?=[\u3040-\u30ff\u3400-\u9fff])/,
       /(?:^|[\s,，、])(\d{7})(?=$|[\s,，、])/,
     ];
     for (const re of patterns) {
       const m = text.match(re);
       if (m) {
-        const zip = `${m[1]}-${m[2]}`;
-        return {
-          zip,
-          rest: `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`,
-        };
+        const zip = m[2] ? `${m[1]}-${m[2]}` : normalizeZip(m[1]);
+        if (zip) {
+          return {
+            zip,
+            rest: `${text.slice(0, m.index)} ${text.slice(m.index + m[0].length)}`,
+          };
+        }
       }
     }
     return { zip: '', rest: text };
@@ -182,9 +212,12 @@
 
   function matchPrefecture(text) {
     for (const item of PREF_ALIASES) {
-      const idx = text.toLowerCase().indexOf(item.alias.toLowerCase());
-      if (idx !== -1) {
-        return { ...item, index: idx, length: item.alias.length };
+      if (item.isLatin) {
+        const m = item.re.exec(text);
+        if (m) return { code: item.code, name: item.name, alias: item.alias, index: m.index, length: m[0].length };
+      } else {
+        const idx = text.indexOf(item.alias);
+        if (idx !== -1) return { code: item.code, name: item.name, alias: item.alias, index: idx, length: item.alias.length };
       }
     }
     return null;
@@ -204,15 +237,13 @@
     }
 
     const s = parts[0];
-    // Pure Latin single word
     if (/^[A-Za-z.-]+$/.test(s)) return { last_name: s, first_name: '' };
     if (s.length <= 1) return { last_name: s, first_name: '' };
     if (s.length === 2) return { last_name: s.slice(0, 1), first_name: s.slice(1) };
 
     for (const tri of JP_3CHAR_SURNAMES) {
-      if (s.startsWith(tri) && s.length > 3) {
-        return { last_name: tri, first_name: s.slice(3) };
-      }
+      if (s === tri) return { last_name: tri, first_name: '' };
+      if (s.startsWith(tri)) return { last_name: tri, first_name: s.slice(3) };
     }
     if (JP_2CHAR_SURNAMES.has(s.slice(0, 2))) {
       return { last_name: s.slice(0, 2), first_name: s.slice(2) };
@@ -229,9 +260,10 @@
   function looksLikeName(token) {
     const t = token.trim();
     if (!t || /\d/.test(t)) return false;
+    if (/[,，、。!！?？;；:：/\\]/.test(t)) return false;
+    if (NON_NAME_CHAT_RE.test(t)) return false;
     if (BUILDING_HINT_RE.test(t)) return false;
     if (/(?:都|道|府|県|县|市|区|郡|町|村|丁目|番地|号)$/.test(t)) return false;
-    // 2-6 CJK/Kana chars or 1-3 Latin words
     if (/^[\u3040-\u30ff\u3400-\u9fff]{2,6}(?:\s+[\u3040-\u30ff\u3400-\u9fff]{1,5})?$/.test(t)) return true;
     if (/^[A-Za-z]{2,20}(?:\s+[A-Za-z]{2,20}){1,2}$/.test(t)) return true;
     return false;
@@ -239,16 +271,16 @@
 
   function extractCityAndRest(afterPref) {
     const trimmed = afterPref.trim().replace(/^[,，、\s]+/, '');
-    // 1. Designated cities with ward (e.g. 大阪市北区, 横浜市青葉区, 札幌市中央区, さいたま市大宮区)
-    // 2. County + town/village (e.g. 西多摩郡奥多摩町)
-    // 3. Special city names containing 市 (四日市市, 廿日市市, 野々市市)
-    // 4. Standard city / Tokyo 23 wards / town / village (avoiding 丁目)
+    // Non-greedy character class excluding administrative delimiters prevents over-matching:
+    // e.g. 新宿区市谷加賀町 -> 新宿区, 姫路市市之郷 -> 姫路市, 大和郡山市北郡山町 -> 大和郡山市.
+    const P = '[^\\s,，、市区町村\\d]';
     const cityPatterns = [
-      /^((?:四日市|廿日市|野々市|[\u3040-\u30ff\u3400-\u9fff]{1,6})市[\u3040-\u30ff\u3400-\u9fff]{1,6}区)/,
-      /^([\u3040-\u30ff\u3400-\u9fff]{1,6}郡[\u3040-\u30ff\u3400-\u9fff]{1,6}[町村])/,
+      new RegExp(`^((?:四日市|廿日市|野々市|${P}{1,6}?)市${P}{1,6}?区)`),
       /^((?:四日市|廿日市|野々市)市)/,
-      /^([\u3040-\u30ff\u3400-\u9fff]{1,6}[市区])/,
-      /^([\u3040-\u30ff\u3400-\u9fff]{1,6}(?:町(?!目)|村))/,
+      new RegExp(`^(${P}{1,6}?市)`),
+      new RegExp(`^(${P}{1,6}?区)`),
+      new RegExp(`^(${P}{1,6}?郡${P}{1,6}?[町村])`),
+      new RegExp(`^(${P}{1,6}?(?:町(?!目)|村))`),
     ];
     for (const re of cityPatterns) {
       const m = trimmed.match(re);
@@ -263,10 +295,8 @@
     let text = streetText.trim();
     let nameCandidate = '';
 
-    // Check if trailing space-separated tokens are a recipient name (common in single-line pastes)
     if (needName && text.includes(' ')) {
       const tokens = text.split(/\s+/).filter(Boolean);
-      // Try last 2 tokens as "Last First" (e.g. "山田 花子" or "LI HUA")
       if (tokens.length >= 3) {
         const lastTwo = `${tokens[tokens.length - 2]} ${tokens[tokens.length - 1]}`;
         if (looksLikeName(lastTwo)) {
@@ -285,14 +315,19 @@
       }
     }
 
-    // Split address1 and address2 on space after street/banchi part
     if (text.includes(' ')) {
       const tokens = text.split(/\s+/).filter(Boolean);
       if (tokens.length >= 2) {
-        // Find first token after index 0 that looks like a building or follows a numbered block
         let splitAt = -1;
         for (let i = 1; i < tokens.length; i++) {
-          if (BUILDING_HINT_RE.test(tokens[i]) || /\d/.test(tokens[i - 1])) {
+          const prev = tokens[i - 1];
+          const curr = tokens[i];
+          if (BUILDING_HINT_RE.test(curr)) {
+            splitAt = i;
+            break;
+          }
+          // Only split after a complete block/banchi (e.g. "1-2-3" or "3号"), NOT after "1丁目" followed by "2-3"
+          if (STREET_DONE_RE.test(prev) && !STREET_CONT_RE.test(curr)) {
             splitAt = i;
             break;
           }
@@ -326,7 +361,6 @@
     const normalized = toHalfWidth(rawInput).replace(/\r\n?/g, '\n').trim();
     if (!normalized) return result;
 
-    // 1. Extract explicit labeled lines first (Name / Address / Phone / Zip)
     let explicitName = '';
     const keptLines = [];
     for (const rawLine of normalized.split('\n')) {
@@ -335,7 +369,6 @@
 
       const nameMatch = line.match(/^(?:收件人|收货人|姓名|名字|お名前|名前|氏名|宛名|Name)\s*[:：]\s*(.+)$/i);
       if (nameMatch) {
-        // Keep any phone/zip that might be on the same line
         const { phone, rest: r1 } = extractPhone(nameMatch[1]);
         if (phone && !result.phone) result.phone = phone;
         const { zip, rest: r2 } = extractZip(r1);
@@ -345,14 +378,12 @@
         continue;
       }
 
-      // Strip leading address label if present
       const stripped = line.replace(/^(?:收货地址|送货地址|详细地址|地址|住所|お届け先|ご住所|Address)\s*[:：]\s*/i, '').trim();
       if (stripped) keptLines.push(stripped);
     }
 
     let working = keptLines.join('\n');
 
-    // 2. Extract phone and postal code
     if (!result.phone) {
       const ph = extractPhone(working);
       result.phone = ph.phone;
@@ -369,7 +400,6 @@
       working = extractZip(working).rest;
     }
 
-    // Clean standalone country markers and stray labels
     const lines = working
       .split('\n')
       .map((l) =>
@@ -381,7 +411,6 @@
       )
       .filter(Boolean);
 
-    // 3. Locate address line(s) vs name line(s)
     let addrLineIndex = -1;
     let prefMatch = null;
     for (let i = 0; i < lines.length; i++) {
@@ -393,7 +422,6 @@
       }
     }
 
-    // Fallback: line containing Japanese city/ward/chome markers
     if (addrLineIndex === -1) {
       for (let i = 0; i < lines.length; i++) {
         if (/(?:市|区|郡|町|村|丁目|番地)/.test(lines[i])) {
@@ -405,11 +433,11 @@
 
     const otherLines = [];
     let addressBlock = '';
+    let extraBuildingLine = '';
 
     if (addrLineIndex !== -1) {
-      let addrLine = lines[addrLineIndex];
+      const addrLine = lines[addrLineIndex];
       if (prefMatch) {
-        // Text before prefecture on the same line might be a name (e.g. "山田太郎 東京都...")
         const beforePref = addrLine.slice(0, prefMatch.index).trim();
         if (beforePref && !explicitName && looksLikeName(beforePref)) {
           explicitName = beforePref;
@@ -421,12 +449,12 @@
         addressBlock = addrLine;
       }
 
-      // Check remaining lines: building continuation vs name
       for (let i = 0; i < lines.length; i++) {
         if (i === addrLineIndex) continue;
         const candidate = lines[i];
-        if (i === addrLineIndex + 1 && BUILDING_HINT_RE.test(candidate)) {
-          addressBlock = `${addressBlock} ${candidate}`.trim();
+        // A line directly after the address line containing digits or building words is address2 (e.g. "サンシャイン201")
+        if (i === addrLineIndex + 1 && (BUILDING_HINT_RE.test(candidate) || /\d/.test(candidate))) {
+          extraBuildingLine = candidate;
         } else {
           otherLines.push(candidate);
         }
@@ -435,22 +463,21 @@
       otherLines.push(...lines);
     }
 
-    // 4. Parse city / address1 / address2 from addressBlock
     if (addressBlock) {
       const { city, rest } = extractCityAndRest(addressBlock);
       result.city = city;
       const split = splitStreetAndBuilding(rest, !explicitName && otherLines.length === 0);
       result.address1 = split.address1;
-      result.address2 = split.address2;
+      result.address2 = [split.address2, extraBuildingLine].filter(Boolean).join(' ');
       if (!explicitName && split.nameCandidate) {
         explicitName = split.nameCandidate;
       }
     }
 
-    // 5. Pick recipient name from remaining lines if not yet found
+    // Strict name detection: never blindly accept random text or building lines as a name
     if (!explicitName && otherLines.length > 0) {
-      const nameLine = otherLines.find((l) => looksLikeName(l)) || otherLines[0];
-      if (nameLine && !BUILDING_HINT_RE.test(nameLine)) {
+      const nameLine = otherLines.find((l) => looksLikeName(l));
+      if (nameLine) {
         explicitName = nameLine;
       }
     }
@@ -471,6 +498,19 @@
       .length;
   }
 
+  // Require real Japanese location anchors so casual chat or foreign addresses never force country=JP
+  function isValidJapaneseAddress(addr) {
+    if (!addr) return false;
+    const hasZip = Boolean(normalizeZip(addr.zip));
+    const hasPref = Boolean(String(addr.province_code || '').trim());
+    const hasCity = Boolean(String(addr.city || '').trim());
+    const hasStreet = Boolean(String(addr.address1 || '').trim());
+    const hasAnchor = hasZip || hasPref || hasCity;
+    if (!hasAnchor) return false;
+    if (hasStreet) return true;
+    return hasZip && hasPref && hasCity;
+  }
+
   function getCheckoutPath(cartUrl) {
     const url = String(cartUrl || '/cart').trim();
     if (/\/cart\/?$/.test(url)) return url.replace(/\/cart\/?$/, '/checkout');
@@ -479,12 +519,13 @@
 
   function buildCheckoutUrl(cartUrl, addr) {
     const base = getCheckoutPath(cartUrl);
+    if (!addr || !isValidJapaneseAddress(addr)) return base;
     const params = new URLSearchParams();
     params.set('checkout[shipping_address][country]', 'JP');
     const map = [
       ['last_name', addr.last_name],
       ['first_name', addr.first_name],
-      ['zip', addr.zip],
+      ['zip', normalizeZip(addr.zip) || addr.zip],
       ['province', addr.province_code || addr.province],
       ['city', addr.city],
       ['address1', addr.address1],
@@ -512,11 +553,13 @@
       const first = data?.results?.[0];
       if (!first) return null;
       const pref = matchPrefecture(first.address1 || '');
+      const rawTown = String(first.address3 || '').trim();
+      const town = rawTown === ZIPCLOUD_EMPTY_TOWN ? '' : rawTown;
       return {
         province: pref ? pref.name : first.address1 || '',
         province_code: pref ? pref.code : '',
         city: first.address2 || '',
-        town: first.address3 || '',
+        town,
       };
     } catch {
       return null;
@@ -525,21 +568,65 @@
     }
   }
 
-  function readStoredAddress() {
+  let cachedCartToken = '';
+
+  async function resolveCartToken(force = false) {
+    if (cachedCartToken && !force) return cachedCartToken;
+    if (typeof fetch !== 'function') return cachedCartToken;
+    try {
+      const res = await fetch('/cart.js', { headers: { Accept: 'application/json' }, cache: 'no-store' });
+      if (!res.ok) return cachedCartToken;
+      const cart = await res.json();
+      if (!cart || Number(cart.item_count) === 0 || !cart.token) {
+        cachedCartToken = '';
+        clearStoredAddress();
+        return '';
+      }
+      cachedCartToken = String(cart.token);
+      return cachedCartToken;
+    } catch {
+      return cachedCartToken;
+    }
+  }
+
+  function clearStoredAddress() {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore private-mode storage restrictions
+    }
+  }
+
+  function readStoredAddress(currentToken) {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.address) {
+        clearStoredAddress();
+        return null;
+      }
+      // Invalidate automatically whenever Shopify starts a new cart (e.g. after checkout completion)
+      if (!currentToken || parsed.token !== currentToken) {
+        clearStoredAddress();
+        return null;
+      }
+      if (!isValidJapaneseAddress(parsed.address)) {
+        clearStoredAddress();
+        return null;
+      }
+      return parsed.address;
     } catch {
       return null;
     }
   }
 
-  function writeStoredAddress(addr) {
+  function writeStoredAddress(addr, token) {
     try {
-      if (!addr || countFilledFields(addr) === 0) {
+      if (!token || !addr || !isValidJapaneseAddress(addr)) {
         sessionStorage.removeItem(STORAGE_KEY);
       } else {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(addr));
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token, address: addr }));
       }
     } catch {
       // Ignore private-mode storage restrictions
@@ -562,20 +649,29 @@
     };
   }
 
-  function syncAllWidgets(addr, sourceWidget) {
-    const filled = countFilledFields(addr);
-    writeStoredAddress(addr);
+  function getWidgetGuard(widget) {
+    if (!widget.__addrSeqGuard) {
+      widget.__addrSeqGuard = createSeqGuard();
+    }
+    return widget.__addrSeqGuard;
+  }
+
+  function syncAllWidgets(addr, sourceWidget, token) {
+    const activeToken = token !== undefined ? token : cachedCartToken;
+    const valid = isValidJapaneseAddress(addr);
+    writeStoredAddress(valid ? addr : null, activeToken);
     document.querySelectorAll('[data-yarn-addr-paste]').forEach((widget) => {
       const badge = widget.querySelector('[data-addr-badge]');
-      if (badge) badge.hidden = filled === 0;
+      if (badge) badge.hidden = !valid;
       const resultsBox = widget.querySelector('[data-addr-results]');
-      if (resultsBox && filled > 0) resultsBox.hidden = false;
+      if (resultsBox && valid) resultsBox.hidden = false;
       const clearBtn = widget.querySelector('[data-addr-clear]');
-      if (clearBtn) clearBtn.hidden = filled === 0 && !(widget.querySelector('[data-addr-input]')?.value || '').trim();
+      const hasAny = countFilledFields(addr) > 0 || Boolean((widget.querySelector('[data-addr-input]')?.value || '').trim());
+      if (clearBtn) clearBtn.hidden = !hasAny;
       if (widget === sourceWidget) return;
       for (const field of ['last_name', 'first_name', 'zip', 'province_code', 'city', 'address1', 'address2', 'phone']) {
         const el = widget.querySelector(`[data-addr-field="${field}"]`);
-        if (el) el.value = addr[field] || '';
+        if (el) el.value = addr?.[field] || '';
       }
     });
   }
@@ -584,22 +680,26 @@
     const el = widget.querySelector('[data-addr-status]');
     if (!el) return;
     el.textContent = message || '';
-    el.hidden = !message;
   }
 
   async function runParse(widget) {
     const input = widget.querySelector('[data-addr-input]');
     const raw = (input?.value || '').trim();
+    const guard = getWidgetGuard(widget);
     if (!raw) {
+      guard.invalidate();
       setStatus(widget, widget.dataset.msgEmpty || '');
       return;
     }
 
+    const seq = guard.next();
     const parsed = parseJapaneseAddress(raw);
 
-    // Optional postal-code lookup only if prefecture or city is missing
+    const tokenPromise = resolveCartToken();
+
     if (parsed.zip && (!parsed.province_code || !parsed.city)) {
       const looked = await lookupZipCloud(parsed.zip);
+      if (!guard.isCurrent(seq)) return;
       if (looked) {
         if (!parsed.province_code && looked.province_code) {
           parsed.province_code = looked.province_code;
@@ -614,24 +714,59 @@
       }
     }
 
+    const token = await tokenPromise;
+    if (!guard.isCurrent(seq)) return;
+
+    const valid = isValidJapaneseAddress(parsed);
     for (const field of ['last_name', 'first_name', 'zip', 'province_code', 'city', 'address1', 'address2', 'phone']) {
       const el = widget.querySelector(`[data-addr-field="${field}"]`);
-      if (el) el.value = parsed[field] || '';
+      if (el) el.value = valid ? (parsed[field] || '') : '';
     }
 
     const resultsBox = widget.querySelector('[data-addr-results]');
     if (resultsBox) resultsBox.hidden = false;
 
-    const filled = countFilledFields(parsed);
-    syncAllWidgets(parsed, widget);
-    const tpl = filled > 0 ? (widget.dataset.msgReady || '') : (widget.dataset.msgNotFound || '');
-    setStatus(widget, tpl.replace('{{ count }}', String(filled)));
+    const filled = valid ? countFilledFields(parsed) : 0;
+    syncAllWidgets(valid ? parsed : {}, widget, token);
+    const tpl = valid ? (widget.dataset.msgReady || '') : (widget.dataset.msgNotFound || '');
+    setStatus(widget, tpl.replace('[count]', String(filled)));
   }
 
-  function hydrateWidgets() {
-    const stored = readStoredAddress();
-    if (!stored || countFilledFields(stored) === 0) return;
-    syncAllWidgets(stored, null);
+  function hasRawStoredEntry() {
+    try {
+      return Boolean(sessionStorage.getItem(STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  async function hydrateWidgets(forceTokenCheck = true) {
+    const widgets = document.querySelectorAll('[data-yarn-addr-paste]');
+    if (!widgets.length) {
+      const isEmptyCart = Boolean(document.querySelector('cart-drawer.is-empty, cart-items.is-empty'));
+      if (isEmptyCart) {
+        cachedCartToken = '';
+        clearStoredAddress();
+      }
+      return;
+    }
+    if (!hasRawStoredEntry()) {
+      widgets.forEach((w) => {
+        const badge = w.querySelector('[data-addr-badge]');
+        if (badge) badge.hidden = true;
+      });
+      return;
+    }
+    const token = await resolveCartToken(forceTokenCheck);
+    const stored = readStoredAddress(token);
+    if (!stored) {
+      widgets.forEach((w) => {
+        const badge = w.querySelector('[data-addr-badge]');
+        if (badge) badge.hidden = true;
+      });
+      return;
+    }
+    syncAllWidgets(stored, null, token);
   }
 
   function init() {
@@ -642,21 +777,23 @@
     window.__yarnAddressPasteInit = true;
     hydrateWidgets();
 
-    // Re-hydrate badge/fields if Cart Drawer DOM is replaced via Section Rendering API
     if (typeof MutationObserver === 'function') {
       const drawer = document.querySelector('cart-drawer');
       if (drawer) {
         new MutationObserver(() => {
+          if (drawer.classList.contains('is-empty')) {
+            clearStoredAddress();
+            return;
+          }
           const widget = drawer.querySelector('[data-yarn-addr-paste]');
           if (widget && !widget.dataset.addrHydrated) {
             widget.dataset.addrHydrated = '1';
             hydrateWidgets();
           }
-        }).observe(drawer, { childList: true, subtree: true });
+        }).observe(drawer, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
       }
     }
 
-    // Auto-recognize on paste into textarea
     document.addEventListener('paste', (event) => {
       const input = event.target.closest?.('[data-addr-input]');
       if (!input) return;
@@ -665,14 +802,14 @@
       setTimeout(() => runParse(widget), 20);
     });
 
-    // Keep state synced when user edits any parsed field
     document.addEventListener('input', (event) => {
       const field = event.target.closest?.('[data-addr-field]');
       if (field) {
         const widget = field.closest('[data-yarn-addr-paste]');
         if (!widget) return;
+        getWidgetGuard(widget).invalidate();
         const addr = readFieldsFromWidget(widget);
-        syncAllWidgets(addr, widget);
+        resolveCartToken().then((token) => syncAllWidgets(addr, widget, token));
         return;
       }
       const input = event.target.closest?.('[data-addr-input]');
@@ -688,11 +825,11 @@
       if (!field) return;
       const widget = field.closest('[data-yarn-addr-paste]');
       if (!widget) return;
+      getWidgetGuard(widget).invalidate();
       const addr = readFieldsFromWidget(widget);
-      syncAllWidgets(addr, widget);
+      resolveCartToken().then((token) => syncAllWidgets(addr, widget, token));
     });
 
-    // Button clicks: Paste from clipboard, Recognize, Clear, and Checkout interception
     document.addEventListener('click', async (event) => {
       const pasteBtn = event.target.closest?.('[data-addr-paste-btn]');
       if (pasteBtn) {
@@ -726,6 +863,7 @@
       if (clearBtn) {
         const widget = clearBtn.closest('[data-yarn-addr-paste]');
         if (!widget) return;
+        getWidgetGuard(widget).invalidate();
         const input = widget.querySelector('[data-addr-input]');
         if (input) input.value = '';
         widget.querySelectorAll('[data-addr-field]').forEach((el) => { el.value = ''; });
@@ -733,47 +871,65 @@
         if (resultsBox) resultsBox.hidden = true;
         setStatus(widget, '');
         syncAllWidgets({}, null);
+        if (input) input.focus();
         return;
       }
 
-      // Intercept main Checkout button ONLY when user has prepared a prefill address
+      // Intercept main Checkout button ONLY when a valid, cart-token-matched JP address is ready
       const checkoutBtn = event.target.closest?.('#checkout, #CartDrawer-Checkout');
       if (!checkoutBtn || checkoutBtn.disabled) return;
-      const stored = readStoredAddress();
-      if (!stored || countFilledFields(stored) === 0) return;
+      const container = checkoutBtn.closest('cart-drawer, #main-cart-footer') || document;
+      const stored = readStoredAddress(cachedCartToken);
+      if (!stored) return;
 
       event.preventDefault();
       event.stopPropagation();
+      checkoutBtn.disabled = true;
 
-      // Sync cart note first if present on the page/drawer
-      const container = checkoutBtn.closest('cart-drawer, #main-cart-footer') || document;
-      const noteEl = container.querySelector('textarea[name="note"]');
-      if (noteEl && noteEl.value.trim()) {
-        try {
+      try {
+        // Flush pending debounced quantity updates[] and cart note (including cleared notes) before redirect
+        const form = checkoutBtn.form;
+        const payload = {};
+        if (form) {
+          const qtyInputs = Array.from(form.querySelectorAll('input[name="updates[]"]'));
+          if (qtyInputs.length > 0) {
+            payload.updates = qtyInputs.map((el) => Math.max(0, parseInt(el.value, 10) || 0));
+          }
+        }
+        const noteEl = container.querySelector('textarea[name="note"]');
+        if (noteEl) {
+          payload.note = noteEl.value;
+        }
+        if (payload.updates || 'note' in payload) {
           const updateUrl = window.routes?.cart_update_url || '/cart/update';
-          await fetch(`${updateUrl}.js`, {
+          const res = await fetch(`${updateUrl}.js`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ note: noteEl.value }),
+            body: JSON.stringify(payload),
           });
-        } catch {
-          // Non-blocking: still proceed to checkout with prefilled address
+          if (!res.ok) throw new Error('cart-update-rejected');
         }
-      }
 
-      const targetUrl = buildCheckoutUrl(window.routes?.cart_url || '/cart', stored);
-      window.location.assign(targetUrl);
+        const targetUrl = buildCheckoutUrl(window.routes?.cart_url || '/cart', stored);
+        window.location.assign(targetUrl);
+      } catch {
+        // Fallback: re-enable button and let native Shopify cart form submit handle errors cleanly
+        checkoutBtn.disabled = false;
+        if (checkoutBtn.form) checkoutBtn.form.submit();
+      }
     }, true);
   }
 
   return {
     PREFECTURES,
+    createSeqGuard,
     toHalfWidth,
     normalizeZip,
     normalizePhone,
     splitName,
     parseJapaneseAddress,
     countFilledFields,
+    isValidJapaneseAddress,
     getCheckoutPath,
     buildCheckoutUrl,
     init,
