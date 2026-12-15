@@ -91,3 +91,13 @@ test('home frosted header keeps the phone language sheet on screen (Issue 290)',
   }
   assert.match(css, /\.header-wrapper:not\(\.scrolled-past-header \.header-wrapper\)::before \{[^}]*backdrop-filter: blur/);
 });
+
+test('home FAQ section keeps standard vertical padding and participates in band alternation', () => {
+  const faqCss = fs.readFileSync('assets/yarn-home-faq-chat.css', 'utf8');
+  const homeCss = fs.readFileSync('assets/yarn-home-mobile.css', 'utf8');
+  assert.doesNotMatch(faqCss, /padding-top:\s*0/, 'FAQ section must not zero out its top padding');
+  assert.match(homeCss, /:has\(\.yarn-home-guide--faq\)\) \{\s*background:\s*var\(--yarn-bg-page\);/);
+  assert.match(homeCss, /:has\(\.yarn-home-guide--faq\)\) \{\s*padding-block:\s*48px;/);
+  assert.match(homeCss, /@media \(min-width:\s*750px\)[\s\S]*:has\(\.yarn-home-guide--faq\)\) \{\s*padding-block:\s*80px;/);
+  assert.doesNotMatch(homeCss, /:not\(:has\([^)]*\.yarn-home-guide--cat/, 'FAQ section should participate in alternating band counting');
+});
