@@ -108,9 +108,6 @@
                 </small>
               </div>
             {%- else -%}
-              {%- if cart != empty -%}
-                {%- render 'yarn-cart-address-paste', placement: 'page' -%}
-              {%- endif -%}
               <div class="cart__ctas" {{ block.shopify_attributes }}>
                 <button
                   type="submit"
@@ -125,6 +122,18 @@
                   {{ 'sections.cart.checkout' | t }}
                 </button>
               </div>
+              {%- if cart != empty -%}
+                <button
+                  type="button"
+                  class="yarn-addr-linkage"
+                  data-yarn-addr-linkage="page"
+                  data-tpl="{{ 'yarn_cart.addr_checkout_hint' | t }}"
+                  hidden
+                >
+                  <span class="yarn-addr-linkage__icon" aria-hidden="true">{{- 'icon-checkmark.svg' | inline_asset_content -}}</span>
+                  <span data-addr-linkage-text></span>
+                </button>
+              {%- endif -%}
 
               {%- if additional_checkout_buttons -%}
                 <div class="cart__dynamic-checkout-buttons additional-checkout-buttons">
