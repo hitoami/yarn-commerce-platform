@@ -385,7 +385,10 @@
         this.heightObserver = new ResizeObserver((entries) => {
           const borderHeight = entries[0]?.borderBoxSize?.[0]?.blockSize;
           const height = Math.round(borderHeight != null ? borderHeight : this.header.offsetHeight);
-          if (height > 0) document.documentElement.style.setProperty('--header-height', `${height}px`);
+          if (height > 0) {
+            document.documentElement.style.setProperty('--header-height', `${height}px`);
+            this.updateHeaderBounds(height);
+          }
         });
         this.heightObserver.observe(this.header);
       } else {
@@ -393,6 +396,12 @@
       }
 
       this.mobileMediaQuery.addEventListener('change', this.setHeaderHeight);
+      this.onPageShow = (event) => {
+        if (!event.persisted) return;
+        this.currentScrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+        this.onScroll();
+      };
+      window.addEventListener('pageshow', this.onPageShow);
 
       if (this.headerIsAlwaysSticky) {
         this.header.classList.add('shopify-section-header-sticky');
@@ -412,7 +421,34 @@
     }
 
     setHeaderHeight() {
-      document.documentElement.style.setProperty('--header-height', `${this.header.offsetHeight}px`);
+      const height = this.header.offsetHeight;
+      document.documentElement.style.setProperty('--header-height', `${height}px`);
+      this.updateHeaderBounds(height);
+    }
+
+    measureHeaderTop() {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (!this.header.classList.contains('shopify-section-header-sticky') || scrollTop <= 0) {
+        return this.header.offsetTop || 0;
+      }
+      if (typeof this.headerBounds.top === 'number') {
+        return this.headerBounds.top;
+      }
+      let sibling = this.header.previousElementSibling;
+      while (sibling) {
+        const style = getComputedStyle(sibling);
+        if (style.display !== 'none' && style.position !== 'absolute' && style.position !== 'fixed') {
+          return Math.max(0, Math.round(sibling.getBoundingClientRect().bottom + scrollTop));
+        }
+        sibling = sibling.previousElementSibling;
+      }
+      return 0;
+    }
+
+    updateHeaderBounds(height = this.header.offsetHeight) {
+      const top = this.measureHeaderTop();
+      const bottom = top + (height || 0);
+      this.headerBounds = { top, bottom };
     }
 
     disconnectedCallback() {
@@ -422,13 +458,18 @@
       this.mobileMediaQuery.removeEventListener('change', this.setHeaderHeight);
       this.removeEventListener('preventHeaderReveal', this.hideHeaderOnScrollUp);
       window.removeEventListener('scroll', this.onScrollHandler);
+      window.removeEventListener('pageshow', this.onPageShow);
     }
 
     createObserver() {
+      this.updateHeaderBounds();
       let observer = new IntersectionObserver((entries, observer) => {
-        this.headerBounds = entries[0].intersectionRect;
-        if (!this.heightObserver && entries[0].boundingClientRect.height > 0) {
-          document.documentElement.style.setProperty('--header-height', `${Math.round(entries[0].boundingClientRect.height)}px`);
+        const rect = entries[0]?.boundingClientRect;
+        if (rect && rect.height > 0) {
+          if (!this.heightObserver) {
+            document.documentElement.style.setProperty('--header-height', `${Math.round(rect.height)}px`);
+          }
+          this.updateHeaderBounds(Math.round(rect.height));
         }
         observer.disconnect();
       });

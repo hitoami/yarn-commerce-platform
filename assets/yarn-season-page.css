@@ -34,7 +34,7 @@
 
 /* Yarn spreads. Phones: the gallery runs edge to edge, copy keeps the gutter; even spreads sit on the warm band. */
 .yx-season-page__list { display: grid; gap: 0; margin: var(--yarn-space-6) 0 0; padding: 0; list-style: none; }
-.yx-season-page__yarn { display: grid; gap: 18px; padding: 0 0 36px; scroll-margin-top: 80px; }
+.yx-season-page__yarn { display: grid; gap: 18px; padding: 0 0 36px; scroll-margin-top: 96px; }
 .yx-season-page__yarn:nth-child(even) { background: var(--yarn-bg-band); }
 .yx-season-page__figure { display: grid; margin: 0; }
 .yx-season-page__media { position: relative; display: grid; gap: 3px; height: 260px; }
@@ -95,8 +95,8 @@
 }
 
 /* Full-screen viewer (#181): dark backdrop, photo shown whole (contain), swipe track with snap, counter, ‹ ›, thumbnails */
-.yx-lightbox-open, .yx-lightbox-open body { overflow: hidden; }
-.yx-lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--yarn-text-heading); color: var(--yarn-text-inverse); }
+.yx-lightbox-open body { overflow: hidden; }
+.yx-lightbox { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--yarn-text-heading); color: var(--yarn-text-inverse); overscroll-behavior: contain; }
 .yx-lightbox::backdrop { background: var(--yarn-text-heading); }
 .yx-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .yx-lightbox button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }

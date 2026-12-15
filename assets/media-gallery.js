@@ -44,24 +44,17 @@ if (!customElements.get('media-gallery')) {
 
         if (prepend) {
           activeMedia.parentElement.firstChild !== activeMedia && activeMedia.parentElement.prepend(activeMedia);
-
-          if (this.elements.thumbnails) {
-            const activeThumbnail = this.elements.thumbnails.querySelector(`[data-target="${mediaId}"]`);
-            if (activeThumbnail && activeThumbnail.parentElement.firstChild !== activeThumbnail) {
-              activeThumbnail.parentElement.prepend(activeThumbnail);
-            }
-          }
-
           if (this.elements.viewer.slider) this.elements.viewer.resetPages();
         }
 
         this.preventStickyHeader();
         window.setTimeout(() => {
           if (!this.mql.matches || this.elements.thumbnails) {
-            activeMedia.parentElement.scrollTo({ left: activeMedia.offsetLeft });
+            activeMedia.parentElement.scrollTo({ left: activeMedia.offsetLeft, behavior: 'instant' });
           }
+          // Only gently align on desktop; never yank mobile shoppers back to top while comparing color swatches.
+          if (!this.mql.matches) return;
           const activeMediaRect = activeMedia.getBoundingClientRect();
-          // Don't scroll if the image is already in view
           if (activeMediaRect.top > -0.5) return;
           const top = activeMediaRect.top + window.scrollY;
           window.scrollTo({ top: top, behavior: 'smooth' });
@@ -89,15 +82,20 @@ if (!customElements.get('media-gallery')) {
 
       announceLiveRegion(activeItem, position) {
         const image = activeItem.querySelector('.product__modal-opener--image img');
-        if (!image) return;
-        image.onload = () => {
+        if (!image || !this.elements.liveRegion) return;
+        const announce = () => {
           this.elements.liveRegion.setAttribute('aria-hidden', false);
           this.elements.liveRegion.innerHTML = window.accessibilityStrings.imageAvailable.replace('[index]', position);
-          setTimeout(() => {
+          clearTimeout(this.liveRegionTimer);
+          this.liveRegionTimer = setTimeout(() => {
             this.elements.liveRegion.setAttribute('aria-hidden', true);
           }, 2000);
         };
-        image.src = image.src;
+        if (image.complete && image.naturalWidth > 0) {
+          announce();
+        } else {
+          image.addEventListener('load', announce, { once: true });
+        }
       }
 
       playActiveMedia(activeItem) {

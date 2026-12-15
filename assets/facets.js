@@ -111,20 +111,44 @@ class FacetFiltersForm extends HTMLElement {
     };
   }
 
+  static clearLoadingState() {
+    const gridCollection = document.getElementById('ProductGridContainer')?.querySelector('.collection');
+    gridCollection?.classList.remove('loading');
+    document.getElementById('ProductCount')?.classList.remove('loading');
+    document.getElementById('ProductCountDesktop')?.classList.remove('loading');
+    document
+      .querySelectorAll('.facets-container .loading__spinner, facet-filters-form .loading__spinner')
+      .forEach((spinner) => spinner.classList.add('hidden'));
+    FacetFiltersForm.toggleActiveFacets(false);
+  }
+
   static renderSectionFromFetch(url, event, updateEvent) {
-    fetch(url)
-      .then((response) => response.text())
+    FacetFiltersForm.abortController?.abort();
+    const controller = new AbortController();
+    FacetFiltersForm.abortController = controller;
+    const requestId = (FacetFiltersForm.requestId = (FacetFiltersForm.requestId || 0) + 1);
+
+    fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Collection filter request failed (${response.status})`);
+        return response.text();
+      })
       .then((html) => {
+        if (requestId !== FacetFiltersForm.requestId) return;
         FacetFiltersForm.filterData = [...FacetFiltersForm.filterData, { html, url }];
         FacetFiltersForm.renderSection(html, event, updateEvent);
       })
       .catch((error) => {
+        if (error?.name === 'AbortError') return;
         console.error(error);
+        if (requestId === FacetFiltersForm.requestId) FacetFiltersForm.clearLoadingState();
         updateEvent?.reject(error);
       });
   }
 
   static renderSectionFromCache(filterDataUrl, event, updateEvent) {
+    FacetFiltersForm.abortController?.abort();
+    FacetFiltersForm.requestId = (FacetFiltersForm.requestId || 0) + 1;
     const html = FacetFiltersForm.filterData.find(filterDataUrl).html;
     FacetFiltersForm.renderSection(html, event, updateEvent);
   }
@@ -133,20 +157,27 @@ class FacetFiltersForm extends HTMLElement {
     FacetFiltersForm.renderFilters(html, event);
     FacetFiltersForm.renderProductGridContainer(html);
     FacetFiltersForm.renderProductCount(html, updateEvent);
-    if (typeof initializeScrollAnimationTrigger === 'function') initializeScrollAnimationTrigger(html.innerHTML);
+    window.YarnFavorites?.render?.();
+    const container = document.getElementById('ProductGridContainer');
+    if (typeof initializeScrollAnimationTrigger === 'function' && container) {
+      initializeScrollAnimationTrigger(container);
+    }
   }
 
   static renderProductGridContainer(html) {
-    document.getElementById('ProductGridContainer').innerHTML = new DOMParser()
-      .parseFromString(html, 'text/html')
-      .getElementById('ProductGridContainer').innerHTML;
+    const container = document.getElementById('ProductGridContainer');
+    const parsedGrid = new DOMParser().parseFromString(html, 'text/html').getElementById('ProductGridContainer');
+    if (!container || !parsedGrid) return;
+    const prevHeight = container.offsetHeight;
+    if (prevHeight > 0) container.style.minHeight = `${prevHeight}px`;
+    container.innerHTML = parsedGrid.innerHTML;
+    window.requestAnimationFrame(() => {
+      container.style.minHeight = '';
+    });
 
-    document
-      .getElementById('ProductGridContainer')
-      .querySelectorAll('.scroll-trigger')
-      .forEach((element) => {
-        element.classList.add('scroll-trigger--cancel');
-      });
+    container.querySelectorAll('.scroll-trigger').forEach((element) => {
+      element.classList.add('scroll-trigger--cancel');
+    });
   }
 
   static renderProductCount(html, updateEvent) {

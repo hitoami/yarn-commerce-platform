@@ -131,7 +131,7 @@
   .yk-pill { display: none; }
   .yk-main { padding-top: 4px; }
   /* 吸底栏：快捷按钮与购买区主按钮都滚出视口时滑入。 */
-  body:has(.yk-sticky) { padding-bottom: 76px; }
+  body:has(.yk-sticky) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   .yk-sticky { position: fixed; inset: auto 0 0; z-index: 3; display: block; transform: translateY(100%); transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1); }
   .yk-sticky[data-visible='true'] { transform: none; }
   .yk-sticky__bar { display: flex; align-items: center; gap: 10px; padding: var(--yarn-space-3) var(--yarn-space-4) calc(var(--yarn-space-4) + env(safe-area-inset-bottom)); border-top: 1px solid var(--yarn-border-subtle); background: var(--yarn-bg-surface); }

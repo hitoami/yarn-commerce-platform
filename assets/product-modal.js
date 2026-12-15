@@ -27,9 +27,14 @@ if (!customElements.get('product-modal')) {
         this.touchStart = null;
         this.programmaticTarget = null;
         this.programmaticTimer = null;
+        this.lastContentWidth = 0;
 
         this.onResize = () => {
           if (!this.hasAttribute('open')) return;
+          const nextWidth = this.content?.clientWidth || 0;
+          // Ignore vertical-only resize from mobile Safari URL bar collapse/expand so swipes are never interrupted.
+          if (nextWidth > 0 && nextWidth === this.lastContentWidth) return;
+          this.lastContentWidth = nextWidth;
           window.cancelAnimationFrame(this.scrollFrame);
           const items = this.getVisibleMedia();
           if (!items.length) return;
@@ -37,6 +42,10 @@ if (!customElements.get('product-modal')) {
           this.scrollToIndex(idx, 'instant');
           this.syncUI(items, idx);
         };
+
+        window.addEventListener('pageshow', (event) => {
+          if (event.persisted && this.hasAttribute('open')) this.hide();
+        });
 
         this.onKeyDown = (event) => {
           if (!this.hasAttribute('open')) return;
@@ -99,7 +108,20 @@ if (!customElements.get('product-modal')) {
           { passive: true }
         );
 
+        this.content?.addEventListener(
+          'scrollend',
+          () => {
+            if (this.programmaticTarget !== null) {
+              this.programmaticTarget = null;
+              window.clearTimeout(this.programmaticTimer);
+            }
+          },
+          { passive: true }
+        );
+
         this.addEventListener('pointerdown', (event) => {
+          this.programmaticTarget = null;
+          window.clearTimeout(this.programmaticTimer);
           if (event.pointerType === 'mouse' && event.button === 0) {
             this.pointerDownPos = { x: event.clientX, y: event.clientY };
           } else {
@@ -118,6 +140,8 @@ if (!customElements.get('product-modal')) {
         this.content?.addEventListener(
           'touchstart',
           (event) => {
+            this.programmaticTarget = null;
+            window.clearTimeout(this.programmaticTimer);
             if (event.touches.length !== 1) {
               this.touchStart = null;
               return;
@@ -127,6 +151,14 @@ if (!customElements.get('product-modal')) {
               return;
             }
             this.touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+          },
+          { passive: true }
+        );
+
+        this.content?.addEventListener(
+          'touchcancel',
+          () => {
+            this.touchStart = null;
           },
           { passive: true }
         );

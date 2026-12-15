@@ -84,25 +84,42 @@ class YarnIgGallery extends HTMLElement {
     this.dialog.addEventListener('close', () => {
       this.teardownMedia();
       document.documentElement.classList.remove('yig-lightbox-open');
+      window.YarnScrollLock?.unlock(this);
       if (this.opener && typeof this.opener.focus === 'function') {
         this.opener.focus({ preventScroll: true });
       }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && this.dialog?.open) this.dialog.close();
     });
 
     const mediaEl = this.dialog.querySelector('[data-yig-media]');
     if (mediaEl) {
       let startX = 0;
       let startY = 0;
+      let tracking = false;
       mediaEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1 || e.target.closest('a, button, iframe, [data-yig-bar], [data-yig-m-bar], .yig-lightbox__m-card')) {
+          tracking = false;
+          return;
+        }
+        tracking = true;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
       }, { passive: true });
+      mediaEl.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
       mediaEl.addEventListener('touchend', (e) => {
+        if (!tracking || e.changedTouches.length !== 1) {
+          tracking = false;
+          return;
+        }
+        tracking = false;
         const dx = e.changedTouches[0].clientX - startX;
         const dy = e.changedTouches[0].clientY - startY;
         if (dy > 90 && dy > Math.abs(dx) * 1.5) {
           this.dialog.close();
-        } else if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        } else if (this.items.length > 1 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
           this.show(dx < 0 ? this.index + 1 : this.index - 1);
         }
       }, { passive: true });
@@ -112,10 +129,13 @@ class YarnIgGallery extends HTMLElement {
   open(index, opener) {
     this.opener = opener;
     document.documentElement.classList.add('yig-lightbox-open');
+    window.YarnScrollLock?.lock(this);
     if (!this.dialog.open) this.dialog.showModal();
     this.show(index);
-    const closeBtn = this.dialog.querySelector('[data-yig-close]');
-    if (closeBtn && closeBtn.offsetParent !== null) {
+    const closeBtn = Array.from(this.dialog.querySelectorAll('[data-yig-close], [data-yig-close-m]')).find(
+      (btn) => btn.offsetParent !== null
+    );
+    if (closeBtn) {
       closeBtn.focus({ preventScroll: true });
     }
     this.resetBodyScroll();
@@ -434,10 +454,11 @@ class YarnIgGallery extends HTMLElement {
     if (this.timeEl) this.timeEl.textContent = text;
     const mTime = this.dialog.querySelector('[data-yig-m-time]');
     if (mTime) mTime.textContent = dur ? text : '';
-    const pct = dur ? `${Math.min(100, (cur / dur) * 100)}%` : '0%';
-    if (this.progressEl) this.progressEl.style.width = pct;
+    const ratio = dur ? Math.min(1, Math.max(0, cur / dur)) : 0;
+    const scale = `scaleX(${ratio})`;
+    if (this.progressEl) this.progressEl.style.transform = scale;
     const mProg = this.dialog.querySelector('[data-yig-m-progress]');
-    if (mProg) mProg.style.width = pct;
+    if (mProg) mProg.style.transform = scale;
   }
 }
 
