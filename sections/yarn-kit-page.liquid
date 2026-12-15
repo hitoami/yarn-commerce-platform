@@ -263,7 +263,8 @@
                         assign max_val = sy.inventory_quantity | plus: 0
                       endif
                       assign item_label = sy.product.title | append: ' ' | append: sy.title | strip
-                      assign items_json = items_json | append: '{"id":' | append: sy.id | append: ',"quantity":' | append: sq | append: ',"max":' | append: max_val | append: ',"name":' | append: item_label | json | append: '}'
+                      assign item_label_json = item_label | json
+                      assign items_json = items_json | append: '{"id":' | append: sy.id | append: ',"quantity":' | append: sq | append: ',"max":' | append: max_val | append: ',"name":' | append: item_label_json | append: '}'
                     endif
                   endif
                 endfor

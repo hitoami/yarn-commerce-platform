@@ -10,6 +10,14 @@ for (const locale of ['ja', 'zh-CN', 'en']) {
     assert.match(kitWithVideo, /data-kit-add/);
     assert.match(kitWithVideo, /data-video-id="TTwHKPgL1Pw"/);
     assert.match(kitWithVideo, /yx-exit--compact/);
+    const itemsMatch = kitWithVideo.match(/data-items="([^"]+)"/);
+    assert.ok(itemsMatch, 'kit colorway radio must carry valid data-items JSON');
+    const decodedItems = JSON.parse(itemsMatch[1].replace(/&#34;|&quot;/g, '"').replace(/&amp;/g, '&'));
+    assert.equal(decodedItems.length, 2);
+    assert.equal(decodedItems[0].id, 1011);
+    assert.equal(decodedItems[0].quantity, 2);
+    assert.equal(decodedItems[1].id, 1012);
+    assert.equal(decodedItems[1].quantity, 2);
 
     const kitWithoutVideo = await renderFixture('kit-without-video', locale);
     assert.match(kitWithoutVideo, /class="yk-pdp-contents"/);
