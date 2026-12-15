@@ -72,6 +72,7 @@ test('Instagram and LINE buttons use official color brand icons and IG yarn card
   const showcase = read('sections/yarn-ig-showcase.liquid');
   const lightbox = read('snippets/yarn-ig-lightbox.liquid');
   const hub = read('sections/yarn-ig-hub.liquid');
+  const pdpIg = read('snippets/yarn-pdp-ig.liquid');
   const faq = read('sections/yarn-home-guide.liquid');
   const card = read('snippets/yarn-ig-card.liquid');
 
@@ -80,6 +81,10 @@ test('Instagram and LINE buttons use official color brand icons and IG yarn card
   assert.match(showcase, /'icon-instagram-color\.svg'\s*\|\s*asset_url/);
   assert.match(showcase, /class="yig-btn-social"/);
   assert.match(showcase, /class="yig-link-more"/);
+  assert.match(pdpIg, /'icon-instagram-color\.svg'\s*\|\s*asset_url/);
+  assert.match(pdpIg, /class="yig-btn-social"/);
+  assert.match(pdpIg, /variant:\s*'pdp'/);
+  assert.match(pdpIg, /class="yig-profile__avatar"/);
   assert.match(lightbox, /'icon-instagram-color\.svg'\s*\|\s*asset_url/);
   assert.match(lightbox, /'line-brand-icon\.png'\s*\|\s*asset_url/);
   assert.match(hub, /'line-brand-icon\.png'\s*\|\s*asset_url/);

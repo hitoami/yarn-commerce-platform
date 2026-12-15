@@ -226,13 +226,15 @@ body:has(.hitoami-hero--catalog) .yig-home {
   scroll-snap-align: start;
   padding: 0;
   border: 0;
+  border-radius: var(--yarn-radius-media);
   background: transparent;
   text-align: left;
   font-family: var(--yarn-body);
   cursor: pointer;
 }
 
-.yig-card--grid {
+.yig-card--grid,
+.yig-card--pdp {
   flex: none;
   width: 100%;
 }
@@ -248,7 +250,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
   background: var(--yarn-bg-sunken);
 }
 
-.yig-card--grid .yig-card__media {
+.yig-card--grid .yig-card__media,
+.yig-card--pdp .yig-card__media {
   aspect-ratio: 4 / 5;
 }
 
@@ -471,21 +474,53 @@ body:has(.hitoami-hero--catalog) .yig-home {
   display: none;
 }
 
-/* 模块 04：毛线 PDP 自动反查模块 */
+/* 模块 04：毛线 PDP 自动反查模块（与 /pages/ig 画廊及首页 IG 精选统一视觉） */
 .yig-pdp {
-  margin-top: var(--yarn-space-5);
-  padding: var(--yarn-space-4);
-  border-radius: var(--yarn-radius-panel);
-  background: var(--yarn-bg-band);
+  margin-top: var(--yarn-space-6);
+  padding: var(--yarn-space-5) 0 var(--yarn-space-4);
+  border-top: 1px solid var(--yarn-border-subtle);
 }
 
-.yig-pdp__head {
+.yig-pdp__inner {
+  display: block;
+}
+
+.yig-pdp__layout {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--yarn-space-3);
-  margin-bottom: var(--yarn-space-4);
+  flex-direction: column;
+  gap: var(--yarn-space-4);
+}
+
+.yig-pdp__intro {
+  display: contents;
+}
+
+.yig-pdp__profile {
+  order: 1;
+}
+
+.yig-pdp__avatar-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+.yig-pdp__ig-mark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 2px solid var(--yarn-bg-page);
+  background: var(--yarn-bg-surface);
+}
+
+.yig-pdp__copy {
+  order: 2;
+  display: grid;
+  gap: var(--yarn-space-1);
 }
 
 .yig-pdp__title {
@@ -498,16 +533,33 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-pdp__note {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--yarn-text-muted);
   font-size: var(--yarn-fs-13);
-  line-height: 1.5;
+  line-height: 1.65;
 }
 
-.yig-pdp__grid {
+.yig-pdp__gallery {
+  order: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--yarn-space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--yarn-space-4) var(--yarn-space-3);
+}
+
+.yig-pdp__layout[data-count='1'] .yig-pdp__gallery {
+  grid-template-columns: minmax(0, 224px);
+}
+
+.yig-pdp__actions {
+  order: 4;
+}
+
+.yig-card--pdp .yig-card__meta--product {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
 }
 
 .yig-card--row {
@@ -1365,16 +1417,50 @@ body:has(.hitoami-hero--catalog) .yig-home {
   .yig-pdp {
     max-width: 1104px;
     margin: var(--yarn-space-6) auto 0;
-    padding: var(--yarn-space-5) var(--yarn-space-6);
+    padding: var(--yarn-space-6) 0 var(--yarn-space-5);
+  }
+
+  .yig-pdp__layout {
+    display: grid;
+    grid-template-columns: 288px minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--yarn-space-6);
+    row-gap: var(--yarn-space-5);
+  }
+
+  .yig-pdp__intro {
+    display: grid;
+    gap: var(--yarn-space-4);
+  }
+
+  .yig-pdp__profile,
+  .yig-pdp__copy,
+  .yig-pdp__gallery,
+  .yig-pdp__actions {
+    order: initial;
   }
 
   .yig-pdp__title {
     font-size: var(--yarn-fs-24);
   }
 
-  .yig-pdp__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--yarn-space-4);
+  .yig-pdp__note {
+    font-size: var(--yarn-fs-14);
+    color: var(--yarn-text-secondary);
+  }
+
+  .yig-pdp__gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--yarn-space-5) var(--yarn-space-4);
+  }
+
+  .yig-pdp__layout[data-count='1'],
+  .yig-pdp__layout[data-count='2'] {
+    align-items: center;
+  }
+
+  .yig-pdp__layout[data-count='1'] .yig-pdp__gallery {
+    grid-template-columns: minmax(0, 248px);
   }
 
   /* 桌面灯箱舞台 */
@@ -1416,8 +1502,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
 
   .yig-lightbox__panel {
     flex-direction: row;
-    width: min(820px, calc(100vw - 140px));
-    height: min(560px, calc(100vh - 64px));
+    width: min(860px, calc(100vw - 140px));
+    height: min(640px, calc(100vh - 64px));
     border-radius: 22px;
     border: 1px solid var(--yarn-border-card);
     background: var(--yarn-bg-page);
@@ -1509,6 +1595,33 @@ body:has(.hitoami-hero--catalog) .yig-home {
   }
 }
 
+@media (min-width: 990px) {
+  .yig-pdp {
+    margin-top: 0;
+    padding: var(--yarn-space-7) 0 var(--yarn-space-5);
+  }
+
+  .yig-pdp__layout {
+    grid-template-columns: 336px minmax(0, 1fr);
+    column-gap: var(--yarn-space-7);
+  }
+
+  .yig-pdp__gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--yarn-space-5) 20px;
+  }
+
+  .yig-pdp__layout[data-count='1'],
+  .yig-pdp__layout[data-count='2'],
+  .yig-pdp__layout[data-count='3'] {
+    align-items: center;
+  }
+
+  .yig-pdp__layout[data-count='1'] .yig-pdp__gallery {
+    grid-template-columns: minmax(0, 256px);
+  }
+}
+
 .yig-card:focus-visible,
 .yig-btn-primary:focus-visible,
 .yig-btn-outline:focus-visible,
@@ -1518,7 +1631,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-lightbox button:focus-visible,
 .yig-lightbox a:focus-visible {
   outline: var(--yarn-focus-width) solid var(--yarn-focus);
-  outline-offset: 2px;
+  outline-offset: var(--yarn-focus-offset);
 }
 
 @media (prefers-reduced-motion: reduce) {
