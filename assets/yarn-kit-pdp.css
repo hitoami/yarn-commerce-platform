@@ -469,6 +469,9 @@
   font-size: var(--yarn-fs-14);
   color: var(--yarn-text-secondary);
 }
+.yk-page [hidden] {
+  display: none;
+}
 .yk-page__status {
   margin: var(--yarn-space-2) 0 0;
   font-size: var(--yarn-fs-13);
