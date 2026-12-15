@@ -5,7 +5,7 @@
     item         ig_post Metaobject 或 section.block
     source_type  'metaobject'（默认）或 'block'
     index        在 data-yig-items JSON 数组中的下标（0 起）
-    variant      'reel'（首页 9:16） | 'grid'（/pages/ig 4:5） | 'row'（PDP 横排卡）
+    variant      'reel'（首页 9:16） | 'grid'（/pages/ig 4:5） | 'pdp'（毛线 PDP 4:5 画廊卡） | 'row'（备用横排卡）
 {%- endcomment -%}
 {%- liquid
   assign item_mode = source_type | default: 'metaobject'
@@ -73,6 +73,8 @@
   assign card_sizes = '(min-width: 750px) 280px, 54vw'
   if card_variant == 'row'
     assign card_sizes = '120px'
+  elsif card_variant == 'pdp'
+    assign card_sizes = '(min-width: 750px) 248px, 48vw'
   endif
   assign card_alt = p_caption | default: '' | truncate: 60
 -%}
@@ -103,7 +105,13 @@
           <span class="yig-card__title">{{ p_caption | truncate: 42 | escape }}</span>
         {%- endif -%}
       {%- endif -%}
-      {%- if card_variant == 'row' -%}
+      {%- if card_variant == 'pdp' -%}
+        {%- if p_note != blank -%}
+          <span class="yig-card__meta yig-card__meta--product">{{ p_note | escape }}</span>
+        {%- else -%}
+          <span class="yig-card__meta">{{ 'yarn_ig.open_post' | t }} →</span>
+        {%- endif -%}
+      {%- elsif card_variant == 'row' -%}
         {%- if p_note != blank -%}
           <span class="yig-card__sub">{{ p_note | escape }}</span>
         {%- endif -%}

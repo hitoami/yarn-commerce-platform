@@ -2,6 +2,7 @@
   毛线详情页（PDP）Instagram 自动反查区块（模块 04）。
   扫描 shop.metaobjects.ig_post.values：仅当有至少 1 条带封面的 IG 帖子在 products 中关联了当前 product.id 时才渲染；
   零匹配时不输出任何 HTML、不加载额外资源。
+  视觉与 /pages/ig 画廊及首页 IG 精选统一：@hitoami_official 账号头 + 织毛线小猫 + 方案 A 社媒胶囊 + 4:5 竖屏实拍画廊卡。
   参数：product, section_id
 {%- endcomment -%}
 {%- liquid
@@ -32,28 +33,75 @@
         endif
       -%}
       {%- if post_matches -%}
-        {%- render 'yarn-ig-card', item: post, source_type: 'metaobject', index: match_count, variant: 'row' -%}
+        {%- render 'yarn-ig-card', item: post, source_type: 'metaobject', index: match_count, variant: 'pdp' -%}
         {%- assign match_count = match_count | plus: 1 -%}
       {%- endif -%}
     {%- endfor -%}
   {%- endif -%}
 {%- endcapture -%}
 {%- if match_count > 0 -%}
-  {%- assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn' -%}
+  {%- liquid
+    assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+    assign ig_url = settings.social_instagram_link | default: 'https://www.instagram.com/hitoami_official/'
+    assign hub_href = pages['ig'].url | default: '/pages/ig'
+    assign avatar_src = 'hitoami-logo-400.webp' | asset_url
+  -%}
   {{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
   <script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
   <section class="yig-pdp" aria-labelledby="YarnPdpIg-{{ section_id }}">
-    <yarn-ig-gallery>
-      <div class="yig-pdp__head">
-        <div>
-          <h2 class="yig-pdp__title" id="YarnPdpIg-{{ section_id }}">{{ 'yarn_ig.pdp_heading' | t }}</h2>
-          <p class="yig-pdp__note">{{ 'yarn_ig.pdp_note' | t }}</p>
-        </div>
-        <a class="yig-btn-outline" href="/pages/ig">{{ 'yarn_ig.pdp_all' | t }} →</a>
-      </div>
+    <yarn-ig-gallery class="yig-pdp__inner">
+      <div class="yig-pdp__layout" data-count="{{ match_count }}">
+        <div class="yig-pdp__intro">
+          <div class="yig-profile__head yig-pdp__profile">
+            <span class="yig-pdp__avatar-wrap">
+              <img class="yig-profile__avatar" src="{{ avatar_src }}" width="56" height="56" loading="lazy" decoding="async" alt="hitoami">
+              <img class="yig-pdp__ig-mark" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="20" height="20" loading="lazy" decoding="async" alt="" aria-hidden="true">
+            </span>
+            <div class="yig-profile__names">
+              <p class="yig-profile__handle">@hitoami_official</p>
+              <p class="yig-profile__tagline">One Stitch, More Warmth.</p>
+            </div>
+            <img
+              class="yig-profile__cat-mobile"
+              src="{{ 'hitoami-cat-knitting.webp' | asset_url }}"
+              width="120"
+              height="120"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            >
+          </div>
 
-      <div class="yig-pdp__grid">
-        {{ pdp_ig_cards }}
+          <div class="yig-pdp__copy">
+            <h2 class="yig-pdp__title" id="YarnPdpIg-{{ section_id }}">{{ 'yarn_ig.pdp_heading' | t }}</h2>
+            <p class="yig-pdp__note">{{ 'yarn_ig.pdp_note' | t }}</p>
+          </div>
+
+          <div class="yig-profile__actions yig-pdp__actions">
+            <img
+              class="yig-profile__cat-desktop"
+              src="{{ 'hitoami-cat-knitting.webp' | asset_url }}"
+              width="152"
+              height="152"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            >
+            <div class="yig-profile__btns">
+              <a class="yig-btn-social" href="{{ hub_href | escape }}">
+                <img class="yig-social-icon" src="{{ 'icon-instagram-color.svg' | asset_url }}" width="20" height="20" loading="lazy" decoding="async" alt="" aria-hidden="true">
+                <span>{{ 'yarn_ig.pdp_all' | t }} →</span>
+              </a>
+              <a class="yig-link-more" href="{{ ig_url | escape }}" target="_blank" rel="noopener noreferrer">
+                <span>{{ 'yarn_ig.follow_ig' | t }} <span aria-hidden="true">↗</span></span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="yig-pdp__gallery">
+          {{ pdp_ig_cards }}
+        </div>
       </div>
 
       {%- render 'yarn-ig-posts-json', items: ig_posts, source_type: 'metaobject', limit: pdp_ig_limit, filter_product_id: product.id, fallback_url: yarn_col_url -%}
