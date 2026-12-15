@@ -942,7 +942,19 @@
     "kit_view_single_yarn": "看单团毛线",
     "kit_shade_label": "色号 {{ code }}",
     "kit_add_to_cart": "添加到购物车（材料包）",
-    "kit_bring_badge": "自备：{{ tools }}"
+    "kit_bring_badge": "自备：{{ tools }}",
+    "finished_badge_ready": "手工成品（织好直发）",
+    "finished_add_to_cart": "添加到购物车（手织成品）",
+    "kit_add_balls": "将 {{ count }} 团毛线加入购物车",
+    "kit_price_transparent": "按毛线原价结算，与单独购买同价；加入后购物车里是 {{ count }} 团真实毛线，可单独增减。",
+    "kit_shortage_row": "仅剩 {{ have }} 团（需要 {{ need }} 团）",
+    "kit_insufficient_btn": "此配色毛线不足",
+    "kit_cart_limit_hit": "购物车里已有 {{ name }} × {{ in_cart }}，当前库存不足以再加 {{ need }} 团。",
+    "kit_cart_source": "来自材料包：{{ title }}",
+    "kit_total_balls": "共 {{ count }} 团",
+    "kit_qty_x": "× {{ count }} 团",
+    "kit_all_colorways_oos": "该作品所需毛线暂时库存不足，可联系我们咨询补货。",
+    "kit_ask_restock": "LINE 咨询补货"
   },
   "yarn_discovery": {
     "search": "搜索",

@@ -34,7 +34,7 @@
       <svg class="yarn-hero__thread yarn-hero__thread--desktop" viewBox="0 0 1200 522" preserveAspectRatio="none" aria-hidden="true"><path d="M-160 440 C50 360 180 480 300 403 C350 372 329 324 308 350 C279 316 270 374 319 396 C388 432 452 408 515 342 C645 252 792 174 843 116 C861 95 840 80 831 100 C820 129 864 149 902 95 C977 26 1173 46 1176 162 C1176 201 1137 198 1146 178 C1161 153 1199 206 1170 243 C1134 299 1050 372 1005 439 C937 512 827 490 796 448"/></svg>
       <svg class="yarn-hero__thread yarn-hero__thread--mobile" viewBox="0 0 358 360" preserveAspectRatio="none" aria-hidden="true"><path d="M-25 300 C20 275 40 330 83 297 C113 275 95 250 83 267 C65 248 63 280 86 291 C117 313 144 275 174 246 C219 211 247 143 264 97 C273 70 252 66 250 81 C248 102 279 113 303 84 C337 75 365 114 347 149 C329 175 324 149 337 150 C367 155 346 213 319 246 C290 283 267 338 229 346 C196 357 174 339 170 321"/></svg>
       <li class="yarn-hero__node yarn-hero__node--project">
-        <a href="{{ collections['knit-kits'].url | default: '#shop-by-project' }}">
+        <a href="{{ pages.kits.url | default: '/pages/kits' }}">
           <span class="yarn-hero__node-art"><img src="{{ 'mewool-hero-project-node-v2.png' | asset_url }}" alt="" width="1254" height="1254" loading="eager" fetchpriority="high"></span>
           <strong lang="{{ request.locale.iso_code }}">{{ flow_project | escape }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></strong>
         </a>

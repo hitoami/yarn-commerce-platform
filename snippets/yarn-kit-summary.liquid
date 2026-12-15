@@ -1,0 +1,132 @@
+{%- comment -%}
+  单一库存材料包（knit_kit Metaobject）的实时状态、价格与毛线概要唯一计算点。
+  被材料包卡、成品页互链卡、搜索页共用，确保全站口径一致。
+  输出格式：state|min_price|max_price|min_balls|summary_text
+    state: ready（至少 1 个配色全部毛线可买且库存充足） / sold_out（毛线已定价但全部配色缺货或库存不足） / pending（未定价或配色异常）
+{%- endcomment -%}
+{%- liquid
+  assign ks_has_ready = false
+  assign ks_has_priced = false
+  assign ks_min_ready_price = 0
+  assign ks_max_ready_price = 0
+  assign ks_min_ready_balls = 0
+  assign ks_min_any_price = 0
+  assign ks_max_any_price = 0
+  assign ks_min_any_balls = 0
+  assign ks_yarn_titles = ''
+
+  for cw in kit.colorways.value
+    assign y1 = cw.yarn_1.value
+    assign q1 = cw.qty_1.value | default: 0 | plus: 0
+    assign y2 = cw.yarn_2.value
+    assign q2 = cw.qty_2.value | default: 0 | plus: 0
+    assign y3 = cw.yarn_3.value
+    assign q3 = cw.qty_3.value | default: 0 | plus: 0
+
+    assign cw_ok = true
+    assign cw_has_slot = false
+    assign cw_price = 0
+    assign cw_balls = 0
+
+    for slot in (1..3)
+      if slot == 1
+        assign sy = y1
+        assign sq = q1
+      elsif slot == 2
+        assign sy = y2
+        assign sq = q2
+      else
+        assign sy = y3
+        assign sq = q3
+      endif
+
+      if sq > 0 and sy == blank
+        assign cw_ok = false
+      elsif sy != blank
+        assign cw_has_slot = true
+        if sq <= 0
+          assign cw_ok = false
+        else
+          assign cw_balls = cw_balls | plus: sq
+          if sy.price > 0
+            assign slot_sub = sy.price | times: sq
+            assign cw_price = cw_price | plus: slot_sub
+          else
+            assign cw_ok = false
+          endif
+
+          assign demand = 0
+          if y1 != blank and y1.id == sy.id
+            assign demand = demand | plus: q1
+          endif
+          if y2 != blank and y2.id == sy.id
+            assign demand = demand | plus: q2
+          endif
+          if y3 != blank and y3.id == sy.id
+            assign demand = demand | plus: q3
+          endif
+
+          if sy.available == false
+            assign cw_ok = false
+          elsif sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue'
+            if sy.inventory_quantity < demand
+              assign cw_ok = false
+            endif
+          endif
+
+          assign pt = sy.product.title | append: '' | strip
+          if pt != blank
+            assign pt_token = '||' | append: pt | append: '||'
+            unless ks_yarn_titles contains pt_token
+              assign ks_yarn_titles = ks_yarn_titles | append: pt_token
+            endunless
+          endif
+        endif
+      endif
+    endfor
+
+    if cw_has_slot == false or cw_price <= 0
+      assign cw_ok = false
+    endif
+
+    if cw_price > 0
+      assign ks_has_priced = true
+      if ks_min_any_price == 0 or cw_price < ks_min_any_price
+        assign ks_min_any_price = cw_price
+        assign ks_min_any_balls = cw_balls
+      endif
+      if cw_price > ks_max_any_price
+        assign ks_max_any_price = cw_price
+      endif
+    endif
+
+    if cw_ok
+      assign ks_has_ready = true
+      if ks_min_ready_price == 0 or cw_price < ks_min_ready_price
+        assign ks_min_ready_price = cw_price
+        assign ks_min_ready_balls = cw_balls
+      endif
+      if cw_price > ks_max_ready_price
+        assign ks_max_ready_price = cw_price
+      endif
+    endif
+  endfor
+
+  assign ks_state = 'pending'
+  assign ks_min_p = 0
+  assign ks_max_p = 0
+  assign ks_balls = 0
+  if ks_has_ready
+    assign ks_state = 'ready'
+    assign ks_min_p = ks_min_ready_price
+    assign ks_max_p = ks_max_ready_price
+    assign ks_balls = ks_min_ready_balls
+  elsif ks_has_priced
+    assign ks_state = 'sold_out'
+    assign ks_min_p = ks_min_any_price
+    assign ks_max_p = ks_max_any_price
+    assign ks_balls = ks_min_any_balls
+  endif
+
+  assign ks_summary = ks_yarn_titles | replace: '||||', ' · ' | replace: '||', '' | strip
+-%}{{ ks_state }}::{{ ks_min_p }}::{{ ks_max_p }}::{{ ks_balls }}::{{ ks_summary }}

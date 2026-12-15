@@ -1,24 +1,27 @@
 {% comment %}
-  材料包列表页（page.kits，方案 B 纯 Product 架构）：读 knit-kits 自动集合里的全部材料包商品，复用首页同一张卡。
+  材料包列表页（page.kits，单一库存 knit_kit Metaobject）：默认读全部已发布 knit_kit（可在右侧手动选排顺序），复用首页同一张卡。
   三语文案经 yarn-setting-text 取：纯键名为日文默认，_zh/_en 为中英设置。
 {% endcomment %}
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-kit.css' | asset_url | stylesheet_tag }}
 {%- capture kl_heading -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'heading' -%}{%- endcapture -%}
 {%- capture kl_note -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'note' -%}{%- endcapture -%}
-{%- assign kl_collection = collections['knit-kits'] -%}
+{%- assign kl_kits = section.settings.kits -%}
+{%- if kl_kits == blank or kl_kits.count == 0 -%}
+  {%- assign kl_kits = shop.metaobjects.knit_kit.values -%}
+{%- endif -%}
 {%- capture kl_cards -%}
   {%- assign kl_shown = 0 -%}
   {%- assign kl_video_all = true -%}
-  {%- if kl_collection != blank -%}
-    {%- for kit_product in kl_collection.products -%}
-      {%- assign kl_shown = kl_shown | plus: 1 -%}
-      {%- if kit_product.metafields.kit.video_url.value == blank -%}{%- assign kl_video_all = false -%}{%- endif -%}
-      {%- assign kl_eager = false -%}{%- if kl_shown <= 4 -%}{%- assign kl_eager = true -%}{%- endif -%}
-      {%- assign kl_priority = false -%}{%- if kl_shown <= 2 -%}{%- assign kl_priority = true -%}{%- endif -%}
-      {%- render 'yarn-project-pick-card', product: kit_product, eager: kl_eager, priority: kl_priority -%}
-    {%- endfor -%}
-  {%- endif -%}
+  {%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条，材料包超过 50 件时需改为 paginate。{%- endcomment -%}
+  {%- for kit in kl_kits -%}
+    {%- if kit.cover.value == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign kl_shown = kl_shown | plus: 1 -%}
+    {%- if kit.video_url.value == blank -%}{%- assign kl_video_all = false -%}{%- endif -%}
+    {%- assign kl_eager = false -%}{%- if kl_shown <= 4 -%}{%- assign kl_eager = true -%}{%- endif -%}
+    {%- assign kl_priority = false -%}{%- if kl_shown <= 2 -%}{%- assign kl_priority = true -%}{%- endif -%}
+    {%- render 'yarn-project-pick-card', kit: kit, eager: kl_eager, priority: kl_priority -%}
+  {%- endfor -%}
   {%- if kl_shown == 0 -%}{%- assign kl_video_all = false -%}{%- endif -%}
 {%- endcapture -%}
 <section class="yk-list{% if kl_video_all %} yk-list--tutorial-all{% endif %}">
@@ -47,7 +50,8 @@
     { "type": "text", "id": "heading_en", "label": "英文 · 标题", "default": "Yarn sets" },
     { "type": "text", "id": "note", "label": "日文 · 说明", "default": "わたしたちの毛糸で、完成品と同じものを編んでみよう。" },
     { "type": "text", "id": "note_zh", "label": "中文 · 说明", "default": "用我们的毛线，照着成品图织出同款。" },
-    { "type": "text", "id": "note_en", "label": "英文 · 说明", "default": "Knit the piece in the photo with our yarn." }
+    { "type": "text", "id": "note_en", "label": "英文 · 说明", "default": "Knit the piece in the photo with our yarn." },
+    { "type": "metaobject_list", "id": "kits", "metaobject_type": "knit_kit", "label": "手动指定材料包顺序（留空默认读全部材料包）", "limit": 24 }
   ]
 }
 {% endschema %}

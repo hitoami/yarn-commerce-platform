@@ -1,0 +1,516 @@
+{%- comment -%}
+  单一库存材料包内容页（templates/metaobject/knit_kit.json）：
+  - 与手工成品 PDP 共享同一套设计系统与双栏构图（暖纸底、奶油主按钮、圆形配色胶囊、紧凑互链卡）
+  - 通过奶油黄「编织材料包（非成品）」徽章、主图左下「完成参考图 · 本商品仅发毛线」、实时毛线实拍配方清单与「将 N 团毛线加入购物车」明确区隔「卖毛线」vs「卖成品」
+  - 所有配色的毛线价格、实拍图与库存均由 Liquid 服务端渲染，切换配色零网络请求；加购前由 assets/yarn-kit-buy.js 预检 /cart.js 再批量写入真实毛线
+{%- endcomment -%}
+{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
+{{ 'yarn-product-context.css' | asset_url | stylesheet_tag }}
+{{ 'yarn-kit-pdp.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'yarn-kit-buy.js' | asset_url }}" defer="defer"></script>
+
+{%- liquid
+  assign kit = metaobject
+  assign kit_title = kit.title.value | append: '' | strip
+  assign kit_summary = kit.summary.value | append: '' | strip
+  assign kit_cover = kit.cover.value
+  assign kit_gallery = kit.gallery.value
+  assign kit_colorways = kit.colorways.value
+  assign kit_video_url = kit.video_url.value | append: '' | strip
+  assign kit_tools = kit.tools.value | append: '' | strip
+  assign kit_finished = kit.finished_product.value
+  assign kit_desc = kit.description.value | append: '' | strip
+  assign kit_handle = kit.system.handle | append: '' | strip
+  assign line_url = settings.yarn_line_url | default: pages.contact.url | default: '/pages/contact'
+
+  assign yt_id = ''
+  if kit_video_url contains 'youtu.be/'
+    assign yt_id = kit_video_url | split: 'youtu.be/' | last | split: '?' | first | split: '&' | first | split: '/' | first | strip
+  elsif kit_video_url contains 'youtube.com/watch'
+    assign yt_id = kit_video_url | split: 'v=' | last | split: '&' | first | split: '#' | first | strip
+  elsif kit_video_url contains 'youtube.com/shorts/'
+    assign yt_id = kit_video_url | split: 'youtube.com/shorts/' | last | split: '?' | first | split: '/' | first | strip
+  elsif kit_video_url contains 'youtube.com/embed/'
+    assign yt_id = kit_video_url | split: 'youtube.com/embed/' | last | split: '?' | first | split: '/' | first | strip
+  endif
+
+  # 找出默认选中的配色（优先第一个全部毛线可买且库存充足的配色）
+  assign default_cw_index = 1
+  assign found_ready_cw = false
+  for cw in kit_colorways
+    assign y1 = cw.yarn_1.value
+    assign q1 = cw.qty_1.value | default: 0 | plus: 0
+    assign y2 = cw.yarn_2.value
+    assign q2 = cw.qty_2.value | default: 0 | plus: 0
+    assign y3 = cw.yarn_3.value
+    assign q3 = cw.qty_3.value | default: 0 | plus: 0
+    assign cw_ok = true
+    assign cw_has_slot = false
+    for slot in (1..3)
+      if slot == 1
+        assign sy = y1
+        assign sq = q1
+      elsif slot == 2
+        assign sy = y2
+        assign sq = q2
+      else
+        assign sy = y3
+        assign sq = q3
+      endif
+      if sq > 0 and sy == blank
+        assign cw_ok = false
+      elsif sy != blank
+        assign cw_has_slot = true
+        assign demand = 0
+        if y1 != blank and y1.id == sy.id
+          assign demand = demand | plus: q1
+        endif
+        if y2 != blank and y2.id == sy.id
+          assign demand = demand | plus: q2
+        endif
+        if y3 != blank and y3.id == sy.id
+          assign demand = demand | plus: q3
+        endif
+        if sq <= 0 or sy.price <= 0 or sy.available == false
+          assign cw_ok = false
+        elsif sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue' and sy.inventory_quantity < demand
+          assign cw_ok = false
+        endif
+      endif
+    endfor
+    if cw_has_slot and cw_ok and found_ready_cw == false
+      assign default_cw_index = forloop.index
+      assign found_ready_cw = true
+    endif
+  endfor
+
+  assign initial_hero = kit_cover
+  for cw in kit_colorways
+    if forloop.index == default_cw_index and cw.image.value != blank
+      assign initial_hero = cw.image.value
+    endif
+  endfor
+  assign kits_index_url = pages.kits.url | default: '/pages/kits'
+-%}
+{%- if yt_id != blank -%}
+  <script src="{{ 'yarn-kit-video.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+<yarn-kit-page
+  class="yk-page color-scheme-1"
+  data-kit-handle="{{ kit_handle | escape }}"
+  data-cart-url="{{ routes.cart_url }}"
+  data-add-url="{{ routes.cart_add_url }}"
+  data-pending="{{ 'yarn_project.kit_adding' | t | escape }}"
+  data-success="{{ 'yarn_project.kit_added' | t | escape }}"
+  data-error="{{ 'yarn_project.kit_add_error' | t | escape }}"
+  data-uncertain="{{ 'yarn_project.kit_uncertain' | t | escape }}"
+  data-insufficient-label="{{ 'yarn_project.kit_insufficient_btn' | t | escape }}"
+  data-default-add-label="{{ 'yarn_project.kit_add_all' | t | escape }}"
+  data-cart-limit-template="{{ 'yarn_project.kit_cart_limit_hit' | t: name: '[name]', in_cart: '[in_cart]', need: '[need]' | escape }}"
+>
+  <div class="yk-page__inner page-width">
+    <nav class="yk-page__crumb" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
+      <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ kits_index_url }}">{{ 'yarn_project.kit_all' | t }}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" data-proof-content>{{ kit_title | escape }}</span>
+    </nav>
+
+    <div class="yk-page__grid">
+      <!-- 左侧图库：对齐成品页比例与圆角，并明确标出「完成参考图 · 本商品仅发毛线」 -->
+      <div class="yk-page__media">
+        <div class="yk-page__stage">
+          {%- if initial_hero != blank -%}
+            {{ initial_hero | image_url: width: 1200 | image_tag: widths: '480, 720, 960, 1200', sizes: '(min-width: 990px) 520px, 100vw', loading: 'eager', fetchpriority: 'high', decoding: 'async', alt: kit_title, data-kit-hero-img: '' }}
+          {%- endif -%}
+          <p class="yk-gallery-ref">{{ 'yarn_project.kit_gallery_reference' | t }}</p>
+        </div>
+
+        {%- capture thumb_items -%}
+          {%- assign thumb_count = 0 -%}
+          {%- assign seen_urls = '' -%}
+          {%- for cw in kit_colorways -%}
+            {%- assign cw_img = cw.image.value | default: kit_cover -%}
+            {%- if cw_img != blank -%}
+              {%- assign img_token = '||' | append: cw_img.src | append: '||' -%}
+              {%- unless seen_urls contains img_token -%}
+                {%- assign seen_urls = seen_urls | append: img_token -%}
+                {%- assign thumb_count = thumb_count | plus: 1 -%}
+                {%- assign cw_name = cw.name.value | append: '' | strip -%}
+                <button
+                  type="button"
+                  class="yk-page__thumb{% if forloop.index == default_cw_index %} is-active{% endif %}"
+                  data-kit-thumb
+                  data-thumb-key="cw-{{ forloop.index }}"
+                  data-image-src="{{ cw_img | image_url: width: 1200 }}"
+                  data-image-srcset="{{ cw_img | image_url: width: 480 }} 480w, {{ cw_img | image_url: width: 720 }} 720w, {{ cw_img | image_url: width: 960 }} 960w, {{ cw_img | image_url: width: 1200 }} 1200w"
+                  data-image-alt="{{ kit_title | escape }} {{ cw_name | escape }}"
+                  aria-label="{{ kit_title | escape }} {{ cw_name | escape }}"
+                >
+                  {{ cw_img | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '80px', loading: 'lazy', decoding: 'async', alt: '' }}
+                </button>
+              {%- endunless -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- for g_img in kit_gallery -%}
+            {%- if g_img != blank -%}
+              {%- assign g_token = '||' | append: g_img.src | append: '||' -%}
+              {%- unless seen_urls contains g_token -%}
+                {%- assign seen_urls = seen_urls | append: g_token -%}
+                {%- assign thumb_count = thumb_count | plus: 1 -%}
+                <button
+                  type="button"
+                  class="yk-page__thumb"
+                  data-kit-thumb
+                  data-thumb-key="gal-{{ forloop.index }}"
+                  data-image-src="{{ g_img | image_url: width: 1200 }}"
+                  data-image-srcset="{{ g_img | image_url: width: 480 }} 480w, {{ g_img | image_url: width: 720 }} 720w, {{ g_img | image_url: width: 960 }} 960w, {{ g_img | image_url: width: 1200 }} 1200w"
+                  data-image-alt="{{ kit_title | escape }}"
+                  aria-label="{{ kit_title | escape }} {{ thumb_count }}"
+                >
+                  {{ g_img | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '80px', loading: 'lazy', decoding: 'async', alt: '' }}
+                </button>
+              {%- endunless -%}
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- if thumb_count > 1 -%}
+          <div class="yk-page__thumbs" role="list">{{ thumb_items }}</div>
+        {%- endif -%}
+      </div>
+
+      <!-- 右侧购买区：奶油黄「编织材料包（非成品）」身份标识 + 实时毛线实拍配方 + 一键加购真实毛线 -->
+      <div class="yk-page__info">
+        <p class="yk-pdp-badges">
+          <span class="yk-pdp-badge yk-pdp-badge--kit">{{ 'yarn_project.kit_badge_not_finished' | t }}</span>
+          {%- if yt_id != blank -%}
+            <span class="yk-pdp-badge yk-pdp-badge--meta">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
+          {%- endif -%}
+          {%- if kit_tools != blank -%}
+            <span class="yk-pdp-badge yk-pdp-badge--meta" data-proof-content>{{ 'yarn_project.kit_bring_badge' | t: tools: kit_tools | escape }}</span>
+          {%- endif -%}
+        </p>
+
+        <h1 class="yk-page__title" data-proof-content>{{ kit_title | escape }}</h1>
+        {%- if kit_summary != blank -%}
+          <p class="yk-page__summary" data-proof-content>{{ kit_summary | escape }}</p>
+        {%- endif -%}
+
+        {%- if kit_colorways != blank and kit_colorways.count > 0 -%}
+          {%- capture cw_radios -%}
+            {%- for cw in kit_colorways -%}
+              {%- liquid
+                assign cw_name = cw.name.value | append: '' | strip
+                assign cw_img = cw.image.value | default: kit_cover
+                assign y1 = cw.yarn_1.value
+                assign q1 = cw.qty_1.value | default: 0 | plus: 0
+                assign y2 = cw.yarn_2.value
+                assign q2 = cw.qty_2.value | default: 0 | plus: 0
+                assign y3 = cw.yarn_3.value
+                assign q3 = cw.qty_3.value | default: 0 | plus: 0
+
+                assign cw_ok = true
+                assign cw_has_slot = false
+                assign cw_balls = 0
+                assign cw_price = 0
+                assign items_json = '['
+                assign first_item = true
+
+                for slot in (1..3)
+                  if slot == 1
+                    assign sy = y1
+                    assign sq = q1
+                  elsif slot == 2
+                    assign sy = y2
+                    assign sq = q2
+                  else
+                    assign sy = y3
+                    assign sq = q3
+                  endif
+                  if sq > 0 and sy == blank
+                    assign cw_ok = false
+                  elsif sy != blank
+                    assign cw_has_slot = true
+                    assign demand = 0
+                    if y1 != blank and y1.id == sy.id
+                      assign demand = demand | plus: q1
+                    endif
+                    if y2 != blank and y2.id == sy.id
+                      assign demand = demand | plus: q2
+                    endif
+                    if y3 != blank and y3.id == sy.id
+                      assign demand = demand | plus: q3
+                    endif
+                    if sq <= 0 or sy.price <= 0 or sy.available == false
+                      assign cw_ok = false
+                    elsif sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue' and sy.inventory_quantity < demand
+                      assign cw_ok = false
+                    endif
+                    if sq > 0
+                      assign cw_balls = cw_balls | plus: sq
+                      if sy.price > 0
+                        assign sub = sy.price | times: sq
+                        assign cw_price = cw_price | plus: sub
+                      endif
+                      unless first_item
+                        assign items_json = items_json | append: ','
+                      endunless
+                      assign first_item = false
+                      assign max_val = 'null'
+                      if sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue'
+                        assign max_val = sy.inventory_quantity | plus: 0
+                      endif
+                      assign item_label = sy.product.title | append: ' ' | append: sy.title | strip
+                      assign items_json = items_json | append: '{"id":' | append: sy.id | append: ',"quantity":' | append: sq | append: ',"max":' | append: max_val | append: ',"name":' | append: item_label | json | append: '}'
+                    endif
+                  endif
+                endfor
+                assign items_json = items_json | append: ']'
+                if cw_has_slot == false or cw_price <= 0
+                  assign cw_ok = false
+                endif
+                assign cw_add_label = 'yarn_project.kit_add_balls' | t: count: cw_balls
+              -%}
+              <label class="yk-cw-pill{% unless cw_ok %} yk-cw-pill--oos{% endunless %}">
+                <input
+                  type="radio"
+                  name="kit-colorway-{{ section.id }}"
+                  value="{{ forloop.index }}"
+                  data-kit-colorway
+                  data-ready="{{ cw_ok }}"
+                  data-items="{{ items_json | escape }}"
+                  data-add-label="{{ cw_add_label | escape }}"
+                  {% if cw_img != blank %}
+                    data-image-src="{{ cw_img | image_url: width: 1200 }}"
+                    data-image-srcset="{{ cw_img | image_url: width: 480 }} 480w, {{ cw_img | image_url: width: 720 }} 720w, {{ cw_img | image_url: width: 960 }} 960w, {{ cw_img | image_url: width: 1200 }} 1200w"
+                    data-image-alt="{{ kit_title | escape }} {{ cw_name | escape }}"
+                  {% endif %}
+                  {% if forloop.index == default_cw_index %}checked{% endif %}
+                >
+                <span class="yk-cw-pill__body">
+                  {%- if cw_img != blank -%}
+                    <span class="yp-pill-photo">
+                      {{ cw_img | image_url: width: 80 | image_tag: widths: '40, 80', sizes: '28px', width: 28, height: 28, loading: 'lazy', decoding: 'async', alt: '' }}
+                    </span>
+                  {%- endif -%}
+                  <span data-proof-content>{{ cw_name | escape }}</span>
+                  {%- unless cw_ok -%}
+                    <span class="yk-cw-pill__oos">{{ 'yarn_project.kit_sold_out' | t }}</span>
+                  {%- endunless -%}
+                </span>
+              </label>
+            {%- endfor -%}
+          {%- endcapture -%}
+
+          <fieldset class="yk-colorways">
+            <legend class="yk-colorways__label">{{ 'yarn_project.kit_choose_set_colour' | t }}</legend>
+            <div class="yk-colorways__list">{{ cw_radios }}</div>
+          </fieldset>
+
+          {%- for cw in kit_colorways -%}
+            {%- liquid
+              assign y1 = cw.yarn_1.value
+              assign q1 = cw.qty_1.value | default: 0 | plus: 0
+              assign y2 = cw.yarn_2.value
+              assign q2 = cw.qty_2.value | default: 0 | plus: 0
+              assign y3 = cw.yarn_3.value
+              assign q3 = cw.qty_3.value | default: 0 | plus: 0
+              assign cw_ok = true
+              assign cw_has_slot = false
+              assign cw_balls = 0
+              assign cw_price = 0
+              assign short_variant = blank
+            -%}
+            <div class="yk-cw-panel" data-kit-panel="{{ forloop.index }}"{% unless forloop.index == default_cw_index %} hidden{% endunless %}>
+              {%- capture slot_rows -%}
+                {%- for slot in (1..3) -%}
+                  {%- liquid
+                    if slot == 1
+                      assign sy = y1
+                      assign sq = q1
+                    elsif slot == 2
+                      assign sy = y2
+                      assign sq = q2
+                    else
+                      assign sy = y3
+                      assign sq = q3
+                    endif
+                  -%}
+                  {%- if sq > 0 and sy == blank -%}
+                    {%- assign cw_ok = false -%}
+                  {%- elsif sy != blank and sq > 0 -%}
+                    {%- liquid
+                      assign cw_has_slot = true
+                      assign cw_balls = cw_balls | plus: sq
+                      assign slot_sub = 0
+                      if sy.price > 0
+                        assign slot_sub = sy.price | times: sq
+                        assign cw_price = cw_price | plus: slot_sub
+                      else
+                        assign cw_ok = false
+                      endif
+
+                      assign demand = 0
+                      if y1 != blank and y1.id == sy.id
+                        assign demand = demand | plus: q1
+                      endif
+                      if y2 != blank and y2.id == sy.id
+                        assign demand = demand | plus: q2
+                      endif
+                      if y3 != blank and y3.id == sy.id
+                        assign demand = demand | plus: q3
+                      endif
+
+                      assign slot_short = false
+                      assign slot_have = 0
+                      if sy.available == false
+                        assign cw_ok = false
+                        assign slot_short = true
+                        assign slot_have = 0
+                      elsif sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue' and sy.inventory_quantity < demand
+                        assign cw_ok = false
+                        assign slot_short = true
+                        assign slot_have = sy.inventory_quantity | at_least: 0
+                      endif
+                      if slot_short and short_variant == blank
+                        assign short_variant = sy
+                      endif
+                      assign yv_img = sy.featured_image | default: sy.image | default: sy.product.featured_image
+                      assign yv_title = sy.product.title | append: '' | strip
+                      assign yv_code = sy.title | append: '' | strip
+                    -%}
+                    <li>
+                      <a class="yk-yarn-tile yk-yarn-tile--recipe{% if slot_short %} yk-yarn-tile--short{% endif %}" href="{{ sy.url }}">
+                        {%- if yv_img != blank -%}
+                          <span class="yk-yarn-tile__media">
+                            {{ yv_img | image_url: width: 140 | image_tag: widths: '70, 140', sizes: '56px', width: 56, height: 56, loading: 'lazy', decoding: 'async', alt: '' }}
+                          </span>
+                        {%- endif -%}
+                        <span class="yk-yarn-tile__info">
+                          {%- if yv_title != blank -%}
+                            <span class="yk-yarn-tile__name" data-proof-content>{{ yv_title | escape }}</span>
+                          {%- endif -%}
+                          <span class="yk-yarn-tile__row">
+                            <span class="yk-yarn-tile__shade" data-proof-content>{{ 'yarn_project.kit_shade_label' | t: code: yv_code | escape }}</span>
+                            <span class="yk-yarn-tile__qty">{{ 'yarn_project.kit_qty_x' | t: count: sq }}</span>
+                          </span>
+                          {%- if slot_short -%}
+                            <span class="yk-yarn-tile__short">{{ 'yarn_project.kit_shortage_row' | t: have: slot_have, need: demand }}</span>
+                          {%- elsif sy.price > 0 -%}
+                            <span class="yk-yarn-tile__price">{{ sy.price | money_without_trailing_zeros }} × {{ sq }} = {{ slot_sub | money_without_trailing_zeros }}</span>
+                          {%- endif -%}
+                        </span>
+                        <span class="yk-yarn-tile__arrow" aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  {%- endif -%}
+                {%- endfor -%}
+              {%- endcapture -%}
+
+              {%- if cw_has_slot == false or cw_price <= 0 -%}
+                {%- assign cw_ok = false -%}
+              {%- endif -%}
+
+              <div class="yk-page__price-row">
+                {%- if cw_price > 0 -%}
+                  <span class="yk-page__price">{{ cw_price | money_with_currency }}</span>
+                  <span class="yk-page__balls">{{ 'yarn_project.kit_total_balls' | t: count: cw_balls }}</span>
+                {%- else -%}
+                  <span class="yk-page__price">{{ 'yarn_project.kit_not_on_sale' | t }}</span>
+                {%- endif -%}
+              </div>
+
+              <div class="yk-pdp-contents">
+                <div class="yk-pdp-contents__head">
+                  <p class="yk-pdp-contents__label">{{ 'yarn_project.kit_ships_yarn_label' | t }}</p>
+                  <span class="yk-pdp-contents__count">{{ 'yarn_project.kit_total_balls' | t: count: cw_balls }}</span>
+                </div>
+                <ul class="yk-pdp-yarn-tiles yk-pdp-yarn-tiles--stack" role="list">
+                  {{ slot_rows }}
+                </ul>
+                <p class="yk-pdp-contents__transparent">{{ 'yarn_project.kit_price_transparent' | t: count: cw_balls }}</p>
+                <p class="yk-pdp-contents__note">
+                  {{- 'yarn_project.kit_check_no_tools' | t -}}
+                  {%- if kit_tools != blank -%} · {{ 'yarn_project.kit_self_supply' | t }}：<span data-proof-content>{{ kit_tools | escape }}</span>{%- endif -%}
+                </p>
+              </div>
+
+              {%- unless cw_ok -%}
+                <div class="yk-shortage-actions">
+                  {%- if short_variant != blank -%}
+                    <a class="yk-shortage-link" href="{{ short_variant.url }}" data-proof-content>{{ 'yarn_project.kit_view_single_yarn' | t }}（{{ short_variant.title | escape }}）→</a>
+                  {%- endif -%}
+                  <a class="yk-shortage-link" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'yarn_project.kit_ask_restock' | t }} →</a>
+                </div>
+              {%- endunless -%}
+            </div>
+          {%- endfor -%}
+
+          <div class="yk-page__buy">
+            {%- if found_ready_cw -%}
+              <button type="button" class="yk-page__cta" data-kit-add>
+                {{ 'yarn_project.kit_add_all' | t }}
+              </button>
+            {%- else -%}
+              <p class="yk-page__oos-note">{{ 'yarn_project.kit_all_colorways_oos' | t }}</p>
+              <a class="yk-page__cta yk-page__cta--outline" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>
+                {{ 'yarn_project.kit_ask_restock' | t }}
+              </a>
+            {%- endif -%}
+            <p class="yk-page__status" data-kit-status role="status" aria-live="polite" hidden></p>
+            <a class="yk-page__cart-link" data-kit-cart href="{{ routes.cart_url }}" hidden>{{ 'yarn_project.kit_view_cart' | t }} →</a>
+          </div>
+        {%- endif -%}
+
+        {%- render 'yarn-kit-crosslinks', finished_product: kit_finished, kind: 'finished' -%}
+      </div>
+    </div>
+
+    <div class="yk-pdp-body">
+      {%- if yt_id != blank -%}
+        <section class="yk-pdp-section yk-video" aria-labelledby="KitVideo-{{ section.id }}">
+          <div class="yk-video__head">
+            <h2 id="KitVideo-{{ section.id }}">{{ 'yarn_project.kit_video_heading' | t }}</h2>
+            <a class="yk-video__ext" href="{{ kit_video_url | escape }}" target="_blank" rel="noopener noreferrer">{{ 'yarn_project.kit_video_open' | t }} →</a>
+          </div>
+          <yarn-kit-video data-video-id="{{ yt_id | escape }}" data-video-title="{{ kit_title | escape }} - {{ 'yarn_project.kit_video_heading' | t | escape }}">
+            <div class="yk-video__frame" data-kit-video-frame>
+              <button type="button" class="yk-video__poster" data-kit-video-play aria-label="{{ 'yarn_project.kit_video_play' | t }}：{{ kit_title | escape }}">
+                {%- if kit_cover != blank -%}
+                  {{ kit_cover | image_url: width: 960 | image_tag: widths: '480, 720, 960', sizes: '(min-width: 990px) 960px, 100vw', loading: 'lazy', decoding: 'async', alt: kit_title }}
+                {%- endif -%}
+                <span class="yk-video__play" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+                </span>
+              </button>
+            </div>
+          </yarn-kit-video>
+        </section>
+      {%- endif -%}
+
+      {%- if kit_desc != blank -%}
+        <section class="yk-pdp-section yk-pdp-about" aria-labelledby="KitAbout-{{ section.id }}">
+          <h2 id="KitAbout-{{ section.id }}">{{ 'yarn_project.kit_about_heading' | t }}</h2>
+          <div class="rte" data-proof-content>
+            {%- assign desc_paragraphs = kit_desc | newline_to_br | split: '<br />' -%}
+            {%- for para in desc_paragraphs -%}
+              {%- assign clean_para = para | strip -%}
+              {%- if clean_para != blank -%}
+                <p>{{ clean_para | escape }}</p>
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        </section>
+      {%- endif -%}
+    </div>
+  </div>
+</yarn-kit-page>
+
+{% schema %}
+{
+  "name": "材料包内容页",
+  "settings": []
+}
+{% endschema %}

@@ -110,20 +110,39 @@ function fixtureData(kind, locale) {
   }
   if (kind.startsWith('kit-')) {
     const yarn = product(101, names[0], true, 140000);
+    const v58 = { id: 1011, available: true, price: 140000, title: '58', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: 12, url: `${yarn.url}?variant=1011`, product: yarn, featured_image: { src: '/fixture.svg' }, image: { src: '/fixture.svg' } };
+    const v63 = { id: 1012, available: true, price: 140000, title: '63', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: 12, url: `${yarn.url}?variant=1012`, product: yarn, featured_image: { src: '/fixture.svg' }, image: { src: '/fixture.svg' } };
+    yarn.variants = [v58, v63];
     const finAvail = kind !== 'kit-finished-sold-out';
     const finished = product(103, names[2], finAvail, 980000);
-    const kit = product(102, names[1], true, 560000, {
-      kit: {
-        yarns: field([yarn]),
-        tools: field('9mm'),
-        video_url: field(kind === 'kit-without-video' ? '' : 'https://youtu.be/TTwHKPgL1Pw'),
-        finished_product: field(finished),
-      },
-    });
-    return { product: kit, section: { id: 'fixture', settings: {} }, settings: { yarn_line_url: '' },
-      routes: { root_url: prefix || '/', cart_url: `${prefix}/cart`, all_products_collection_url: `${prefix}/collections/all` },
-      collections: { yarn: { url: `${prefix}/collections/yarn`, products: [yarn] }, 'knit-kits': { url: `${prefix}/collections/knit-kits`, products: [kit] } },
-      localization: { language: { iso_code: locale } }, shop: { taxes_included: false } };
+    const cw = {
+      name: field('Aurora'),
+      image: field({ src: '/fixture.svg' }),
+      yarn_1: field(v58),
+      qty_1: field(2),
+      yarn_2: field(v63),
+      qty_2: field(2),
+      yarn_3: field(null),
+      qty_3: field(null),
+    };
+    const kit = {
+      system: { id: 'fixture-kit-1', handle: 'yukichan-fluffy-scarf', url: `${prefix}/pages/kits/yukichan-fluffy-scarf` },
+      title: field(names[1]),
+      summary: field('Test kit summary'),
+      cover: field({ src: '/fixture.svg' }),
+      gallery: field([]),
+      colorways: { value: [cw] },
+      video_url: field(kind === 'kit-without-video' ? '' : 'https://youtu.be/TTwHKPgL1Pw'),
+      tools: field('9mm'),
+      finished_product: field(finished),
+      description: field('Test kit description.'),
+    };
+    kit.colorways.value.count = 1;
+    return { metaobject: kit, section: { id: 'fixture', settings: {} }, settings: { yarn_line_url: '' },
+      pages: { kits: { url: `${prefix}/pages/kits` }, contact: { url: `${prefix}/pages/contact` } },
+      routes: { root_url: prefix || '/', cart_url: `${prefix}/cart`, cart_add_url: `${prefix}/cart/add`, all_products_collection_url: `${prefix}/collections/all` },
+      collections: { yarn: { url: `${prefix}/collections/yarn`, products: [yarn] } },
+      localization: { language: { iso_code: locale } }, shop: { taxes_included: false, metaobjects: { knit_kit: { values: [kit] } } } };
   }
   const available = kind.endsWith('buyable');
   const price = kind.endsWith('unpriced') ? 0 : 120000;
@@ -150,6 +169,8 @@ async function renderFixture(kind, locale = 'en') {
       localization: data.localization,
       shop: data.shop,
       cart: data.cart,
+      pages: data.pages || {},
+      metaobject: data.metaobject,
     },
   });
   engine.registerFilter('t', (key, ...pairs) => {
@@ -173,7 +194,7 @@ async function renderFixture(kind, locale = 'en') {
   if (isSwatchFixture) {
     source = fs.readFileSync(path.join(ROOT, 'snippets/product-variant-picker.liquid'), 'utf8');
   } else if (kind.startsWith('kit-')) {
-    source = "{% render 'yarn-kit-pdp-contents', product: product, section_id: section.id %}{% render 'yarn-kit-crosslinks', product: product, kind: 'finished' %}{% render 'yarn-kit-pdp-body', product: product, section_id: section.id %}";
+    source = fs.readFileSync(path.join(ROOT, 'sections/yarn-kit-page.liquid'), 'utf8');
   } else {
     source = fs.readFileSync(path.join(ROOT, 'snippets/yarn-pdp-status.liquid'), 'utf8');
   }
