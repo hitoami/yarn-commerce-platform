@@ -1,45 +1,46 @@
-# 内容队员上手：用 Shopify 维护作品、配件与库存
+# 内容队员上手：用 Shopify 维护毛线、材料包、成品与库存
 
-任务来源：[Issue #15](https://github.com/hitoami/yarn-commerce-platform/issues/15)。当前首页与作品体验已经由 [Issue #23](https://github.com/hitoami/yarn-commerce-platform/issues/23) 和 [PR #24](https://github.com/hitoami/yarn-commerce-platform/pull/24) 更新；本页按当前 `main` 说明日常入口，不保留旧版首页结构。
+本页按当前单一库存架构（2026-12-14 起，材料包改为 `knit_kit` + `knit_kit_colorway` 内容页一键加购真实毛线，全站只维护毛线与手工成品两类真实库存商品）说明日常后台入口与操作规则。
 
-## 先理解四类内容
+## 先理解两类商品、一类内容页与库存
 
 | 内容 | Shopify 入口 | 维护什么 |
 | --- | --- | --- |
-| 编织作品（Project） | [内容 → 元对象 → 编织作品](https://admin.shopify.com/store/tutaka-54/content/metaobjects/entries/yarn_project) | 作品名称、图片、难度、制作准备、教程、配件与成品关系 |
-| 作品配件 | [内容 → 元对象 → 作品配件](https://admin.shopify.com/store/tutaka-54/content/metaobjects/entries/yarn_material) | 每项毛线、工具或其他材料的类型、图片、规格、供给方式、建议采购数量和具体 Variant |
-| 商品与 Variant | [Products](https://admin.shopify.com/store/tutaka-54/products) | 商品标题、图片、规格、价格和可售配置 |
-| 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 每个 Variant 在各地点的真实库存 |
+| 毛线 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 毛线`） | 标题、图库、色号 Variant（真实售价与唯一库存）、8 个毛线核心元字段、自动归入 `yarn` 集合 |
+| 材料包（内容页） | [Metaobjects · 材料包 (`knit_kit`)](https://admin.shopify.com/store/tutaka-54/content/entries) | 作品标题、简介、封面与补充图、视频链接、自备工具、同款成品引用，以及关联的「材料包配色 (`knit_kit_colorway`)」；**不建商品、不单独管库存** |
+| 手工成品 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 手工成品`） | 标题、成品实拍图（不含毛线球合照）、配色 Variant、独立售价与真实库存，自动归入 `finished-goods` 集合 |
+| 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 只需维护毛线与手工成品的真实库存（全部开启库存跟踪并禁止超卖）；材料包自动按毛线库存实时计算可买状态 |
 
-Shopify Product、Variant、价格和库存始终是交易事实来源。作品和作品配件只引用商品，不复制价格或库存。一个作品可以只提供部分材料；需自备或资料待补的项目继续显示，不把部分供给称为完整材料包。
+## 新增一款材料包
 
-## 新增一件作品
+1. 在后台 **Content → Metaobjects → 材料包 (`knit_kit`)** 新建条目，Handle 用简短英文（如 `yukichan-fluffy-scarf`，页面地址自动为 `/pages/kits/<handle>`）。
+2. 填写基础字段：
+   - **`title`**：作品标题
+   - **`summary`**：1–2 句话短简介（用于首屏副标题、卡片与 SEO 描述）
+   - **`cover`**：主封面图（同时作为列表卡与分享图）
+   - **`gallery`**：补充实拍图（平铺图、毛线＋成品合影等，选填）
+   - **`video_url`**：YouTube 官方教程链接（选填；留空自动隐藏视频区）
+   - **`tools`**：需自备的工具（如 `9mm 棒针`，选填）
+   - **`finished_product`**：如同时售卖同款手工成品，单向关联成品商品（自动触发材料包 ↔ 成品双向紧凑互链，售罄自动隐藏）
+   - **`description`**：关于这款作品的详细介绍（选填）
+3. 在 **`colorways`（配色方案）** 中直接点击新建「材料包配色 (`knit_kit_colorway`)」：
+   - 填 `name`（配色名，如 `霞光花园`）、`image`（该配色成品参考照）
+   - 依次填 `yarn_1` / `qty_1`（如选雪宝 `58` + 填 `2`）、`yarn_2` / `qty_2`（选雪宝 `63` + 填 `2`），最多支持 3 组毛线色号与团数
+   - **无需填价格或库存**：前台自动按真实毛线原价 × 团数实时合计，并在点击加购时把真实毛线加入购物车
+4. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 补齐日文和英文翻译（`knit_kit` 的 `title`/`summary`/`tools`/`description` 与每条 `knit_kit_colorway` 的 `name`）。
+5. 将 `knit_kit` 状态设为 **Active**，在手机（390）与桌面（1440）检查日/中/英三语展示、切配色联动与一键加购。
 
-1. 在“编织作品”中新建 Entry。第一次保存先使用简短 ASCII 名称，例如 `demo-pouch`，让 Shopify 生成合法 Handle。
-2. 保存后把标题改为中文，保留已有 Handle。填写简介、封面、类别、难度、预计时间、制作准备和教程。
-3. 内部演示内容把发布范围设为“仅内部原型”。未知的用量、适配、教程来源或供货情况明确写“待核实”，不要猜测。
-4. 在“逐项配件清单”选择现有配件，或就地新建配件。按实际展示顺序排列。
-5. 回到未发布 Theme 预览，检查作品卡、详情、材料清单和教程。只有完成内容与素材审核后，才把条目当作可公开作品。
-6. 如需放入首页精选，在 Theme Editor 的“作品库与新手精选”中选择该 Project，并调整“新手精选及顺序”。
+## 新增一款手工成品
 
-完整字段与编辑规则见[编织作品内容模型](project-content-model.md)和[作品团队演示操作指南](project-prototype-operator-guide.md)。
-
-## 添加或替换一项配件
-
-1. 打开“作品配件”，填写名称、规格与用途，并选择毛线、工具或其他材料。每个作品的毛线配件必须配图。
-2. 选择供给方式：本店提供、需自行准备或信息待补充。
-3. 本店提供的配件关联具体商品 Variant。缺少有效关联时不显示购买按钮；缺货状态直接读取 Shopify 库存。
-4. 填写建议采购数量和必要说明。采购件数不等于作品实际耗用量；未经核实的数量必须标记待核实。
-5. 如果一条配件被多个作品引用，修改会同步影响所有引用它的作品。规格或用途不同就新建一条，不覆盖原记录。
-
-顾客逐项选择购买，工具不会自动加入购物车。替换关联 Variant 后，需要重新检查商品页、库存状态和购物车中的作品来源信息。
+1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 新建商品，**产品类型填 `手工成品`**（不翻译），自动归入 `finished-goods` 集合。
+2. 只上传成品实拍图（不放毛线球合照），设置配色 Variant、独立售价、开启库存跟踪与禁止超卖（`DENY`），无需新增专用元字段。
+3. 如与某款材料包为同款，只需在对应材料包的 `kit.finished_product` 里关联它，成品页会自动出现「想自己织同款？」材料包入口。
 
 ## 补货和盘点
 
-- 日常库存从 Inventory 入口维护，以 Variant 为一行。先按商品、SKU 或地点筛选，再批量编辑需要修改的行。
+- 日常库存从 Inventory 入口维护，以 Variant 为一行。材料包与单卖毛线库存分开计算；上架材料包时请线下预留对应团数毛线。
 - 操作前先确认是在“增加本次到货数量”还是“把现有数量改成盘点结果”；两者含义不同，不能混用。
-- 同一 Variant 被多个作品引用时只改这一处，作品页会读取新的可售状态。
-- 不在 Project、配件说明或 Theme 设置中手写“有货”“缺货”或库存数字。
+- 不在描述或 Theme 设置中手写“有货”“缺货”或库存数字。
 - 大批量导入前先导出备份，并用少量行验证列、地点和数量含义；不要用不完整的商品文件覆盖 Variant 结构。
 
 ## 中文、日文和英文

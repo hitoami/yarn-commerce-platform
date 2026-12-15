@@ -73,10 +73,13 @@ module.exports = {
         { shot: true },
       ] },
     ] },
-    // #131：演示商品已删除，编织包不再销售；成品详情等真实成品上架后再加回。
-    // #131 / #152：手工成品上架前集合为空，yarn-collection-browse 显示三语「准备中」说明而不是「0/0 件」。
     { key: 'finished-collection', path: '/collections/finished-goods', requiredContent: [
-      { selector: '.ycb-preparing__text', minimum: 1, label: '手工成品准备中说明' },
+      { selector: '.yx-product-card', minimum: 1, label: '手工成品商品卡' },
+    ] },
+    { key: 'finished-pdp', path: '/products/finished-yukichan-fluffy-scarf', requiredContent: [
+      { selector: '.yk-pdp-badge--finished', minimum: 1, label: '成品页身份标签' },
+      { selector: '.yx-exit--compact', minimum: 1, label: '成品页同款材料包互链卡' },
+      { selector: 'button[name="add"]', minimum: 1, label: '成品加购按钮' },
     ] },
     { key: 'cart-recovery', path: '/products/mvp-yarn-12', openCart: true, flows: [
       { key: 'network-recovery', label: '明确拒绝可重试、结果不明先核对', steps: [
@@ -92,28 +95,32 @@ module.exports = {
     { key: 'kits', path: '/pages/kits', requiredContent: [
       { selector: '.yx-project-pick', minimum: 1, label: '材料包卡' },
     ] },
-    { key: 'kit-buyable', path: '/pages/projects/kit-xuebao-fringe-scarf', requiredContent: [
-      { selector: '.yk-add-all[data-kit-add]', minimum: 1, label: '材料包主按钮' },
-    ] },
-    // #199：真实页面只断言有效购买状态；缺货/未定价由真实 Liquid + 隔离数据固定覆盖。
-    { key: 'kit-current', path: '/pages/projects/kit-tyndall-kids-scarf', requiredContent: [
-      { selector: '.yk-blocked, [data-kit-add]', minimum: 1, label: '材料包当前购买状态' },
+    { key: 'kit-pdp', path: '/pages/kits/yukichan-fluffy-scarf', requiredContent: [
+      { selector: '.yk-pdp-badge--kit', minimum: 1, label: '材料包非成品身份标签' },
+      { selector: '.yk-pdp-contents', minimum: 1, label: '材料包配色内含卡' },
+      { selector: '.yk-pdp-contents .yk-yarn-tile', minimum: 2, label: '加购前真实色号毛线卡' },
+      { selector: '[data-kit-add]', minimum: 1, label: '一键加购毛线按钮' },
+      { selector: 'yarn-kit-video', minimum: 1, label: '页内 YouTube 视频区' },
+      { selector: '.yx-exit--compact', minimum: 1, label: '材料包页同款成品互链卡' },
+    ], flows: [
+      { key: 'play-video', label: '点击视频封面加载 YouTube 播放器', steps: [
+        { click: '[data-kit-video-play]' },
+        { waitFor: 'iframe[src*="youtube-nocookie.com/embed/"]' },
+        { expect: 'iframe[src*="youtube-nocookie.com/embed/"]', minimum: 1, label: 'YouTube 无追踪播放器已挂载' },
+        { noOverflow: true },
+        { shot: true },
+      ] },
     ] },
     { key: 'fixture-yarn-sold-out', fixture: 'yarn-sold-out', requiredContent: [
       { selector: '.yp-status--sold-out', minimum: 1, label: '隔离样例：缺货说明' },
       { selector: '.yp-status__ask, .yp-status__link', minimum: 2, label: '联系与同类商品出口' },
     ] },
-    { key: 'fixture-kit-blocked', fixture: 'kit-blocked', requiredContent: [
-      { selector: '.yk-blocked', minimum: 1, label: '隔离样例：材料包不可买说明' },
+    { key: 'fixture-kit-with-video', fixture: 'kit-with-video', requiredContent: [
+      { selector: '.yk-pdp-contents', minimum: 1, label: '隔离样例：材料包内含与视频' },
+      { selector: 'yarn-kit-video', minimum: 1, label: '隔离样例：视频播放入口' },
     ] },
-    { key: 'fixture-kit-unpriced', fixture: 'kit-unpriced', requiredContent: [
-      { selector: '.yk-blocked', minimum: 1, label: '隔离样例：未定价不可购买' },
-    ] },
-    { key: 'fixture-kit-buyable', fixture: 'kit-buyable', requiredContent: [
-      { selector: '[data-kit-add="all"]', minimum: 1, label: '隔离样例：全部可买' },
-    ] },
-    { key: 'fixture-kit-partial', fixture: 'kit-partial', requiredContent: [
-      { selector: '[data-kit-add="available"]', minimum: 1, label: '隔离样例：只加入可买的毛线' },
+    { key: 'fixture-kit-without-video', fixture: 'kit-without-video', requiredContent: [
+      { selector: '.yk-pdp-contents', minimum: 1, label: '隔离样例：纯图解材料包（无视频）' },
     ] },
     // 本季主推专题页：后台页面已建（handle season）；page.season 上线正式主题、后台改选该模板前，用 ?view 预览。
     { key: 'season', path: '/pages/season?view=season', requiredContent: [

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const read = (path) => fs.readFileSync(path, 'utf8');
-const productCards = ['snippets/yarn-pick-card.liquid', 'snippets/card-product.liquid', 'snippets/yarn-discovery-product-card.liquid'];
+const productCards = ['snippets/yarn-pick-card.liquid', 'snippets/card-product.liquid'];
 
 test('#161 every product card renders the card heart and the shared add-to-cart button once', () => {
   for (const path of productCards) {

@@ -148,26 +148,24 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
 {%- capture work_cards -%}
   {%- assign work_shown = 0 -%}
-  {%- for project in shop.metaobjects.yarn_project.values -%}
+  {%- for kit in shop.metaobjects.knit_kit.values -%}
     {%- if work_shown >= 4 -%}{%- break -%}{%- endif -%}
-    {%- if project.cover.value == blank -%}{%- continue -%}{%- endif -%}
+    {%- if kit.cover.value == blank -%}{%- continue -%}{%- endif -%}
     {%- assign uses_yarn = false -%}
-    {%- for material in project.materials.value -%}
-      {%- if material.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
+    {%- for cw in kit.colorways.value -%}
+      {%- assign cy1 = cw.yarn_1.value -%}
+      {%- assign cy2 = cw.yarn_2.value -%}
+      {%- assign cy3 = cw.yarn_3.value -%}
+      {%- if cy1 != blank and cy1.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
+      {%- if cy2 != blank and cy2.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
+      {%- if cy3 != blank and cy3.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
     {%- endfor -%}
-    {%- unless uses_yarn -%}
-      {%- for component in project.components.value -%}
-        {%- if component.variant.value.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
-      {%- endfor -%}
-    {%- endunless -%}
     {%- if uses_yarn -%}
-      {%- capture work_visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
-      {%- if work_visible == 'true' -%}
-        {%- assign work_shown = work_shown | plus: 1 -%}
-        {%- render 'yarn-project-pick-card', project: project, show_cta: true -%}
-      {%- endif -%}
+      {%- assign work_shown = work_shown | plus: 1 -%}
+      {%- render 'yarn-project-pick-card', kit: kit, show_cta: true -%}
     {%- endif -%}
   {%- endfor -%}
 {%- endcapture -%}

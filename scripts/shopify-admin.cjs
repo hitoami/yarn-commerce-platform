@@ -45,6 +45,8 @@ const AUDITED_COLLECTIONS = [
   'sale',
   'frontpage',
   'yarn',
+  'knit-kits',
+  'finished-goods',
 ];
 
 const INTERNAL_DEMO_HANDLE_RE = /^(demo-|e-2-e-|issue-\d+-demo-|sample-)/i;
@@ -54,17 +56,15 @@ const SYSTEM_METAOBJECT_TYPE_RE = /^shopify--/i;
 // Non-translatable fields that stay fixed across locales (URL handles, product_type enums).
 const IGNORED_TRANSLATABLE_KEYS = new Set(['handle', 'product_type']);
 
-// Metaobject enum fields marked non-translatable in docs/shopify-content-onboarding.md.
+// Metaobject enum fields marked non-translatable (keep yarn_project/yarn_material until Stage B deletes them).
 const NON_TRANSLATABLE_METAOBJECT_KEYS = {
   yarn_project: new Set(['category', 'difficulty', 'release_scope']),
   yarn_material: new Set(['supply', 'component_type']),
   ig_post: new Set(['ig_url', 'video', 'cover', 'products']),
 };
 
-// Narrative product metafields maintained in Translate & Adapt
-// (see docs/shopify-content-onboarding.md). Filter/enum/internal metafields
-// (yarn.thickness, yarn.color_type, yarn.works, yarn.fluffy, yarn.crochet,
-// yarn.undyed, internal.supplier, etc.) are excluded from coverage.
+// Narrative product/variant metafields maintained in Translate & Adapt
+// (see docs/shopify-content-onboarding.md).
 const NARRATIVE_METAFIELD_KEYS = new Set([
   'yarn.subtitle',
   'yarn.spec_line',
@@ -78,6 +78,8 @@ const NARRATIVE_METAFIELD_KEYS = new Set([
   'yarn.care',
   'yarn.beginner_reason',
   'yarn.short_description',
+  'kit.tools',
+  'kit.contents',
 ]);
 
 function parseArgs(argv) {

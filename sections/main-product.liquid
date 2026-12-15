@@ -28,7 +28,7 @@
 -%}
 <product-info
   id="MainProduct-{{ section.id }}"
-  class="yarn-product-page{% if yarn_pdp %} yarn-product-page--yarn{% endif %}{% if yarn_pdp and product.price > 0 and product.available == false %} yp-yarn--sold-out{% endif %} section-{{ section.id }}-padding gradient color-{{ section.settings.color_scheme }}"
+  class="yarn-product-page{% if yarn_pdp %} yarn-product-page--yarn{% endif %}{% if product_kind == 'finished' %} yarn-product-page--finished{% endif %}{% if yarn_pdp and product.price > 0 and product.available == false %} yp-yarn--sold-out{% endif %} section-{{ section.id }}-padding gradient color-{{ section.settings.color_scheme }}"
   data-section="{{ section.id }}"
   data-product-id="{{ product.id }}"
   data-update-url="true"
@@ -38,6 +38,9 @@
   {% endif %}
 >
   {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+  {%- if product_kind == 'finished' -%}
+    {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
+  {%- endif -%}
   {%- if has_accordion_block -%}
     {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
   {%- endif -%}
@@ -188,6 +191,11 @@
                         <span class="yp-yarn-badge yp-yarn-badge--meta">{{ 'yarn_pdp.spec_weight_value' | t: weight: yp_weight_badge }}</span>
                       {%- endif -%}
                     </p>
+                  {%- elsif product_kind == 'finished' -%}
+                    <p class="yk-pdp-badges">
+                      <span class="yk-pdp-badge yk-pdp-badge--finished">{{ 'yarn_project.finished_badge_ready' | t }}</span>
+                      <span class="yk-pdp-badge yk-pdp-badge--meta">{{ 'yarn_project.card_handmade_note' | t }}</span>
+                    </p>
                   {%- endif -%}
                   <div class="product__title" {{ block.shopify_attributes }}>
                     <h1>{{ product_title | escape }}</h1>
@@ -307,14 +315,9 @@
                   </p>
                 {%- when 'description' -%}
                   <div class="product__description rte quick-add-hidden" {{ block.shopify_attributes }}>
-                    {% if product_kind == 'kit' %}
-                      {{ 'yarn-kit-story.css' | asset_url | stylesheet_tag }}
-                      {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
-                      {% comment %}Full kit narrative follows the purchase section.{% endcomment %}
-                    {% elsif yarn_pdp %}
+                    {% if yarn_pdp %}
                       {% comment %}Rendered after the price; see the price block.{% endcomment %}
                     {% elsif product_kind == 'finished' %}
-                      {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
                       {% assign show_product_details = true %}
                     {% else %}
                       {% render 'yarn-product-description', product: product %}
@@ -659,10 +662,11 @@
                     product: product,
                     product_form_id: product_form_id,
                     section_id: section.id,
-                    show_pickup_availability: show_pickup
+                    show_pickup_availability: show_pickup,
+                    product_kind: product_kind
                   -%}
-                  {%- if product_kind == 'kit' -%}
-                    {%- render 'yarn-kit-crosslinks', product: product, kind: 'yarn' -%}
+                  {%- if product_kind == 'finished' -%}
+                    {%- render 'yarn-kit-crosslinks', product: product, kind: 'kit-from-finished' -%}
                   {%- endif -%}
                 {%- when 'rating' -%}
                   {%- if product.metafields.reviews.rating.value != blank -%}
@@ -867,14 +871,6 @@
       {%- comment -%}桌面通栏两列（左关于、右作品卡与其余折叠行）；手机单列保持原顺序。{%- endcomment -%}
       {%- if yarn_pdp -%}
         {% render 'yarn-pdp-details', product: product, section_id: section.id, tabs: yarn_tabs, precomputed_about_html: yarn_intro %}
-      {%- endif -%}
-
-      {%- if product_kind == 'kit' -%}
-        <div class="yarn-kit-story-full">
-          {% render 'yarn-kit-story', product: product, part: 'about', fallback: 'raw' %}
-          {% render 'yarn-kit-story', product: product, part: 'body', fallback: 'none', show_fact_icons: true %}
-          {% render 'yarn-kit-story', product: product, part: 'faq', fallback: 'none' %}
-        </div>
       {%- endif -%}
 
       {%- if yarn_pdp -%}

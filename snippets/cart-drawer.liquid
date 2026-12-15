@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="{{ 'yarn-cart.css' | asset_url }}" media="print" onload="this.media='all'">
 <noscript>{{ 'yarn-cart.css' | asset_url | stylesheet_tag }}</noscript>
 <script src="{{ 'yarn-cart.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'yarn-address-paste.js' | asset_url }}" defer="defer"></script>
 
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'quantity-popover.js' | asset_url }}" defer="defer"></script>
@@ -237,7 +238,8 @@
 
                             <p class="product-option">{{ item.selling_plan_allocation.selling_plan.name }}</p>
                           {%- endif -%}
-                          {% render 'yarn-cart-project', item: item %}
+
+                          {%- render 'yarn-cart-kit', item: item -%}
 
                           <ul
                             class="discounts list-unstyled"
@@ -586,6 +588,9 @@
         </div>
 
         <!-- CTAs -->
+        {%- if cart != empty -%}
+          {%- render 'yarn-cart-address-paste', placement: 'drawer' -%}
+        {%- endif -%}
 
         <div class="cart__ctas" {{ block.shopify_attributes }}>
           <button

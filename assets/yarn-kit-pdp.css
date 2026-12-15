@@ -1,0 +1,637 @@
+/* 单一库存材料包内容页（sections/yarn-kit-page.liquid）与手工成品共享身份徽章样式：全部使用 yarn-design-tokens 变量 */
+
+.yk-page {
+  display: block;
+  background: var(--yarn-scheme-bg-page);
+  color: var(--yarn-text-primary);
+  padding: var(--yarn-space-4) 0 var(--yarn-space-7);
+}
+.yk-page__inner {
+  max-width: 1104px;
+  margin-inline: auto;
+}
+.yk-page__crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yarn-space-2);
+  margin: 0 0 var(--yarn-space-4);
+  font-size: var(--yarn-fs-13);
+  color: var(--yarn-text-muted);
+}
+.yk-page__crumb a {
+  color: inherit;
+  text-decoration: none;
+}
+.yk-page__crumb a:hover {
+  color: var(--yarn-action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.yk-page__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--yarn-space-5);
+  align-items: start;
+}
+@media (min-width: 990px) {
+  .yk-page {
+    padding: var(--yarn-space-5) 0 var(--yarn-space-7);
+  }
+  .yk-page__grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    column-gap: var(--yarn-space-7);
+  }
+  .yk-page__media {
+    position: sticky;
+    top: var(--yarn-space-6);
+  }
+}
+
+/* 左侧图库：对齐商品页 10px 圆角与缩略图条，左下角明确标出「完成参考图 · 本商品仅发毛线」 */
+.yk-page__stage {
+  position: relative;
+  border-radius: var(--yarn-card-radius);
+  overflow: hidden;
+  background: var(--yarn-bg-sunken);
+  aspect-ratio: 4 / 5;
+}
+.yk-page__stage img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.yk-gallery-ref {
+  position: absolute;
+  bottom: var(--yarn-space-3);
+  left: var(--yarn-space-3);
+  z-index: 2;
+  margin: 0;
+  padding: var(--yarn-space-1) var(--yarn-space-3);
+  border-radius: var(--yarn-radius-pill);
+  border: 1px solid var(--yarn-border-card);
+  background: var(--yarn-bg-page);
+  color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  line-height: 1.3;
+  pointer-events: none;
+  box-shadow: 0 2px 8px var(--yarn-shadow-soft);
+}
+.yk-page__thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yarn-space-2);
+  margin-top: var(--yarn-space-3);
+}
+.yk-page__thumb {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--yarn-card-radius);
+  overflow: hidden;
+  background: var(--yarn-bg-sunken);
+  cursor: pointer;
+}
+.yk-page__thumb.is-active {
+  border-color: var(--yarn-text-heading);
+}
+.yk-page__thumb:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+}
+.yk-page__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 三类页面统一的顶部身份徽章家族：毛线=blush / 材料包=butter / 手工成品=sage */
+.yk-pdp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yarn-space-2);
+  margin: 0 0 var(--yarn-space-2);
+}
+.yk-pdp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--yarn-space-1) var(--yarn-space-3);
+  border-radius: var(--yarn-radius-pill);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.yk-pdp-badge--kit {
+  background: var(--yarn-tint-butter);
+  border: 1px solid var(--yarn-cta-border);
+  color: var(--yarn-text-heading);
+}
+.yk-pdp-badge--finished {
+  background: var(--yarn-tint-sage);
+  border: 1px solid var(--yarn-border-card);
+  color: var(--yarn-text-heading);
+}
+.yk-pdp-badge--meta {
+  background: var(--yarn-bg-band);
+  border: 1px solid var(--yarn-border-subtle);
+  color: var(--yarn-text-primary);
+  font-weight: 400;
+}
+
+.yk-page__info {
+  min-width: 0;
+}
+.yk-page__title {
+  margin: 0;
+  font-family: var(--yarn-display);
+  font-size: var(--yarn-fs-24);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--yarn-text-heading);
+}
+@media (min-width: 990px) {
+  .yk-page__title {
+    font-size: var(--yarn-fs-section);
+  }
+}
+.yk-page__summary {
+  margin: var(--yarn-space-2) 0 var(--yarn-space-4);
+  font-size: var(--yarn-fs-14);
+  line-height: 1.6;
+  color: var(--yarn-text-muted);
+}
+
+/* 配色选择胶囊：与手工成品 PDP 圆形缩略图胶囊完全一致 */
+.yk-colorways {
+  border: 0;
+  margin: 0 0 var(--yarn-space-4);
+  padding: 0;
+}
+.yk-colorways__label {
+  display: block;
+  margin: 0 0 var(--yarn-space-2);
+  padding: 0;
+  font-size: var(--yarn-fs-13);
+  color: var(--yarn-text-muted);
+}
+.yk-colorways__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yarn-space-2);
+}
+.yk-cw-pill {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+}
+.yk-cw-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+.yk-cw-pill__body {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yarn-space-2);
+  min-height: var(--yarn-touch);
+  padding: var(--yarn-space-2) var(--yarn-space-4) var(--yarn-space-2) var(--yarn-space-2);
+  border-radius: var(--yarn-radius-pill);
+  border: 1px solid var(--yarn-border-card);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.yk-cw-pill input:checked + .yk-cw-pill__body {
+  background: var(--yarn-action);
+  border-color: var(--yarn-action);
+  color: var(--yarn-text-on-action);
+}
+.yk-cw-pill input:focus-visible + .yk-cw-pill__body {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+}
+.yk-cw-pill .yp-pill-photo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: var(--yarn-radius-pill);
+  box-shadow: inset 0 0 0 1px var(--yarn-border-card);
+}
+.yk-cw-pill .yp-pill-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.yk-cw-pill__oos {
+  padding: 2px var(--yarn-space-2);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-sunken);
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-12);
+  font-weight: 400;
+}
+.yk-cw-pill input:checked + .yk-cw-pill__body .yk-cw-pill__oos {
+  background: var(--yarn-action-strong);
+  color: var(--yarn-text-on-action);
+}
+
+/* 价格行（与商品页 --yarn-accent 24px 一致） */
+.yk-page__price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--yarn-space-2);
+  margin: 0 0 var(--yarn-space-3);
+}
+.yk-page__price {
+  font-size: var(--yarn-fs-24);
+  font-weight: 500;
+  color: var(--yarn-accent);
+  line-height: 1.2;
+}
+.yk-page__balls {
+  font-size: var(--yarn-fs-13);
+  color: var(--yarn-text-muted);
+}
+
+/* 加购前「实际发货毛线（非成品）」可视化配方卡 */
+.yk-pdp-contents {
+  margin: 0 0 var(--yarn-space-4);
+  padding: var(--yarn-space-4);
+  border-radius: var(--yarn-radius-panel);
+  border: 1px solid var(--yarn-border-card);
+  background: var(--yarn-bg-page);
+}
+.yk-pdp-contents__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yarn-space-2);
+  margin-bottom: var(--yarn-space-3);
+}
+.yk-pdp-contents__label {
+  margin: 0;
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  color: var(--yarn-text-heading);
+}
+.yk-pdp-contents__count {
+  padding: 2px var(--yarn-space-2);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-band);
+  color: var(--yarn-action);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+}
+
+.yk-pdp-yarn-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--yarn-space-2);
+}
+.yk-pdp-yarn-tiles > li {
+  min-width: 0;
+}
+.yk-yarn-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--yarn-space-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--yarn-space-2);
+  border-radius: var(--yarn-card-radius);
+  border: 1px solid var(--yarn-border-subtle);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-primary);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.yk-yarn-tile:hover,
+.yk-yarn-tile:focus-visible {
+  border-color: var(--yarn-border-control);
+  background: var(--yarn-bg-page);
+}
+.yk-yarn-tile:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+}
+.yk-yarn-tile--short {
+  border-color: var(--yarn-action);
+  background: var(--yarn-bg-band);
+}
+.yk-yarn-tile__media {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--yarn-card-radius);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--yarn-bg-sunken);
+  display: block;
+}
+.yk-yarn-tile__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.yk-yarn-tile__info {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.yk-yarn-tile__name {
+  font-size: var(--yarn-fs-12);
+  line-height: 1.3;
+  color: var(--yarn-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yk-yarn-tile__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--yarn-space-2);
+}
+.yk-yarn-tile__shade {
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--yarn-text-heading);
+}
+.yk-yarn-tile__qty {
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  color: var(--yarn-action);
+}
+.yk-yarn-tile__price {
+  font-size: var(--yarn-fs-12);
+  color: var(--yarn-text-secondary);
+}
+.yk-yarn-tile__short {
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  color: var(--yarn-action);
+}
+.yk-yarn-tile__arrow {
+  flex-shrink: 0;
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-14);
+  padding-right: var(--yarn-space-1);
+}
+
+.yk-pdp-contents__transparent {
+  margin: var(--yarn-space-3) 0 0;
+  font-size: var(--yarn-fs-12);
+  line-height: 1.6;
+  color: var(--yarn-text-secondary);
+}
+.yk-pdp-contents__note {
+  margin: var(--yarn-space-2) 0 0;
+  padding-top: var(--yarn-space-2);
+  border-top: 1px dashed var(--yarn-border-subtle);
+  font-size: var(--yarn-fs-12);
+  line-height: 1.5;
+  color: var(--yarn-text-muted);
+}
+
+.yk-shortage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yarn-space-3);
+  margin: 0 0 var(--yarn-space-4);
+}
+.yk-shortage-link {
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  color: var(--yarn-action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 主 CTA：与商品页奶油胶囊按钮 100% 一致 */
+.yk-page__buy {
+  margin: 0 0 var(--yarn-space-4);
+}
+.yk-page__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--yarn-space-3) var(--yarn-space-5);
+  border: 0;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-cta-bg);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-18);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+.yk-page__cta:hover:not(:disabled) {
+  background: var(--yarn-cta-hover);
+}
+.yk-page__cta:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.yk-page__cta:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+}
+.yk-page__cta--outline {
+  border: 1px solid var(--yarn-border-control);
+  background: var(--yarn-bg-surface);
+  font-size: var(--yarn-fs-16);
+}
+.yk-page__oos-note {
+  margin: 0 0 var(--yarn-space-3);
+  font-size: var(--yarn-fs-14);
+  color: var(--yarn-text-secondary);
+}
+.yk-page [hidden] {
+  display: none;
+}
+.yk-page__status {
+  margin: var(--yarn-space-2) 0 0;
+  font-size: var(--yarn-fs-13);
+  line-height: 1.5;
+  color: var(--yarn-text-primary);
+}
+.yk-page__cart-link {
+  display: inline-block;
+  margin-top: var(--yarn-space-1);
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  color: var(--yarn-action);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 同款成品紧凑互链卡（与成品 PDP 上的「想自己织同款？」完全镜像一致） */
+.yk-page__info > .yx-exit.yx-exit--compact {
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--yarn-space-1) var(--yarn-space-3);
+  padding: var(--yarn-space-3) var(--yarn-space-4);
+  border-color: var(--yarn-border-subtle);
+  background: var(--yarn-bg-band);
+}
+.yk-page__info > .yx-exit.yx-exit--compact .yx-exit__media {
+  grid-row: 1 / 3;
+}
+.yk-page__info > .yx-exit.yx-exit--compact .yx-exit__media img {
+  width: 72px;
+  height: 72px;
+  max-height: 72px;
+  object-fit: cover;
+  border-radius: var(--yarn-card-radius);
+}
+.yk-page__info > .yx-exit.yx-exit--compact .yx-exit__title {
+  font-size: var(--yarn-fs-15);
+  margin-bottom: var(--yarn-space-1);
+}
+.yk-page__info > .yx-exit.yx-exit--compact .yx-exit__text {
+  font-size: var(--yarn-fs-13);
+  margin-bottom: 0;
+}
+.yk-page__info > .yx-exit.yx-exit--compact > .yx-exit__cta {
+  grid-column: 2;
+  justify-self: start;
+  padding: 0;
+  min-height: 32px;
+  background: transparent;
+  color: var(--yarn-action);
+  font-size: var(--yarn-fs-13);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* 购物车毛线行来源提示 */
+.ycb-kit-source {
+  margin: var(--yarn-space-1) 0 0;
+  font-size: var(--yarn-fs-12);
+  line-height: 1.4;
+}
+.ycb-kit-source a {
+  color: var(--yarn-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 下方视频教程与作品说明 */
+.yk-pdp-body {
+  max-width: 960px;
+  margin: var(--yarn-space-7) auto 0;
+  padding-top: var(--yarn-space-6);
+  border-top: 1px solid var(--yarn-border-subtle);
+  display: grid;
+  gap: var(--yarn-space-6);
+}
+.yk-pdp-section > h2 {
+  margin: 0 0 var(--yarn-space-3);
+  font-size: var(--yarn-fs-20);
+  color: var(--yarn-text-heading);
+}
+.yk-video__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--yarn-space-2);
+  margin-bottom: var(--yarn-space-3);
+}
+.yk-video__head h2 { margin: 0; }
+.yk-video__ext {
+  font-size: var(--yarn-fs-13);
+  color: var(--yarn-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.yk-video__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--yarn-radius-panel);
+  overflow: hidden;
+  background: var(--yarn-bg-page);
+  border: 1px solid var(--yarn-border-subtle);
+}
+.yk-video__poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.yk-video__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.yk-video__play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 68px;
+  height: 68px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-action);
+  color: var(--yarn-text-on-action);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px var(--yarn-overlay);
+  transition: transform 0.16s ease;
+}
+.yk-video__poster:hover .yk-video__play,
+.yk-video__poster:focus-visible .yk-video__play {
+  transform: scale(1.06);
+}
+.yk-video__play svg { width: 24px; height: 24px; margin-left: 3px; }
+.yk-video__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.yk-pdp-about .rte {
+  font-size: var(--yarn-fs-15);
+  line-height: 1.8;
+  color: var(--yarn-text-secondary);
+}
+.yk-pdp-about .rte p { margin: 0 0 var(--yarn-space-3); }
+.yk-pdp-about .rte p:last-child { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .yk-video__play,
+  .yk-yarn-tile,
+  .yk-cw-pill__body,
+  .yk-page__cta { transition: none; }
+}

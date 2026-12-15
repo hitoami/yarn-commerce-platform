@@ -1,0 +1,110 @@
+{%- comment -%}
+  Scheme B prototype: collapsible Japanese full-address paste helper.
+  Renders above the checkout CTA in cart drawer (placement: 'drawer') and cart page (placement: 'page').
+  Parses locally in assets/yarn-address-paste.js and prefills Shopify Checkout via /checkout?checkout[shipping_address][...].
+{%- endcomment -%}
+{%- assign addr_placement = placement | default: 'page' -%}
+{%- assign addr_prefix = 'YarnAddrPaste-' | append: addr_placement -%}
+{%- assign jp_prefectures = 'JP-01:北海道,JP-02:青森県,JP-03:岩手県,JP-04:宮城県,JP-05:秋田県,JP-06:山形県,JP-07:福島県,JP-08:茨城県,JP-09:栃木県,JP-10:群馬県,JP-11:埼玉県,JP-12:千葉県,JP-13:東京都,JP-14:神奈川県,JP-15:新潟県,JP-16:富山県,JP-17:石川県,JP-18:福井県,JP-19:山梨県,JP-20:長野県,JP-21:岐阜県,JP-22:静岡県,JP-23:愛知県,JP-24:三重県,JP-25:滋賀県,JP-26:京都府,JP-27:大阪府,JP-28:兵庫県,JP-29:奈良県,JP-30:和歌山県,JP-31:鳥取県,JP-32:島根県,JP-33:岡山県,JP-34:広島県,JP-35:山口県,JP-36:徳島県,JP-37:香川県,JP-38:愛媛県,JP-39:高知県,JP-40:福岡県,JP-41:佐賀県,JP-42:長崎県,JP-43:熊本県,JP-44:大分県,JP-45:宮崎県,JP-46:鹿児島県,JP-47:沖縄県' | split: ',' -%}
+
+<details
+  class="yarn-addr-paste"
+  data-yarn-addr-paste="{{ addr_placement }}"
+  data-msg-empty="{{ 'yarn_cart.addr_empty' | t }}"
+  data-msg-ready="{{ 'yarn_cart.addr_ready' | t }}"
+  data-msg-not-found="{{ 'yarn_cart.addr_not_found' | t }}"
+  data-msg-clipboard-denied="{{ 'yarn_cart.addr_clipboard_denied' | t }}"
+>
+  <summary class="yarn-addr-paste__summary">
+    <span class="yarn-addr-paste__summary-main">
+      <span class="yarn-addr-paste__title">{{ 'yarn_cart.addr_toggle' | t }}</span>
+      <span class="yarn-addr-paste__badge" data-addr-badge hidden>{{ 'yarn_cart.addr_badge_active' | t }}</span>
+    </span>
+    <span class="yarn-addr-paste__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+  </summary>
+
+  <div class="yarn-addr-paste__body">
+    <p class="yarn-addr-paste__hint">{{ 'yarn_cart.addr_hint' | t }}</p>
+
+    <label class="visually-hidden" for="{{ addr_prefix }}-raw">{{ 'yarn_cart.addr_input_label' | t }}</label>
+    <textarea
+      id="{{ addr_prefix }}-raw"
+      class="yarn-addr-paste__textarea"
+      rows="3"
+      data-addr-input
+      placeholder="{{ 'yarn_cart.addr_placeholder' | t }}"
+    ></textarea>
+
+    <div class="yarn-addr-paste__actions">
+      <button type="button" class="yarn-addr-paste__btn yarn-addr-paste__btn--primary" data-addr-paste-btn>
+        {{ 'yarn_cart.addr_paste_btn' | t }}
+      </button>
+      <button type="button" class="yarn-addr-paste__btn yarn-addr-paste__btn--secondary" data-addr-parse-btn>
+        {{ 'yarn_cart.addr_parse_btn' | t }}
+      </button>
+      <button type="button" class="yarn-addr-paste__btn yarn-addr-paste__btn--ghost" data-addr-clear hidden>
+        {{ 'yarn_cart.addr_clear_btn' | t }}
+      </button>
+    </div>
+
+    <p class="yarn-addr-paste__status" data-addr-status role="status" aria-live="polite"></p>
+
+    <div class="yarn-addr-paste__results" data-addr-results hidden>
+      <div class="yarn-addr-paste__row yarn-addr-paste__row--two">
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-last">
+          <span>{{ 'yarn_cart.addr_last_name' | t }}</span>
+          <input id="{{ addr_prefix }}-last" type="text" data-addr-field="last_name" autocomplete="off">
+        </label>
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-first">
+          <span>{{ 'yarn_cart.addr_first_name' | t }}</span>
+          <input id="{{ addr_prefix }}-first" type="text" data-addr-field="first_name" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="yarn-addr-paste__row yarn-addr-paste__row--two">
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-zip">
+          <span>{{ 'yarn_cart.addr_zip' | t }}</span>
+          <input id="{{ addr_prefix }}-zip" type="text" inputmode="numeric" data-addr-field="zip" autocomplete="off">
+        </label>
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-pref">
+          <span>{{ 'yarn_cart.addr_province' | t }}</span>
+          <select id="{{ addr_prefix }}-pref" data-addr-field="province_code">
+            <option value="">{{ 'yarn_cart.addr_province_placeholder' | t }}</option>
+            {%- for pair in jp_prefectures -%}
+              {%- assign parts = pair | split: ':' -%}
+              <option value="{{ parts[0] }}">{{ parts[1] }}</option>
+            {%- endfor -%}
+          </select>
+        </label>
+      </div>
+
+      <div class="yarn-addr-paste__row">
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-city">
+          <span>{{ 'yarn_cart.addr_city' | t }}</span>
+          <input id="{{ addr_prefix }}-city" type="text" data-addr-field="city" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="yarn-addr-paste__row">
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-addr1">
+          <span>{{ 'yarn_cart.addr_address1' | t }}</span>
+          <input id="{{ addr_prefix }}-addr1" type="text" data-addr-field="address1" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="yarn-addr-paste__row">
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-addr2">
+          <span>{{ 'yarn_cart.addr_address2' | t }}</span>
+          <input id="{{ addr_prefix }}-addr2" type="text" data-addr-field="address2" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="yarn-addr-paste__row">
+        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-phone">
+          <span>{{ 'yarn_cart.addr_phone' | t }}</span>
+          <input id="{{ addr_prefix }}-phone" type="tel" data-addr-field="phone" autocomplete="off">
+        </label>
+      </div>
+    </div>
+  </div>
+</details>

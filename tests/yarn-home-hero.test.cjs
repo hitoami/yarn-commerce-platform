@@ -17,8 +17,9 @@ test('hero shows three clickable intent nodes using real raster assets (Issue #5
   assert.doesNotMatch(hero, /mewool-hero-tutorial-node\.png/);
   assert.match(hero, /yarn-hero__thread--desktop/);
   assert.equal((hero.match(/class="yarn-hero__node /g) || []).length, 3);
-  // 每个节点都是链接,分别指向三个集合。
-  for (const handle of ['knit-kits', 'yarn', 'finished-goods']) {
+  // 每个节点都是链接,分别指向材料包内容页入口与毛线/成品集合。
+  assert.match(hero, /pages\.kits\.url/);
+  for (const handle of ['yarn', 'finished-goods']) {
     assert.match(hero, new RegExp(`collections\\['${handle}'\\]\\.url`));
   }
   assert.match(heroCss, /\.yarn-hero--connected \.yarn-hero__thread/);

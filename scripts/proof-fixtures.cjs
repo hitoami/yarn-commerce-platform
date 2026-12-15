@@ -6,7 +6,7 @@ const { Liquid } = require('liquidjs');
 const ROOT = path.resolve(__dirname, '..');
 const CASES = [
   'yarn-sold-out', 'yarn-buyable', 'yarn-unpriced',
-  'kit-blocked', 'kit-buyable', 'kit-partial', 'kit-unpriced',
+  'kit-with-video', 'kit-without-video', 'kit-finished-sold-out',
   'yarn-swatch-partial', 'yarn-swatch-partial-oos-selected', 'yarn-swatch-all-out', 'yarn-swatch-multi-option',
 ];
 const escape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -99,23 +99,55 @@ function swatchFixtureData(kind, locale) {
 
 function fixtureData(kind, locale) {
   const prefix = locale === 'ja' ? '' : `/${locale === 'zh-CN' ? 'zh' : locale}`;
-  const names = { ja: ['検証用の毛糸', '検証用の作品'], 'zh-CN': ['测试毛线', '测试作品'], en: ['Test yarn', 'Test project'] }[locale];
-  function product(id, available, price) {
-    const item = { id, title: names[0], price, available, url: `${prefix}/products/fixture-${id}`, has_only_default_variant: false,
-      options: ['Colour'], options_with_values: [{ name: 'Colour', position: 1, values: ['A'] }], metafields: {}, featured_image: '/fixture.svg' };
-    const variant = { id, available, price, title: 'A', options: ['A'], option1: 'A', url: `${item.url}?variant=${id}`, product: item, featured_image: '/fixture.svg' };
+  const names = { ja: ['検証用の毛糸', '検証用のキット', '検証用の完成品'], 'zh-CN': ['测试毛线', '测试材料包', '测试成品'], en: ['Test yarn', 'Test kit', 'Test finished piece'] }[locale];
+  function product(id, title, available, price, metafields = {}) {
+    const item = { id, title, price, available, url: `${prefix}/products/fixture-${id}`, has_only_default_variant: false,
+      options: ['Colour'], options_with_values: [{ name: 'Colour', position: 1, values: ['A'] }], metafields, featured_image: '/fixture.svg', description: '<p>Test description</p>' };
+    const variant = { id, available, price, title: 'A', options: ['A'], option1: 'A', url: `${item.url}?variant=${id}`, product: item, featured_image: '/fixture.svg',
+      metafields: { kit: { contents: field('58×2 + 63×2') } } };
     item.variants = [variant]; item.selected_or_first_available_variant = variant;
     return item;
   }
-  const available = kind.endsWith('buyable') || kind === 'kit-partial';
+  if (kind.startsWith('kit-')) {
+    const yarn = product(101, names[0], true, 140000);
+    const v58 = { id: 1011, available: true, price: 140000, title: '58', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: 12, url: `${yarn.url}?variant=1011`, product: yarn, featured_image: { src: '/fixture.svg' }, image: { src: '/fixture.svg' } };
+    const v63 = { id: 1012, available: true, price: 140000, title: '63', inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: 12, url: `${yarn.url}?variant=1012`, product: yarn, featured_image: { src: '/fixture.svg' }, image: { src: '/fixture.svg' } };
+    yarn.variants = [v58, v63];
+    const finAvail = kind !== 'kit-finished-sold-out';
+    const finished = product(103, names[2], finAvail, 980000);
+    const cw = {
+      name: field('Aurora'),
+      image: field({ src: '/fixture.svg' }),
+      yarn_1: field(v58),
+      qty_1: field(2),
+      yarn_2: field(v63),
+      qty_2: field(2),
+      yarn_3: field(null),
+      qty_3: field(null),
+    };
+    const kit = {
+      system: { id: 'fixture-kit-1', handle: 'yukichan-fluffy-scarf', url: `${prefix}/pages/kits/yukichan-fluffy-scarf` },
+      title: field(names[1]),
+      summary: field('Test kit summary'),
+      cover: field({ src: '/fixture.svg' }),
+      gallery: field([]),
+      colorways: { value: [cw] },
+      video_url: field(kind === 'kit-without-video' ? '' : 'https://youtu.be/TTwHKPgL1Pw'),
+      tools: field('9mm'),
+      finished_product: field(finished),
+      description: field('Test kit description.'),
+    };
+    kit.colorways.value.count = 1;
+    return { metaobject: kit, section: { id: 'fixture', settings: {} }, settings: { yarn_line_url: '' },
+      pages: { kits: { url: `${prefix}/pages/kits` }, contact: { url: `${prefix}/pages/contact` } },
+      routes: { root_url: prefix || '/', cart_url: `${prefix}/cart`, cart_add_url: `${prefix}/cart/add`, all_products_collection_url: `${prefix}/collections/all` },
+      collections: { yarn: { url: `${prefix}/collections/yarn`, products: [yarn] } },
+      localization: { language: { iso_code: locale } }, shop: { taxes_included: false, metaobjects: { knit_kit: { values: [kit] } } } };
+  }
+  const available = kind.endsWith('buyable');
   const price = kind.endsWith('unpriced') ? 0 : 120000;
-  const main = product(101, available, price);
-  const components = [main];
-  if (kind === 'kit-partial') components.push(product(102, false, 120000));
-  const project = { title: field(names[1]), release_scope: field('已核实可公开'), cover: field('/fixture.svg'), tutorial_url: field('https://example.com/tutorial'),
-    system: { id: 'fixture', handle: 'fixture', url: '/pages/projects/fixture' },
-    components: field(components.map(item => ({ component_type: field('毛线'), variant: field(item.variants[0]), quantity: field(2) }))) };
-  return { product: main, metaobject: project, metaobjects: {}, section: { id: 'fixture', settings: {} }, settings: { yarn_line_url: '' },
+  const main = product(101, names[0], available, price);
+  return { product: main, section: { id: 'fixture', settings: {} }, settings: { yarn_line_url: '' },
     routes: { root_url: prefix || '/', cart_url: `${prefix}/cart`, all_products_collection_url: `${prefix}/collections/all` },
     collections: { yarn: { url: `${prefix}/collections/yarn` } }, localization: { language: { iso_code: locale } }, shop: { taxes_included: false } };
 }
@@ -137,6 +169,8 @@ async function renderFixture(kind, locale = 'en') {
       localization: data.localization,
       shop: data.shop,
       cart: data.cart,
+      pages: data.pages || {},
+      metaobject: data.metaobject,
     },
   });
   engine.registerFilter('t', (key, ...pairs) => {
@@ -152,19 +186,24 @@ async function renderFixture(kind, locale = 'en') {
   engine.registerFilter('image_url', (img) => (typeof img === 'object' && img?.src ? img.src : '/fixture.svg'));
   engine.registerFilter('image_tag', url => `<img src="${escape(url)}" width="390" height="300" alt="">`);
   engine.registerFilter('money', value => `¥${(Number(value) / 100).toLocaleString('en-US')}`);
+  engine.registerFilter('money_without_trailing_zeros', value => `¥${(Number(value) / 100).toLocaleString('en-US')}`);
+  engine.registerFilter('money_with_currency', value => `¥${(Number(value) / 100).toLocaleString('en-US')} JPY`);
   engine.registerFilter('money_amount', value => String(Number(value) / 100));
   engine.registerFilter('metafield_tag', value => `<div>${escape(value?.value || '')}</div>`);
-  const file = isSwatchFixture
-    ? 'snippets/product-variant-picker.liquid'
-    : kind.startsWith('kit-')
-      ? 'sections/yarn-kit-detail.liquid'
-      : 'snippets/yarn-pdp-status.liquid';
-  const source = fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/{% schema %}[\s\S]*?{% endschema %}/g, '');
+  let source;
+  if (isSwatchFixture) {
+    source = fs.readFileSync(path.join(ROOT, 'snippets/product-variant-picker.liquid'), 'utf8');
+  } else if (kind.startsWith('kit-')) {
+    source = fs.readFileSync(path.join(ROOT, 'sections/yarn-kit-page.liquid'), 'utf8');
+  } else {
+    source = fs.readFileSync(path.join(ROOT, 'snippets/yarn-pdp-status.liquid'), 'utf8');
+  }
+  source = source.replace(/{% schema %}[\s\S]*?{% endschema %}/g, '');
   const body = await engine.parseAndRender(source, data);
   if (isSwatchFixture) {
     return `<!doctype html><html lang="${locale}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/yarn-design-tokens.css"><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/yarn-prototype.css"><link rel="stylesheet" href="/assets/section-main-product.css"><link rel="stylesheet" href="/assets/component-product-variant-picker.css"><link rel="stylesheet" href="/assets/component-swatch-input.css"><link rel="stylesheet" href="/assets/component-swatch.css"><link rel="stylesheet" href="/assets/yarn-product-context.css"><link rel="stylesheet" href="/assets/yarn-pdp.css"><style>:root{--color-foreground:74,52,38;--color-background:255,255,255;}body{margin:0;padding:24px 16px;background:var(--yarn-bg-surface);}main{max-width:520px;margin:0 auto;}</style></head><body><main><product-info class="yarn-product-page yarn-product-page--yarn">${body}</product-info></main></body></html>`;
   }
-  return `<!doctype html><html lang="${locale}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/yarn-design-tokens.css"><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/yarn-pdp.css"></head><body><main>${body}</main></body></html>`;
+  return `<!doctype html><html lang="${locale}"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/assets/yarn-design-tokens.css"><link rel="stylesheet" href="/assets/base.css"><link rel="stylesheet" href="/assets/yarn-cards.css"><link rel="stylesheet" href="/assets/yarn-kit-pdp.css"><link rel="stylesheet" href="/assets/yarn-pdp.css"></head><body><main>${body}</main></body></html>`;
 }
 
 async function startFixtures() {

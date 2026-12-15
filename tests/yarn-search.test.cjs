@@ -75,7 +75,7 @@ test('search section renders the three groups and no longer ships the old filter
     assert.match(liquid, new RegExp(`data-search-group="${group}"`));
     assert.match(liquid, new RegExp(`data-search-tab="${group}"`));
   }
-  assert.match(liquid, /render 'yarn-kit-visible'/);
+  assert.match(liquid, /shop\.metaobjects\.knit_kit\.values/);
   assert.match(liquid, /render 'yarn-filter-menus'/);
   assert.doesNotMatch(liquid, /inline_purchase|data-search-filter|'all,bag,scarf,home,toy'/);
 });

@@ -1,0 +1,18 @@
+{%- comment -%}
+  购物车毛线行来源提示：读取隐藏属性 _kit（材料包 handle），仅从 shop.metaobjects.knit_kit 反查有效条目，不直接输出属性原文。
+{%- endcomment -%}
+{%- liquid
+  assign kit_handle = item.properties['_kit'] | append: '' | strip
+  assign cart_kit = blank
+  if kit_handle != blank
+    assign cart_kit = shop.metaobjects.knit_kit[kit_handle]
+  endif
+-%}
+{%- if cart_kit != blank -%}
+  {%- assign cart_kit_title = cart_kit.title.value | append: '' | strip -%}
+  {%- if cart_kit_title != blank -%}
+    <p class="ycb-kit-source">
+      <a href="{{ cart_kit.system.url }}">{{ 'yarn_project.kit_cart_source' | t: title: cart_kit_title | escape }} →</a>
+    </p>
+  {%- endif -%}
+{%- endif -%}

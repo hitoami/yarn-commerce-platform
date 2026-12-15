@@ -3,6 +3,7 @@
 {{ 'component-price.css' | asset_url | stylesheet_tag }}
 {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-cart.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'yarn-address-paste.js' | asset_url }}" defer="defer"></script>
 
 {%- style -%}
   .section-{{ section.id }}-padding {
@@ -107,6 +108,9 @@
                 </small>
               </div>
             {%- else -%}
+              {%- if cart != empty -%}
+                {%- render 'yarn-cart-address-paste', placement: 'page' -%}
+              {%- endif -%}
               <div class="cart__ctas" {{ block.shopify_attributes }}>
                 <button
                   type="submit"

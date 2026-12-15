@@ -5,14 +5,26 @@ for (const locale of ['ja', 'zh-CN', 'en']) {
   test(`real Liquid purchase states remain covered without live inventory: ${locale}`, async () => {
     assert.match(await renderFixture('yarn-sold-out', locale), /yp-status--sold-out/);
     for (const kind of ['yarn-buyable', 'yarn-unpriced']) assert.doesNotMatch(await renderFixture(kind, locale), /yp-status--sold-out/);
-    for (const kind of ['kit-blocked', 'kit-unpriced']) {
-      const html = await renderFixture(kind, locale);
-      assert.match(html, /class="yk-blocked"/);
-      assert.doesNotMatch(html, /data-kit-add=/);
-      assert.doesNotMatch(html, /class="yk-sticky__add"/);
-    }
-    assert.match(await renderFixture('kit-buyable', locale), /data-kit-add="all"/);
-    assert.match(await renderFixture('kit-partial', locale), /data-kit-add="available"/);
+    const kitWithVideo = await renderFixture('kit-with-video', locale);
+    assert.match(kitWithVideo, /class="yk-pdp-contents"/);
+    assert.match(kitWithVideo, /data-kit-add/);
+    assert.match(kitWithVideo, /data-video-id="TTwHKPgL1Pw"/);
+    assert.match(kitWithVideo, /yx-exit--compact/);
+    const itemsMatch = kitWithVideo.match(/data-items="([^"]+)"/);
+    assert.ok(itemsMatch, 'kit colorway radio must carry valid data-items JSON');
+    const decodedItems = JSON.parse(itemsMatch[1].replace(/&#34;|&quot;/g, '"').replace(/&amp;/g, '&'));
+    assert.equal(decodedItems.length, 2);
+    assert.equal(decodedItems[0].id, 1011);
+    assert.equal(decodedItems[0].quantity, 2);
+    assert.equal(decodedItems[1].id, 1012);
+    assert.equal(decodedItems[1].quantity, 2);
+
+    const kitWithoutVideo = await renderFixture('kit-without-video', locale);
+    assert.match(kitWithoutVideo, /class="yk-pdp-contents"/);
+    assert.doesNotMatch(kitWithoutVideo, /<yarn-kit-video/);
+
+    const kitFinSoldOut = await renderFixture('kit-finished-sold-out', locale);
+    assert.doesNotMatch(kitFinSoldOut, /yx-exit--compact/);
 
     // Swatch number below circle + color option OOS grouping across all 3 locales.
     const partialHtml = await renderFixture('yarn-swatch-partial', locale);
