@@ -148,28 +148,24 @@
   {%- endif -%}
 {%- endcapture -%}
 
+{%- comment -%}shortcut: 遍历 collections['knit-kits'].products 最多 50 件，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
 {%- capture work_cards -%}
   {%- assign work_shown = 0 -%}
-  {%- for project in shop.metaobjects.yarn_project.values -%}
-    {%- if work_shown >= 4 -%}{%- break -%}{%- endif -%}
-    {%- if project.cover.value == blank -%}{%- continue -%}{%- endif -%}
-    {%- assign uses_yarn = false -%}
-    {%- for material in project.materials.value -%}
-      {%- if material.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
-    {%- endfor -%}
-    {%- unless uses_yarn -%}
-      {%- for component in project.components.value -%}
-        {%- if component.variant.value.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
+  {%- assign pdp_kits_col = collections['knit-kits'] -%}
+  {%- if pdp_kits_col != blank -%}
+    {%- for kit_product in pdp_kits_col.products -%}
+      {%- if work_shown >= 4 -%}{%- break -%}{%- endif -%}
+      {%- if kit_product.featured_image == blank -%}{%- continue -%}{%- endif -%}
+      {%- assign uses_yarn = false -%}
+      {%- for kit_yarn in kit_product.metafields.kit.yarns.value -%}
+        {%- if kit_yarn.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
       {%- endfor -%}
-    {%- endunless -%}
-    {%- if uses_yarn -%}
-      {%- capture work_visible -%}{%- render 'yarn-kit-visible', project: project -%}{%- endcapture -%}
-      {%- if work_visible == 'true' -%}
+      {%- if uses_yarn -%}
         {%- assign work_shown = work_shown | plus: 1 -%}
-        {%- render 'yarn-project-pick-card', project: project, show_cta: true -%}
+        {%- render 'yarn-project-pick-card', product: kit_product, show_cta: true -%}
       {%- endif -%}
-    {%- endif -%}
-  {%- endfor -%}
+    {%- endfor -%}
+  {%- endif -%}
 {%- endcapture -%}
 
 {%- assign care_lines = y.care.value -%}

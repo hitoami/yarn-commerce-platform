@@ -6,12 +6,6 @@
 {%- liquid
   assign cp_link = section.settings.link
   assign cp_image = section.settings.image
-  assign cp_handle = cp_link | split: '/' | last
-  assign cp_project = shop.metaobjects.yarn_project[cp_handle]
-  if cp_project != blank
-    assign cp_image = cp_image | default: cp_project.cover.value
-    assign cp_link = cp_project.system.url
-  endif
   if cp_link contains '/pages/' and routes.root_url != '/'
     unless cp_link contains routes.root_url
       assign cp_link = cp_link | prepend: routes.root_url

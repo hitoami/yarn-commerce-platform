@@ -5,14 +5,18 @@ for (const locale of ['ja', 'zh-CN', 'en']) {
   test(`real Liquid purchase states remain covered without live inventory: ${locale}`, async () => {
     assert.match(await renderFixture('yarn-sold-out', locale), /yp-status--sold-out/);
     for (const kind of ['yarn-buyable', 'yarn-unpriced']) assert.doesNotMatch(await renderFixture(kind, locale), /yp-status--sold-out/);
-    for (const kind of ['kit-blocked', 'kit-unpriced']) {
-      const html = await renderFixture(kind, locale);
-      assert.match(html, /class="yk-blocked"/);
-      assert.doesNotMatch(html, /data-kit-add=/);
-      assert.doesNotMatch(html, /class="yk-sticky__add"/);
-    }
-    assert.match(await renderFixture('kit-buyable', locale), /data-kit-add="all"/);
-    assert.match(await renderFixture('kit-partial', locale), /data-kit-add="available"/);
+    const kitWithVideo = await renderFixture('kit-with-video', locale);
+    assert.match(kitWithVideo, /id="KitContents-fixture"/);
+    assert.match(kitWithVideo, /id="KitInBox-fixture"/);
+    assert.match(kitWithVideo, /data-video-id="TTwHKPgL1Pw"/);
+    assert.match(kitWithVideo, /yx-exit--compact/);
+
+    const kitWithoutVideo = await renderFixture('kit-without-video', locale);
+    assert.match(kitWithoutVideo, /id="KitContents-fixture"/);
+    assert.doesNotMatch(kitWithoutVideo, /<yarn-kit-video/);
+
+    const kitFinSoldOut = await renderFixture('kit-finished-sold-out', locale);
+    assert.doesNotMatch(kitFinSoldOut, /yx-exit--compact/);
 
     // Swatch number below circle + color option OOS grouping across all 3 locales.
     const partialHtml = await renderFixture('yarn-swatch-partial', locale);

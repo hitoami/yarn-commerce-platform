@@ -55,7 +55,8 @@ test('lower yarn blocks read Shopify data only and render nothing when it is mis
   assert.ok(details.indexOf('YarnCare-') < details.indexOf('YarnWorks-'), 'Scheme 1A right column: Care above Works');
   assert.match(details, /work_cards contains 'yx-project-pick'/);
   assert.match(details, /care_lines != blank/);
-  assert.match(details, /render 'yarn-kit-visible'/);
+  assert.match(details, /collections\['knit-kits'\]/);
+  assert.match(details, /kit_product\.metafields\.kit\.yarns\.value/);
   const checklist = read('snippets/yarn-pdp-checklist.liquid');
   assert.doesNotMatch(checklist, /ball_weight_g|composition|usage_estimates/, 'checklist does not duplicate spec table');
   assert.doesNotMatch(checklist, /class="yp-trust"/, 'Scheme 1A removes the buy-box trust bar');

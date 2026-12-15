@@ -10,19 +10,13 @@
   if collections['beginner-picks'] != blank
     assign dir_beginner_handles = collections['beginner-picks'].products | map: 'handle'
   endif
+  assign dir_kits_col = collections['knit-kits']
   assign dir_kits_count = 0
   assign dir_kits_cover = blank
-  for project in shop.metaobjects.yarn_project.values
-    capture kit_vis
-      render 'yarn-kit-visible', project: project
-    endcapture
-    if kit_vis == 'true'
-      assign dir_kits_count = dir_kits_count | plus: 1
-      if dir_kits_cover == blank and project.cover.value != blank
-        assign dir_kits_cover = project.cover.value
-      endif
-    endif
-  endfor
+  if dir_kits_col != blank
+    assign dir_kits_count = dir_kits_col.all_products_count
+    assign dir_kits_cover = dir_kits_col.featured_image | default: dir_kits_col.products.first.featured_image
+  endif
 -%}
 
 <div class="ydir">

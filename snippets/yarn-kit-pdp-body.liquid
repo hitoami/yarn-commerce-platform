@@ -1,0 +1,132 @@
+{%- comment -%}
+  方案 B 材料包商品页主内容区（在商品双栏之后渲染）：
+  1. 包裹里有什么（随配色同步的 kit.contents + 真实色号毛线卡 kit.yarn_variants，无变体引用时回退 kit.yarns） vs 需要自备（kit.tools）
+  2. 页内 YouTube 视频教程（仅 kit.video_url 非空时渲染；点击封面再加载 youtube-nocookie iframe）
+  3. 关于这款作品（product.description）
+{%- endcomment -%}
+{%- liquid
+  assign kit_variant = product.selected_or_first_available_variant
+  assign kit_contents = kit_variant.metafields.kit.contents.value | append: '' | strip
+  assign kit_yarn_variants = kit_variant.metafields.kit.yarn_variants.value
+  assign kit_yarns = product.metafields.kit.yarns.value
+  assign kit_tools = product.metafields.kit.tools.value | append: '' | strip
+  assign kit_video_url = product.metafields.kit.video_url.value | append: '' | strip
+
+  assign yt_id = ''
+  if kit_video_url contains 'youtu.be/'
+    assign yt_id = kit_video_url | split: 'youtu.be/' | last | split: '?' | first | split: '&' | first | split: '/' | first | strip
+  elsif kit_video_url contains 'youtube.com/watch'
+    assign yt_id = kit_video_url | split: 'v=' | last | split: '&' | first | split: '#' | first | strip
+  elsif kit_video_url contains 'youtube.com/shorts/'
+    assign yt_id = kit_video_url | split: 'youtube.com/shorts/' | last | split: '?' | first | split: '/' | first | strip
+  elsif kit_video_url contains 'youtube.com/embed/'
+    assign yt_id = kit_video_url | split: 'youtube.com/embed/' | last | split: '?' | first | split: '/' | first | strip
+  endif
+-%}
+{%- if yt_id != blank -%}
+  <script src="{{ 'yarn-kit-video.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+<div class="yk-pdp-body">
+  <section class="yk-pdp-section" aria-labelledby="KitGet-{{ section_id }}">
+    <h2 id="KitGet-{{ section_id }}">{{ 'yarn_project.kit_get_heading' | t }}</h2>
+    <div class="yk-pdp-get">
+      <div class="yk-pdp-box yk-pdp-box--in">
+        {%- render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' -%}
+        <div class="yk-pdp-box__body">
+          <h3 class="yk-pdp-box__title">{{ 'yarn_project.kit_get_in' | t }}</h3>
+          <div id="KitInBox-{{ section_id }}">
+            {%- if kit_contents != blank -%}
+              <p class="yk-pdp-box__text" data-proof-content>{{ kit_contents | escape }}</p>
+            {%- else -%}
+              <p class="yk-pdp-box__text">{{ 'yarn_project.kit_list_check_balls' | t }}</p>
+            {%- endif -%}
+            {%- if kit_yarn_variants != blank -%}
+              <ul class="yk-pdp-yarn-tiles yk-pdp-yarn-tiles--box" role="list">
+                {%- for yv in kit_yarn_variants -%}
+                  {%- liquid
+                    assign yv_img = yv.featured_image | default: yv.image | default: yv.product.featured_image
+                    assign yv_product_title = yv.product.title | append: '' | strip
+                    assign yv_code = yv.title | append: '' | strip
+                  -%}
+                  <li>
+                    <a class="yk-yarn-tile" href="{{ yv.url }}">
+                      {%- if yv_img != blank -%}
+                        <span class="yk-yarn-tile__media">
+                          {{ yv_img | image_url: width: 120 | image_tag: widths: '60, 120', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}
+                        </span>
+                      {%- endif -%}
+                      <span class="yk-yarn-tile__info">
+                        {%- if yv_product_title != blank -%}
+                          <span class="yk-yarn-tile__name" data-proof-content>{{ yv_product_title | escape }}</span>
+                        {%- endif -%}
+                        {%- if yv_code != blank -%}
+                          <span class="yk-yarn-tile__shade" data-proof-content>{{ 'yarn_project.kit_shade_label' | t: code: yv_code | escape }}</span>
+                        {%- endif -%}
+                        <span class="yk-yarn-tile__link">{{ 'yarn_project.kit_view_single_yarn' | t }} →</span>
+                      </span>
+                    </a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- elsif kit_yarns != blank -%}
+              <ul class="yk-pdp-yarns" role="list">
+                {%- for yarn_item in kit_yarns -%}
+                  <li>
+                    <a href="{{ yarn_item.url }}">
+                      {%- if yarn_item.featured_image != blank -%}
+                        {{ yarn_item.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '36px', width: 36, height: 36, loading: 'lazy', alt: '' }}
+                      {%- endif -%}
+                      <span data-proof-content>{{ yarn_item.title | escape }}</span>
+                    </a>
+                  </li>
+                {%- endfor -%}
+              </ul>
+            {%- endif -%}
+          </div>
+        </div>
+      </div>
+      <div class="yk-pdp-box">
+        {%- render 'yarn-spot-icon', name: 'hook-needles', size: 44, base: 'cream' -%}
+        <div class="yk-pdp-box__body">
+          <h3 class="yk-pdp-box__title">{{ 'yarn_project.kit_self_supply' | t }}</h3>
+          <p class="yk-pdp-box__text" data-proof-content>
+            {%- if kit_tools != blank -%}
+              {{ kit_tools | escape }}
+            {%- else -%}
+              {{ 'yarn_project.kit_get_bring_default' | t }}
+            {%- endif -%}
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {%- if yt_id != blank -%}
+    <section class="yk-pdp-section yk-video" aria-labelledby="KitVideo-{{ section_id }}">
+      <div class="yk-video__head">
+        <h2 id="KitVideo-{{ section_id }}">{{ 'yarn_project.kit_video_heading' | t }}</h2>
+        <a class="yk-video__ext" href="{{ kit_video_url | escape }}" target="_blank" rel="noopener noreferrer">{{ 'yarn_project.kit_video_open' | t }} →</a>
+      </div>
+      <yarn-kit-video data-video-id="{{ yt_id | escape }}" data-video-title="{{ product.title | escape }} - {{ 'yarn_project.kit_video_heading' | t | escape }}">
+        <div class="yk-video__frame" data-kit-video-frame>
+          <button type="button" class="yk-video__poster" data-kit-video-play aria-label="{{ 'yarn_project.kit_video_play' | t }}：{{ product.title | escape }}">
+            {%- if product.featured_image != blank -%}
+              {{ product.featured_image | image_url: width: 960 | image_tag: widths: '480, 720, 960', sizes: '(min-width: 990px) 960px, 100vw', loading: 'lazy', decoding: 'async', alt: product.title }}
+            {%- endif -%}
+            <span class="yk-video__play" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            </span>
+          </button>
+        </div>
+      </yarn-kit-video>
+    </section>
+  {%- endif -%}
+
+  {%- if product.description != blank -%}
+    <section class="yk-pdp-section yk-pdp-about" aria-labelledby="KitAbout-{{ section_id }}">
+      <h2 id="KitAbout-{{ section_id }}">{{ 'yarn_project.kit_about_heading' | t }}</h2>
+      <div class="rte">{{ product.description }}</div>
+    </section>
+  {%- endif -%}
+</div>

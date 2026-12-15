@@ -1,0 +1,130 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main": {
+      "type": "main-product",
+      "blocks": {
+        "title": {
+          "type": "title",
+          "settings": {}
+        },
+        "price": {
+          "type": "price",
+          "settings": {}
+        },
+        "variant-picker": {
+          "type": "variant_picker",
+          "settings": {
+            "picker_type": "button",
+            "swatch_shape": "circle"
+          }
+        },
+        "quantity-selector": {
+          "type": "quantity_selector",
+          "settings": {}
+        },
+        "buy_buttons": {
+          "type": "buy_buttons",
+          "settings": {
+            "show_dynamic_checkout": false,
+            "show_gift_card_recipient": false
+          }
+        },
+        "product-inventory": {
+          "type": "inventory",
+          "settings": {
+            "text_style": "body",
+            "inventory_threshold": 10,
+            "show_inventory_quantity": true
+          }
+        },
+        "description": {
+          "type": "description",
+          "settings": {}
+        },
+        "purchase-collapsible-row-1": {
+          "type": "collapsible_tab",
+          "settings": {
+            "heading": "配送・送料",
+            "heading_zh": "配送与运费",
+            "heading_en": "Shipping",
+            "icon": "truck",
+            "content": "<p>配送地域・送料は現在確認中です。ご購入前にお問い合わせください。</p>",
+            "content_zh": "<p>配送地区与费用尚在确认中。购买前请先咨询。</p>",
+            "content_en": "<p>Delivery areas and fees are being confirmed. Please contact us before purchasing.</p>",
+            "page": ""
+          }
+        },
+        "purchase-collapsible-row-2": {
+          "type": "collapsible_tab",
+          "settings": {
+            "heading": "返品・交換",
+            "heading_zh": "退换货",
+            "heading_en": "Returns",
+            "icon": "return",
+            "content": "<p>不良品やお届け間違いは、商品到着後7日以内にご連絡ください。お客様都合による返品条件は正式公開までに確定します。</p>",
+            "content_zh": "<p>如遇商品瑕疵或错发，请在收到商品后 7 日内联系我们。因个人原因的退货条件将在正式公开前确定。</p>",
+            "content_en": "<p>If an item arrives damaged or incorrect, please contact us within 7 days of delivery. Return conditions for other cases will be finalised before public launch.</p>",
+            "page": ""
+          }
+        }
+      },
+      "block_order": [
+        "title",
+        "price",
+        "variant-picker",
+        "quantity-selector",
+        "buy_buttons",
+        "product-inventory",
+        "description",
+        "purchase-collapsible-row-1",
+        "purchase-collapsible-row-2"
+      ],
+      "settings": {
+        "enable_sticky_info": true,
+        "color_scheme": "scheme-1",
+        "media_size": "medium",
+        "constrain_to_viewport": true,
+        "media_fit": "contain",
+        "gallery_layout": "thumbnail_slider",
+        "mobile_thumbnails": "show",
+        "media_position": "left",
+        "image_zoom": "lightbox",
+        "hide_variants": true,
+        "enable_video_looping": false,
+        "padding_top": 24,
+        "padding_bottom": 36
+      }
+    },
+    "related-products": {
+      "type": "related-products",
+      "settings": {
+        "heading": "こちらもおすすめ",
+        "heading_size": "h2",
+        "products_to_show": 4,
+        "columns_desktop": 4,
+        "columns_mobile": "2",
+        "color_scheme": "scheme-1",
+        "image_ratio": "square",
+        "image_shape": "default",
+        "show_secondary_image": false,
+        "show_vendor": false,
+        "show_rating": false,
+        "padding_top": 36,
+        "padding_bottom": 28
+      }
+    }
+  },
+  "order": [
+    "main",
+    "related-products"
+  ]
+}
