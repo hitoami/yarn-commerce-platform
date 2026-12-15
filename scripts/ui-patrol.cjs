@@ -514,7 +514,7 @@ function writePatrolReport(runDir, meta, results) {
     `- 耗时：${meta.seconds} 秒（并发 ${meta.concurrency}）`,
     `- 总结：**${overall}**（PASS ${counts.PASS} / WARN ${counts.WARN} / FAIL ${counts.FAIL} / INFRA_WARN ${counts.INFRA_WARN}）`, '',
   ];
-  if (meta.infraAborted) lines.push(`> **INFRA_WARN**：检测到限流或挑战页（${meta.infraReason}），已立即停止，未重试。`, '');
+  if (meta.infraAborted) lines.push(`> **INFRA_WARN**：巡检异常中止（${meta.infraReason}），未完成全量巡检。`, '');
   lines.push(
     '## 巡检矩阵', '',
     '| 页面 | 视口 | 交互 | A（可见反应） | B（图片/灯箱） | C（基础健康） | D（iOS 裁剪） | 结论 | 重试 |',
@@ -555,62 +555,64 @@ function writePatrolReport(runDir, meta, results) {
   return summary;
 }
 
-async function main() {
-  const args = proof.parseArgs(process.argv.slice(2));
-  const { baseUrl, live, previewThemeId } = resolvePatrolTarget(args, process.env);
-  const pageKeys = pickList(ALL_PAGES, args.pages, '页面');
-  const viewportKeys = pickList(ALL_VIEWPORTS, args.viewports, '视口');
-  const localeKeys = args.locales ? args.locales.split(',').map(s => s.trim()).filter(Boolean) : ['ja'];
-  const locales = config.locales.filter(l => localeKeys.includes(l.key)).map(l => (live ? { ...l, prefix: l.livePrefix } : l));
-  if (!locales.length) throw new Error(`未知语言：${localeKeys.join(', ')}`);
-
-  const concurrency = clampConcurrency(args.concurrency);
-  const runId = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-');
-  const runDir = path.join(OUT_ROOT, runId);
-  const shotsDir = path.join(runDir, 'shots');
+async function runPatrol({ argv = process.argv.slice(2), env = process.env, outRoot = OUT_ROOT, launch = launchBrowser } = {}) {
   const started = Date.now();
+  const runId = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z').replace(/:/g, '-');
+  const runDir = path.join(outRoot, runId);
+  const shotsDir = path.join(runDir, 'shots');
 
-  const playwright = require('playwright-core');
-  const profiles = viewportKeys.map(k => getViewportProfile(playwright, k));
-  const browser = await launchBrowser(playwright, process.env);
-
+  let baseUrl = proof.DEFAULT_PREVIEW_BASE_URL, previewThemeId = null, concurrency = MAX_CONCURRENCY;
   let infraAborted = false, infraReason = null, pdpPath = null;
   const results = [];
+  let browser = null;
 
   try {
+    const args = proof.parseArgs(argv);
+    const target = resolvePatrolTarget(args, env);
+    baseUrl = target.baseUrl;
+    previewThemeId = target.previewThemeId;
+    const pageKeys = pickList(ALL_PAGES, args.pages, '页面');
+    const viewportKeys = pickList(ALL_VIEWPORTS, args.viewports, '视口');
+    const localeKeys = args.locales ? args.locales.split(',').map(s => s.trim()).filter(Boolean) : ['ja'];
+    const locales = config.locales.filter(l => localeKeys.includes(l.key)).map(l => (target.live ? { ...l, prefix: l.livePrefix } : l));
+    if (!locales.length) throw new Error(`未知语言：${localeKeys.join(', ')}`);
+    concurrency = clampConcurrency(args.concurrency);
+
+    const playwright = require('playwright-core');
+    const profiles = viewportKeys.map(k => getViewportProfile(playwright, k));
+    browser = await launch(playwright, env);
+
     if (pageKeys.includes('pdp')) {
-      try {
-        pdpPath = await discoverPdpPath(baseUrl, locales[0], previewThemeId, browser);
-      } catch (error) {
-        if (error instanceof InfraBlockError) { infraAborted = true; infraReason = error.message; }
-        else throw error;
-      }
+      pdpPath = await discoverPdpPath(baseUrl, locales[0], previewThemeId, browser);
     }
 
-    if (!infraAborted) {
-      const pathMap = { home: '/', collection: '/collections/yarn', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': '/' };
-      const jobs = locales.flatMap(locale => pageKeys.flatMap(pageKey => profiles.map(profile => ({ pageKey, pagePath: pathMap[pageKey], locale, profile }))));
-      let cursor = 0;
-      const worker = async () => {
-        while (cursor < jobs.length && !infraAborted) {
-          const job = jobs[cursor++];
-          const first = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, attempt: 1 });
-          if (first.infraBlocked) { infraAborted = true; infraReason = first.infraReason; results.push(first); return; }
-          if (first.status === 'FAIL' && !infraAborted) {
-            await new Promise(r => setTimeout(r, 500));
-            const second = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, attempt: 2 });
-            if (second.infraBlocked) { infraAborted = true; infraReason = second.infraReason; results.push(second); return; }
-            results.push(mergeRetryResult(first, second));
-          } else {
-            first.retried = false;
-            results.push(first);
-          }
+    const pathMap = { home: '/', collection: '/collections/yarn', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': '/' };
+    const jobs = locales.flatMap(locale => pageKeys.flatMap(pageKey => profiles.map(profile => ({ pageKey, pagePath: pathMap[pageKey], locale, profile }))));
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < jobs.length && !infraAborted) {
+        const job = jobs[cursor++];
+        const first = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, attempt: 1 });
+        if (first.infraBlocked) { infraAborted = true; infraReason = first.infraReason; results.push(first); return; }
+        if (first.status === 'FAIL' && !infraAborted) {
+          await new Promise(r => setTimeout(r, 500));
+          const second = await runSingleAttempt(browser, job, { baseUrl, previewThemeId, shotsDir, attempt: 2 });
+          if (second.infraBlocked) { infraAborted = true; infraReason = second.infraReason; results.push(second); return; }
+          results.push(mergeRetryResult(first, second));
+        } else {
+          first.retried = false;
+          results.push(first);
         }
-      };
-      await Promise.all(Array.from({ length: concurrency }, worker));
-    }
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
+  } catch (error) {
+    infraAborted = true;
+    infraReason = error instanceof InfraBlockError
+      ? error.message
+      : `巡检崩溃：${String(error?.message || error).split('\n')[0]}`;
   } finally {
-    await browser.close();
+    if (browser) await browser.close().catch(() => {});
   }
 
   results.sort((a, b) => (ALL_PAGES.indexOf(a.page) - ALL_PAGES.indexOf(b.page)) || (ALL_VIEWPORTS.indexOf(a.viewport) - ALL_VIEWPORTS.indexOf(b.viewport)));
@@ -623,19 +625,21 @@ async function main() {
     pdpPath, concurrency, seconds: Number(((Date.now() - started) / 1000).toFixed(1)), infraAborted, infraReason,
   };
   const summary = writePatrolReport(runDir, meta, results);
-  pruneRunDirectories(OUT_ROOT, KEEP_RUNS);
+  pruneRunDirectories(outRoot, KEEP_RUNS);
+  const exitCode = summary.overall === 'INFRA_WARN' ? 3 : (summary.counts.FAIL > 0 ? 1 : 0);
+  return { meta, summary, results, runDir, exitCode };
+}
 
+async function main() {
+  const { meta, summary, runDir, exitCode } = await runPatrol();
   console.log(`UI 巡检报告：${path.join(runDir, 'report.md')}（${meta.seconds} 秒）`);
   console.log(`总结：${summary.overall}（PASS ${summary.counts.PASS} / WARN ${summary.counts.WARN} / FAIL ${summary.counts.FAIL} / INFRA_WARN ${summary.counts.INFRA_WARN}）`);
-  if (summary.overall === 'INFRA_WARN') {
-    console.error(`⚠️ INFRA_WARN：${infraReason}（已立即停止，未重试）`);
-    process.exit(3);
-  }
-  process.exit(summary.counts.FAIL > 0 ? 1 : 0);
+  if (summary.overall === 'INFRA_WARN') console.error(`⚠️ INFRA_WARN：${meta.infraReason}`);
+  process.exit(exitCode);
 }
 
 if (require.main === module) {
   main().catch(err => { console.error(err.message); process.exit(2); });
 }
 
-module.exports = { ALL_PAGES, ALL_VIEWPORTS, clampConcurrency, pickList, resolvePatrolTarget };
+module.exports = { ALL_PAGES, ALL_VIEWPORTS, clampConcurrency, pickList, resolvePatrolTarget, runPatrol };
