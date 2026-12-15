@@ -1,13 +1,13 @@
 /* 方案 B 材料包商品页（templates/product.kit.json）专用样式：全部使用 yarn-design-tokens 变量 */
 
-/* 左侧主图区「完成参考图 · 本商品仅发毛线」角标（挂在主图 slider 右上，避开左上放大镜与手机底部页码条） */
+/* 左侧主图区「完成参考图 · 本商品仅发毛线」角标（挂在主图 slider 左下，避开人像与左上放大镜） */
 product-info.yarn-product-page--kit .product__media-wrapper slider-component[id^="GalleryViewer-"] {
   position: relative;
 }
 .yk-gallery-ref {
   position: absolute;
-  top: var(--yarn-space-3);
-  right: var(--yarn-space-3);
+  bottom: var(--yarn-space-3);
+  left: var(--yarn-space-3);
   z-index: 2;
   margin: 0;
   padding: var(--yarn-space-1) var(--yarn-space-3);
@@ -90,8 +90,11 @@ product-info.yarn-product-page--kit .product__info-container > .yk-pdp-badges {
   margin: var(--yarn-space-3) 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--yarn-space-2);
+}
+.yk-pdp-yarn-tiles > li {
+  min-width: 0;
 }
 @media (min-width: 520px) {
   .yk-pdp-yarn-tiles {
@@ -107,6 +110,8 @@ product-info.yarn-product-page--kit .product__info-container > .yk-pdp-badges {
   display: flex;
   align-items: center;
   gap: var(--yarn-space-3);
+  min-width: 0;
+  max-width: 100%;
   padding: var(--yarn-space-2);
   border-radius: var(--yarn-card-radius);
   border: 1px solid var(--yarn-border-subtle);
@@ -144,6 +149,7 @@ product-info.yarn-product-page--kit .product__info-container > .yk-pdp-badges {
   display: block;
 }
 .yk-yarn-tile__info {
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   flex-direction: column;
