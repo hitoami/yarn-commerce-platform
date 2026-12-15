@@ -50,14 +50,19 @@
   .yk-pdp-get { grid-template-columns: 1fr 1fr; }
 }
 .yk-pdp-box {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--yarn-space-3);
+  align-items: start;
   padding: var(--yarn-space-4);
   border-radius: var(--yarn-radius-panel);
   border: 1px solid var(--yarn-border-subtle);
   background: var(--yarn-bg-surface);
 }
-.yk-pdp-box--in { background: var(--yarn-bg-page); }
+.yk-pdp-box--in { background: var(--yarn-bg-band); }
+.yk-pdp-box__body { min-width: 0; }
 .yk-pdp-box__title {
-  margin: 0 0 var(--yarn-space-3);
+  margin: 0 0 var(--yarn-space-2);
   font-size: var(--yarn-fs-16);
   color: var(--yarn-text-primary);
 }

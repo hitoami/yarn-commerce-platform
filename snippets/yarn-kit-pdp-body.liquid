@@ -31,38 +31,44 @@
     <h2 id="KitGet-{{ section_id }}">{{ 'yarn_project.kit_get_heading' | t }}</h2>
     <div class="yk-pdp-get">
       <div class="yk-pdp-box yk-pdp-box--in">
-        <h3 class="yk-pdp-box__title">{{ 'yarn_project.kit_get_in' | t }}</h3>
-        <div id="KitInBox-{{ section_id }}">
-          {%- if kit_contents != blank -%}
-            <p class="yk-pdp-box__text" data-proof-content>{{ kit_contents | escape }}</p>
-          {%- else -%}
-            <p class="yk-pdp-box__text">{{ 'yarn_project.kit_list_check_balls' | t }}</p>
+        {%- render 'yarn-spot-icon', name: 'yarn-ball', size: 44, base: 'cream' -%}
+        <div class="yk-pdp-box__body">
+          <h3 class="yk-pdp-box__title">{{ 'yarn_project.kit_get_in' | t }}</h3>
+          <div id="KitInBox-{{ section_id }}">
+            {%- if kit_contents != blank -%}
+              <p class="yk-pdp-box__text" data-proof-content>{{ kit_contents | escape }}</p>
+            {%- else -%}
+              <p class="yk-pdp-box__text">{{ 'yarn_project.kit_list_check_balls' | t }}</p>
+            {%- endif -%}
+          </div>
+          {%- if kit_yarns != blank -%}
+            <ul class="yk-pdp-yarns" role="list">
+              {%- for yarn_item in kit_yarns -%}
+                <li>
+                  <a href="{{ yarn_item.url }}">
+                    {%- if yarn_item.featured_image != blank -%}
+                      {{ yarn_item.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '36px', width: 36, height: 36, loading: 'lazy', alt: '' }}
+                    {%- endif -%}
+                    <span>{{ yarn_item.title | escape }}</span>
+                  </a>
+                </li>
+              {%- endfor -%}
+            </ul>
           {%- endif -%}
         </div>
-        {%- if kit_yarns != blank -%}
-          <ul class="yk-pdp-yarns" role="list">
-            {%- for yarn_item in kit_yarns -%}
-              <li>
-                <a href="{{ yarn_item.url }}">
-                  {%- if yarn_item.featured_image != blank -%}
-                    {{ yarn_item.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '36px', width: 36, height: 36, loading: 'lazy', alt: '' }}
-                  {%- endif -%}
-                  <span>{{ yarn_item.title | escape }}</span>
-                </a>
-              </li>
-            {%- endfor -%}
-          </ul>
-        {%- endif -%}
       </div>
       <div class="yk-pdp-box">
-        <h3 class="yk-pdp-box__title">{{ 'yarn_project.kit_self_supply' | t }}</h3>
-        <p class="yk-pdp-box__text" data-proof-content>
-          {%- if kit_tools != blank -%}
-            {{ kit_tools | escape }}
-          {%- else -%}
-            {{ 'yarn_project.kit_get_bring_default' | t }}
-          {%- endif -%}
-        </p>
+        {%- render 'yarn-spot-icon', name: 'hook-needles', size: 44, base: 'cream' -%}
+        <div class="yk-pdp-box__body">
+          <h3 class="yk-pdp-box__title">{{ 'yarn_project.kit_self_supply' | t }}</h3>
+          <p class="yk-pdp-box__text" data-proof-content>
+            {%- if kit_tools != blank -%}
+              {{ kit_tools | escape }}
+            {%- else -%}
+              {{ 'yarn_project.kit_get_bring_default' | t }}
+            {%- endif -%}
+          </p>
+        </div>
       </div>
     </div>
   </section>
