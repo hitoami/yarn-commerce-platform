@@ -1,5 +1,7 @@
 {% comment %}
-  Renders a product media modal. Also see 'product-media-gallery'
+  Renders a unified product media gallery modal (desktop + mobile).
+  Supports images, captioned images, Shopify videos, external videos, and 3D models.
+  Also see 'product-media-gallery'
 
   Accepts:
   - product: {Object} Product liquid object
@@ -10,7 +12,11 @@
 {% endcomment %}
 
 <style>.product-media-modal:not([open]) .product-media-modal__content { display: none; }</style>
-<product-modal id="ProductModal-{{ section.id }}" class="product-media-modal media-modal">
+<product-modal
+  id="ProductModal-{{ section.id }}"
+  class="product-media-modal media-modal"
+  data-product-title="{{ product.title | escape }}"
+>
   <div
     class="product-media-modal__dialog color-{{ section.settings.color_scheme }} gradient"
     role="dialog"
@@ -18,49 +24,88 @@
     aria-modal="true"
     tabindex="-1"
   >
-    <button
-      id="ModalClose-{{ section.id }}"
-      type="button"
-      class="product-media-modal__toggle"
-      aria-label="{{ 'accessibility.close' | t }}"
-    >
-      {{ 'icon-close.svg' | inline_asset_content }}
-    </button>
+    <div class="product-media-modal__header">
+      <div class="product-media-modal__counter" aria-live="polite" aria-atomic="true" hidden>
+        <span class="product-media-modal__counter-text" aria-hidden="true"></span>
+        <span class="visually-hidden" data-counter-sr></span>
+      </div>
+      <button
+        id="ModalClose-{{ section.id }}"
+        type="button"
+        class="product-media-modal__toggle"
+        aria-label="{{ 'accessibility.close' | t }}"
+      >
+        {{ 'icon-close.svg' | inline_asset_content }}
+      </button>
+    </div>
 
-    <div
-      class="product-media-modal__content color-{{ section.settings.color_scheme }} gradient"
-      role="document"
-      aria-label="{{ 'products.modal.label' | t }}"
-      tabindex="0"
-    >
-      {%- liquid
-        if product.selected_or_first_available_variant.featured_media != null
-          assign media = product.selected_or_first_available_variant.featured_media
-          render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: section.settings.hide_variants
-        endif
-      -%}
+    <div class="product-media-modal__stage">
+      <button
+        type="button"
+        class="product-media-modal__nav product-media-modal__nav--prev"
+        data-gallery-step="-1"
+        aria-label="{{ 'products.modal.previous' | t }}"
+        hidden
+      >
+        <span class="svg-wrapper" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+      </button>
 
-      {%- for media in product.media -%}
+      <div
+        class="product-media-modal__content color-{{ section.settings.color_scheme }} gradient"
+        role="document"
+        aria-label="{{ 'products.modal.label' | t }}"
+        tabindex="0"
+      >
         {%- liquid
-          if section.settings.hide_variants and variant_images contains media.src or variant_images contains media.id
-            assign variant_image = true
-          else
-            assign variant_image = false
+          if product.selected_or_first_available_variant.featured_media != null
+            assign media = product.selected_or_first_available_variant.featured_media
+            render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: section.settings.hide_variants
           endif
-
-          unless media.id == product.selected_or_first_available_variant.featured_media.id
-            render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: variant_image
-          endunless
         -%}
-      {%- endfor -%}
+
+        {%- for media in product.media -%}
+          {%- liquid
+            if section.settings.hide_variants and variant_images contains media.src or variant_images contains media.id
+              assign variant_image = true
+            else
+              assign variant_image = false
+            endif
+
+            unless media.id == product.selected_or_first_available_variant.featured_media.id
+              render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: variant_image
+            endunless
+          -%}
+        {%- endfor -%}
+      </div>
+
+      <button
+        type="button"
+        class="product-media-modal__nav product-media-modal__nav--next"
+        data-gallery-step="1"
+        aria-label="{{ 'products.modal.next' | t }}"
+        hidden
+      >
+        <span class="svg-wrapper" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+      </button>
     </div>
 
-    <div class="product-media-modal__counter" aria-live="polite" aria-atomic="true" hidden>
-      <span class="product-media-modal__counter-text" aria-hidden="true"></span>
-      <span class="visually-hidden" data-counter-sr></span>
+    <div class="product-media-modal__footer" hidden>
+      <p class="product-media-modal__caption" data-gallery-caption hidden></p>
+      <div
+        class="product-media-modal__thumbs"
+        role="group"
+        aria-label="{{ 'products.modal.thumbnails' | t }}"
+        data-gallery-thumbs
+        hidden
+      ></div>
     </div>
+
     <span hidden data-counter-template>
       {{- 'products.modal.counter' | t: current: '__CURRENT__', total: '__TOTAL__' -}}
     </span>
+    <span hidden data-badge-video>{{- 'products.modal.video_badge' | t -}}</span>
+    <span hidden data-badge-model>{{- 'products.modal.model_badge' | t -}}</span>
+    <template data-icon-play>{{- 'icon-play.svg' | inline_asset_content -}}</template>
+    <template data-icon-model>{{- 'icon-3d-model.svg' | inline_asset_content -}}</template>
   </div>
 </product-modal>
