@@ -95,7 +95,9 @@ module.exports = {
       { selector: '.yx-project-pick', minimum: 1, label: '材料包卡' },
     ] },
     { key: 'kit-pdp', path: '/products/kit-yukichan-fluffy-scarf', requiredContent: [
+      { selector: '.yk-pdp-badge--kit', minimum: 1, label: '材料包非成品身份标签' },
       { selector: '.yk-pdp-contents', minimum: 1, label: '材料包配色内含卡' },
+      { selector: '.yk-pdp-contents .yk-yarn-tile', minimum: 2, label: '加购前真实色号毛线卡' },
       { selector: 'yarn-kit-video', minimum: 1, label: '页内 YouTube 视频区' },
       { selector: '.yx-exit--compact', minimum: 1, label: '材料包页同款成品互链卡' },
     ], flows: [

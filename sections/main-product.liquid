@@ -2,6 +2,10 @@
 {%- liquid
   # Issue #120：毛线使用独立的手机构图；编织包 / 成品详情页不变。
   assign product_kind = product_kind | strip
+  assign is_kit_pdp = false
+  if product_kind == 'kit'
+    assign is_kit_pdp = true
+  endif
   assign yarn_pdp = false
   assign yarn_collection_handles = product.collections | map: 'handle'
   if product_kind == 'yarn' or yarn_collection_handles contains 'yarn'
@@ -28,7 +32,7 @@
 -%}
 <product-info
   id="MainProduct-{{ section.id }}"
-  class="yarn-product-page{% if yarn_pdp %} yarn-product-page--yarn{% endif %}{% if yarn_pdp and product.price > 0 and product.available == false %} yp-yarn--sold-out{% endif %} section-{{ section.id }}-padding gradient color-{{ section.settings.color_scheme }}"
+  class="yarn-product-page{% if yarn_pdp %} yarn-product-page--yarn{% endif %}{% if is_kit_pdp %} yarn-product-page--kit{% endif %}{% if yarn_pdp and product.price > 0 and product.available == false %} yp-yarn--sold-out{% endif %} section-{{ section.id }}-padding gradient color-{{ section.settings.color_scheme }}"
   data-section="{{ section.id }}"
   data-product-id="{{ product.id }}"
   data-update-url="true"
@@ -126,7 +130,7 @@
     <div class="page-width">
       <div class="product product--{{ section.settings.media_size }} product--{{ section.settings.media_position }} product--{{ section.settings.gallery_layout }} product--mobile-{{ section.settings.mobile_thumbnails }} grid grid--1-col {% if product.media.size > 0 %}grid--2-col-tablet{% else %}product--no-media{% endif %}">
         <div class="grid__item product__media-wrapper">
-          {% render 'product-media-gallery', variant_images: variant_images %}
+          {% render 'product-media-gallery', variant_images: variant_images, is_kit: is_kit_pdp %}
           {%- if yarn_pdp -%}
             {% render 'yarn-favorite-button', entity_type: 'product', entity_id: product.id, entity_title: product_title_text %}
           {%- endif -%}
@@ -192,6 +196,20 @@
                       {%- endif -%}
                       {%- if yp_weight_badge != blank -%}
                         <span class="yp-yarn-badge yp-yarn-badge--meta">{{ 'yarn_pdp.spec_weight_value' | t: weight: yp_weight_badge }}</span>
+                      {%- endif -%}
+                    </p>
+                  {%- elsif is_kit_pdp -%}
+                    {%- liquid
+                      assign kit_video_badge = product.metafields.kit.video_url.value | append: '' | strip
+                      assign kit_tools_badge = product.metafields.kit.tools.value | append: '' | strip
+                    -%}
+                    <p class="yk-pdp-badges">
+                      <span class="yk-pdp-badge yk-pdp-badge--kit">{{ 'yarn_project.kit_badge_not_finished' | t }}</span>
+                      {%- if kit_video_badge != blank -%}
+                        <span class="yk-pdp-badge yk-pdp-badge--meta">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
+                      {%- endif -%}
+                      {%- if kit_tools_badge != blank -%}
+                        <span class="yk-pdp-badge yk-pdp-badge--meta" data-proof-content>{{ 'yarn_project.kit_bring_badge' | t: tools: kit_tools_badge | escape }}</span>
                       {%- endif -%}
                     </p>
                   {%- endif -%}
@@ -665,11 +683,11 @@
                     product: product,
                     product_form_id: product_form_id,
                     section_id: section.id,
-                    show_pickup_availability: show_pickup
+                    show_pickup_availability: show_pickup,
+                    product_kind: product_kind
                   -%}
                   {%- if product_kind == 'kit' -%}
                     {%- render 'yarn-kit-crosslinks', product: product, kind: 'finished' -%}
-                    {%- render 'yarn-kit-crosslinks', product: product, kind: 'yarn' -%}
                   {%- elsif product_kind == 'finished' -%}
                     {%- render 'yarn-kit-crosslinks', product: product, kind: 'kit-from-finished' -%}
                   {%- endif -%}

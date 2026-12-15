@@ -935,7 +935,14 @@
     "kit_video_open": "YouTubeで見る",
     "kit_selected_contents": "このカラーのセット内容",
     "kit_view_finished": "完成品を見る",
-    "kit_about_heading": "この作品について"
+    "kit_about_heading": "この作品について",
+    "kit_badge_not_finished": "編みものキット（完成品ではありません）",
+    "kit_gallery_reference": "仕上がりイメージ・お届けは毛糸のみ",
+    "kit_ships_yarn_label": "お届けする毛糸（完成品ではありません）",
+    "kit_view_single_yarn": "この毛糸を見る",
+    "kit_shade_label": "色番 {{ code }}",
+    "kit_add_to_cart": "カートに追加（材料キット）",
+    "kit_bring_badge": "ご用意：{{ tools }}"
   },
   "yarn_discovery": {
     "search": "検索",

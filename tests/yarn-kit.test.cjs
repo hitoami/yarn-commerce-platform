@@ -44,12 +44,29 @@ test('Plan B kit template uses main-product with variant image switching and no 
   assert.equal(tpl.sections.main.settings.hide_variants, true);
 });
 
-test('main-product wires kit contents, bidirectional cross-links, video body, and product-info variant refresh', () => {
+test('main-product wires kit contents, badges, gallery ref, bidirectional cross-links, video body, and product-info variant refresh', () => {
   const main = read('sections/main-product.liquid');
   assert.match(main, /render 'yarn-kit-pdp-contents', product: product, section_id: section\.id/);
   assert.match(main, /render 'yarn-kit-pdp-body', product: product, section_id: section\.id/);
   assert.match(main, /render 'yarn-kit-crosslinks', product: product, kind: 'finished'/);
   assert.match(main, /render 'yarn-kit-crosslinks', product: product, kind: 'kit-from-finished'/);
+  assert.doesNotMatch(main, /render 'yarn-kit-crosslinks', product: product, kind: 'yarn'/);
+  assert.match(main, /yk-pdp-badge--kit/);
+  assert.match(main, /product-media-gallery', variant_images: variant_images, is_kit: is_kit_pdp/);
+
+  const gallery = read('snippets/product-media-gallery.liquid');
+  assert.match(gallery, /yk-gallery-ref/);
+
+  const contents = read('snippets/yarn-kit-pdp-contents.liquid');
+  assert.match(contents, /kit_variant\.metafields\.kit\.yarn_variants\.value/);
+  assert.match(contents, /yk-pdp-yarn-tiles/);
+
+  const body = read('snippets/yarn-kit-pdp-body.liquid');
+  assert.match(body, /kit_variant\.metafields\.kit\.yarn_variants\.value/);
+  assert.match(body, /id="KitInBox-\{\{ section_id \}\}"[\s\S]*yk-pdp-yarn-tiles/);
+
+  const buyBtns = read('snippets/buy-buttons.liquid');
+  assert.match(buyBtns, /yarn_project\.kit_add_to_cart/);
 
   const infoJs = read('assets/product-info.js');
   assert.match(infoJs, /updateSourceFromDestination\('KitContents'/);
@@ -115,7 +132,21 @@ test('all kit surfaces read collections[knit-kits] with zero yarn_project or yar
 test('three primary locales share Plan B kit keys and drop outdated LINE tutorial delivery wording', () => {
   const strip = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//, '');
   const locales = ['ja', 'zh-CN', 'en.default'].map((l) => JSON.parse(strip(read(`locales/${l}.json`))));
-  const required = ['kit_video_heading', 'kit_video_play', 'kit_video_open', 'kit_selected_contents', 'kit_view_finished', 'kit_about_heading'];
+  const required = [
+    'kit_video_heading',
+    'kit_video_play',
+    'kit_video_open',
+    'kit_selected_contents',
+    'kit_view_finished',
+    'kit_about_heading',
+    'kit_badge_not_finished',
+    'kit_gallery_reference',
+    'kit_ships_yarn_label',
+    'kit_view_single_yarn',
+    'kit_shade_label',
+    'kit_add_to_cart',
+    'kit_bring_badge',
+  ];
   for (const loc of locales) {
     for (const key of required) {
       assert.ok(loc.yarn_project[key], `missing yarn_project.${key}`);

@@ -91,6 +91,8 @@
                 {{ 'yarn_project.kit_not_on_sale' | t }}
               {%- elsif product.selected_or_first_available_variant.available == false or quantity_rule_soldout -%}
                 {{ 'products.product.sold_out' | t }}
+              {%- elsif product_kind == 'kit' -%}
+                {{ 'yarn_project.kit_add_to_cart' | t }}
               {%- else -%}
                 {{ 'products.product.add_to_cart' | t }}
               {%- endif -%}

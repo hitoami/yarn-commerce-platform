@@ -7,14 +7,14 @@
 | 内容 | Shopify 入口 | 维护什么 |
 | --- | --- | --- |
 | 毛线 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 毛线`） | 标题、图库、色号 Variant、8 个毛线核心元字段、自动归入 `yarn` 集合 |
-| 材料包（编织包） | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 编织包`，模板选 `kit`） | 标题、实拍图、固定配色 Variant（含 `kit.contents` 与含色号的 SKU）、`kit.yarns` / `kit.tools` / `kit.video_url` / `kit.finished_product`，自动归入 `knit-kits` 集合 |
+| 材料包（编织包） | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 编织包`，模板选 `kit`） | 标题、实拍图、固定配色 Variant（含 `kit.contents`、`kit.yarn_variants` 与含色号的 SKU）、`kit.yarns` / `kit.tools` / `kit.video_url` / `kit.finished_product`，自动归入 `knit-kits` 集合 |
 | 手工成品 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 手工成品`） | 标题、成品实拍图（不含毛线球合照）、配色 Variant、独立售价与真实库存，自动归入 `finished-goods` 集合 |
 | 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 每个 Variant 在各地点的真实库存（全部开启库存跟踪并禁止超卖） |
 
 ## 新增一款材料包
 
 1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 新建商品，Handle 用简短英文（如 `kit-yukichan-fluffy-scarf`），**产品类型（Product type）填 `编织包`**（不翻译），**主题模板（Theme template）选 `kit`**。
-2. 上传成品平铺图、上身图和毛线合照；设置规格名 `配色` 并建立各固定配色 Variant，给每个配色绑定对应上身图、独立售价、独立库存、含色号×团数的 SKU（方便仓库拣货），以及 Variant 元字段 **`kit.contents`**（例如 `雪宝 58号×2团 ＋ 63号×2团（共4团）`）。
+2. 上传成品平铺图、上身图和毛线合照；设置规格名 `配色` 并建立各固定配色 Variant，给每个配色绑定对应上身图、独立售价、独立库存、含色号×团数的 SKU（方便仓库拣货），以及 Variant 元字段 **`kit.contents`**（例如 `雪宝 58号×2团 ＋ 63号×2团（共4团）`）与 **`kit.yarn_variants`**（关联该配色实际发货的毛线色号 Variant，用于加购前与「包裹里」实时展示真实色号实拍图与单团链接）。
 3. 填写 Product 元字段：
    - **`yarn.subtitle`**：一句话短简介
    - **`kit.yarns`**：选择用到的店铺毛线商品（自动驱动毛线详情页「用这款线能织」）

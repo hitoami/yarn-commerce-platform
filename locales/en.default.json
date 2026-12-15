@@ -935,7 +935,14 @@
     "kit_video_open": "Watch on YouTube",
     "kit_selected_contents": "Included in this colourway",
     "kit_view_finished": "View finished piece",
-    "kit_about_heading": "About this kit"
+    "kit_about_heading": "About this kit",
+    "kit_badge_not_finished": "Knit kit (yarn only)",
+    "kit_gallery_reference": "Finished look · Yarn only",
+    "kit_ships_yarn_label": "Included yarn (not finished)",
+    "kit_view_single_yarn": "View yarn",
+    "kit_shade_label": "Shade {{ code }}",
+    "kit_add_to_cart": "Add kit to cart",
+    "kit_bring_badge": "Bring: {{ tools }}"
   },
   "yarn_discovery": {
     "search": "Search",

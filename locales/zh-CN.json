@@ -935,7 +935,14 @@
     "kit_video_open": "在 YouTube 中打开",
     "kit_selected_contents": "当前配色内含",
     "kit_view_finished": "查看成品",
-    "kit_about_heading": "关于这款作品"
+    "kit_about_heading": "关于这款作品",
+    "kit_badge_not_finished": "编织材料包（非成品）",
+    "kit_gallery_reference": "完成参考图 · 本商品仅发毛线",
+    "kit_ships_yarn_label": "实际发货毛线（非成品）",
+    "kit_view_single_yarn": "看单团毛线",
+    "kit_shade_label": "色号 {{ code }}",
+    "kit_add_to_cart": "添加到购物车（材料包）",
+    "kit_bring_badge": "自备：{{ tools }}"
   },
   "yarn_discovery": {
     "search": "搜索",

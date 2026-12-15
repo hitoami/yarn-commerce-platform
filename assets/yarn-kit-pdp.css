@@ -1,27 +1,181 @@
 /* 方案 B 材料包商品页（templates/product.kit.json）专用样式：全部使用 yarn-design-tokens 变量 */
-.yk-pdp-contents {
-  margin: var(--yarn-space-3) 0 var(--yarn-space-4);
-  padding: var(--yarn-space-3) var(--yarn-space-4);
-  border-radius: var(--yarn-radius-panel);
-  border: 1px solid var(--yarn-border-subtle);
-  background: var(--yarn-bg-page);
+
+/* 左侧主图区「完成参考图 · 本商品仅发毛线」角标（挂在主图 slider 右上，避开左上放大镜与手机底部页码条） */
+product-info.yarn-product-page--kit .product__media-wrapper slider-component[id^="GalleryViewer-"] {
+  position: relative;
 }
-.yk-pdp-contents__label {
-  margin: 0 0 var(--yarn-space-1);
+.yk-gallery-ref {
+  position: absolute;
+  top: var(--yarn-space-3);
+  right: var(--yarn-space-3);
+  z-index: 2;
+  margin: 0;
+  padding: var(--yarn-space-1) var(--yarn-space-3);
+  border-radius: var(--yarn-radius-pill);
+  border: 1px solid var(--yarn-border-card);
+  background: var(--yarn-bg-page);
+  color: var(--yarn-text-primary);
   font-size: var(--yarn-fs-12);
   font-weight: 500;
-  color: var(--yarn-text-muted);
+  line-height: 1.3;
+  pointer-events: none;
+  box-shadow: 0 2px 8px var(--yarn-shadow-soft);
+}
+
+/* 标题上方材料包身份标签（对齐毛线 PDP 顶部徽章节奏） */
+.yk-pdp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yarn-space-2);
+  margin: 0 0 var(--yarn-space-2);
+}
+product-info.yarn-product-page--kit .product__info-container > .yk-pdp-badges {
+  margin-top: 0;
+  margin-bottom: var(--yarn-space-2);
+}
+.yk-pdp-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--yarn-space-1) var(--yarn-space-3);
+  border-radius: var(--yarn-radius-pill);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.yk-pdp-badge--kit {
+  background: var(--yarn-tint-butter);
+  border: 1px solid var(--yarn-cta-border);
+  color: var(--yarn-text-heading);
+}
+.yk-pdp-badge--meta {
+  background: var(--yarn-bg-band);
+  border: 1px solid var(--yarn-border-subtle);
+  color: var(--yarn-text-primary);
+  font-weight: 400;
+}
+
+/* 加购前「实际发货毛线」可视化清单卡 */
+.yk-pdp-contents {
+  margin: var(--yarn-space-3) 0 var(--yarn-space-4);
+  padding: var(--yarn-space-4);
+  border-radius: var(--yarn-radius-panel);
+  border: 1px solid var(--yarn-border-card);
+  background: var(--yarn-bg-page);
+}
+.yk-pdp-contents__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--yarn-space-2);
+  margin-bottom: var(--yarn-space-1);
+}
+.yk-pdp-contents__label {
+  margin: 0;
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  color: var(--yarn-text-heading);
 }
 .yk-pdp-contents__value {
   margin: 0;
-  font-size: var(--yarn-fs-15);
+  font-size: var(--yarn-fs-14);
   line-height: 1.5;
-  font-weight: 500;
-  color: var(--yarn-text-primary);
+  font-weight: 400;
+  color: var(--yarn-text-secondary);
 }
+
+/* 对应毛线色号实拍预览卡（随配色实时联动刷新） */
+.yk-pdp-yarn-tiles {
+  list-style: none;
+  margin: var(--yarn-space-3) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--yarn-space-2);
+}
+@media (min-width: 520px) {
+  .yk-pdp-yarn-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.yk-pdp-yarn-tiles--box {
+  margin-top: var(--yarn-space-3);
+  padding-top: var(--yarn-space-3);
+  border-top: 1px solid var(--yarn-border-subtle);
+}
+.yk-yarn-tile {
+  display: flex;
+  align-items: center;
+  gap: var(--yarn-space-3);
+  padding: var(--yarn-space-2);
+  border-radius: var(--yarn-card-radius);
+  border: 1px solid var(--yarn-border-subtle);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-primary);
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.yk-yarn-tile:hover,
+.yk-yarn-tile:focus-visible {
+  border-color: var(--yarn-border-control);
+  background: var(--yarn-bg-page);
+}
+.yk-yarn-tile:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: var(--yarn-focus-offset);
+}
+.yk-yarn-tile__media {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--yarn-card-radius);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--yarn-bg-sunken);
+  display: block;
+}
+.yk-pdp-yarn-tiles--box .yk-yarn-tile__media {
+  width: 48px;
+  height: 48px;
+}
+.yk-yarn-tile__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.yk-yarn-tile__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.yk-yarn-tile__name {
+  font-size: var(--yarn-fs-12);
+  line-height: 1.3;
+  color: var(--yarn-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yk-yarn-tile__shade {
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--yarn-text-heading);
+}
+.yk-yarn-tile__link {
+  font-size: var(--yarn-fs-12);
+  line-height: 1.3;
+  color: var(--yarn-action);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .yk-pdp-contents__note {
-  margin: var(--yarn-space-2) 0 0;
-  font-size: var(--yarn-fs-13);
+  margin: var(--yarn-space-3) 0 0;
+  padding-top: var(--yarn-space-2);
+  border-top: 1px dashed var(--yarn-border-subtle);
+  font-size: var(--yarn-fs-12);
   line-height: 1.5;
   color: var(--yarn-text-secondary);
 }
@@ -47,7 +201,7 @@
   gap: var(--yarn-space-4);
 }
 @media (min-width: 750px) {
-  .yk-pdp-get { grid-template-columns: 1fr 1fr; }
+  .yk-pdp-get { grid-template-columns: 1.3fr 1fr; }
 }
 .yk-pdp-box {
   display: grid;
@@ -175,5 +329,6 @@
 .yk-pdp-about .rte p:last-child { margin-bottom: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .yk-video__play { transition: none; }
+  .yk-video__play,
+  .yk-yarn-tile { transition: none; }
 }
