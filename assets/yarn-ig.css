@@ -346,6 +346,31 @@ body:has(.hitoami-hero--catalog) .yig-home {
   white-space: nowrap;
 }
 
+/* 首页 IG 卡片标题与关联商品名完整展示全部文字，不截断省略号。 */
+.yig-home .yig-card__title {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+
+.yig-home .yig-card__meta--product {
+  display: block;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.yig-home .yig-card__meta-name {
+  display: inline;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .yig-empty-note {
   margin: 0;
   padding: var(--yarn-space-4);
