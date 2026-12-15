@@ -598,6 +598,7 @@
   }
 
   function readStoredAddress(currentToken) {
+    if (!currentToken) return null;
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
@@ -607,7 +608,7 @@
         return null;
       }
       // Invalidate automatically whenever Shopify starts a new cart (e.g. after checkout completion)
-      if (!currentToken || parsed.token !== currentToken) {
+      if (parsed.token !== currentToken) {
         clearStoredAddress();
         return null;
       }
@@ -769,6 +770,13 @@
     syncAllWidgets(stored, null, token);
   }
 
+  function restorePendingCheckoutButtons() {
+    document.querySelectorAll('[data-addr-pending="1"]').forEach((btn) => {
+      delete btn.dataset.addrPending;
+      btn.disabled = false;
+    });
+  }
+
   function init() {
     if (window.__yarnAddressPasteInit) {
       hydrateWidgets();
@@ -776,6 +784,10 @@
     }
     window.__yarnAddressPasteInit = true;
     hydrateWidgets();
+
+    // Restore checkout button if user navigates back from Checkout via bfcache (iOS swipe-back / Firefox)
+    window.addEventListener('pageshow', restorePendingCheckoutButtons);
+    window.addEventListener('pagehide', restorePendingCheckoutButtons);
 
     if (typeof MutationObserver === 'function') {
       const drawer = document.querySelector('cart-drawer');
@@ -878,22 +890,31 @@
       // Intercept main Checkout button ONLY when a valid, cart-token-matched JP address is ready
       const checkoutBtn = event.target.closest?.('#checkout, #CartDrawer-Checkout');
       if (!checkoutBtn || checkoutBtn.disabled) return;
+      if (!cachedCartToken) return;
       const container = checkoutBtn.closest('cart-drawer, #main-cart-footer') || document;
       const stored = readStoredAddress(cachedCartToken);
       if (!stored) return;
 
       event.preventDefault();
       event.stopPropagation();
+      checkoutBtn.dataset.addrPending = '1';
       checkoutBtn.disabled = true;
 
       try {
-        // Flush pending debounced quantity updates[] and cart note (including cleared notes) before redirect
+        // Flush pending debounced quantity updates (keyed by line key to avoid row shift) and cart note before redirect
         const form = checkoutBtn.form;
         const payload = {};
         if (form) {
           const qtyInputs = Array.from(form.querySelectorAll('input[name="updates[]"]'));
           if (qtyInputs.length > 0) {
-            payload.updates = qtyInputs.map((el) => Math.max(0, parseInt(el.value, 10) || 0));
+            const allKeyed = qtyInputs.every((el) => Boolean(el.dataset.quantityLineKey));
+            if (allKeyed) {
+              payload.updates = Object.fromEntries(
+                qtyInputs.map((el) => [el.dataset.quantityLineKey, Math.max(0, parseInt(el.value, 10) || 0)])
+              );
+            } else {
+              payload.updates = qtyInputs.map((el) => Math.max(0, parseInt(el.value, 10) || 0));
+            }
           }
         }
         const noteEl = container.querySelector('textarea[name="note"]');
@@ -911,11 +932,20 @@
         }
 
         const targetUrl = buildCheckoutUrl(window.routes?.cart_url || '/cart', stored);
+        delete checkoutBtn.dataset.addrPending;
+        checkoutBtn.disabled = false;
         window.location.assign(targetUrl);
       } catch {
-        // Fallback: re-enable button and let native Shopify cart form submit handle errors cleanly
+        // Fallback: re-enable button and submit via requestSubmit(checkoutBtn) so name="checkout" reaches Checkout
+        delete checkoutBtn.dataset.addrPending;
         checkoutBtn.disabled = false;
-        if (checkoutBtn.form) checkoutBtn.form.submit();
+        if (checkoutBtn.form) {
+          if (typeof checkoutBtn.form.requestSubmit === 'function') {
+            checkoutBtn.form.requestSubmit(checkoutBtn);
+          } else {
+            checkoutBtn.form.submit();
+          }
+        }
       }
     }, true);
   }

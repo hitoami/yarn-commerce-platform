@@ -218,6 +218,9 @@ test('theme wires address paste snippet with drawer scroll fix, cart.js token bi
   const js = fs.readFileSync('assets/yarn-address-paste.js', 'utf8');
 
   assert.match(js, /fetch\('\/cart\.js'/);
+  assert.match(js, /pageshow/);
+  assert.match(js, /requestSubmit/);
+  assert.match(js, /quantityLineKey/);
   assert.match(drawer, /render 'yarn-cart-address-paste', placement: 'drawer'/);
   assert.match(footer, /render 'yarn-cart-address-paste', placement: 'page'/);
   assert.match(css, /\.cart-drawer \.drawer__inner:has\(\.yarn-addr-paste\[open\]\)\s*\{\s*overflow-y:\s*auto/);
