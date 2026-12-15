@@ -1,13 +1,13 @@
 {% comment %}
   商品卡(卡片家族):无框卡片,照片即卡片。图片优先读 metafield yarn.card_image(运营上传的场景图),无则用主图;
   信息行显示品类与真实颜色数;规格行由 yarn.ball_weight_g / ball_length_m 按三语自动拼装;
-  原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏与加入购物车按钮浮在其上(#153)。
-  加入购物车按钮见 snippets/yarn-card-cart.liquid(单款式直接加入,多款式去详情页,售罄禁用)。
+  原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏按钮浮在照片右上角(#153)。
+  卡片主体不再挂底部圆形购物袋按钮（2026-12-15 方案 A：手工成品卡与毛线卡结构完全统一，进详情查看尺寸与实拍后再加购；收藏页仍由 yarn-card-buy 提供数量与加购行）。
   show_discount:在图片左上角显示真实折扣比例(只在有划线价时)。
   target_variant(可选,#428):指定展示与跳转的具体款式(如单色号打折);传入时优先使用该款式的图片、价格、划线原价、库存状态与直达链接(?variant=)。
   beginner:由调用方按 beginner-picks 集合传入 true 时显示「新手友好」小徽章,正文仍显示正常规格行。
   layout: 'row'(#131 本季专题，用户 2026-10-16 选定 Figma 候选 E):同一张卡改为横排，图片在左，文字在右，并在价格下加「查看商品 →」;样式与数据不变。
-  handmade(#131):手工成品。规格行换成「手工制作」说明;库存由 Shopify 跟踪且 10 件及以下时左上角显示「仅剩 N 件」,卖完显示「售罄」。
+  handmade(#131; 2026-12-15 方案 A):手工成品。规格行换成「手工制作」说明;库存由 Shopify 跟踪时仅在 2–3 件显示「仅剩 N 件」、1 件显示「仅此 1 件」、卖完显示「售罄」，4 件及以上不贴库存角标。
   card_line(分类页 2026-11-20):规格行下面加一句「卡片一句话」(商品字段 yarn.card_line,写手感、适合织什么);没填就不显示。
   标题直接展示 Shopify 后台完整 product.title；首页完整展开全部文字，其余页面由 CSS 两行超出省略号收口。
   eager(#189):首屏里的卡片（列表前几张）不懒加载，第一行加 fetchpriority=high，避免 LCP 图片迟迟不开始下载。
@@ -48,10 +48,12 @@
   if layout == 'row'
     assign card_sizes = '140px'
   endif
-  assign card_stock = blank
+  assign card_stock = ''
+  assign card_stock_tone = ''
   if handmade
     if card_product.available == false
       assign card_stock = 'yarn_project.card_sold_out' | t
+      assign card_stock_tone = 'out'
     else
       assign card_left = 0
       assign card_tracked = false
@@ -63,12 +65,16 @@
           endif
         endif
       endfor
-      if card_tracked and card_left > 0 and card_left <= 10
+      if card_tracked and card_left == 1
+        assign card_stock = 'yarn_project.card_stock_last_one' | t
+        assign card_stock_tone = 'last'
+      elsif card_tracked and card_left > 1 and card_left <= 3
         assign card_stock = 'yarn_project.card_stock_left' | t: count: card_left
       endif
     endif
   elsif card_available == false and card_price > 0
     assign card_stock = 'yarn_project.kit_sold_out' | t
+    assign card_stock_tone = 'out'
   endif
 -%}
 <div class="yx-product-card{% if layout == 'row' %} yx-product-card--row{% endif %}">
@@ -87,7 +93,7 @@
     {%- if card_off > 0 or card_stock != blank or beginner -%}
       <div class="yx-product-card__media-badges">
         {%- if card_off > 0 -%}<span class="yx-product-card__off">-{{ card_off }}%</span>{%- endif -%}
-        {%- if card_stock != blank -%}<span class="yx-product-card__stock{% if card_available == false %} yx-product-card__stock--out{% endif %}">{{ card_stock }}</span>{%- endif -%}
+        {%- if card_stock != blank -%}<span class="yx-product-card__stock{% if card_stock_tone != blank %} yx-product-card__stock--{{ card_stock_tone }}{% endif %}">{{ card_stock }}</span>{%- endif -%}
         {%- if beginner -%}<span class="yx-product-card__badge">{{ 'yarn_project.card_badge_beginner' | t }}</span>{%- endif -%}
       </div>
     {%- endif -%}
@@ -122,10 +128,6 @@
     </div>
     {%- if card_line and card_product.metafields.yarn.card_line.value != blank -%}
       <span class="yx-product-card__line">{{ card_product.metafields.yarn.card_line.value | escape }}</span>
-    {%- endif -%}
-    {%- capture card_cart_html -%}{%- render 'yarn-card-cart', cart_product: card_product, cart_url: card_url -%}{%- endcapture -%}
-    {%- if card_cart_html != blank -%}
-      <div class="yx-product-card__buy">{{ card_cart_html }}</div>
     {%- endif -%}
     {%- if request.page_type == 'search' -%}
       {%- render 'yarn-card-buy', buy_product: card_product, buy_url: card_url -%}

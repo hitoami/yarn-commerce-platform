@@ -53,6 +53,7 @@
 .yx-product-card__action svg { width: 17px; height: 17px; }
 .yx-product-card__was { flex: none; white-space: nowrap; margin: 0; color: var(--yarn-text-disabled); font-size: var(--yarn-fs-12); font-weight: 400; line-height: 1.45; }
 .yx-product-card__stock { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-sage); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.4; }
+.yx-product-card__stock--last { background: var(--yarn-tint-blush); color: var(--yarn-action); }
 .yx-product-card__stock--out { border: 1px solid var(--yarn-border-control); background: var(--yarn-bg-surface); color: var(--yarn-text-secondary); }
 .yx-product-card__price--muted { color: var(--yarn-text-muted); }
 .yx-product-card__off { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-blush); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.4; }
