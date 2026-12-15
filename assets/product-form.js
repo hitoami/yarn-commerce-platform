@@ -15,6 +15,13 @@ if (!customElements.get('product-form')) {
         if (document.querySelector('cart-drawer')) this.submitButton.setAttribute('aria-haspopup', 'dialog');
 
         this.hideErrors = this.dataset.hideErrors === 'true';
+        window.addEventListener('pageshow', (event) => {
+          if (!event.persisted) return;
+          this.error = false;
+          this.submitButton.classList.remove('loading');
+          if (!this.submitButton.disabled) this.submitButton.removeAttribute('aria-disabled');
+          this.querySelector('.loading__spinner')?.classList.add('hidden');
+        });
       }
 
       onSubmitHandler(evt) {
@@ -107,7 +114,15 @@ if (!customElements.get('product-form')) {
           })
           .catch((e) => {
             console.error(e);
-            this.dispatchCartErrorEvent(e.message || 'Network error', 'SERVICE_UNAVAILABLE');
+            const fallbackMsg = window.cartStrings?.error || e.message || 'Network error';
+            this.handleErrorMessage(fallbackMsg);
+            publish(PUB_SUB_EVENTS.cartError, {
+              source: 'product-form',
+              productVariantId: variantId,
+              errors: fallbackMsg,
+              message: fallbackMsg,
+            });
+            this.dispatchCartErrorEvent(fallbackMsg, 'SERVICE_UNAVAILABLE');
             linesUpdateDeferred?.reject(e);
           })
           .finally(() => {

@@ -63,6 +63,7 @@ if (!customElements.get('product-info')) {
       handleOptionValueChange({ data: { event, target, selectedOptionValues } }) {
         if (!this.contains(event.target)) return;
 
+        const wasDisabled = this.productForm?.submitButton?.disabled ?? false;
         this.resetProductFormState();
 
         const productUrl = target.dataset.productUrl || this.pendingRequestUrl || this.dataset.url;
@@ -73,6 +74,7 @@ if (!customElements.get('product-info')) {
         this.renderProductInfo({
           requestUrl: this.buildRequestUrlWithParams(productUrl, selectedOptionValues, shouldFetchFullPage),
           targetId: target.id,
+          wasDisabled,
           callback: shouldSwapProduct
             ? this.handleSwapProduct(productUrl, shouldFetchFullPage)
             : this.handleUpdateProductInfo(productUrl),
@@ -115,24 +117,30 @@ if (!customElements.get('product-info')) {
         };
       }
 
-      renderProductInfo({ requestUrl, targetId, callback }) {
+      renderProductInfo({ requestUrl, targetId, wasDisabled = false, callback }) {
         this.abortController?.abort();
         this.abortController = new AbortController();
 
         fetch(requestUrl, { signal: this.abortController.signal })
-          .then((response) => response.text())
+          .then((response) => {
+            if (!response.ok) throw new Error(`Product info request failed (${response.status})`);
+            return response.text();
+          })
           .then((responseText) => {
             this.pendingRequestUrl = null;
             const html = new DOMParser().parseFromString(responseText, 'text/html');
             callback(html);
-            // set focus to last clicked option value
-            document.querySelector(`#${targetId}`)?.focus();
+            // set focus to last clicked option value without jumping page scroll on mobile
+            if (targetId) document.getElementById(targetId)?.focus({ preventScroll: true });
           })
           .catch((error) => {
             if (error.name === 'AbortError') {
               console.log('Fetch aborted by user');
             } else {
               console.error(error);
+              this.pendingRequestUrl = null;
+              if (!wasDisabled) this.productForm?.toggleSubmitButton(false);
+              this.productForm?.handleErrorMessage(window.cartStrings?.error || '');
             }
             this.variantSelectors?.rejectPendingSelectPromise(error);
           });
@@ -169,7 +177,34 @@ if (!customElements.get('product-info')) {
       updateOptionValues(html) {
         const variantSelects = html.querySelector('variant-selects');
         if (variantSelects) {
-          HTMLUpdateUtility.viewTransition(this.variantSelectors, variantSelects, this.preProcessHtmlCallbacks);
+          // Preserve expanded >20 swatch lists and open OOS groups across variant swaps to prevent layout collapse.
+          const expandedControls = new Set(
+            Array.from(this.variantSelectors?.querySelectorAll('[data-swatch-toggle][aria-expanded="true"]') || [])
+              .map((btn) => btn.getAttribute('aria-controls'))
+              .filter(Boolean)
+          );
+          const oosOpen = Boolean(this.variantSelectors?.querySelector('details.yp-oos-group[open]'));
+          const preserveState = (nextRoot) => {
+            expandedControls.forEach((controlsId) => {
+              const btn = nextRoot.querySelector(`[data-swatch-toggle][aria-controls="${controlsId}"]`);
+              const panel = nextRoot.querySelector(`#${CSS.escape(controlsId)}`);
+              if (!btn || !panel) return;
+              panel.hidden = false;
+              btn.setAttribute('aria-expanded', 'true');
+              const more = btn.querySelector('[data-swatch-more]');
+              const less = btn.querySelector('[data-swatch-less]');
+              if (more) more.hidden = true;
+              if (less) less.hidden = false;
+            });
+            if (oosOpen) {
+              const oosDetails = nextRoot.querySelector('details.yp-oos-group');
+              if (oosDetails) oosDetails.setAttribute('open', '');
+            }
+          };
+          HTMLUpdateUtility.viewTransition(this.variantSelectors, variantSelects, [
+            ...this.preProcessHtmlCallbacks,
+            preserveState,
+          ]);
         }
       }
 
@@ -192,6 +227,13 @@ if (!customElements.get('product-info')) {
 
           if (!variant) {
             this.setUnavailable();
+            publish(PUB_SUB_EVENTS.variantChange, {
+              data: {
+                sectionId: this.sectionId,
+                html,
+                variant: null,
+              },
+            });
             return;
           }
 
@@ -216,11 +258,6 @@ if (!customElements.get('product-info')) {
           this.querySelector(`#Quantity-Rules-${this.dataset.section}`)?.classList.remove('hidden');
           this.querySelector(`#Volume-Note-${this.dataset.section}`)?.classList.remove('hidden');
 
-          this.productForm?.toggleSubmitButton(
-            html.getElementById(`ProductSubmitButton-${this.sectionId}`)?.hasAttribute('disabled') ?? true,
-            html.getElementById(`ProductSubmitButton-${this.sectionId}`)?.querySelector('span')?.textContent?.trim() || window.variantStrings.soldOut
-          );
-
           publish(PUB_SUB_EVENTS.variantChange, {
             data: {
               sectionId: this.sectionId,
@@ -228,6 +265,11 @@ if (!customElements.get('product-info')) {
               variant,
             },
           });
+
+          this.productForm?.toggleSubmitButton(
+            html.getElementById(`ProductSubmitButton-${this.sectionId}`)?.hasAttribute('disabled') ?? true,
+            html.getElementById(`ProductSubmitButton-${this.sectionId}`)?.querySelector('span')?.textContent?.trim() || window.variantStrings.soldOut
+          );
         };
       }
 
@@ -367,54 +409,72 @@ if (!customElements.get('product-info')) {
         const currentVariantId = this.productForm?.variantIdInput?.value;
         if (!currentVariantId) return;
 
-        this.querySelector('.quantity__rules-cart .loading__spinner').classList.remove('hidden');
-        return fetch(`${this.dataset.url}?variant=${currentVariantId}&section_id=${this.dataset.section}`)
-          .then((response) => response.text())
+        this.qtyAbortController?.abort();
+        const controller = new AbortController();
+        this.qtyAbortController = controller;
+
+        const spinner = this.querySelector('.quantity__rules-cart .loading__spinner');
+        spinner?.classList.remove('hidden');
+        return fetch(`${this.dataset.url}?variant=${currentVariantId}&section_id=${this.dataset.section}`, {
+          signal: controller.signal,
+        })
+          .then((response) => {
+            if (!response.ok) throw new Error(`Quantity rules fetch failed (${response.status})`);
+            return response.text();
+          })
           .then((responseText) => {
+            if (controller.signal.aborted) return;
             const html = new DOMParser().parseFromString(responseText, 'text/html');
             this.updateQuantityRules(this.dataset.section, html);
           })
-          .catch((e) => console.error(e))
-          .finally(() => this.querySelector('.quantity__rules-cart .loading__spinner').classList.add('hidden'));
+          .catch((e) => {
+            if (e?.name !== 'AbortError') console.error(e);
+          })
+          .finally(() => {
+            if (this.qtyAbortController === controller) spinner?.classList.add('hidden');
+          });
       }
 
       updateQuantityRules(sectionId, html) {
         if (!this.quantityInput) return;
-        this.setQuantityBoundries();
 
         const quantityFormUpdated = html.getElementById(`Quantity-Form-${sectionId}`);
-        const selectors = ['.quantity__input', '.quantity__rules', '.quantity__label'];
-        for (let selector of selectors) {
-          const current = this.quantityForm.querySelector(selector);
-          const updated = quantityFormUpdated.querySelector(selector);
-          if (!current || !updated) continue;
-          if (selector === '.quantity__input') {
-            const attributes = ['data-cart-quantity', 'data-min', 'data-max', 'step'];
-            for (let attribute of attributes) {
-              const valueUpdated = updated.getAttribute(attribute);
-              if (valueUpdated !== null) {
-                current.setAttribute(attribute, valueUpdated);
-              } else {
-                current.removeAttribute(attribute);
+        if (quantityFormUpdated && this.quantityForm) {
+          const selectors = ['.quantity__input', '.quantity__rules', '.quantity__label'];
+          for (let selector of selectors) {
+            const current = this.quantityForm.querySelector(selector);
+            const updated = quantityFormUpdated.querySelector(selector);
+            if (!current || !updated) continue;
+            if (selector === '.quantity__input') {
+              const attributes = ['data-cart-quantity', 'data-min', 'data-max', 'step'];
+              for (let attribute of attributes) {
+                const valueUpdated = updated.getAttribute(attribute);
+                if (valueUpdated !== null) {
+                  current.setAttribute(attribute, valueUpdated);
+                } else {
+                  current.removeAttribute(attribute);
+                }
               }
-            }
-          } else {
-            current.innerHTML = updated.innerHTML;
-            if (selector === '.quantity__label') {
-              const updatedAriaLabelledBy = updated.getAttribute('aria-labelledby');
-              if (updatedAriaLabelledBy) {
-                current.setAttribute('aria-labelledby', updatedAriaLabelledBy);
-                // Update the referenced visually hidden element
-                const labelId = updatedAriaLabelledBy;
-                const currentHiddenLabel = document.getElementById(labelId);
-                const updatedHiddenLabel = html.getElementById(labelId);
-                if (currentHiddenLabel && updatedHiddenLabel) {
-                  currentHiddenLabel.textContent = updatedHiddenLabel.textContent;
+            } else {
+              current.innerHTML = updated.innerHTML;
+              if (selector === '.quantity__label') {
+                const updatedAriaLabelledBy = updated.getAttribute('aria-labelledby');
+                if (updatedAriaLabelledBy) {
+                  current.setAttribute('aria-labelledby', updatedAriaLabelledBy);
+                  // Update the referenced visually hidden element
+                  const labelId = updatedAriaLabelledBy;
+                  const currentHiddenLabel = document.getElementById(labelId);
+                  const updatedHiddenLabel = html.getElementById(labelId);
+                  if (currentHiddenLabel && updatedHiddenLabel) {
+                    currentHiddenLabel.textContent = updatedHiddenLabel.textContent;
+                  }
                 }
               }
             }
           }
         }
+        // Compute min/max/value AFTER copying the new variant's rules.
+        this.setQuantityBoundries();
       }
 
       get productForm() {

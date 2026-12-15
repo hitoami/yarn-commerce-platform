@@ -97,7 +97,7 @@
       document.addEventListener('input', this.onChange);
 
       this.buttonObserver = new MutationObserver(() => this.render());
-      this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled'] });
+      this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'class'] });
 
       this.viewObserver = new IntersectionObserver(([entry]) => this.setVisible(!entry.isIntersecting));
       this.viewObserver.observe(main.closest('.product-form__buttons') || main);
@@ -108,11 +108,12 @@
             if (data.sectionId !== this.sectionId) return;
             if (data.variant) this.price = data.variant.price;
             const chip = this.querySelector(`#YarnStickyChip-${this.sectionId}`);
-            const nextChip = data.html.getElementById(`YarnStickyChip-${this.sectionId}`);
+            const nextChip = data.html?.getElementById?.(`YarnStickyChip-${this.sectionId}`);
             if (chip && nextChip) chip.innerHTML = nextChip.innerHTML;
             this.showError('');
             this.render();
           }),
+          subscribe(PUB_SUB_EVENTS.quantityUpdate, () => this.render()),
           subscribe(PUB_SUB_EVENTS.cartError, (event) => {
             if (event.source !== 'product-form' || !this.visible) return;
             const errors = typeof event.errors === 'string' ? event.errors : event.message;
@@ -162,11 +163,20 @@
         this.stepButtons[0].disabled = qty - step < min;
         this.stepButtons[1].disabled = qty + step > max;
       }
-      const disabled = !main || main.disabled;
+      const isLoading = Boolean(main?.classList.contains('loading'));
+      const ariaDisabled = main?.getAttribute('aria-disabled') === 'true';
+      const disabled = !main || main.disabled || ariaDisabled || isLoading;
       this.addButton.disabled = disabled;
-      this.addButton.textContent = disabled
-        ? main?.querySelector('span')?.textContent.trim() || ''
-        : this.dataset.label.replace('[price]', formatMoney(this.price * qty, this.dataset.moneyFormat));
+      this.addButton.classList.toggle('is-busy', isLoading);
+      this.addButton.setAttribute('aria-busy', String(isLoading));
+      if (isLoading) {
+        this.addButton.textContent = this.dataset.label.replace('[price]', formatMoney(this.price * qty, this.dataset.moneyFormat));
+      } else if (disabled) {
+        const soldOutText = main?.querySelector('.sold-out-message:not(.hidden)')?.textContent.trim();
+        this.addButton.textContent = soldOutText || main?.querySelector('span')?.textContent.trim() || '';
+      } else {
+        this.addButton.textContent = this.dataset.label.replace('[price]', formatMoney(this.price * qty, this.dataset.moneyFormat));
+      }
     }
   }
 
@@ -269,7 +279,13 @@
   if (!customElements.get('yarn-sticky-buy')) customElements.define('yarn-sticky-buy', YarnStickyBuy);
 
   // 多色色板折叠开关（>20 色有货 / >10 色全缺货）：事件委托兼容 Shopify Section Rendering 局部替换 DOM。
+  // 桌面（≥990px）方案 1A 编辑体区块常开、无折角图标，阻止误点标题栏折叠。
   document.addEventListener('click', (event) => {
+    const editorialSummary = event.target.closest('product-info.yarn-product-page--yarn .yp-acc--editorial .yp-acc__summary');
+    if (editorialSummary && window.matchMedia(DESKTOP_ABOUT_QUERY).matches) {
+      event.preventDefault();
+      return;
+    }
     const button = event.target.closest('[data-swatch-toggle]');
     if (!button) return;
     const panel = document.getElementById(button.getAttribute('aria-controls'));

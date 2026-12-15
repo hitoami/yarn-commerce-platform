@@ -122,7 +122,10 @@
 
     async load({ refresh = false } = {}) {
       if (!this.enabled) return { authenticated: false, unavailable: true };
-      if (this.local) return { authenticated: true, local: true };
+      if (this.local) {
+        if (refresh && this.enabled) this.acceptLocal();
+        return { authenticated: true, local: true };
+      }
       if (!this.authenticated) return { authenticated: false };
       if (this.loadPromise) return this.loadPromise;
       if (this.loaded && !refresh) return { authenticated: true };

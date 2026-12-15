@@ -16,21 +16,21 @@
   background: var(--yarn-bg-surface); color: var(--yarn-text-heading); overflow: hidden; text-decoration: none;
 }
 /* Home picks: borderless cards, the square photo is the card and the text sits on the page (#93). */
-.yx-product-card { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--yarn-text-heading); text-decoration: none; }
-.yx-product-card__media { position: relative; aspect-ratio: 1; border-radius: var(--yarn-card-radius); background: var(--yarn-bg-surface); overflow: hidden; }
+.yx-product-card { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--yarn-text-heading); text-decoration: none; container-type: inline-size; }
+.yx-product-card__media { position: relative; aspect-ratio: 1; border-radius: var(--yarn-card-radius); background: var(--yarn-bg-surface); overflow: hidden; isolation: isolate; transform: translateZ(0); }
 /* Issue 336：背景去黄后卡片和底色分不开——商品图加一圈细边和很淡的投影，从页面里浮出来。 */
 .yx-product-card__media { box-shadow: 0 0 0 1px var(--yarn-border-card), 0 14px 28px -18px var(--yarn-shadow-soft), 0 6px 14px -10px var(--yarn-shadow-soft); }
 .yx-product-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .yx-product-card__media-badges { position: absolute; left: 8px; top: 8px; right: 56px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
 .yx-product-card__body { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 12px 2px 4px; }
-.yx-product-card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.yx-product-card__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
 .yx-product-card__sub { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .yx-card-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); line-height: 1.4; letter-spacing: 0.04em; }
 .yx-card-meta__colors { margin-left: auto; white-space: nowrap; }
 /* 色数在规格行里的副本：默认隐藏，只在手机毛线目录 / 搜索结果显示（Issue 246）。 */
 .yx-product-card__spec-colors { display: none; white-space: nowrap; }
 .yx-product-card__title, .yx-catalog-card .card__heading {
-  flex: 1; min-width: 0;
+  flex: 1 1 7em; min-width: 0;
   color: var(--yarn-text-heading); font-family: var(--yarn-display);
   font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4;
   margin: 0; min-height: 0; letter-spacing: 0;
@@ -47,7 +47,6 @@
   color: var(--yarn-accent); font-size: var(--yarn-fs-18); font-weight: 500; line-height: 1.3; letter-spacing: 0;
 }
 .yx-product-card__price { padding-top: 0; }
-.yx-product-card__body { container-type: inline-size; }
 .yx-product-card__buy { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 4px; }
 .yx-product-card__action { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 36px; color: var(--yarn-accent); font-size: var(--yarn-fs-14); font-weight: 500; }
 .yx-product-card__action svg { width: 17px; height: 17px; }
@@ -190,14 +189,14 @@
 .yx-picks--duo:not(:has(.yx-picks__exit)) .yx-product-card__media { flex: none; width: 42%; }
 .yx-picks--duo:not(:has(.yx-picks__exit)) .yx-product-card__body { justify-content: center; padding: 20px; }
 @media (max-width: 749px) {
-  .yx-project-picks { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 240px; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * var(--yarn-gutter)); padding-inline: var(--yarn-gutter); scroll-padding-inline: var(--yarn-gutter); }
+  .yx-project-picks { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 240px; gap: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * var(--yarn-gutter)); padding-inline: var(--yarn-gutter); scroll-padding-inline: var(--yarn-gutter); }
   /* The scroller clips overflow; leave room so the focus ring stays whole. */
   .yx-project-picks { --yx-ring: calc(var(--yarn-focus-width) + var(--yarn-focus-offset)); margin-block: calc(-1 * var(--yx-ring)); padding-block: var(--yx-ring); }
   .yx-project-picks::-webkit-scrollbar { display: none; }
   .yx-project-pick { scroll-snap-align: start; }
   .yx-picks { padding: 0 0 40px; }
   .section-yarn-entry-circles + .shopify-section .yx-picks { padding-top: 40px; }
-  .yx-picks--rail .yx-picks__grid { grid-auto-columns: 42%; gap: 12px; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+  .yx-picks--rail .yx-picks__grid { grid-auto-columns: 42%; gap: 12px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; padding-top: 6px; margin-top: -6px; scrollbar-width: none; }
   .yx-picks > .page-width { padding-inline: 16px; }
   .yx-picks__head { gap: 10px; margin-bottom: 12px; }
   /* Phones: title and view-all share the first row, the note runs full width below. */
@@ -325,7 +324,7 @@
 .yx-card-buy__qty button:disabled { color: var(--yarn-text-muted); cursor: default; opacity: 0.5; }
 .yx-card-buy__qty button svg { width: 12px; height: 12px; }
 .yx-card-buy__qty label { display: contents; }
-.yx-card-buy__qty input { width: 32px; height: 100%; padding: 0; border: 0; background: none; color: var(--yarn-text-heading); font: inherit; font-size: var(--yarn-fs-15); font-weight: 500; text-align: center; -moz-appearance: textfield; }
+.yx-card-buy__qty input { width: 32px; height: 100%; padding: 0; border: 0; background: none; color: var(--yarn-text-heading); font: inherit; font-size: var(--yarn-fs-16); font-weight: 500; text-align: center; -moz-appearance: textfield; }
 .yx-card-buy__qty input::-webkit-inner-spin-button, .yx-card-buy__qty input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
 .yx-card-buy__qty button:focus-visible, .yx-card-buy__qty input:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: -2px; border-radius: var(--yarn-radius-pill); }
 .yx-card-cart--wide { flex: 1 1 auto; padding-inline: 14px 16px; }

@@ -14,7 +14,7 @@
     if (drawer) {
       body.sections = drawer.getSectionsToRender().map((section) => section.id);
       body.sections_url = window.location.pathname;
-      drawer.setActiveElement?.(button);
+      if (!drawer.classList?.contains('active')) drawer.setActiveElement?.(button);
     }
     if (status) { status.hidden = true; status.textContent = ''; }
     if (cartLink) cartLink.hidden = true;
@@ -39,8 +39,11 @@
         throw new Error('Cart request failed');
       }
       if (drawer && drawer.getSectionsToRender().every(section => result.sections?.[section.id])) {
-        drawer.classList.remove('is-empty');
+        drawer.classList?.remove('is-empty');
         drawer.renderContents({ ...result, id: body.items[0].id });
+        if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
+          publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-cart-quick-add', cartData: result });
+        }
       } else window.location.assign(cartUrl);
     } catch {
       if (confirmed) { window.location.assign(cartUrl); return; }

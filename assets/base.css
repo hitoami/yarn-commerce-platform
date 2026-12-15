@@ -2335,15 +2335,20 @@ input[type='checkbox'] {
 }
 
 .shopify-section-header-hidden {
-  top: calc(-1 * var(--header-height));
+  transform: translateY(-100%);
 }
 
 .shopify-section-header-hidden.menu-open {
-  top: 0;
+  transform: none;
 }
 
 .section-header.animate {
-  transition: top 0.15s ease-out;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-header.animate {
+    transition: none;
+  }
 }
 
 .shopify-section-group-header-group {

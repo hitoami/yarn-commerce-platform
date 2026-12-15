@@ -20,14 +20,18 @@
 .ycb[data-ycb-group="color"] [data-ycb-circles="color"],
 .ycb[data-ycb-group="fiber"] [data-ycb-circles="fiber"],
 .ycb[data-ycb-group="works"] [data-ycb-circles="works"] { display: block; }
-.ycb-circles ul { display: flex; justify-content: flex-start; gap: var(--yarn-space-4); margin: 0 calc(-1 * var(--yarn-gutter)); padding: 4px var(--yarn-gutter) 6px; overflow-x: auto; scrollbar-width: none; }
+.ycb-circles ul { display: flex; justify-content: flex-start; gap: var(--yarn-space-4); margin: 0 calc(-1 * var(--yarn-gutter)); padding: 6px var(--yarn-gutter) 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--yarn-gutter); scrollbar-width: none; }
 .ycb-circles ul::-webkit-scrollbar { display: none; }
 .ycb-circle { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 76px; color: var(--yarn-text-heading); font-size: var(--yarn-fs-13); text-align: center; text-decoration: none; }
 .ycb-circle__photo { display: grid; place-items: center; width: 64px; height: 64px; overflow: hidden; border-radius: 50%; background: var(--yarn-bg-surface); box-shadow: 0 0 0 1px var(--yarn-border-card); color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); }
 .ycb-circle__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ycb-circle__name { line-height: 1.35; }
 .ycb-circle__count { margin-top: -3px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); }
-.ycb-circle:hover .ycb-circle__name { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) {
+  .ycb-circle:hover .ycb-circle__name { text-decoration: underline; text-underline-offset: 3px; }
+  .ycb-more__button:hover, .ycb-exit:hover { background: var(--yarn-action-subtle-hover); }
+  .ycb-crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
 .ycb-circle.is-current { color: var(--yarn-action); font-weight: 500; }
 .ycb-circle.is-current .ycb-circle__photo { box-shadow: 0 0 0 2px var(--yarn-bg-band), 0 0 0 4px var(--yarn-action); }
 

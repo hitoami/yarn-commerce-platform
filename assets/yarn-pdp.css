@@ -66,7 +66,7 @@ product-info.yarn-product-page--yarn .product-form__input--pill input[type='radi
 product-info.yarn-product-page--yarn .product-form__input--pill input[type='radio'] + label:has(.yp-pill-photo) { display: inline-flex; gap: 6px; padding: 0 12px 0 7px; }
 product-info.yarn-product-page--yarn .yp-pill-photo { flex: none; width: 28px; height: 28px; overflow: hidden; border-radius: var(--yarn-radius-pill); box-shadow: inset 0 0 0 1px var(--yarn-border-card); }
 product-info.yarn-product-page--yarn .yp-pill-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-product-info.yarn-product-page--yarn .product-form__input--pill input[type='radio']:focus-visible + label { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
+product-info.yarn-product-page--yarn .product-form__input--pill input[type='radio']:focus-visible + label { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; box-shadow: none; }
 /* 有色值时的原生色板：44px 圆 + 下方居中编号，选中为 2px 陶土环，色块带细线。详细项样式在 yarn-product-context.css 共享。 */
 product-info.yarn-product-page--yarn .product-form__input--swatch .form__label { color: var(--yarn-text-primary); font-size: var(--yarn-fs-14); }
 product-info.yarn-product-page--yarn .product-form__input--swatch .yp-option-name { color: var(--yarn-text-muted); }
@@ -121,7 +121,11 @@ product-info.yarn-product-page--yarn .yp-oos-group__summary:hover {
 
 /* 页内加购：灰棕实心主按钮 */
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit { background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-family: var(--yarn-body); font-size: var(--yarn-fs-16); font-weight: 500; }
-product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit:not([disabled]):hover { filter: brightness(0.92); }
+product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit.loading { color: transparent; }
+product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit.loading > .loading__spinner .path { stroke: var(--yarn-text-inverse); }
+@media (hover: hover) {
+  product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit:not([disabled]):hover { filter: brightness(0.92); }
+}
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); opacity: 1; }
 
 /* 下方内容（方案 1A）：990px 以下单列顺读（关于 → 规格 → 怎么洗 → 政策折叠行 → 用这款线能织）；990px 及以上通栏两列 */
@@ -248,11 +252,12 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 }
 .yp-sticky__add:not([disabled]):active { transform: scale(0.98); }
 .yp-sticky__add[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); cursor: not-allowed; }
+.yp-sticky__add.is-busy[disabled] { background: var(--yarn-home-action); color: var(--yarn-text-inverse); opacity: 0.72; cursor: progress; }
 .yp-sticky button:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .yp-sticky { transition: none; } }
 
 @media (max-width: 749px) {
-  body:has(product-info.yarn-product-page--yarn) { padding-bottom: 76px; }
+  body:has(product-info.yarn-product-page--yarn) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
   product-info.yarn-product-page--yarn { padding-top: var(--yarn-space-2); }
   /* #122：手机只保留底部常驻栏作为购买入口（视觉稿 1a）。原生表单与加购按钮仍在 DOM 中，由常驻栏驱动。 */
   product-info.yarn-product-page--yarn .product-form__quantity,

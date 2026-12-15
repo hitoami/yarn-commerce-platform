@@ -206,7 +206,9 @@ body:has(.hitoami-hero--catalog) .yig-home {
   gap: var(--yarn-space-3);
   min-width: 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--yarn-gutter);
   margin-inline: calc(var(--yarn-gutter) * -1);
   padding-inline: var(--yarn-gutter);
   padding-bottom: var(--yarn-space-1);
@@ -987,13 +989,22 @@ body:has(.hitoami-hero--catalog) .yig-home {
   background: color-mix(in srgb, var(--yarn-text-inverse) 32%, transparent);
   cursor: pointer;
 }
+.yig-lightbox__bar::before,
+.yig-lightbox__m-bar::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
 
 .yig-lightbox__bar-fill {
   display: block;
-  width: 0;
+  width: 100%;
   height: 100%;
   border-radius: var(--yarn-radius-pill);
   background: var(--yarn-text-inverse);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 /* 手机端详情栏隐藏；若走 Embed 兜底则切换为上下排列，保证 iframe 可点击 */
@@ -1097,6 +1108,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: grid;
   align-content: start;
   gap: 12px;

@@ -47,33 +47,49 @@ function initializeScrollZoomAnimationTrigger() {
   if (animationTriggerElements.length === 0) return;
 
   const scaleAmount = 0.2 / 100;
+  const visibleElements = new Set();
 
-  animationTriggerElements.forEach((element) => {
-    let elementIsVisible = false;
-    const observer = new IntersectionObserver((elements) => {
-      elements.forEach((entry) => {
-        elementIsVisible = entry.isIntersecting;
-      });
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        visibleElements.add(entry.target);
+      } else {
+        visibleElements.delete(entry.target);
+      }
     });
-    observer.observe(element);
-
-    element.style.setProperty('--zoom-in-ratio', 1 + scaleAmount * percentageSeen(element));
-
-    window.addEventListener(
-      'scroll',
-      throttle(() => {
-        if (!elementIsVisible) return;
-
-        element.style.setProperty('--zoom-in-ratio', 1 + scaleAmount * percentageSeen(element));
-      }),
-      { passive: true }
-    );
   });
+
+  const batchUpdate = (elements) => {
+    const viewportHeight = window.innerHeight;
+    const scrollY = window.scrollY;
+    const measurements = [];
+    elements.forEach((element) => {
+      measurements.push([element, percentageSeen(element, viewportHeight, scrollY)]);
+    });
+    measurements.forEach(([element, ratio]) => {
+      element.style.setProperty('--zoom-in-ratio', 1 + scaleAmount * ratio);
+    });
+  };
+
+  animationTriggerElements.forEach((element) => observer.observe(element));
+  batchUpdate(animationTriggerElements);
+
+  let rafId = 0;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (rafId || visibleElements.size === 0) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        if (visibleElements.size === 0) return;
+        batchUpdate(visibleElements);
+      });
+    },
+    { passive: true }
+  );
 }
 
-function percentageSeen(element) {
-  const viewportHeight = window.innerHeight;
-  const scrollY = window.scrollY;
+function percentageSeen(element, viewportHeight = window.innerHeight, scrollY = window.scrollY) {
   const elementPositionY = element.getBoundingClientRect().top + scrollY;
   const elementHeight = element.offsetHeight;
 

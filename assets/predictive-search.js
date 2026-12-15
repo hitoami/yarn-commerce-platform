@@ -82,23 +82,27 @@ class PredictiveSearch extends SearchForm {
   }
 
   onKeyup(event) {
+    if (event.isComposing || this.isComposing || event.keyCode === 229) return;
     if (!this.getQuery().length) this.close(true);
-    event.preventDefault();
 
     switch (event.code) {
       case 'ArrowUp':
+        event.preventDefault();
         this.switchOption('up');
         break;
       case 'ArrowDown':
+        event.preventDefault();
         this.switchOption('down');
         break;
       case 'Enter':
+        event.preventDefault();
         this.selectOption();
         break;
     }
   }
 
   onKeydown(event) {
+    if (event.isComposing || this.isComposing || event.keyCode === 229) return;
     // Prevent the cursor from moving in the input when using the up and down arrow keys
     if (event.code === 'ArrowUp' || event.code === 'ArrowDown') {
       event.preventDefault();
@@ -108,8 +112,8 @@ class PredictiveSearch extends SearchForm {
   updateSearchForTerm(previousTerm, newTerm) {
     const searchForTextElement = this.querySelector('[data-predictive-search-search-for-text]');
     const currentButtonText = searchForTextElement?.innerText;
-    if (currentButtonText) {
-      if (currentButtonText.match(new RegExp(previousTerm, 'g')).length > 1) {
+    if (currentButtonText && previousTerm) {
+      if (currentButtonText.split(previousTerm).length - 1 > 1) {
         // The new term matches part of the button text and not just the search term, do not replace to avoid mistakes
         return;
       }
@@ -179,6 +183,9 @@ class PredictiveSearch extends SearchForm {
     }
 
     const searchDeferred = this.dispatchSearchUpdateEvent(searchTerm);
+
+    this.abortController.abort();
+    this.abortController = new AbortController();
 
     fetch(`${routes.predictive_search_url}?q=${encodeURIComponent(searchTerm)}&section_id=predictive-search`, {
       signal: this.abortController.signal,
@@ -271,7 +278,8 @@ class PredictiveSearch extends SearchForm {
   }
 
   open() {
-    this.predictiveSearchResults.style.maxHeight = this.resultsMaxHeight || `${this.getResultsMaxHeight()}px`;
+    const maxHeight = this.resultsMaxHeight || this.getResultsMaxHeight();
+    this.predictiveSearchResults.style.maxHeight = typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight;
     this.setAttribute('open', true);
     this.input.setAttribute('aria-expanded', true);
     this.isOpen = true;

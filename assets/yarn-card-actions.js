@@ -4,6 +4,7 @@
   const ADDED_MS = 2400;
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let live;
+  let cartRenderVersion = 0;
 
   function announce(message) {
     if (!live) {
@@ -21,7 +22,8 @@
   }
 
   // Refresh the header bubble and the drawer contents the way Rise does, without opening the drawer.
-  function renderCart(sections) {
+  function renderCart(sections, version) {
+    if (version !== undefined && version !== cartRenderVersion) return document.getElementById('cart-icon-bubble');
     const bubble = document.getElementById('cart-icon-bubble');
     const bubbleHtml = sections?.['cart-icon-bubble'] && sectionInner(sections['cart-icon-bubble'], '.shopify-section');
     if (bubble && bubbleHtml) bubble.innerHTML = bubbleHtml;
@@ -29,20 +31,34 @@
     const drawerHtml = sections?.['cart-drawer'] && sectionInner(sections['cart-drawer'], '#CartDrawer');
     const drawerTarget = document.getElementById('CartDrawer');
     if (drawer && drawerTarget && drawerHtml) {
+      const itemsEl = drawerTarget.querySelector('cart-drawer-items');
+      const prevScroll = itemsEl ? itemsEl.scrollTop : 0;
       drawerTarget.innerHTML = drawerHtml;
       drawer.classList.remove('is-empty');
       drawer.querySelector('.drawer__inner')?.classList.remove('is-empty');
       drawer.querySelector('#CartDrawer-Overlay')?.addEventListener('click', () => drawer.close());
+      const nextItems = drawerTarget.querySelector('cart-drawer-items');
+      if (nextItems && prevScroll) nextItems.scrollTop = prevScroll;
     }
     return bubble;
   }
 
   function bump(bubble) {
     if (!bubble) return;
+    clearTimeout(bubble._yxBumpTimer);
     bubble.classList.remove('is-bumping');
     void bubble.offsetWidth;
     bubble.classList.add('is-bumping');
-    setTimeout(() => bubble.classList.remove('is-bumping'), 600);
+    bubble._yxBumpTimer = setTimeout(() => bubble.classList.remove('is-bumping'), 600);
+  }
+
+  function popHeart(heart) {
+    if (!heart || !heart.classList.contains('yx-card-fav')) return;
+    clearTimeout(heart._yxPopTimer);
+    heart.classList.remove('is-popping');
+    void heart.offsetWidth;
+    heart.classList.add('is-popping');
+    heart._yxPopTimer = setTimeout(() => heart.classList.remove('is-popping'), 600);
   }
 
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2s-7.6-4.5-9.3-9.3C1.5 7.5 3.7 4.3 7.1 4.3c2.1 0 3.7 1.2 4.9 3 1.2-1.8 2.8-3 4.9-3 3.4 0 5.6 3.2 4.4 6.6-1.7 4.8-9.3 9.3-9.3 9.3z"/></svg>';
@@ -92,10 +108,11 @@
   }
 
   async function add(button) {
-    if (button.dataset.state === 'loading') return;
+    if (button.dataset.state === 'loading' || button.dataset.state === 'added') return;
     clearTimeout(button.yxTimer);
     button.dataset.state = 'loading';
     button.setAttribute('aria-busy', 'true');
+    const version = ++cartRenderVersion;
     try {
       const root = window.Shopify?.routes?.root || '/';
       const response = await fetch(`${root}cart/add.js`, {
@@ -112,9 +129,10 @@
       button.dataset.state = 'added';
       announce(button.dataset.added);
       const bubble = document.getElementById('cart-icon-bubble');
-      fly(button, bubble).then(() => bump(renderCart(data.sections)));
+      renderCart(data.sections, version);
+      fly(button, bubble).then(() => bump(document.getElementById('cart-icon-bubble')));
       if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
-        publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-card', productVariantId: button.dataset.cardAdd });
+        publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-card', productVariantId: button.dataset.cardAdd, sections: data.sections });
       }
       button.yxTimer = setTimeout(() => { button.dataset.state = 'idle'; }, ADDED_MS);
     } catch (error) {
@@ -131,13 +149,6 @@
     if (stepper) { event.preventDefault(); step(stepper); return; }
     const addButton = event.target.closest?.('[data-card-add]');
     if (addButton) { event.preventDefault(); add(addButton); return; }
-    const heart = event.target.closest?.('.yx-card-fav');
-    if (heart) {
-      heart.classList.remove('is-popping');
-      void heart.offsetWidth;
-      heart.classList.add('is-popping');
-      setTimeout(() => heart.classList.remove('is-popping'), 600);
-    }
   });
 
   document.addEventListener('change', (event) => {
@@ -147,11 +158,21 @@
     syncSteppers(input);
   });
 
-  // #175: a saved favorite flies into the header heart; any change makes the header heart bump.
+  // #175: a saved favorite pops & flies into the header heart; any change makes the header heart bump.
   document.addEventListener('yarn:favorite-toggled', (event) => {
+    if (event.detail?.saved) popHeart(event.detail.button);
     const header = Array.from(document.querySelectorAll('[data-favorites-header]')).find((link) => link.getClientRects().length);
     if (!header) return;
     const landing = event.detail?.saved ? fly(event.detail.button, header, 'heart') : Promise.resolve();
     landing.then(() => bump(header));
+  });
+
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    document.querySelectorAll('[data-card-add]').forEach((btn) => {
+      clearTimeout(btn.yxTimer);
+      btn.dataset.state = 'idle';
+      btn.removeAttribute('aria-busy');
+    });
   });
 })();

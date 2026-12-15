@@ -11,6 +11,10 @@
   }
 }
 
+.collection {
+  position: relative;
+}
+
 .collection .loading-overlay {
   position: absolute;
   z-index: 1;

@@ -44,6 +44,7 @@
     background-size: 900% 100%;
     background-position: calc(var(--ysc-frame, 0) * 12.5%) 0;
     transform: translateX(var(--ysc-cat-x, 0px)) scaleX(var(--ysc-dir, 1));
+    will-change: transform;
   }
 
   .yarn-scroll-cat__ball {
@@ -54,6 +55,7 @@
     height: var(--ysc-ball);
     overflow: visible;
     transform: translateX(var(--ysc-ball-x, 0px)) rotate(var(--ysc-spin, 0deg));
+    will-change: transform;
   }
 
   .yarn-scroll-cat__ball circle { fill: var(--yarn-home-logo); }

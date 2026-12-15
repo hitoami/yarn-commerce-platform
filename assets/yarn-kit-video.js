@@ -10,16 +10,33 @@ if (!customElements.get('yarn-kit-video')) {
         trigger.addEventListener('click', () => {
           const id = this.dataset.videoId;
           if (!id || !/^[A-Za-z0-9_-]{6,20}$/.test(id)) return;
+          const frame = this.querySelector('[data-kit-video-frame]') || this;
+          if (frame.querySelector?.('iframe')) return;
           const iframe = document.createElement('iframe');
+          iframe.className = 'js-youtube';
           iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
           iframe.title = this.dataset.videoTitle || 'Video tutorial';
           iframe.loading = 'eager';
           iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
           iframe.allowFullscreen = true;
           iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-          const frame = this.querySelector('[data-kit-video-frame]') || this;
-          frame.innerHTML = '';
-          frame.appendChild(iframe);
+          if (iframe.style && typeof iframe.addEventListener === 'function') {
+            iframe.style.opacity = '0';
+            iframe.style.transition = 'opacity 180ms ease';
+            iframe.addEventListener(
+              'load',
+              () => {
+                iframe.style.opacity = '1';
+                trigger.remove?.();
+                iframe.focus?.({ preventScroll: true });
+              },
+              { once: true }
+            );
+            frame.appendChild(iframe);
+          } else {
+            frame.innerHTML = '';
+            frame.appendChild(iframe);
+          }
         });
       }
     }

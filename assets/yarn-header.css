@@ -505,28 +505,28 @@
   100% { opacity: 1; }
 }
 
-/* Issue 131 desktop docking: once scrolled past, the header drops in from the top and tightens into a frosted bar. */
+/* Issue 131 desktop docking: once scrolled past, the header drops in from the top and tightens visually without shifting layout height. */
 @media screen and (min-width: 1340px) {
   .section-header .header-wrapper,
-  .section-header #YarnHeader,
+  .section-header .header-wrapper::before,
   .section-header .header__heading-link > .yarn-wordmark {
-    transition: background-color 0.45s ease, box-shadow 0.45s ease, min-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      padding 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: background-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .section-header .header__heading-link > .yarn-wordmark { transform-origin: left center; }
 
   .section-header.yarn-header-docked { position: sticky; top: 0; }
+  /* Keep backdrop-filter exclusively on ::before and use backwards fill-mode so transform does not persist and trap fixed mega-menu scrims. */
   .section-header.yarn-header-docked .header-wrapper {
-    background: color-mix(in srgb, var(--yarn-bg-surface) 86%, transparent);
     border-bottom-color: transparent;
     box-shadow: 0 10px 28px var(--yarn-shadow-soft);
+    animation: yarn-header-drop 0.5s cubic-bezier(0.18, 1.15, 0.4, 1) backwards;
+  }
+  .section-header.yarn-header-docked .header-wrapper::before {
+    background: color-mix(in srgb, var(--yarn-bg-surface) 88%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.15);
     backdrop-filter: blur(14px) saturate(1.15);
-    animation: yarn-header-drop 0.62s cubic-bezier(0.18, 1.25, 0.4, 1) both;
   }
-  .section-header.yarn-header-docked #YarnHeader { min-height: 64px; padding-block: 4px; }
-  .section-header.yarn-header-docked .header__heading-link > .yarn-wordmark { transform: scale(0.8); }
-
+  .section-header.yarn-header-docked .header__heading-link > .yarn-wordmark { transform: scale(0.92); }
 }
 
 @keyframes yarn-header-drop {
@@ -536,7 +536,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .section-header .header-wrapper,
-  .section-header #YarnHeader,
+  .section-header .header-wrapper::before,
   .section-header .header__heading-link > .yarn-wordmark { transition: none; }
   .section-header.yarn-header-docked .header-wrapper { animation: none; }
   /* Keep the strand and panels as state changes, without the drawing or sliding. */
@@ -583,6 +583,10 @@
 /* Issue 305: the sticky header section is its own layer (z-index 3), so the sheet's 30 cannot escape it; page bars such as
    the product page's bottom buy bar (also 3, later in the DOM) would paint over it. Lift the whole header while the menu is open. */
 .section-header:has(.yarn-lang[open]) { z-index: 40; }
+.section-header:is(.menu-open, :has(details[open] > .search-modal)) { z-index: 40; }
+/* Critical closed state so async component-menu-drawer.css never flashes an unstyled drawer on slow connections. */
+.js .header-wrapper .menu-drawer { visibility: hidden; transform: translateX(-100%); }
+.js .header-wrapper details[open].menu-opening > .menu-drawer { visibility: visible; transform: translateX(0); }
 .yarn-lang__grab { display: none; }
 .yarn-lang__title { margin: 0 8px 6px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.5; }
 .yarn-lang__list { margin: 0; padding: 0; }
@@ -605,9 +609,18 @@
 .yarn-lang__check { margin-left: auto; }
 
 @media screen and (max-width: 749px) {
-  .yarn-lang[open] .yarn-lang__scrim { display: block; position: fixed; inset: 0; z-index: 29; background: var(--yarn-overlay); }
-  .yarn-lang__panel { position: fixed; right: 0; bottom: 0; left: 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px var(--yarn-shadow-soft); }
+  .yarn-lang[open] .yarn-lang__scrim { display: block; position: fixed; inset: 0; z-index: 29; background: var(--yarn-overlay); touch-action: none; animation: yarn-menu-fade 0.18s ease both; }
+  .yarn-lang__panel { position: fixed; right: 0; bottom: 0; left: 0; padding: 10px 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -8px 24px var(--yarn-shadow-soft); overscroll-behavior: contain; }
+  .yarn-lang[open] .yarn-lang__panel { animation: yarn-sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .yarn-lang__grab { display: block; width: 36px; height: 4px; margin: 0 auto 14px; border-radius: 2px; background: var(--yarn-border-card); }
+}
+@keyframes yarn-sheet-up {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yarn-lang[open] .yarn-lang__scrim,
+  .yarn-lang[open] .yarn-lang__panel { animation: none; }
 }
 
 @media screen and (min-width: 750px) {
@@ -688,8 +701,6 @@
   .section-header .header__heading-link > .yarn-wordmark { width: 150px; }
   .section-header .yarn-main-menu .header__menu-item { font-size: var(--yarn-fs-15); font-weight: 500; }
   .section-header .header-wrapper .header__icon { width: 40px; height: 40px; }
-  .section-header.yarn-header-docked .header-wrapper { margin-top: 10px; }
-  .section-header.yarn-header-docked #YarnHeader { min-height: 56px; padding-block: 0; }
 }
 
 /* Issue 337（用户 2026-11-07 审 PR 335）：

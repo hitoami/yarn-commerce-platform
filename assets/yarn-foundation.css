@@ -1,4 +1,26 @@
 /* Shared interaction primitives. Page-specific composition stays in its surface CSS. */
+/* App-like touch ergonomics & scroll stability across the storefront. */
+html {
+  scrollbar-gutter: stable;
+}
+:where(a, button, summary, input, select, textarea, [role='button']) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.gradient {
+  background-attachment: scroll;
+}
+html.yarn-scroll-locked,
+body.yarn-scroll-locked {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body.yarn-scroll-locked {
+  padding-right: var(--scrollbar-comp, 0px);
+}
+:where(.quantity__input, .yp-sticky__qty span, .yk-step input, .yx-card-buy__qty input) {
+  font-variant-numeric: tabular-nums;
+}
 :is(.header-wrapper, .yarn-footer, .yarn-line--compact, .yp-library--rows, .yarn-hero--connected) {
   color: var(--yarn-text-primary);
   text-underline-offset: 5px;
@@ -41,7 +63,6 @@
   color: var(--yarn-action);
   border-radius: var(--yarn-radius-pill);
 }
-:is(.header-wrapper, .yarn-footer) .field__button:hover { background: var(--yarn-action-subtle-hover); }
 :is(.header-wrapper, .yarn-footer) .localization-form__select {
   min-height: var(--yarn-touch);
   padding-left: var(--yarn-space-4);
@@ -53,7 +74,10 @@
   border-radius: var(--yarn-radius-panel);
 }
 :is(.header-wrapper, .yarn-footer) .disclosure__link { min-height: var(--yarn-touch); color: var(--yarn-text-primary); }
-:is(.header-wrapper, .yarn-footer) .disclosure__link:hover { background: var(--yarn-action-subtle-bg); color: var(--yarn-action); }
+@media (hover: hover) {
+  :is(.header-wrapper, .yarn-footer) .field__button:hover { background: var(--yarn-action-subtle-hover); }
+  :is(.header-wrapper, .yarn-footer) .disclosure__link:hover { background: var(--yarn-action-subtle-bg); color: var(--yarn-action); }
+}
 
 /* Issue 182 手绘插画图标（snippets/yarn-spot-icon.liquid）：无底或奶油圆底，尺寸由 --spot-size 控制。 */
 .yarn-spot { --spot-size: 44px; flex: none; display: inline-grid; place-items: center; width: var(--spot-size); height: var(--spot-size); }
