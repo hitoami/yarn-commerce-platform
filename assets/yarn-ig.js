@@ -114,6 +114,11 @@ class YarnIgGallery extends HTMLElement {
     document.documentElement.classList.add('yig-lightbox-open');
     if (!this.dialog.open) this.dialog.showModal();
     this.show(index);
+    const closeBtn = this.dialog.querySelector('[data-yig-close]');
+    if (closeBtn && closeBtn.offsetParent !== null) {
+      closeBtn.focus({ preventScroll: true });
+    }
+    this.resetBodyScroll();
   }
 
   show(rawIndex) {
@@ -126,10 +131,16 @@ class YarnIgGallery extends HTMLElement {
     this.renderMedia(item);
     this.renderDetails(item, count);
     this.renderMobileOverlay(item);
+    this.resetBodyScroll();
 
     const single = count < 2;
     if (this.prevBtn) this.prevBtn.hidden = single;
     if (this.nextBtn) this.nextBtn.hidden = single;
+  }
+
+  resetBodyScroll() {
+    const body = this.dialog.querySelector('.yig-lightbox__body');
+    if (body) body.scrollTop = 0;
   }
 
   teardownMedia() {
