@@ -5,12 +5,13 @@ const fs = require('node:fs');
 const read = (path) => fs.readFileSync(path, 'utf8');
 const productCards = ['snippets/yarn-pick-card.liquid', 'snippets/card-product.liquid'];
 
-test('#161 every product card renders the card heart and the shared add-to-cart button once', () => {
+test('#161 every product card renders the card heart once; yarn-pick-card omits bottom cart bag (2026-12-15 Scheme A)', () => {
   for (const path of productCards) {
     const source = read(path);
-    assert.equal(source.match(/render 'yarn-card-cart'/g)?.length, 1, `${path} add-to-cart`);
     assert.equal(source.match(/render 'yarn-favorite-button'[^%]*modifier: 'yx-card-fav'/g)?.length, 1, `${path} heart`);
   }
+  assert.doesNotMatch(read('snippets/yarn-pick-card.liquid'), /render 'yarn-card-cart'|yx-product-card__buy/, 'yarn-pick-card matches yarn card layout with no bottom shopping bag');
+  assert.equal(read('snippets/card-product.liquid').match(/render 'yarn-card-cart'/g)?.length, 1, 'card-product add-to-cart');
 });
 
 test('#161 card wrappers do not add a second heart, and Rise quick-add never shows beside the cart button', () => {
@@ -53,6 +54,58 @@ test('#175 the header heart shows the favorites count and the card cart reuses t
   for (const path of ['snippets/yarn-card-cart.liquid', 'snippets/yarn-card-buy.liquid']) {
     assert.match(read(path), /'icon-cart-empty\.svg' \| inline_asset_content/, `${path} header cart icon`);
   }
+});
+
+test('2026-12-15 Scheme A: handmade yarn-pick-card hides stock badge at >=4, shows left at 2-3, last-one at 1, sold-out at 0, and never renders cart bag', async () => {
+  const { Liquid } = require('liquidjs');
+  const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
+  engine.registerFilter('inline_asset_content', () => '<svg/>');
+  engine.registerFilter('image_url', () => '/img/scarf.jpg');
+  engine.registerFilter('image_tag', (u) => `<img src="${u}">`);
+  engine.registerFilter('money', (v) => `¥${Math.round(Number(v) / 100)}`);
+  engine.registerFilter('t', (k, ...args) => {
+    const countArg = args.find((a) => Array.isArray(a) && a[0] === 'count');
+    return countArg ? `${k}:${countArg[1]}` : k;
+  });
+
+  const renderHandmade = (qty, available = qty > 0) =>
+    engine.renderFile('yarn-pick-card', {
+      handmade: true,
+      request: { page_type: 'index' },
+      card_product: {
+        id: 99,
+        title: '【纯手工制作】钩针渐变方格围巾｜そらいろ雲',
+        type: '手工成品',
+        url: '/products/scarf-1',
+        price: 400000,
+        compare_at_price: null,
+        available,
+        featured_image: { src: '/img/scarf.jpg', alt: '' },
+        metafields: { yarn: {} },
+        collections: [{ handle: 'finished-goods' }],
+        variants: [{ id: 991, inventory_management: 'shopify', inventory_quantity: qty }],
+        selected_or_first_available_variant: { id: 991 },
+      },
+    });
+
+  for (const qty of [10, 6, 5, 4]) {
+    const html = await renderHandmade(qty);
+    assert.doesNotMatch(html, /yx-product-card__stock/, `qty=${qty} should not show stock badge`);
+    assert.doesNotMatch(html, /yx-card-cart|yx-product-card__buy/, `qty=${qty} should not show bottom bag`);
+  }
+
+  for (const qty of [3, 2]) {
+    const html = await renderHandmade(qty);
+    assert.match(html, new RegExp(`<span class="yx-product-card__stock">yarn_project\\.card_stock_left:${qty}<\\/span>`));
+    assert.doesNotMatch(html, /yx-product-card__stock--last|yx-product-card__stock--out/);
+  }
+
+  const lastOne = await renderHandmade(1);
+  assert.match(lastOne, /<span class="yx-product-card__stock yx-product-card__stock--last">yarn_project\.card_stock_last_one<\/span>/);
+
+  const soldOut = await renderHandmade(0, false);
+  assert.match(soldOut, /<span class="yx-product-card__stock yx-product-card__stock--out">yarn_project\.card_sold_out<\/span>/);
+  assert.match(soldOut, /yx-product-card__price--muted/);
 });
 
 test('#175 favorites cards carry a 1–99 quantity stepper wired to the add button', () => {

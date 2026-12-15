@@ -36,6 +36,9 @@
   margin: 0; min-height: 0; letter-spacing: 0;
 }
 .yx-product-card__title, .yx-catalog-card .card__heading a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* 首页卡片标题完整展示全部文字，不截断省略号。 */
+#MainContent[data-template='index'] .yx-product-card__title,
+#MainContent[data-template='index'] .yx-catalog-card .card__heading a { display: block; -webkit-line-clamp: unset; -webkit-box-orient: initial; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .yx-product-card__spec { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--yarn-fs-13); line-height: 1.45; color: var(--yarn-text-muted); }
 .yx-product-card__colors { flex: none; white-space: nowrap; font-size: var(--yarn-fs-12); line-height: 1.45; color: var(--yarn-text-muted); }
 .yx-product-card__line { display: -webkit-box; margin-top: 6px; overflow: hidden; color: var(--yarn-text-primary); font-size: var(--yarn-fs-13); line-height: 1.6; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
@@ -50,6 +53,7 @@
 .yx-product-card__action svg { width: 17px; height: 17px; }
 .yx-product-card__was { flex: none; white-space: nowrap; margin: 0; color: var(--yarn-text-disabled); font-size: var(--yarn-fs-12); font-weight: 400; line-height: 1.45; }
 .yx-product-card__stock { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-sage); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.4; }
+.yx-product-card__stock--last { background: var(--yarn-tint-blush); color: var(--yarn-action); }
 .yx-product-card__stock--out { border: 1px solid var(--yarn-border-control); background: var(--yarn-bg-surface); color: var(--yarn-text-secondary); }
 .yx-product-card__price--muted { color: var(--yarn-text-muted); }
 .yx-product-card__off { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-blush); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.4; }

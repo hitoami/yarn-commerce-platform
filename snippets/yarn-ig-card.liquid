@@ -97,7 +97,11 @@
         <span class="yig-card__row-tag">{{ badge_text | escape }}</span>
       {%- endif -%}
       {%- if p_caption != blank -%}
-        <span class="yig-card__title">{{ p_caption | truncate: 42 | escape }}</span>
+        {%- if card_variant == 'reel' -%}
+          <span class="yig-card__title">{{ p_caption | escape }}</span>
+        {%- else -%}
+          <span class="yig-card__title">{{ p_caption | truncate: 42 | escape }}</span>
+        {%- endif -%}
       {%- endif -%}
       {%- if card_variant == 'row' -%}
         {%- if p_note != blank -%}
