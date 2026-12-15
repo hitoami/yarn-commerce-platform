@@ -991,7 +991,8 @@
     "kit_total_balls": "{{ count }} balls total",
     "kit_qty_x": "× {{ count }}",
     "kit_all_colorways_oos": "The yarn for this kit is currently short on stock. Contact us for restock updates.",
-    "kit_ask_restock": "Ask about restock on LINE"
+    "kit_ask_restock": "Ask about restock on LINE",
+    "card_stock_last_one": "Last 1"
   },
   "yarn_discovery": {
     "search": "Search",
