@@ -1,54 +1,45 @@
 {%- comment -%}
-  材料包卡（方案 B 纯 Product 架构）：首页「材料包」、/pages/kits 列表页、搜索页与毛线详情页「用这款线能织」共用。
-  参数：product（材料包 Product 对象，必传）；show_steps、eager、priority、show_cta 可选。
-  价格与售罄直接读 Shopify Product；毛线概要优先读选中配色的 kit.contents，其次读关联毛线 kit.yarns。
+  材料包卡（单一库存 knit_kit Metaobject）：首页「材料包」、/pages/kits 列表页、搜索页与毛线详情页「用这款线能织」共用。
+  参数：kit（knit_kit Metaobject 对象，必传）；show_steps、eager、priority、show_cta 可选。
+  价格、可用性与毛线概要统一由 snippets/yarn-kit-summary.liquid 从真实毛线变体实时计算。
 {%- endcomment -%}
 {%- liquid
-  assign kit_product = product
-  assign kit_state = 'ready'
-  assign kit_total = kit_product.price | default: 0
-  if kit_total <= 0
-    assign kit_state = 'pending'
-    assign kit_total = 0
-  elsif kit_product.available == false
-    assign kit_state = 'sold_out'
+  capture ks_raw
+    render 'yarn-kit-summary', kit: kit
+  endcapture
+  assign ks_parts = ks_raw | strip | split: '::'
+  assign kit_state = ks_parts[0]
+  assign kit_min_price = ks_parts[1] | default: 0 | plus: 0
+  assign kit_max_price = ks_parts[2] | default: 0 | plus: 0
+  assign kit_sub_text = ks_parts[4] | append: '' | strip
+  assign kit_price_str = kit_min_price | money_without_trailing_zeros
+  if kit_max_price > kit_min_price
+    assign kit_price_display = 'yarn_project.kit_price_from' | t: price: kit_price_str
+  else
+    assign kit_price_display = kit_price_str
   endif
-  assign kit_price = kit_total | money_without_trailing_zeros
-
-  assign kit_sub_text = kit_product.selected_or_first_available_variant.metafields.kit.contents.value | append: '' | strip
-  if kit_sub_text == blank
-    assign kit_yarns = kit_product.metafields.kit.yarns.value
-    if kit_yarns != blank
-      assign kit_yarn_names = ''
-      for ky in kit_yarns
-        if kit_yarn_names != ''
-          assign kit_yarn_names = kit_yarn_names | append: ' · '
-        endif
-        assign kit_yarn_names = kit_yarn_names | append: ky.title
-      endfor
-      assign kit_sub_text = kit_yarn_names
-    endif
-  endif
+  assign kit_cover = kit.cover.value
+  assign kit_title = kit.title.value | append: '' | strip
   assign kit_has_video = false
-  if kit_product.metafields.kit.video_url.value != blank
+  if kit.video_url.value != blank
     assign kit_has_video = true
   endif
 -%}
-<a class="yx-project-pick" href="{{ kit_product.url }}">
+<a class="yx-project-pick" href="{{ kit.system.url }}">
   <span class="yx-project-pick__media">
     {%- assign kit_img_sizes = '(min-width: 750px) 300px, 45vw' -%}
     {%- if show_cta -%}
       {%- assign kit_img_sizes = '96px' -%}
     {%- endif -%}
-    {%- if kit_product.featured_image != blank -%}
+    {%- if kit_cover != blank -%}
       {%- if eager -%}
         {%- if priority == false -%}
-          {{ kit_product.featured_image | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', decoding: 'async', alt: '' }}
+          {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', decoding: 'async', alt: '' }}
         {%- else -%}
-          {{ kit_product.featured_image | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', fetchpriority: 'high', alt: '' }}
+          {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', fetchpriority: 'high', alt: '' }}
         {%- endif -%}
       {%- else -%}
-        {{ kit_product.featured_image | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
+        {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
       {%- endif -%}
     {%- endif -%}
     <span class="yx-project-pick__badge">{{ 'yarn_project.kit_badge' | t }}</span>
@@ -56,18 +47,18 @@
   </span>
   <span class="yx-project-pick__body">
     <span class="yx-project-pick__head">
-      <span class="yx-project-pick__title">{{ kit_product.title | escape }}</span>
+      <span class="yx-project-pick__title" data-proof-content>{{ kit_title | escape }}</span>
       {%- if kit_state == 'sold_out' -%}
         <span class="yx-project-pick__meta yx-project-pick__meta--note yx-project-pick__meta--muted">{{ 'yarn_project.kit_card_sold_out' | t }}</span>
       {%- elsif kit_state == 'pending' -%}
         <span class="yx-project-pick__meta yx-project-pick__meta--note yx-project-pick__meta--muted">{{ 'yarn_project.kit_card_pending' | t }}</span>
-      {%- elsif kit_total > 0 -%}
-        <span class="yx-project-pick__meta">{%- render 'yarn-kit-card-price', kit_mode: true, kit_product: kit_product, kit_price: kit_price -%}</span>
+      {%- elsif kit_min_price > 0 -%}
+        <span class="yx-project-pick__meta">{{ kit_price_display }}</span>
       {%- endif -%}
     </span>
     <span class="yx-project-pick__sub">
       {%- if kit_sub_text != blank -%}
-        <span class="yx-project-pick__yarn">{{ kit_sub_text | escape }}</span>
+        <span class="yx-project-pick__yarn" data-proof-content>{{ kit_sub_text | escape }}</span>
       {%- endif -%}
       {%- if kit_has_video and show_steps != true -%}
         <span class="yx-project-pick__tutorial">{{ 'yarn_project.kit_tutorial_line' | t }}</span>

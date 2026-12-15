@@ -1,73 +1,59 @@
 {% comment %}
-  商品间互链出口卡（卡片家族 yx-exit，方案 B 纯 Product 架构）：
-  一律数据驱动，目标商品必须可售（available 且 price > 0）才渲染配对卡：
-    'yarn'              kit PDP → 所用毛线（product.metafields.kit.yarns 列表；无配对时降级为毛线精选入口）
-    'finished'          kit PDP → 同款成品（product.metafields.kit.finished_product 单引用；未发布或售罄自动隐藏）
-    'kit-from-finished' 成品 PDP → 同款材料包（反查 collections['knit-kits'].products 匹配 kit.finished_product；材料包售罄自动隐藏）
+  材料包内容页（knit_kit）↔ 手工成品商品页（finished）双向紧凑互链卡（yx-exit--compact）：
+  一律数据驱动，目标可售（finished: available 且 price > 0；kit: 至少一个配色毛线库存充足且已定价）才渲染：
+    'finished'          材料包内容页 → 同款手工成品（传入 finished_product，自动隐藏未发布/售罄）
+    'kit-from-finished' 手工成品 PDP → 同款材料包内容页（反查 shop.metaobjects.knit_kit.values 匹配 finished_product；缺货自动隐藏）
     'product'           指定商品 PDP 的紧凑出口卡（target 为商品对象，cta_label 为已翻译文案）
 {% endcomment %}
 {%- liquid
-  assign cross_kind = kind | default: 'yarn'
+  assign cross_kind = kind | default: 'finished'
 -%}
-{%- if cross_kind == 'yarn' -%}
-  {%- assign related = product.metafields.kit.yarns.value -%}
-  {%- assign yarn_collection = collections['yarn'] -%}
-  <aside class="yx-exit">
-    <div>
-      {%- if related != blank and related.count > 0 -%}
-        <h3 class="yx-exit__title">{{ 'yarn_project.kit_related_yarn' | t }}</h3>
-      {%- else -%}
-        <h3 class="yx-exit__title">{{ 'yarn_project.kit_yarn_teaser' | t }}</h3>
-      {%- endif -%}
-      <a class="yx-exit__cta" href="{{ yarn_collection.url | default: routes.all_products_collection_url }}">{{ 'yarn_project.kit_view_all_yarn' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
-    </div>
-    <div class="yx-exit__media yx-exit__media--row">
-      {%- if related != blank and related.count > 0 -%}
-        {%- for rp in related limit: 3 -%}
-          <a href="{{ rp.url }}">{%- if rp.featured_image != blank -%}{{ rp.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '88px', loading: 'lazy', alt: rp.title }}{%- endif -%}</a>
-        {%- endfor -%}
-      {%- elsif yarn_collection != blank -%}
-        {%- for rp in yarn_collection.products limit: 3 -%}
-          <a href="{{ rp.url }}">{%- if rp.featured_image != blank -%}{{ rp.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '88px', loading: 'lazy', alt: rp.title }}{%- endif -%}</a>
-        {%- endfor -%}
-      {%- endif -%}
-    </div>
-    {%- if related == blank or related.count == 0 -%}<p class="yx-exit__note">{{ 'yarn_project.pairing_note' | t }}</p>{%- endif -%}
-  </aside>
-{%- elsif cross_kind == 'finished' -%}
-  {%- assign fin = product.metafields.kit.finished_product.value -%}
+{%- if cross_kind == 'finished' -%}
+  {%- assign fin = finished_product -%}
   {%- if fin != blank and fin.available and fin.price > 0 -%}
     <aside class="yx-exit yx-exit--compact">
       <div class="yx-exit__media"><a href="{{ fin.url }}">{%- if fin.featured_image != blank -%}{{ fin.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: fin.title }}{%- endif -%}</a></div>
       <div>
         <h3 class="yx-exit__title">{{ 'yarn_project.kit_finished_link' | t }}</h3>
-        <p class="yx-exit__text">{{ fin.title | escape }} · {{ fin.price | money_without_trailing_zeros }}</p>
+        <p class="yx-exit__text"><span data-proof-content>{{ fin.title | escape }}</span> · {{ fin.price | money_without_trailing_zeros }}</p>
       </div>
       <a class="yx-exit__cta" href="{{ fin.url }}">{{ 'yarn_project.kit_view_finished' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
     </aside>
   {%- endif -%}
 {%- elsif cross_kind == 'kit-from-finished' -%}
-  {%- comment -%}shortcut: 遍历 collections['knit-kits'].products 最多 50 件，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
+  {%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
   {%- assign matched_kit = blank -%}
-  {%- assign kits_col = collections['knit-kits'] -%}
-  {%- if kits_col != blank -%}
-    {%- for candidate in kits_col.products -%}
-      {%- assign candidate_fin = candidate.metafields.kit.finished_product.value -%}
-      {%- if candidate_fin != blank and candidate_fin.id == product.id -%}
-        {%- assign matched_kit = candidate -%}
-        {%- break -%}
+  {%- for candidate in shop.metaobjects.knit_kit.values -%}
+    {%- assign candidate_fin = candidate.finished_product.value -%}
+    {%- if candidate_fin != blank and candidate_fin.id == product.id -%}
+      {%- assign matched_kit = candidate -%}
+      {%- break -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {%- if matched_kit != blank -%}
+    {%- capture mk_raw -%}{%- render 'yarn-kit-summary', kit: matched_kit -%}{%- endcapture -%}
+    {%- assign mk_parts = mk_raw | strip | split: '::' -%}
+    {%- assign mk_state = mk_parts[0] -%}
+    {%- assign mk_min_price = mk_parts[1] | plus: 0 -%}
+    {%- assign mk_max_price = mk_parts[2] | plus: 0 -%}
+    {%- if mk_state == 'ready' and mk_min_price > 0 -%}
+      {%- assign mk_cover = matched_kit.cover.value -%}
+      {%- assign mk_title = matched_kit.title.value | append: '' | strip -%}
+      {%- assign mk_price_str = mk_min_price | money_without_trailing_zeros -%}
+      {%- if mk_max_price > mk_min_price -%}
+        {%- assign mk_price_display = 'yarn_project.kit_price_from' | t: price: mk_price_str -%}
+      {%- else -%}
+        {%- assign mk_price_display = mk_price_str -%}
       {%- endif -%}
-    {%- endfor -%}
-  {%- endif -%}
-  {%- if matched_kit != blank and matched_kit.available and matched_kit.price > 0 -%}
-    <aside class="yx-exit yx-exit--compact">
-      <div class="yx-exit__media"><a href="{{ matched_kit.url }}">{%- if matched_kit.featured_image != blank -%}{{ matched_kit.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: matched_kit.title }}{%- endif -%}</a></div>
-      <div>
-        <h3 class="yx-exit__title">{{ 'yarn_project.make_it_yourself' | t }}</h3>
-        <p class="yx-exit__text">{{ matched_kit.title | escape }} · {{ matched_kit.price | money_without_trailing_zeros }}</p>
-      </div>
-      <a class="yx-exit__cta" href="{{ matched_kit.url }}">{{ 'yarn_project.view_matching_kit' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
-    </aside>
+      <aside class="yx-exit yx-exit--compact">
+        <div class="yx-exit__media"><a href="{{ matched_kit.system.url }}">{%- if mk_cover != blank -%}{{ mk_cover | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: mk_title }}{%- endif -%}</a></div>
+        <div>
+          <h3 class="yx-exit__title">{{ 'yarn_project.make_it_yourself' | t }}</h3>
+          <p class="yx-exit__text"><span data-proof-content>{{ mk_title | escape }}</span> · {{ mk_price_display }}</p>
+        </div>
+        <a class="yx-exit__cta" href="{{ matched_kit.system.url }}">{{ 'yarn_project.view_matching_kit' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
+      </aside>
+    {%- endif -%}
   {%- endif -%}
 {%- elsif cross_kind == 'product' -%}
   {%- if target != blank -%}

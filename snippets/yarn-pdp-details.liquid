@@ -148,24 +148,26 @@
   {%- endif -%}
 {%- endcapture -%}
 
-{%- comment -%}shortcut: 遍历 collections['knit-kits'].products 最多 50 件，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
+{%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
 {%- capture work_cards -%}
   {%- assign work_shown = 0 -%}
-  {%- assign pdp_kits_col = collections['knit-kits'] -%}
-  {%- if pdp_kits_col != blank -%}
-    {%- for kit_product in pdp_kits_col.products -%}
-      {%- if work_shown >= 4 -%}{%- break -%}{%- endif -%}
-      {%- if kit_product.featured_image == blank -%}{%- continue -%}{%- endif -%}
-      {%- assign uses_yarn = false -%}
-      {%- for kit_yarn in kit_product.metafields.kit.yarns.value -%}
-        {%- if kit_yarn.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
-      {%- endfor -%}
-      {%- if uses_yarn -%}
-        {%- assign work_shown = work_shown | plus: 1 -%}
-        {%- render 'yarn-project-pick-card', product: kit_product, show_cta: true -%}
-      {%- endif -%}
+  {%- for kit in shop.metaobjects.knit_kit.values -%}
+    {%- if work_shown >= 4 -%}{%- break -%}{%- endif -%}
+    {%- if kit.cover.value == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign uses_yarn = false -%}
+    {%- for cw in kit.colorways.value -%}
+      {%- assign cy1 = cw.yarn_1.value -%}
+      {%- assign cy2 = cw.yarn_2.value -%}
+      {%- assign cy3 = cw.yarn_3.value -%}
+      {%- if cy1 != blank and cy1.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
+      {%- if cy2 != blank and cy2.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
+      {%- if cy3 != blank and cy3.product.id == product.id -%}{%- assign uses_yarn = true -%}{%- break -%}{%- endif -%}
     {%- endfor -%}
-  {%- endif -%}
+    {%- if uses_yarn -%}
+      {%- assign work_shown = work_shown | plus: 1 -%}
+      {%- render 'yarn-project-pick-card', kit: kit, show_cta: true -%}
+    {%- endif -%}
+  {%- endfor -%}
 {%- endcapture -%}
 
 {%- assign care_lines = y.care.value -%}

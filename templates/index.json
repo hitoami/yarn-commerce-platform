@@ -242,7 +242,7 @@
         "step_3_note": "",
         "step_3_note_zh": "",
         "step_3_note_en": "",
-        "kit_products": [],
+        "kits": [],
         "limit": 4,
         "all_link": "/pages/kits",
         "all_label": "編みキットをすべて見る",
@@ -673,7 +673,7 @@
           "type": "node",
           "settings": {
             "icon": "kit",
-            "link": "shopify://collections/knit-kits",
+            "link": "/pages/kits",
             "title": "編みキットを見る",
             "text": "糸と編み図をひとつに",
             "title_zh": "看编织包",

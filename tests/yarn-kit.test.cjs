@@ -36,51 +36,204 @@ function loadVideoElement() {
   return { YarnKitVideo: registry.get('yarn-kit-video'), FakeElement };
 }
 
-test('Plan B kit template uses main-product with variant image switching and no legacy metaobject template', () => {
+function loadKitPageElement(fetchImpl, drawer = null) {
+  const registry = new Map();
+  class FakeNode {
+    constructor(opts = {}) {
+      this.dataset = opts.dataset || {};
+      this.value = opts.value || '';
+      this.checked = Boolean(opts.checked);
+      this.disabled = Boolean(opts.disabled);
+      this.hidden = Boolean(opts.hidden);
+      this.textContent = opts.textContent || '';
+      this.href = opts.href || '/cart';
+      this.src = '';
+      this.srcset = '';
+      this.alt = '';
+      this.listeners = {};
+      this._classes = new Set();
+      this.classList = {
+        toggle: (cls, force) => {
+          if (force) this._classes.add(cls);
+          else this._classes.delete(cls);
+        },
+        contains: (cls) => this._classes.has(cls),
+        remove: (cls) => this._classes.delete(cls),
+      };
+    }
+    addEventListener(type, fn) { this.listeners[type] = fn; }
+    querySelector(sel) { return this._one?.[sel] || null; }
+    querySelectorAll(sel) { return this._all?.[sel] || []; }
+  }
+  const sandbox = {
+    HTMLElement: FakeNode,
+    customElements: {
+      get: (name) => registry.get(name),
+      define: (name, cls) => registry.set(name, cls),
+    },
+    document: {
+      querySelector: (sel) => (sel === 'cart-drawer' ? drawer : null),
+    },
+    window: {
+      location: { pathname: '/pages/kits/yukichan-fluffy-scarf', assign() {} },
+      routes: { cart_url: '/cart', cart_add_url: '/cart/add' },
+    },
+    fetch: fetchImpl,
+    AbortController,
+    setTimeout,
+    clearTimeout,
+    encodeURIComponent,
+    Map,
+  };
+  vm.runInNewContext(read('assets/yarn-kit-buy.js'), sandbox);
+  return { YarnKitPage: registry.get('yarn-kit-page'), FakeNode };
+}
+
+test('single-inventory kit content page uses knit_kit metaobject template and removes legacy product kit template', () => {
   assert.equal(fs.existsSync('templates/metaobject/yarn_project.json'), false);
-  const raw = read('templates/product.kit.json').replace(/^\s*\/\*[\s\S]*?\*\//, '');
+  assert.equal(fs.existsSync('templates/product.kit.json'), false);
+  const raw = read('templates/metaobject/knit_kit.json').replace(/^\s*\/\*[\s\S]*?\*\//, '');
   const tpl = JSON.parse(raw);
-  assert.equal(tpl.sections.main.type, 'main-product');
-  assert.equal(tpl.sections.main.settings.hide_variants, true);
+  assert.equal(tpl.sections.main.type, 'yarn-kit-page');
 });
 
-test('main-product wires kit contents, badges, gallery ref, bidirectional cross-links, video body, and product-info variant refresh', () => {
+test('kit content page and finished piece PDP share unified badge/CTA grammar while distinguishing yarn vs finished piece', () => {
+  const kitPage = read('sections/yarn-kit-page.liquid');
+  assert.match(kitPage, /yk-pdp-badge--kit/);
+  assert.match(kitPage, /yk-gallery-ref/);
+  assert.match(kitPage, /yarn-kit-crosslinks', finished_product: kit_finished, kind: 'finished'/);
+  assert.match(kitPage, /data-kit-colorway/);
+  assert.match(kitPage, /data-kit-add/);
+  assert.match(kitPage, /yarn-kit-video/);
+
   const main = read('sections/main-product.liquid');
-  assert.match(main, /render 'yarn-kit-pdp-contents', product: product, section_id: section\.id/);
-  assert.match(main, /render 'yarn-kit-pdp-body', product: product, section_id: section\.id/);
-  assert.match(main, /render 'yarn-kit-crosslinks', product: product, kind: 'finished'/);
+  assert.match(main, /yk-pdp-badge--finished/);
   assert.match(main, /render 'yarn-kit-crosslinks', product: product, kind: 'kit-from-finished'/);
-  assert.doesNotMatch(main, /render 'yarn-kit-crosslinks', product: product, kind: 'yarn'/);
-  assert.match(main, /yk-pdp-badge--kit/);
-  assert.match(main, /product-media-gallery', variant_images: variant_images, is_kit: is_kit_pdp/);
-
-  const gallery = read('snippets/product-media-gallery.liquid');
-  assert.match(gallery, /yk-gallery-ref/);
-
-  const contents = read('snippets/yarn-kit-pdp-contents.liquid');
-  assert.match(contents, /kit_variant\.metafields\.kit\.yarn_variants\.value/);
-  assert.match(contents, /yk-pdp-yarn-tiles/);
-
-  const body = read('snippets/yarn-kit-pdp-body.liquid');
-  assert.match(body, /kit_variant\.metafields\.kit\.yarn_variants\.value/);
-  assert.match(body, /id="KitInBox-\{\{ section_id \}\}"[\s\S]*yk-pdp-yarn-tiles/);
+  assert.doesNotMatch(main, /yarn-kit-pdp-contents|yarn-kit-pdp-body/);
 
   const buyBtns = read('snippets/buy-buttons.liquid');
-  assert.match(buyBtns, /yarn_project\.kit_add_to_cart/);
+  assert.match(buyBtns, /yarn_project\.finished_add_to_cart/);
 
-  const infoJs = read('assets/product-info.js');
-  assert.match(infoJs, /updateSourceFromDestination\('KitContents'/);
-  assert.match(infoJs, /updateSourceFromDestination\('KitInBox'/);
+  const cross = read('snippets/yarn-kit-crosslinks.liquid');
+  assert.match(cross, /fin != blank and fin\.available and fin\.price > 0/);
+  assert.match(cross, /shop\.metaobjects\.knit_kit\.values/);
+  assert.match(cross, /render 'yarn-kit-summary', kit: matched_kit/);
+  assert.match(cross, /mk_state == 'ready' and mk_min_price > 0/);
 });
 
-test('kit cross-links use single-source kit.finished_product, auto-hide when sold out, and drop legacy metafields', () => {
-  const cross = read('snippets/yarn-kit-crosslinks.liquid');
-  assert.match(cross, /product\.metafields\.kit\.yarns\.value/);
-  assert.match(cross, /product\.metafields\.kit\.finished_product\.value/);
-  assert.match(cross, /fin != blank and fin\.available and fin\.price > 0/);
-  assert.match(cross, /collections\['knit-kits'\]/);
-  assert.match(cross, /matched_kit != blank and matched_kit\.available and matched_kit\.price > 0/);
-  assert.doesNotMatch(cross, /finished_counterpart|kit_counterpart|related_kits|related_products/);
+test('cart drawer and cart page attribute kit yarn lines via yarn-cart-kit safe lookup', () => {
+  const cartKit = read('snippets/yarn-cart-kit.liquid');
+  assert.match(cartKit, /item\.properties\['_kit'\]/);
+  assert.match(cartKit, /shop\.metaobjects\.knit_kit\[kit_handle\]/);
+  assert.match(read('snippets/cart-drawer.liquid'), /render 'yarn-cart-kit', item: item/);
+  assert.match(read('sections/main-cart-items.liquid'), /render 'yarn-cart-kit', item: item/);
+});
+
+test('yarn-kit-buy preflight blocks silent short-adds when existing cart + kit demand exceeds inventory', async () => {
+  const calls = [];
+  const fetchMock = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || 'GET', body: opts.body });
+    if (url.endsWith('/cart.js')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [{ variant_id: 58, quantity: 2 }] }),
+      };
+    }
+    throw new Error('should not call /cart/add.js when preflight fails');
+  };
+  const { YarnKitPage, FakeNode } = loadKitPageElement(fetchMock);
+  const host = new YarnKitPage();
+  const radio = new FakeNode({
+    value: '1',
+    checked: true,
+    dataset: {
+      ready: 'true',
+      addLabel: '将 4 团毛线加入购物车',
+      items: JSON.stringify([
+        { id: 58, quantity: 2, max: 3, name: '雪宝 58' },
+        { id: 63, quantity: 2, max: 10, name: '雪宝 63' },
+      ]),
+    },
+  });
+  const btn = new FakeNode();
+  const status = new FakeNode({ hidden: true });
+  const cartLink = new FakeNode({ hidden: true });
+  host.dataset = {
+    kitHandle: 'yukichan-fluffy-scarf',
+    cartUrl: '/cart',
+    addUrl: '/cart/add',
+    pending: '正在加入…',
+    cartLimitTemplate: '已有 [name] × [in_cart]，无法再加 [need] 团',
+  };
+  host._one = { '[data-kit-add]': btn, '[data-kit-status]': status, '[data-kit-cart]': cartLink };
+  host._all = { '[data-kit-colorway]': [radio], '[data-kit-panel]': [], '[data-kit-thumb]': [] };
+  host.connectedCallback();
+
+  await host.addSelected(btn);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, '/cart.js');
+  assert.match(status.textContent, /雪宝 58 × 2.*2 团/);
+  assert.equal(cartLink.hidden, false);
+  assert.equal(btn.disabled, false);
+});
+
+test('yarn-kit-buy adds all real yarn items with _kit handle property and opens cart drawer', async () => {
+  const calls = [];
+  let rendered = null;
+  const drawer = {
+    classList: { remove() {} },
+    getSectionsToRender: () => [{ id: 'cart-drawer' }],
+    setActiveElement() {},
+    renderContents(res) { rendered = res; },
+  };
+  const fetchMock = async (url, opts = {}) => {
+    calls.push({ url, method: opts.method || 'GET', body: opts.body ? JSON.parse(opts.body) : null });
+    if (url.endsWith('/cart.js')) {
+      return { ok: true, status: 200, json: async () => ({ items: [] }) };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ items: [], sections: { 'cart-drawer': '<div>ok</div>' } }),
+    };
+  };
+  const { YarnKitPage, FakeNode } = loadKitPageElement(fetchMock, drawer);
+  const host = new YarnKitPage();
+  const radio = new FakeNode({
+    value: '1',
+    checked: true,
+    dataset: {
+      ready: 'true',
+      addLabel: '将 4 团毛线加入购物车',
+      items: JSON.stringify([
+        { id: 58, quantity: 2, max: 20, name: '雪宝 58' },
+        { id: 63, quantity: 2, max: 20, name: '雪宝 63' },
+      ]),
+    },
+  });
+  const btn = new FakeNode();
+  const status = new FakeNode({ hidden: true });
+  const cartLink = new FakeNode({ hidden: true });
+  host.dataset = {
+    kitHandle: 'yukichan-fluffy-scarf',
+    cartUrl: '/cart',
+    addUrl: '/cart/add',
+    pending: '正在加入…',
+    success: '已加入购物车',
+  };
+  host._one = { '[data-kit-add]': btn, '[data-kit-status]': status, '[data-kit-cart]': cartLink };
+  host._all = { '[data-kit-colorway]': [radio], '[data-kit-panel]': [], '[data-kit-thumb]': [] };
+  host.connectedCallback();
+
+  await host.addSelected(btn);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].url, '/cart/add.js');
+  assert.deepEqual(calls[1].body.items, [
+    { id: 58, quantity: 2, properties: { _kit: 'yukichan-fluffy-scarf' } },
+    { id: 63, quantity: 2, properties: { _kit: 'yukichan-fluffy-scarf' } },
+  ]);
+  assert.ok(rendered?.sections?.['cart-drawer']);
 });
 
 test('yarn-kit-video mounts youtube-nocookie iframe only on click and rejects invalid video IDs', () => {
@@ -110,33 +263,34 @@ test('yarn-kit-video mounts youtube-nocookie iframe only on click and rejects in
   assert.equal(badFrame.children.length, 0);
 });
 
-test('all kit surfaces read collections[knit-kits] with zero yarn_project or yarn_material metaobject refs', () => {
+test('all kit surfaces read shop.metaobjects.knit_kit.values with zero yarn_project or yarn_material refs', () => {
   const files = [
+    'sections/yarn-kit-page.liquid',
     'sections/yarn-kit-list.liquid',
     'sections/yarn-project-picks.liquid',
     'sections/yarn-search.liquid',
     'sections/main-list-collections.liquid',
-    'sections/yarn-content-pick.liquid',
     'snippets/yarn-project-pick-card.liquid',
     'snippets/yarn-pdp-details.liquid',
+    'snippets/yarn-kit-crosslinks.liquid',
+    'snippets/yarn-kit-summary.liquid',
   ];
   for (const file of files) {
     const content = read(file);
-    assert.doesNotMatch(content, /shop\.metaobjects\.yarn_project|metaobject_type.*yarn_project|yarn_material/, file);
+    assert.doesNotMatch(content, /shop\.metaobjects\.yarn_project|metaobject_type.*yarn_project|yarn_material|collections\['knit-kits'\]/, file);
   }
-  for (const file of ['sections/yarn-kit-list.liquid', 'sections/yarn-project-picks.liquid', 'sections/yarn-search.liquid', 'snippets/yarn-pdp-details.liquid']) {
-    assert.match(read(file), /collections\['knit-kits'\]/, file);
+  for (const file of ['sections/yarn-kit-list.liquid', 'sections/yarn-project-picks.liquid', 'sections/yarn-search.liquid', 'snippets/yarn-pdp-details.liquid', 'snippets/yarn-kit-crosslinks.liquid']) {
+    assert.match(read(file), /shop\.metaobjects\.knit_kit\.values/, file);
   }
 });
 
-test('three primary locales share Plan B kit keys and drop outdated LINE tutorial delivery wording', () => {
+test('three primary locales share single-inventory kit and finished badge keys without LINE tutorial wording', () => {
   const strip = (s) => s.replace(/^\s*\/\*[\s\S]*?\*\//, '');
   const locales = ['ja', 'zh-CN', 'en.default'].map((l) => JSON.parse(strip(read(`locales/${l}.json`))));
   const required = [
     'kit_video_heading',
     'kit_video_play',
     'kit_video_open',
-    'kit_selected_contents',
     'kit_view_finished',
     'kit_about_heading',
     'kit_badge_not_finished',
@@ -144,8 +298,19 @@ test('three primary locales share Plan B kit keys and drop outdated LINE tutoria
     'kit_ships_yarn_label',
     'kit_view_single_yarn',
     'kit_shade_label',
-    'kit_add_to_cart',
     'kit_bring_badge',
+    'finished_badge_ready',
+    'finished_add_to_cart',
+    'kit_add_balls',
+    'kit_price_transparent',
+    'kit_shortage_row',
+    'kit_insufficient_btn',
+    'kit_cart_limit_hit',
+    'kit_cart_source',
+    'kit_total_balls',
+    'kit_qty_x',
+    'kit_all_colorways_oos',
+    'kit_ask_restock',
   ];
   for (const loc of locales) {
     for (const key of required) {

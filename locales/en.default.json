@@ -963,7 +963,19 @@
     "kit_view_single_yarn": "View yarn",
     "kit_shade_label": "Shade {{ code }}",
     "kit_add_to_cart": "Add kit to cart",
-    "kit_bring_badge": "Bring: {{ tools }}"
+    "kit_bring_badge": "Bring: {{ tools }}",
+    "finished_badge_ready": "Finished handmade piece",
+    "finished_add_to_cart": "Add finished piece to cart",
+    "kit_add_balls": "Add {{ count }} yarn balls to cart",
+    "kit_price_transparent": "Priced at regular yarn price—same as buying separately. Adds {{ count }} individual yarn balls to your cart.",
+    "kit_shortage_row": "Only {{ have }} left ({{ need }} needed)",
+    "kit_insufficient_btn": "Not enough yarn in stock",
+    "kit_cart_limit_hit": "Your cart already has {{ in_cart }} of {{ name }}, so there is not enough stock to add {{ need }} more.",
+    "kit_cart_source": "From kit: {{ title }}",
+    "kit_total_balls": "{{ count }} balls total",
+    "kit_qty_x": "× {{ count }}",
+    "kit_all_colorways_oos": "The yarn for this kit is currently short on stock. Contact us for restock updates.",
+    "kit_ask_restock": "Ask about restock on LINE"
   },
   "yarn_discovery": {
     "search": "Search",

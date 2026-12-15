@@ -135,9 +135,8 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
     const text = fs.readFileSync(`locales/${locale}.json`, 'utf8');
     for (const key of ['collection_preparing_title', 'collection_preparing_text', 'collection_preparing_link']) assert.match(text, new RegExp(`"${key}": "[^"]+"`));
   }
-  assert.match(kitCard, /kit_product\.price \| default: 0/);
-  assert.match(kitCard, /kit_product\.metafields\.kit\.yarns\.value/);
-  assert.match(fs.readFileSync('sections/yarn-project-picks.liquid', 'utf8'), /collections\['knit-kits'\]/);
+  assert.match(kitCard, /render 'yarn-kit-summary', kit: kit/);
+  assert.match(fs.readFileSync('sections/yarn-project-picks.liquid', 'utf8'), /shop\.metaobjects\.knit_kit\.values/);
   assert.match(section, /featured_handles contains product\.handle/);
   assert.match(card, /product\.featured_image/);
   assert.match(card, /product\.url/);

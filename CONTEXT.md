@@ -24,9 +24,9 @@ _Avoid_: Inspiration, Published Project
 品牌或编辑策划的作品展示内容，不承诺本店供货。当前新体验不设仅灵感分类；旧记录不自动迁移、公开或删除。
 _Avoid_: Project, Tutorial
 
-**Project Kit**:
-打包好的实物材料包商品，团队与消费者称「材料包」。它是独立 Shopify Product（`Product type = 编织包`，自动归入 `knit-kits` 集合，使用 `product.kit.json` 模板）：有自己的库存、售价、多图画廊与固定配色 Variant；购物车中是材料包 Variant 本身，不拆成毛线。通过 4 个 Product 元字段（`kit.yarns`、`kit.tools`、`kit.video_url`、`kit.finished_product`）与 1 个 Variant 元字段（`kit.contents`）管理内容。
-_Avoid_: Tutorial
+**Project Kit（材料包）**:
+围绕一个目标作品组织真实成品参考图、可选固定配色（每配色关联 1–3 个真实毛线色号 Variant 与团数）、自备工具与页内视频教程的内容页（Metaobject `knit_kit` + `knit_kit_colorway`，网页路径 `/pages/kits/<handle>`）。它不是独立 Product，也不维护第二份库存；点击加购直接将所选配色的真实毛线批量加入购物车（带隐藏 `_kit` 属性溯源）。
+_Avoid_: Tutorial, Duplicate Product
 
 **Season Feature（本季主推）**:
 按季节编辑的毛线专题内容页（`/pages/season`），只介绍目录内毛线并链接到毛线详情，本身不可购买，也不是 Collection 的替代。

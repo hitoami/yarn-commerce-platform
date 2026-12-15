@@ -77,6 +77,7 @@ module.exports = {
       { selector: '.yx-product-card', minimum: 1, label: '手工成品商品卡' },
     ] },
     { key: 'finished-pdp', path: '/products/finished-yukichan-fluffy-scarf', requiredContent: [
+      { selector: '.yk-pdp-badge--finished', minimum: 1, label: '成品页身份标签' },
       { selector: '.yx-exit--compact', minimum: 1, label: '成品页同款材料包互链卡' },
       { selector: 'button[name="add"]', minimum: 1, label: '成品加购按钮' },
     ] },
@@ -94,10 +95,11 @@ module.exports = {
     { key: 'kits', path: '/pages/kits', requiredContent: [
       { selector: '.yx-project-pick', minimum: 1, label: '材料包卡' },
     ] },
-    { key: 'kit-pdp', path: '/products/kit-yukichan-fluffy-scarf', requiredContent: [
+    { key: 'kit-pdp', path: '/pages/kits/yukichan-fluffy-scarf', requiredContent: [
       { selector: '.yk-pdp-badge--kit', minimum: 1, label: '材料包非成品身份标签' },
       { selector: '.yk-pdp-contents', minimum: 1, label: '材料包配色内含卡' },
       { selector: '.yk-pdp-contents .yk-yarn-tile', minimum: 2, label: '加购前真实色号毛线卡' },
+      { selector: '[data-kit-add]', minimum: 1, label: '一键加购毛线按钮' },
       { selector: 'yarn-kit-video', minimum: 1, label: '页内 YouTube 视频区' },
       { selector: '.yx-exit--compact', minimum: 1, label: '材料包页同款成品互链卡' },
     ], flows: [

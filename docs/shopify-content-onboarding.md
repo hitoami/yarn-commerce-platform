@@ -1,28 +1,34 @@
 # 内容队员上手：用 Shopify 维护毛线、材料包、成品与库存
 
-本页按当前方案 B（纯 Shopify Product 架构，2026-12-13 起停用 `yarn_project` / `yarn_material`）说明日常后台入口与操作规则。
+本页按当前单一库存架构（2026-12-14 起，材料包改为 `knit_kit` + `knit_kit_colorway` 内容页一键加购真实毛线，全站只维护毛线与手工成品两类真实库存商品）说明日常后台入口与操作规则。
 
-## 先理解三类商品与库存
+## 先理解两类商品、一类内容页与库存
 
 | 内容 | Shopify 入口 | 维护什么 |
 | --- | --- | --- |
-| 毛线 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 毛线`） | 标题、图库、色号 Variant、8 个毛线核心元字段、自动归入 `yarn` 集合 |
-| 材料包（编织包） | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 编织包`，模板选 `kit`） | 标题、实拍图、固定配色 Variant（含 `kit.contents`、`kit.yarn_variants` 与含色号的 SKU）、`kit.yarns` / `kit.tools` / `kit.video_url` / `kit.finished_product`，自动归入 `knit-kits` 集合 |
+| 毛线 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 毛线`） | 标题、图库、色号 Variant（真实售价与唯一库存）、8 个毛线核心元字段、自动归入 `yarn` 集合 |
+| 材料包（内容页） | [Metaobjects · 材料包 (`knit_kit`)](https://admin.shopify.com/store/tutaka-54/content/entries) | 作品标题、简介、封面与补充图、视频链接、自备工具、同款成品引用，以及关联的「材料包配色 (`knit_kit_colorway`)」；**不建商品、不单独管库存** |
 | 手工成品 | [Products](https://admin.shopify.com/store/tutaka-54/products)（`Product type = 手工成品`） | 标题、成品实拍图（不含毛线球合照）、配色 Variant、独立售价与真实库存，自动归入 `finished-goods` 集合 |
-| 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 每个 Variant 在各地点的真实库存（全部开启库存跟踪并禁止超卖） |
+| 库存 | [Inventory](https://admin.shopify.com/store/tutaka-54/products/inventory) | 只需维护毛线与手工成品的真实库存（全部开启库存跟踪并禁止超卖）；材料包自动按毛线库存实时计算可买状态 |
 
 ## 新增一款材料包
 
-1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 新建商品，Handle 用简短英文（如 `kit-yukichan-fluffy-scarf`），**产品类型（Product type）填 `编织包`**（不翻译），**主题模板（Theme template）选 `kit`**。
-2. 上传成品平铺图、上身图和毛线合照；设置规格名 `配色` 并建立各固定配色 Variant，给每个配色绑定对应上身图、独立售价、独立库存、含色号×团数的 SKU（方便仓库拣货），以及 Variant 元字段 **`kit.contents`**（例如 `雪宝 58号×2团 ＋ 63号×2团（共4团）`）与 **`kit.yarn_variants`**（关联该配色实际发货的毛线色号 Variant，用于加购前与「包裹里」实时展示真实色号实拍图与单团链接）。
-3. 填写 Product 元字段：
-   - **`yarn.subtitle`**：一句话短简介
-   - **`kit.yarns`**：选择用到的店铺毛线商品（自动驱动毛线详情页「用这款线能织」）
-   - **`kit.tools`**：需自备的工具（如 `9mm 棒针`，留空显示通用提示）
-   - **`kit.video_url`**：YouTube 官方教程链接（可选；无视频的纯图解材料包留空即可自动隐藏视频区）
-   - **`kit.finished_product`**：如同时售卖同款手工成品，单向关联成品商品（自动触发材料包 ↔ 成品双向轻量互链，售罄自动隐藏）
-4. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 补齐日文和英文翻译（含标题、描述、选项名、配色名、`yarn.subtitle`、`kit.tools`、`kit.contents`）。
-5. 确认已勾选 **Online Store** 销售渠道，在手机（390）与桌面（1440）检查日/中/英三语展示与加购。
+1. 在后台 **Content → Metaobjects → 材料包 (`knit_kit`)** 新建条目，Handle 用简短英文（如 `yukichan-fluffy-scarf`，页面地址自动为 `/pages/kits/<handle>`）。
+2. 填写基础字段：
+   - **`title`**：作品标题
+   - **`summary`**：1–2 句话短简介（用于首屏副标题、卡片与 SEO 描述）
+   - **`cover`**：主封面图（同时作为列表卡与分享图）
+   - **`gallery`**：补充实拍图（平铺图、毛线＋成品合影等，选填）
+   - **`video_url`**：YouTube 官方教程链接（选填；留空自动隐藏视频区）
+   - **`tools`**：需自备的工具（如 `9mm 棒针`，选填）
+   - **`finished_product`**：如同时售卖同款手工成品，单向关联成品商品（自动触发材料包 ↔ 成品双向紧凑互链，售罄自动隐藏）
+   - **`description`**：关于这款作品的详细介绍（选填）
+3. 在 **`colorways`（配色方案）** 中直接点击新建「材料包配色 (`knit_kit_colorway`)」：
+   - 填 `name`（配色名，如 `霞光花园`）、`image`（该配色成品参考照）
+   - 依次填 `yarn_1` / `qty_1`（如选雪宝 `58` + 填 `2`）、`yarn_2` / `qty_2`（选雪宝 `63` + 填 `2`），最多支持 3 组毛线色号与团数
+   - **无需填价格或库存**：前台自动按真实毛线原价 × 团数实时合计，并在点击加购时把真实毛线加入购物车
+4. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 补齐日文和英文翻译（`knit_kit` 的 `title`/`summary`/`tools`/`description` 与每条 `knit_kit_colorway` 的 `name`）。
+5. 将 `knit_kit` 状态设为 **Active**，在手机（390）与桌面（1440）检查日/中/英三语展示、切配色联动与一键加购。
 
 ## 新增一款手工成品
 
