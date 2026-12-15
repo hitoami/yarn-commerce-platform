@@ -580,7 +580,7 @@
     "addon_choose": "Choose options",
     "addon_choose_label": "Choose options for {{ name }}",
     "addr_toggle": "Paste a Japanese address",
-    "addr_hint": "Paste a Japanese address from notes or chat to prefill checkout fields.",
+    "addr_hint": "Paste a copied Japanese address to prefill your shipping details at checkout.",
     "addr_input_label": "Paste address text",
     "addr_placeholder": "e.g. 〒150-0001 東京都渋谷区神宮前1-2-3 テストマンション201 山田花子 090-1234-5678",
     "addr_paste_btn": "Paste",
