@@ -21,14 +21,28 @@ if (!customElements.get('yarn-kit-video')) {
           iframe.allowFullscreen = true;
           iframe.referrerPolicy = 'strict-origin-when-cross-origin';
           if (iframe.style && typeof iframe.addEventListener === 'function') {
+            let settled = false;
             iframe.style.opacity = '0';
+            iframe.style.pointerEvents = 'none';
             iframe.style.transition = 'opacity 180ms ease';
+            const reveal = () => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(fallbackTimer);
+              iframe.style.opacity = '1';
+              iframe.style.pointerEvents = '';
+              trigger.remove?.();
+              iframe.focus?.({ preventScroll: true });
+            };
+            const fallbackTimer = setTimeout(reveal, 2500);
+            iframe.addEventListener('load', reveal, { once: true });
             iframe.addEventListener(
-              'load',
+              'error',
               () => {
-                iframe.style.opacity = '1';
-                trigger.remove?.();
-                iframe.focus?.({ preventScroll: true });
+                if (settled) return;
+                settled = true;
+                clearTimeout(fallbackTimer);
+                iframe.remove?.();
               },
               { once: true }
             );

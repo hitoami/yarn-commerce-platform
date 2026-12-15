@@ -398,7 +398,7 @@
       this.mobileMediaQuery.addEventListener('change', this.setHeaderHeight);
       this.onPageShow = (event) => {
         if (!event.persisted) return;
-        this.updateHeaderBounds();
+        this.currentScrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
         this.onScroll();
       };
       window.addEventListener('pageshow', this.onPageShow);
@@ -426,8 +426,27 @@
       this.updateHeaderBounds(height);
     }
 
+    measureHeaderTop() {
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if (!this.header.classList.contains('shopify-section-header-sticky') || scrollTop <= 0) {
+        return this.header.offsetTop || 0;
+      }
+      if (typeof this.headerBounds.top === 'number') {
+        return this.headerBounds.top;
+      }
+      let sibling = this.header.previousElementSibling;
+      while (sibling) {
+        const style = getComputedStyle(sibling);
+        if (style.display !== 'none' && style.position !== 'absolute' && style.position !== 'fixed') {
+          return Math.max(0, Math.round(sibling.getBoundingClientRect().bottom + scrollTop));
+        }
+        sibling = sibling.previousElementSibling;
+      }
+      return 0;
+    }
+
     updateHeaderBounds(height = this.header.offsetHeight) {
-      const top = this.header.offsetTop || 0;
+      const top = this.measureHeaderTop();
       const bottom = top + (height || 0);
       this.headerBounds = { top, bottom };
     }

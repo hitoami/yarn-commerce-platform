@@ -61,17 +61,22 @@
     const mobileQuery = window.matchMedia('(max-width: 749px)');
     const panel = lang.querySelector('.yarn-lang__panel');
     const summary = lang.querySelector('summary');
+    let focusTrapped = false;
     const syncState = () => {
       if (lang.open) {
         if (mobileQuery.matches) {
           window.YarnScrollLock?.lock(lang);
           if (typeof trapFocus === 'function' && panel) {
             trapFocus(panel, lang.querySelector('.yarn-lang__option[aria-current="true"]') || lang.querySelector('.yarn-lang__option') || panel, { preventScroll: true });
+            focusTrapped = true;
           }
         }
       } else {
         window.YarnScrollLock?.unlock(lang);
-        if (typeof removeTrapFocus === 'function') removeTrapFocus(null);
+        if (focusTrapped && typeof removeTrapFocus === 'function') {
+          focusTrapped = false;
+          removeTrapFocus(null);
+        }
       }
     };
     lang.addEventListener('toggle', syncState);

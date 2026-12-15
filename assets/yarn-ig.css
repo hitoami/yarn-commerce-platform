@@ -1,5 +1,5 @@
 /* Instagram 融合模块：首页竖屏胶片（01）、/pages/ig 极简货架（02）、精修版灯箱（03）与毛线 PDP 反查（04）。 */
-html.yig-lightbox-open {
+html.yig-lightbox-open body {
   overflow: hidden;
 }
 

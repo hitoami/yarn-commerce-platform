@@ -51,17 +51,31 @@ class CartDrawer extends HTMLElement {
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inner = this.querySelector('.drawer__inner');
+    const wasActive = this.classList.contains('active');
+    this._cancelFocusWait?.();
 
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         this.classList.add('animate', 'active');
-        if (reducedMotion || !inner) {
+        if (wasActive || reducedMotion || !inner) {
           finishFocus();
         } else {
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            this._cancelFocusWait?.();
+            finishFocus();
+          };
           const onEnd = (e) => {
             if (e.target !== inner || e.propertyName !== 'transform') return;
+            done();
+          };
+          const fallbackTimer = setTimeout(done, 260);
+          this._cancelFocusWait = () => {
+            clearTimeout(fallbackTimer);
             inner.removeEventListener('transitionend', onEnd);
-            finishFocus();
+            this._cancelFocusWait = null;
           };
           inner.addEventListener('transitionend', onEnd);
         }
@@ -75,6 +89,7 @@ class CartDrawer extends HTMLElement {
   }
 
   close() {
+    this._cancelFocusWait?.();
     this.classList.remove('active');
     removeTrapFocus(this.activeElement?.isConnected ? this.activeElement : document.getElementById('cart-icon-bubble'));
     const unlock = () => {

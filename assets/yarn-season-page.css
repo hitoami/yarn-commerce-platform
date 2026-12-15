@@ -95,7 +95,7 @@
 }
 
 /* Full-screen viewer (#181): dark backdrop, photo shown whole (contain), swipe track with snap, counter, ‹ ›, thumbnails */
-.yx-lightbox-open, .yx-lightbox-open body { overflow: hidden; }
+.yx-lightbox-open body { overflow: hidden; }
 .yx-lightbox { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--yarn-text-heading); color: var(--yarn-text-inverse); overscroll-behavior: contain; }
 .yx-lightbox::backdrop { background: var(--yarn-text-heading); }
 .yx-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }

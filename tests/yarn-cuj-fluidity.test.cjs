@@ -7,14 +7,21 @@ const read = (path) => fs.readFileSync(path, 'utf8');
 
 test('CUJ 1: global foundation enforces app-like touch ergonomics, scroll stability and non-fixed gradient paint', () => {
   const foundation = read('assets/yarn-foundation.css');
+  const igCss = read('assets/yarn-ig.css');
+  const seasonCss = read('assets/yarn-season-page.css');
   assert.match(foundation, /scrollbar-gutter:\s*stable/);
   assert.match(foundation, /touch-action:\s*manipulation/);
   assert.match(foundation, /-webkit-tap-highlight-color:\s*transparent/);
   assert.match(foundation, /\.gradient\s*\{[^}]*background-attachment:\s*scroll/);
-  assert.match(foundation, /html\.yarn-scroll-locked,\s*body\.yarn-scroll-locked\s*\{[^}]*overscroll-behavior:\s*none/);
+  // Scroll lock MUST target body only (never html) so position:sticky headers stay pinned at top:0 on scrolled pages.
+  assert.doesNotMatch(foundation, /html\.yarn-scroll-locked/);
+  assert.match(foundation, /body\.yarn-scroll-locked\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*none/);
+  assert.doesNotMatch(igCss, /html\.yig-lightbox-open\s*\{/);
+  assert.match(igCss, /html\.yig-lightbox-open body\s*\{[^}]*overflow:\s*hidden/);
+  assert.doesNotMatch(seasonCss, /\.yx-lightbox-open,\s*\.yx-lightbox-open body/);
 });
 
-test('CUJ 1: YarnScrollLock reference-counts multiple owners and clears on bfcache pageshow', () => {
+test('CUJ 1: YarnScrollLock reference-counts multiple owners, locks body only, and clears on bfcache pageshow', () => {
   const globalJs = read('assets/global.js');
   const lockSource = globalJs.slice(0, globalJs.indexOf('function getFocusableElements'));
   const htmlClasses = new Set();
@@ -23,9 +30,9 @@ test('CUJ 1: YarnScrollLock reference-counts multiple owners and clears on bfcac
   let pageshowHandler = null;
   let clientWidth = 1200;
 
-  const makeClassList = (set) => ({
-    add: (...names) => names.forEach((n) => { set.add(n); if (n === 'yarn-scroll-locked') clientWidth = 1215; }),
-    remove: (...names) => names.forEach((n) => { set.delete(n); if (n === 'yarn-scroll-locked') clientWidth = 1200; }),
+  const makeClassList = (set, affectsWidth) => ({
+    add: (...names) => names.forEach((n) => { set.add(n); if (affectsWidth && n === 'yarn-scroll-locked') clientWidth = 1215; }),
+    remove: (...names) => names.forEach((n) => { set.delete(n); if (affectsWidth && n === 'yarn-scroll-locked') clientWidth = 1200; }),
     contains: (n) => set.has(n),
   });
 
@@ -36,14 +43,14 @@ test('CUJ 1: YarnScrollLock reference-counts multiple owners and clears on bfcac
     document: {
       documentElement: {
         get clientWidth() { return clientWidth; },
-        classList: makeClassList(htmlClasses),
+        classList: makeClassList(htmlClasses, false),
         style: {
           setProperty: (k, v) => props.set(k, v),
           removeProperty: (k) => props.delete(k),
         },
       },
       body: {
-        classList: makeClassList(bodyClasses),
+        classList: makeClassList(bodyClasses, true),
       },
     },
   };
@@ -53,25 +60,26 @@ test('CUJ 1: YarnScrollLock reference-counts multiple owners and clears on bfcac
 
   lock.lock('drawer');
   assert.equal(lock.isLocked(), true);
-  assert.equal(htmlClasses.has('yarn-scroll-locked'), true);
+  assert.equal(htmlClasses.has('yarn-scroll-locked'), false);
+  assert.equal(bodyClasses.has('yarn-scroll-locked'), true);
   assert.equal(props.get('--scrollbar-comp'), '15px');
 
   // Nested lock/unlock keeps scroll locked until all owners release
   lock.lock('modal');
   lock.unlock('drawer');
   assert.equal(lock.isLocked(), true);
-  assert.equal(htmlClasses.has('yarn-scroll-locked'), true);
+  assert.equal(bodyClasses.has('yarn-scroll-locked'), true);
 
   lock.unlock('modal');
   assert.equal(lock.isLocked(), false);
-  assert.equal(htmlClasses.has('yarn-scroll-locked'), false);
+  assert.equal(bodyClasses.has('yarn-scroll-locked'), false);
   assert.equal(props.has('--scrollbar-comp'), false);
 
   // Persisted bfcache restore forcibly clears stale locks
   lock.lock('stale-overlay');
   pageshowHandler({ persisted: true });
   assert.equal(lock.isLocked(), false);
-  assert.equal(htmlClasses.has('yarn-scroll-locked'), false);
+  assert.equal(bodyClasses.has('yarn-scroll-locked'), false);
 });
 
 test('CUJ 1: desktop sticky header avoids layout height shifts and never traps fixed mega-menu scrims', () => {
@@ -227,4 +235,47 @@ test('CUJ 4: Cart 1->0 removal, scroll preservation, per-line debounce, mobile t
   assert.match(addrJs, /event\.key !== 'Enter' \|\| event\.isComposing \|\| event\.keyCode === 229/);
   assert.match(addrJs, /addEventListener\('compositionend'/);
   assert.match(addrJs, /const fastStored = readStoredAddress\(cachedCartToken\)/);
+});
+
+test('Review regressions: drawer empty-space click, sticky header bounds on bfcache, null variant subscribers, cart focus, lang trap, kit video fallback', () => {
+  const globalJs = read('assets/global.js');
+  const drawerLiquid = read('snippets/yarn-header-drawer.liquid');
+  const headerLiquid = read('sections/header.liquid');
+  const pricePerItem = read('assets/price-per-item.js');
+  const recipientForm = read('assets/recipient-form.js');
+  const cartDrawerJs = read('assets/cart-drawer.js');
+  const langSwitch = read('snippets/yarn-language-switch.liquid');
+  const kitVideoJs = read('assets/yarn-kit-video.js');
+  const cardsCss = read('assets/yarn-cards.css');
+
+  // Major #2: #menu-drawer has tabindex="-1" and onFocusOut ignores blurs to document.body
+  assert.match(drawerLiquid, /id="menu-drawer"[^>]*tabindex="-1"/);
+  assert.match(globalJs, /active !== document\.body/);
+
+  // Major #3: sticky header does not poison headerBounds.top with sticky offsetTop on ResizeObserver / bfcache pageshow
+  assert.match(headerLiquid, /measureHeaderTop\(\)/);
+  assert.match(headerLiquid, /!this\.header\.classList\.contains\('shopify-section-header-sticky'\) \|\| scrollTop <= 0/);
+  const pageshowBlock = headerLiquid.slice(headerLiquid.indexOf('this.onPageShow ='), headerLiquid.indexOf("window.addEventListener('pageshow'"));
+  assert.doesNotMatch(pageshowBlock, /updateHeaderBounds/);
+
+  // Minor #1: variantChange subscribers guard null variant
+  assert.match(pricePerItem, /if \(!event\.data\.variant\) return;/);
+  assert.match(recipientForm, /event\.data\.sectionId === this\.dataset\.sectionId && event\.data\.variant/);
+
+  // Minor #2: CartDrawer restores focus when re-rendered while already .active
+  assert.match(cartDrawerJs, /const wasActive = this\.classList\.contains\('active'\)/);
+  assert.match(cartDrawerJs, /if \(wasActive \|\| reducedMotion \|\| !inner\)/);
+
+  // Minor #3: Language switch only removes focus trap when it set one
+  assert.match(langSwitch, /let focusTrapped = false/);
+  assert.match(langSwitch, /if \(focusTrapped && typeof removeTrapFocus === 'function'\)/);
+
+  // Minor #4: Kit video does not swallow clicks while loading and has fallback + error cleanup
+  assert.match(kitVideoJs, /iframe\.style\.pointerEvents = 'none'/);
+  assert.match(kitVideoJs, /setTimeout\(reveal,\s*2500\)/);
+  assert.match(kitVideoJs, /addEventListener\(\s*'error'/);
+
+  // Minor #5: Card media avoids per-card GPU layer promotion via translateZ(0)
+  const cardMediaRule = cardsCss.match(/\.yx-product-card__media\s*\{([^}]*)\}/)?.[1] || '';
+  assert.doesNotMatch(cardMediaRule, /translateZ\(0\)/);
 });

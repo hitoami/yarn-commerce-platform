@@ -7,16 +7,15 @@ window.YarnScrollLock = (() => {
     const body = document.body;
     if (!body) return;
     if (owners.size > 0) {
-      if (!html.classList.contains('yarn-scroll-locked')) {
+      if (!body.classList.contains('yarn-scroll-locked')) {
         const beforeWidth = html.clientWidth;
-        html.classList.add('yarn-scroll-locked');
+        // Lock body only (never html): setting overflow:hidden on html stops body's overflow from propagating to the viewport and pushes position:sticky headers off-screen by -scrollY.
         body.classList.add('yarn-scroll-locked');
         // Compensate only if hiding the scrollbar actually widened the layout viewport (zero double-padding with scrollbar-gutter: stable).
         const shift = Math.max(0, html.clientWidth - beforeWidth);
         if (shift > 0) html.style.setProperty('--scrollbar-comp', `${shift}px`);
       }
     } else {
-      html.classList.remove('yarn-scroll-locked');
       body.classList.remove('yarn-scroll-locked');
       html.style.removeProperty('--scrollbar-comp');
     }
@@ -540,8 +539,15 @@ class MenuDrawer extends HTMLElement {
 
   onFocusOut() {
     setTimeout(() => {
-      if (this.mainDetailsToggle.hasAttribute('open') && !this.mainDetailsToggle.contains(document.activeElement))
+      const active = document.activeElement;
+      if (
+        this.mainDetailsToggle.hasAttribute('open') &&
+        active &&
+        active !== document.body &&
+        !this.mainDetailsToggle.contains(active)
+      ) {
         this.closeMenuDrawer(null, false);
+      }
     });
   }
 

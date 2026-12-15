@@ -10,12 +10,9 @@ html {
 .gradient {
   background-attachment: scroll;
 }
-html.yarn-scroll-locked,
 body.yarn-scroll-locked {
   overflow: hidden;
   overscroll-behavior: none;
-}
-body.yarn-scroll-locked {
   padding-right: var(--scrollbar-comp, 0px);
 }
 :where(.quantity__input, .yp-sticky__qty span, .yk-step input, .yx-card-buy__qty input) {
