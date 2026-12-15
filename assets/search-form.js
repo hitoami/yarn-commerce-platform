@@ -5,13 +5,23 @@ class SearchForm extends HTMLElement {
     this.resetButton = this.querySelector('button[type="reset"]');
 
     if (this.input) {
+      this.isComposing = false;
       this.input.form.addEventListener('reset', this.onFormReset.bind(this));
-      this.input.addEventListener(
-        'input',
-        debounce((event) => {
-          this.onChange(event);
-        }, 300).bind(this)
-      );
+      const debouncedChange = debounce((event) => {
+        if (this.isComposing) return;
+        this.onChange(event);
+      }, 300);
+      this.input.addEventListener('compositionstart', () => {
+        this.isComposing = true;
+      });
+      this.input.addEventListener('compositionend', (event) => {
+        this.isComposing = false;
+        this.onChange(event);
+      });
+      this.input.addEventListener('input', (event) => {
+        if (event.isComposing || this.isComposing) return;
+        debouncedChange(event);
+      });
     }
   }
 

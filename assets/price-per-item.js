@@ -19,6 +19,7 @@ if (!customElements.get('price-per-item')) {
       connectedCallback() {
         // Update variantId if variant is switched on product page
         this.variantIdChangedUnsubscriber = subscribe(PUB_SUB_EVENTS.variantChange, (event) => {
+          if (!event.data.variant) return;
           this.variantId = event.data.variant.id.toString();
           this.getVolumePricingArray();
         });

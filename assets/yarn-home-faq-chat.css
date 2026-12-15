@@ -12,8 +12,13 @@
 /* 问题按钮自动换行，全部问题一眼可见（锦晨 2026-11-14：可以多折几行）。 */
 .yarn-faq-chat__chips { display: flex; flex-wrap: wrap; gap: var(--yarn-space-2); padding: 2px 0; }
 .yarn-faq-chat__chips[hidden] { display: none; }
+/* Prevent post-load CLS collapse: when JS is enabled, frame-1 layout matches hydrated single-bubble tab view. */
+.js .yarn-faq-chat:not(.is-ready) .yarn-faq-chat__chips[hidden] { display: flex; }
+.js .yarn-faq-chat:not(.is-ready) .yarn-faq-chat__bubble:nth-child(n + 2) { display: none; }
 .yarn-faq-chat__chip { flex: none; min-height: var(--yarn-touch); padding: 0 16px; border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-pill); background: var(--yarn-bg-surface); color: var(--yarn-text-heading); font: 500 var(--yarn-fs-14)/1.3 var(--yarn-body); white-space: nowrap; cursor: pointer; transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease; }
-.yarn-faq-chat__chip:hover { border-color: var(--yarn-text-heading); }
+@media (hover: hover) {
+  .yarn-faq-chat__chip:hover { border-color: var(--yarn-text-heading); }
+}
 .yarn-faq-chat__chip[aria-selected='true'] { border-color: var(--yarn-text-primary); background: var(--yarn-text-primary); color: var(--yarn-text-inverse); }
 .yarn-faq-chat__chip:focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 3px; }
 
@@ -41,12 +46,6 @@
 .yarn-faq-chat__line-cta:focus-visible, .yarn-faq-chat__all:focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 4px; }
 /* 手机上扫自己屏幕上的码没有意义，二维码只在桌面显示。 */
 .yarn-faq-chat__qr { display: none; }
-
-/* 与上方品牌介绍连成一块：共用页面底色、去掉顶部留白，并且不参与首页区块交替色带的计数（见 yarn-home-mobile.css Issue 336）。 */
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:has(.hitoami-story) + .shopify-section:has(.yarn-home-guide--cat) { background: var(--yarn-bg-page); padding-top: 0; }
-/* 品牌介绍落在偶数位（淡陶土色带）时，常见问题跟着用色带，里面的浅色面板改白面。 */
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:nth-child(even of :not(:has(.hitoami-hero, yarn-scroll-cat, .yarn-home-guide--cat))):has(.hitoami-story) + .shopify-section:has(.yarn-home-guide--cat) { background: var(--yarn-bg-band); }
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:nth-child(even of :not(:has(.hitoami-hero, yarn-scroll-cat, .yarn-home-guide--cat))):has(.hitoami-story) + .shopify-section:has(.yarn-home-guide--cat) > * { --yarn-bg-band: var(--yarn-bg-surface); }
 
 @media (min-width: 750px) {
   .yarn-home-guide--cat .yarn-faq-chat__note { font-size: var(--yarn-fs-15); }

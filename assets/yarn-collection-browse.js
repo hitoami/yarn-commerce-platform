@@ -164,49 +164,34 @@
     let items = [];
     let limit = step;
 
+    section._ycbAbort?.abort();
+    const controller = new AbortController();
+    section._ycbAbort = controller;
+    const { signal } = controller;
+
     section.querySelectorAll('[data-ycb-js]').forEach((node) => { if (node !== reveal) node.hidden = false; });
     section.querySelector('[data-ycb-next]')?.remove();
     section.querySelectorAll('.ycb-grid__item--later').forEach((li) => li.classList.remove('ycb-grid__item--later'));
 
-    function positionPopover(menu) {
-      const pop = menu.querySelector('.yfb__popover');
-      const trigger = menu.querySelector('.yfb__trigger');
-      if (!pop || !trigger) return;
-      if (window.innerWidth <= 749) { pop.style.top = ''; pop.style.left = ''; pop.style.right = ''; return; }
-      const rect = trigger.getBoundingClientRect();
-      if (rect.bottom < 0 || rect.top > window.innerHeight) { menu.open = false; return; }
-      pop.style.top = `${Math.round(rect.bottom + 8)}px`;
-      if (menu.dataset.yfbMenu === 'sort') {
-        pop.style.left = 'auto';
-        pop.style.right = `${Math.max(16, Math.round(window.innerWidth - rect.right))}px`;
-      } else {
-        pop.style.right = 'auto';
-        const w = pop.offsetWidth || 264;
-        pop.style.left = `${Math.max(16, Math.min(Math.round(rect.left), window.innerWidth - w - 16))}px`;
-      }
-    }
-    const syncOpenPopover = () => { const open = menus.find((m) => m.open); if (open) positionPopover(open); };
-    // One open popover at a time + click outside / Escape closes
-    // iOS clips position:fixed popovers inside the overflow-x filter row; the top layer escapes any ancestor clip.
-    menus.forEach((menu) => {
-      const pop = menu.querySelector('.yfb__popover');
-      if (pop?.showPopover) pop.popover = 'manual';
-      menu.addEventListener('toggle', () => {
-        if (pop?.popover) pop.togglePopover(menu.open);
-        if (!menu.open) return;
-        menus.forEach((other) => { if (other !== menu) other.open = false; });
-        positionPopover(menu);
+    const filterBar = window.YarnFilterBar?.bind(section, {
+      menus,
+      scroller: section.querySelector('[data-yfb-filters]'),
+      signal,
+    });
+    if (!filterBar) {
+      menus.forEach((menu) => {
+        menu.addEventListener('toggle', () => {
+          if (!menu.open) return;
+          menus.forEach((other) => { if (other !== menu) other.open = false; });
+        }, { signal });
       });
-    });
-    window.addEventListener('scroll', syncOpenPopover, { passive: true });
-    window.addEventListener('resize', syncOpenPopover, { passive: true });
-    section.querySelector('[data-yfb-filters]')?.addEventListener('scroll', syncOpenPopover, { passive: true });
-    document.addEventListener('click', (event) => {
-      if (!event.target.closest('[data-yfb-menu]')) menus.forEach((m) => { m.open = false; });
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') menus.forEach((m) => { m.open = false; });
-    });
+      document.addEventListener('click', (event) => {
+        if (!event.target.closest('[data-yfb-menu]')) menus.forEach((m) => { m.open = false; });
+      }, { signal });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') menus.forEach((m) => { m.open = false; });
+      }, { signal });
+    }
 
     section.querySelectorAll('[data-ycb-sort-opt]').forEach((link) => link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -236,12 +221,14 @@
     let restLoading = null;
     let restLoaded = false;
 
-    async function loadRest() {
+    async function loadRest({ blocking = false } = {}) {
       const pages = Number(grid.dataset.ycbPages) || 1;
       if (pages <= 1 || restLoaded) return true;
       if (restLoading) return restLoading;
       showLoadError(false);
-      grid.setAttribute('aria-busy', 'true');
+      // Only dim/block clicks when a filter is active or the user explicitly asked to retry; keep page-1 products immediately clickable during passive prefetch.
+      const shouldBlock = blocking || isFiltered(state);
+      if (shouldBlock) grid.setAttribute('aria-busy', 'true');
       restLoading = Promise.all(Array.from({ length: pages - 1 }, async (_, index) => {
         const url = new URL(window.location.href);
         url.searchParams.set('page', String(index + 2));
@@ -258,6 +245,7 @@
         grid.append(...lis);
         items = items.concat(lis.map(readItem));
         restLoaded = true;
+        window.YarnFavorites?.render?.();
         return true;
       }).catch(() => {
         // Keep page 1 products intact and show a visible retry prompt.
@@ -446,31 +434,49 @@
         nearGrid.append(copy);
       });
       near.hidden = relaxed.length === 0;
+      if (relaxed.length > 0) window.YarnFavorites?.render?.();
     }
 
-    function syncUrl() {
+    function syncUrl({ push = false } = {}) {
       let params = writeState(new URLSearchParams(window.location.search), state);
       if (state.inStock) params.set(STOCK_KEY, '1'); else params.delete(STOCK_KEY);
       if (state.priceBand) params = applyBand(params, state.priceBand);
       else PRICE_KEYS.forEach((k) => params.delete(k));
-      window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+      const nextUrl = `${window.location.pathname}${params.size ? `?${params}` : ''}`;
+      if (push && nextUrl !== `${window.location.pathname}${window.location.search}`) {
+        window.history.pushState(null, '', nextUrl);
+      } else {
+        window.history.replaceState(null, '', nextUrl);
+      }
     }
 
-    function render() {
+    function render({ sync = true, push = false } = {}) {
       const baseCounts = getBaseCounts();
       const counts = isFiltered(state) ? countOptions(items, state) : baseCounts;
       renderHead();
       renderCircles(baseCounts);
       renderMenus(counts, baseCounts);
       renderList(renderActive());
-      syncUrl();
+      if (sync) syncUrl({ push });
     }
 
-    function update(change) {
+    function update(change, options) {
       state = { ...state, ...change };
       limit = step;
-      render();
+      render(options);
     }
+
+    window.addEventListener('popstate', () => {
+      const nextParams = new URLSearchParams(window.location.search);
+      state = {
+        ...readState(nextParams),
+        inStock: nextParams.get(STOCK_KEY) === '1',
+        priceBand: activeBand(nextParams, priceBands) || '',
+      };
+      limit = step;
+      filterBar?.closeAll();
+      render({ sync: false });
+    }, { signal });
 
     reveal?.addEventListener('click', () => {
       const before = limit;
@@ -491,8 +497,8 @@
         facets[group] = [value];
         entry = token;
       }
-      menus.forEach((m) => { m.open = false; });
-      update({ facets, beginner: false, entry, inStock: false, priceBand: '' });
+      filterBar ? filterBar.closeAll() : menus.forEach((m) => { m.open = false; });
+      update({ facets, beginner: false, entry, inStock: false, priceBand: '' }, { push: true });
     }));
 
     section.querySelectorAll('[data-ycb-opt]').forEach((button) => button.addEventListener('click', () => {
@@ -521,7 +527,7 @@
     section.querySelectorAll('[data-ycb-load-retry]').forEach((button) => button.addEventListener('click', async () => {
       const restoreFocus = document.activeElement === button;
       button.disabled = true;
-      const complete = await loadRest();
+      const complete = await loadRest({ blocking: true });
       if (complete) render();
       else button.closest('[data-ycb-load-error]')?.scrollIntoView?.({ block: 'nearest' });
       button.disabled = false;
@@ -532,6 +538,10 @@
     }));
 
     render();
+    const currentCircle = section.querySelector('.ycb-circle.is-current');
+    if (currentCircle && window.innerWidth < 750) {
+      currentCircle.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'instant' });
+    }
     if (Number(grid.dataset.ycbPages) > 1) loadRest().then((complete) => { if (complete) render(); });
   }
 

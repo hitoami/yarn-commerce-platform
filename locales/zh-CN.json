@@ -580,7 +580,7 @@
     "addon_choose": "选规格",
     "addon_choose_label": "选择 {{ name }} 的规格",
     "addr_toggle": "粘贴整段地址（一键识别填表）",
-    "addr_hint": "粘贴备忘录或微信里的整段日本地址，去结账时自动填入收货表单。",
+    "addr_hint": "直接粘贴复制好的日本地址，结账时自动填入收货信息。",
     "addr_input_label": "粘贴完整地址文本",
     "addr_placeholder": "例：〒150-0001 東京都渋谷区神宮前1-2-3 さくらマンション305 李华 090-1234-5678",
     "addr_paste_btn": "一键粘贴",

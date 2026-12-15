@@ -1,6 +1,7 @@
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-filter-bar.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-search.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'yarn-filter-bar.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'yarn-search.js' | asset_url }}" defer="defer"></script>
 {%- comment -%}
   #149 搜索结果按「毛线 / 材料包 / 手工成品」分组，并在结果上方接入与 Collection 页一致的 6 维度单行胶囊筛选条与胶囊排序。

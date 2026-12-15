@@ -37,7 +37,7 @@ if (!customElements.get('recipient-form')) {
         });
 
         this.variantChangeUnsubscriber = subscribe(PUB_SUB_EVENTS.variantChange, (event) => {
-          if (event.data.sectionId === this.dataset.sectionId) {
+          if (event.data.sectionId === this.dataset.sectionId && event.data.variant) {
             this.currentProductVariantId = event.data.variant.id.toString();
           }
         });

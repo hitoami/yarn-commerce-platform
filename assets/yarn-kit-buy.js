@@ -39,6 +39,14 @@ class YarnKitPage extends HTMLElement {
 
     const initial = this.radios.find((r) => r.checked) || this.radios[0];
     if (initial) this.selectColorway(initial.value, { skipImage: true });
+
+    window.addEventListener?.('pageshow', (event) => {
+      if (!event.persisted) return;
+      this.busy = false;
+      this.uncertain = false;
+      this.radios.forEach((r) => { r.disabled = false; });
+      this.syncButton(this.radios.find((r) => r.value === this.activeIndex));
+    });
   }
 
   selectColorway(index, opts = {}) {
@@ -59,7 +67,8 @@ class YarnKitPage extends HTMLElement {
       if (radio.dataset.imageSrcset) this.heroImg.srcset = radio.dataset.imageSrcset;
       if (radio.dataset.imageAlt) this.heroImg.alt = radio.dataset.imageAlt;
       this.thumbs.forEach((t) => {
-        t.classList.toggle('is-active', t.dataset.thumbKey === `cw-${this.activeIndex}`);
+        const matched = t.dataset.thumbKey === `cw-${this.activeIndex}` || t.dataset.imageSrc === radio.dataset.imageSrc;
+        t.classList.toggle('is-active', matched);
       });
     }
 
@@ -141,14 +150,15 @@ class YarnKitPage extends HTMLElement {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     let confirmed = false;
+    let postStarted = false;
 
     try {
       // Preflight: GET /cart.js to combine existing cart quantities with kit demand (prevents silent short-adds).
       const cartRes = await fetch(`${this.cartUrlBase()}.js`, {
         headers: { Accept: 'application/json' },
         signal: controller.signal,
-      });
-      if (cartRes.ok) {
+      }).catch(() => null);
+      if (cartRes && cartRes.ok) {
         const cartData = await cartRes.json().catch(() => null);
         if (cartData && Array.isArray(cartData.items)) {
           const inCartById = new Map();
@@ -193,6 +203,7 @@ class YarnKitPage extends HTMLElement {
         drawer.setActiveElement?.(button);
       }
 
+      postStarted = true;
       const response = await fetch(`${this.addUrlBase()}.js`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -223,9 +234,11 @@ class YarnKitPage extends HTMLElement {
     } catch {
       if (confirmed && this.cartLink) {
         window.location.assign(this.cartLink.href);
-      } else {
+      } else if (postStarted) {
         this.uncertain = true;
         this.showStatus(this.dataset.uncertain || '', { showCartLink: true });
+      } else {
+        this.showStatus(this.dataset.error || '', { showCartLink: false });
       }
     } finally {
       clearTimeout(timeout);

@@ -3,8 +3,11 @@ class CartDrawer extends HTMLElement {
     super();
 
     this.addEventListener('keyup', (evt) => evt.code === 'Escape' && this.close());
-    this.querySelector('#CartDrawer-Overlay').addEventListener('click', this.close.bind(this));
+    this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
     this.setHeaderCartIconAccessibility();
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && this.classList.contains('active')) this.close();
+    });
   }
 
   setHeaderCartIconAccessibility() {
@@ -25,29 +28,61 @@ class CartDrawer extends HTMLElement {
     });
   }
 
+  trapDrawerFocus() {
+    if (!this.classList.contains('active')) return;
+    const containerToTrapFocusOn = this.classList.contains('is-empty')
+      ? this.querySelector('.drawer__inner-empty')
+      : document.getElementById('CartDrawer');
+    const focusElement = this.querySelector('.drawer__inner') || this.querySelector('.drawer__close');
+    if (containerToTrapFocusOn && focusElement) {
+      trapFocus(containerToTrapFocusOn, focusElement, { preventScroll: true });
+    }
+  }
+
   open(triggeredBy) {
-    if (this.classList.contains('active')) return;
+    if (this.classList.contains('active')) {
+      if (!this.contains(document.activeElement)) this.trapDrawerFocus();
+      return;
+    }
     if (triggeredBy) this.setActiveElement(triggeredBy);
     const cartDrawerNote = this.querySelector('[id^="Details-"] summary');
     if (cartDrawerNote && !cartDrawerNote.hasAttribute('role')) this.setSummaryAccessibility(cartDrawerNote);
-    // here the animation doesn't seem to always get triggered. A timeout seem to help
-    setTimeout(() => {
-      this.classList.add('animate', 'active');
-    });
 
-    this.addEventListener(
-      'transitionend',
-      () => {
-        const containerToTrapFocusOn = this.classList.contains('is-empty')
-          ? this.querySelector('.drawer__inner-empty')
-          : document.getElementById('CartDrawer');
-        const focusElement = this.querySelector('.drawer__inner') || this.querySelector('.drawer__close');
-        trapFocus(containerToTrapFocusOn, focusElement);
-      },
-      { once: true },
-    );
-
+    clearTimeout(this.unlockTimer);
+    window.YarnScrollLock?.lock(this);
     document.body.classList.add('overflow-hidden');
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const inner = this.querySelector('.drawer__inner');
+    this._cancelFocusWait?.();
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        this.classList.add('animate', 'active');
+        if (reducedMotion || !inner) {
+          this.trapDrawerFocus();
+        } else {
+          let settled = false;
+          const done = () => {
+            if (settled) return;
+            settled = true;
+            this._cancelFocusWait?.();
+            this.trapDrawerFocus();
+          };
+          const onEnd = (e) => {
+            if (e.target !== inner || e.propertyName !== 'transform') return;
+            done();
+          };
+          const fallbackTimer = setTimeout(done, 260);
+          this._cancelFocusWait = () => {
+            clearTimeout(fallbackTimer);
+            inner.removeEventListener('transitionend', onEnd);
+            this._cancelFocusWait = null;
+          };
+          inner.addEventListener('transitionend', onEnd);
+        }
+      });
+    });
 
     // cart-drawer-items is a CartItems subclass that extends createViewEventElement.
     // Its `view-event-trigger="manual"` skips auto-dispatch on connect; we fire
@@ -56,9 +91,21 @@ class CartDrawer extends HTMLElement {
   }
 
   close() {
+    this._cancelFocusWait?.();
     this.classList.remove('active');
-    removeTrapFocus(this.activeElement);
-    document.body.classList.remove('overflow-hidden');
+    removeTrapFocus(this.activeElement?.isConnected ? this.activeElement : document.getElementById('cart-icon-bubble'));
+    const unlock = () => {
+      if (this.classList.contains('active')) return;
+      document.body.classList.remove('overflow-hidden');
+      window.YarnScrollLock?.unlock(this);
+    };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    clearTimeout(this.unlockTimer);
+    if (reducedMotion) {
+      unlock();
+    } else {
+      this.unlockTimer = setTimeout(unlock, 220);
+    }
   }
 
   setSummaryAccessibility(cartDrawerNote) {
@@ -77,26 +124,30 @@ class CartDrawer extends HTMLElement {
   }
 
   renderContents(parsedState) {
-    this.querySelector('.drawer__inner').classList.contains('is-empty') &&
-      this.querySelector('.drawer__inner').classList.remove('is-empty');
+    const snap = window.YarnCartUI?.snapshot(this);
+    this.classList.remove('is-empty');
+    this.querySelector('.drawer__inner')?.classList.remove('is-empty');
     this.productId = parsedState.id;
     this.getSectionsToRender().forEach((section) => {
       const sectionElement = section.selector
         ? document.querySelector(section.selector)
         : document.getElementById(section.id);
 
-      if (!sectionElement) return;
-      sectionElement.innerHTML = this.getSectionInnerHTML(parsedState.sections[section.id], section.selector);
+      if (!sectionElement || !parsedState.sections?.[section.id]) return;
+      const nextHtml = this.getSectionInnerHTML(parsedState.sections[section.id], section.selector);
+      if (nextHtml !== null) sectionElement.innerHTML = nextHtml;
     });
 
+    window.YarnCartUI?.restore(this, snap);
+
     setTimeout(() => {
-      this.querySelector('#CartDrawer-Overlay').addEventListener('click', this.close.bind(this));
+      this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
       this.open();
     });
   }
 
   getSectionInnerHTML(html, selector = '.shopify-section') {
-    return new DOMParser().parseFromString(html, 'text/html').querySelector(selector).innerHTML;
+    return new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.innerHTML ?? null;
   }
 
   getSectionsToRender() {

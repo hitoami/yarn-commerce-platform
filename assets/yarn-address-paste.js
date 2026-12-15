@@ -846,6 +846,7 @@
       }
       return;
     }
+    widgets.forEach((w) => { w.dataset.addrHydrated = '1'; });
     if (!hasRawStoredEntry()) {
       updateLinkages(null);
       widgets.forEach((w) => {
@@ -853,6 +854,11 @@
         applyWidgetState(w, defaultState, null);
       });
       return;
+    }
+    // Synchronously apply cached-token address in the same frame to prevent empty -> ready CLS flash after cart updates.
+    if (cachedCartToken) {
+      const fastStored = readStoredAddress(cachedCartToken);
+      if (fastStored) syncAllWidgets(fastStored, null, cachedCartToken);
     }
     const token = await resolveCartToken(forceTokenCheck);
     const stored = readStoredAddress(token);
@@ -871,6 +877,7 @@
     document.querySelectorAll('[data-addr-pending="1"]').forEach((btn) => {
       delete btn.dataset.addrPending;
       btn.disabled = false;
+      btn.removeAttribute('aria-busy');
     });
   }
 
@@ -882,8 +889,11 @@
     window.__yarnAddressPasteInit = true;
     hydrateWidgets();
 
-    // Restore checkout button if user navigates back from Checkout via bfcache (iOS swipe-back / Firefox)
-    window.addEventListener('pageshow', restorePendingCheckoutButtons);
+    // Restore checkout button & re-sync cart token if user navigates back from Checkout via bfcache (iOS swipe-back / Firefox)
+    window.addEventListener('pageshow', (event) => {
+      restorePendingCheckoutButtons();
+      if (event.persisted) hydrateWidgets(true);
+    });
     window.addEventListener('pagehide', restorePendingCheckoutButtons);
 
     if (typeof MutationObserver === 'function') {
@@ -898,7 +908,7 @@
           const widget = host.querySelector('[data-yarn-addr-paste]');
           if (widget && !widget.dataset.addrHydrated) {
             widget.dataset.addrHydrated = '1';
-            hydrateWidgets();
+            hydrateWidgets(false);
           }
         }).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
       };
@@ -919,13 +929,14 @@
       if (!input) return;
       const widget = input.closest('[data-yarn-addr-paste]');
       if (!widget || widget.dataset.addrState !== 'empty') return;
+      if (event.relatedTarget?.closest?.('[data-addr-paste-btn], [data-addr-use-saved], [data-addr-clear]')) return;
       if (input.value.trim()) {
         runParse(widget);
       }
     });
 
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter') return;
+      if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
       const field = event.target.closest?.('[data-addr-field]');
       if (!field) return;
       event.preventDefault();
@@ -938,15 +949,23 @@
       }
     });
 
+    const syncEditedField = (field) => {
+      const widget = field.closest('[data-yarn-addr-paste]');
+      if (!widget) return;
+      getWidgetGuard(widget).invalidate();
+      const addr = readFieldsFromWidget(widget);
+      resolveCartToken().then((token) => syncAllWidgets(addr, widget, token, { keepFields: true }));
+    };
+
     document.addEventListener('input', (event) => {
+      if (event.isComposing) return;
       const field = event.target.closest?.('[data-addr-field]');
-      if (field) {
-        const widget = field.closest('[data-yarn-addr-paste]');
-        if (!widget) return;
-        getWidgetGuard(widget).invalidate();
-        const addr = readFieldsFromWidget(widget);
-        resolveCartToken().then((token) => syncAllWidgets(addr, widget, token, { keepFields: true }));
-      }
+      if (field) syncEditedField(field);
+    });
+
+    document.addEventListener('compositionend', (event) => {
+      const field = event.target.closest?.('[data-addr-field]');
+      if (field) syncEditedField(field);
     });
 
     document.addEventListener('change', (event) => {
@@ -1065,6 +1084,7 @@
       event.stopPropagation();
       checkoutBtn.dataset.addrPending = '1';
       checkoutBtn.disabled = true;
+      checkoutBtn.setAttribute('aria-busy', 'true');
 
       try {
         // Flush pending debounced quantity updates (keyed by line key to avoid row shift) and cart note before redirect
@@ -1097,14 +1117,14 @@
           if (!res.ok) throw new Error('cart-update-rejected');
         }
 
+        // Keep button pending during navigation; pageshow/pagehide restores it on bfcache return.
         const targetUrl = buildCheckoutUrl(window.routes?.cart_url || '/cart', stored);
-        delete checkoutBtn.dataset.addrPending;
-        checkoutBtn.disabled = false;
         window.location.assign(targetUrl);
       } catch {
         // Fallback: re-enable button and submit via requestSubmit(checkoutBtn) so name="checkout" reaches Checkout
         delete checkoutBtn.dataset.addrPending;
         checkoutBtn.disabled = false;
+        checkoutBtn.removeAttribute('aria-busy');
         if (checkoutBtn.form) {
           if (typeof checkoutBtn.form.requestSubmit === 'function') {
             checkoutBtn.form.requestSubmit(checkoutBtn);

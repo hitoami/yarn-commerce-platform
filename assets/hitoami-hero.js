@@ -31,14 +31,19 @@
       const scene = this.querySelector('.hitoami-slides');
       on(scene, 'pointerdown', (event) => {
         if (!event.isPrimary || event.button !== 0 || event.target.closest('a, button')) return;
-        this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0 };
+        this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, axis: null };
         hold('drag', true);
       });
       // The current slide follows a horizontal finger (damped) so phones feel the swipe before it lands.
       on(window, 'pointermove', (event) => {
         if (!this.drag || event.pointerId !== this.drag.id || this.reduce.matches) return;
         const dx = event.clientX - this.drag.x;
-        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(event.clientY - this.drag.y)) return;
+        const dy = event.clientY - this.drag.y;
+        if (!this.drag.axis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          this.drag.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        }
+        if (this.drag.axis !== 'x') return;
         this.drag.dx = dx;
         this.slides[this.index].style.transform = `translateX(${dx * 0.4}px)`;
       });
@@ -46,12 +51,13 @@
         if (!this.drag || event.pointerId !== this.drag.id) return;
         const dx = event.clientX - this.drag.x;
         const dy = event.clientY - this.drag.y;
+        const lockedX = this.drag.axis === 'x';
         this.drag = null;
         hold('drag', false);
         const current = this.slides[this.index];
         const offset = current.style.transform;
         current.style.transform = '';
-        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (Math.abs(dx) >= 45 && (lockedX || Math.abs(dx) > Math.abs(dy) * 1.4)) {
           this.show(this.index + (dx < 0 ? 1 : -1), true, dx < 0 ? 1 : -1);
         } else if (offset) {
           current.animate([{ transform: offset }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
@@ -78,12 +84,21 @@
     disconnectedCallback() {
       this.abort?.abort();
       clearTimeout(this.timer);
+      clearTimeout(this.fadeTimer);
+      this.activeAnim?.cancel();
     }
 
     show(index, animate = true, direction = Math.sign(index - this.index), auto = false) {
       const next = wrap(index, this.slides.length);
       this.play();
       if (next === this.index) return;
+      clearTimeout(this.fadeTimer);
+      this.fadeTimer = null;
+      if (this.activeAnim) {
+        try { this.activeAnim.finish(); } catch {}
+        this.activeAnim = null;
+      }
+      this.slides.forEach((s) => { s.style.zIndex = ''; });
       const hadFocus = this.slides[this.index].contains(document.activeElement);
       const previous = this.slides[this.index];
       const fade = auto && animate && !this.reduce.matches;
@@ -104,9 +119,14 @@
         const incoming = this.slides[next];
         if (fade) incoming.style.zIndex = '1';
         const animation = incoming.animate([{ opacity: fade ? 0 : 0.45, transform: from }, { opacity: 1, transform: 'none' }], { duration: fade ? 900 : 340, easing: 'ease-out' });
+        this.activeAnim = animation;
         // Clear the underlay on a timer rather than animation.finished, which never settles while the page is not rendering.
-        if (fade) setTimeout(() => {
-          animation.finish();
+        if (fade) this.fadeTimer = setTimeout(() => {
+          this.fadeTimer = null;
+          if (this.activeAnim === animation) {
+            try { animation.finish(); } catch {}
+            this.activeAnim = null;
+          }
           incoming.style.zIndex = '';
           if (this.slides[this.index] !== previous) previous.hidden = true;
         }, 950);

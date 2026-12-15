@@ -54,15 +54,37 @@
 </details>
 <script>
   (() => {
-    {%- comment -%}点面板外、按 Esc 关闭；抽屉里的「语言」行先关抽屉再打开同一个面板。{%- endcomment -%}
+    {%- comment -%}点面板外、按 Esc 关闭；抽屉里的「语言」行先关抽屉再打开同一个面板；手机端锁定滚动并管理焦点，bfcache 返回时自动关闭。{%- endcomment -%}
     const lang = document.getElementById('YarnLang');
     if (!lang || lang.dataset.ready) return;
     lang.dataset.ready = '1';
+    const mobileQuery = window.matchMedia('(max-width: 749px)');
+    const panel = lang.querySelector('.yarn-lang__panel');
+    const summary = lang.querySelector('summary');
+    let focusTrapped = false;
+    const syncState = () => {
+      if (lang.open) {
+        if (mobileQuery.matches) {
+          window.YarnScrollLock?.lock(lang);
+          if (typeof trapFocus === 'function' && panel) {
+            trapFocus(panel, lang.querySelector('.yarn-lang__option[aria-current="true"]') || lang.querySelector('.yarn-lang__option') || panel, { preventScroll: true });
+            focusTrapped = true;
+          }
+        }
+      } else {
+        window.YarnScrollLock?.unlock(lang);
+        if (focusTrapped && typeof removeTrapFocus === 'function') {
+          focusTrapped = false;
+          removeTrapFocus(null);
+        }
+      }
+    };
+    lang.addEventListener('toggle', syncState);
     document.addEventListener('click', (event) => {
       if (event.target.closest('[data-lang-open]')) {
         event.preventDefault();
         const drawer = document.querySelector('header-drawer');
-        if (drawer && typeof drawer.closeMenuDrawer === 'function') drawer.closeMenuDrawer(event);
+        if (drawer && typeof drawer.closeMenuDrawer === 'function') drawer.closeMenuDrawer(event, false);
         lang.open = true;
         lang.querySelector('.yarn-lang__option')?.focus();
         return;
@@ -72,8 +94,11 @@
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && lang.open) {
         lang.open = false;
-        lang.querySelector('summary').focus();
+        summary?.focus();
       }
+    });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && lang.open) lang.open = false;
     });
   })();
 </script>

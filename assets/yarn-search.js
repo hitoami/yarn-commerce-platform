@@ -279,7 +279,17 @@
       }]).filter(([, source]) => source.element));
       this.readCards();
       const listen = (target, event, handler) => target?.addEventListener(event, handler, { signal });
-      listen(this.form, 'submit', (event) => { event.preventDefault(); this.setState(queryState(this.input.value)); });
+      let isComposing = false;
+      listen(this.input, 'compositionstart', () => { isComposing = true; });
+      listen(this.input, 'compositionend', () => { isComposing = false; });
+      listen(this.input, 'keydown', (event) => {
+        if (event.key === 'Enter' && (event.isComposing || isComposing || event.keyCode === 229)) event.preventDefault();
+      });
+      listen(this.form, 'submit', (event) => {
+        event.preventDefault();
+        if (isComposing) return;
+        this.setState(queryState(this.input.value));
+      });
       listen(this.input, 'input', () => { this.clearButton.hidden = !this.input.value; });
       listen(this.clearButton, 'click', () => { this.setState(queryState('')); this.input.focus(); });
       listen(this.querySelector('[data-search-retry]'), 'click', () => this.present());
@@ -300,44 +310,25 @@
         if (menu) menu.open = false;
         this.setState({ ...this.state, sort: button.dataset.searchSortOpt || '' });
       }));
-      const positionPopover = (menu) => {
-        const pop = menu.querySelector('.yfb__popover');
-        const trigger = menu.querySelector('.yfb__trigger');
-        if (!pop || !trigger) return;
-        if (window.innerWidth <= 749) { pop.style.top = ''; pop.style.left = ''; pop.style.right = ''; return; }
-        const rect = trigger.getBoundingClientRect();
-        if (rect.bottom < 0 || rect.top > window.innerHeight) { menu.open = false; return; }
-        pop.style.top = `${Math.round(rect.bottom + 8)}px`;
-        if (menu.dataset.yfbMenu === 'sort') {
-          pop.style.left = 'auto';
-          pop.style.right = `${Math.max(16, Math.round(window.innerWidth - rect.right))}px`;
-        } else {
-          pop.style.right = 'auto';
-          const w = pop.offsetWidth || 264;
-          pop.style.left = `${Math.max(16, Math.min(Math.round(rect.left), window.innerWidth - w - 16))}px`;
-        }
-      };
-      const syncOpenPopover = () => { const open = this.menus.find((m) => m.open); if (open) positionPopover(open); };
-      // iOS clips position:fixed popovers inside the overflow-x filter row; the top layer escapes any ancestor clip.
-      this.menus.forEach((menu) => {
-        const pop = menu.querySelector('.yfb__popover');
-        if (pop?.showPopover) pop.popover = 'manual';
-        listen(menu, 'toggle', () => {
-          if (pop?.popover) pop.togglePopover(menu.open);
-          if (!menu.open) return;
-          this.menus.forEach((other) => { if (other !== menu) other.open = false; });
-          positionPopover(menu);
+      const filterBar = window.YarnFilterBar?.bind(this, {
+        menus: this.menus,
+        scroller: this.toolbar?.querySelector('.yfb__bar > .yfb__filters'),
+        signal,
+      });
+      if (!filterBar) {
+        this.menus.forEach((menu) => {
+          listen(menu, 'toggle', () => {
+            if (!menu.open) return;
+            this.menus.forEach((other) => { if (other !== menu) other.open = false; });
+          });
         });
-      });
-      window.addEventListener('scroll', syncOpenPopover, { passive: true, signal });
-      window.addEventListener('resize', syncOpenPopover, { passive: true, signal });
-      this.toolbar?.querySelector('.yfb__bar > .yfb__filters')?.addEventListener('scroll', syncOpenPopover, { passive: true, signal });
-      listen(document, 'click', (event) => {
-        if (!event.target.closest('.yfb__menu')) this.menus.forEach((menu) => { menu.open = false; });
-      });
-      listen(document, 'keydown', (event) => {
-        if (event.key === 'Escape') this.menus.forEach((menu) => { menu.open = false; });
-      });
+        listen(document, 'click', (event) => {
+          if (!event.target.closest('.yfb__menu')) this.menus.forEach((menu) => { menu.open = false; });
+        });
+        listen(document, 'keydown', (event) => {
+          if (event.key === 'Escape') this.menus.forEach((menu) => { menu.open = false; });
+        });
+      }
       this.optButtons.forEach((button) => listen(button, 'click', () => this.toggleFacet(button.dataset.yfbOpt)));
       listen(this.stockButton, 'click', () => this.setState({ ...this.state, stock: !this.state.stock }));
       this.priceButtons.forEach((button) => listen(button, 'click', () => {
@@ -450,6 +441,19 @@
           this.sortLabel.textContent = (this.sortLabel.dataset.t || '__N__').replace('__N__', button.dataset.sortName || '');
         }
       });
+      const catalogsReady = !Object.values(this.catalogs).some((source) => Boolean(source.next));
+      const favoritesReady = !isFavorites || Boolean(window.YarnFavorites?.local && window.YarnFavorites?.loaded);
+      if (active && catalogsReady && favoritesReady) {
+        if (this.localNote) this.localNote.hidden = true;
+        if (this.tabsNav) this.tabsNav.hidden = false;
+        if (this.hotRow) this.hotRow.hidden = true;
+        if (this.toolbar) this.toolbar.hidden = false;
+        this.browsePanel.hidden = true;
+        this.loading.hidden = true;
+        this.presentationReady = true;
+        this.render();
+        return;
+      }
       this.hideStates();
       if (this.localNote) this.localNote.hidden = true;
       if (this.tabsNav) this.tabsNav.hidden = !active;

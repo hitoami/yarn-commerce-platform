@@ -1,5 +1,5 @@
 /* Issue 149 / 2026-12-10 方案 C：紧凑页头搜逛一体 + 实拍主题横卡 + 精选毛线与材料包 + 6 维度单行胶囊筛选。 */
-.yd-search { display: block; width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); min-height: 75vh; margin: 0 auto; padding-block: var(--yarn-space-3) var(--yarn-space-7); color: var(--yarn-text-primary); }
+.yd-search { display: block; width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); min-height: 75vh; min-height: 75svh; margin: 0 auto; padding-block: var(--yarn-space-3) var(--yarn-space-7); color: var(--yarn-text-primary); }
 .yd-search [hidden] { display: none !important; }
 .yd-search :is(button, input, a, select):focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 .yd-search ::selection { background: var(--yarn-tint-blush); color: var(--yarn-text-primary); }
@@ -44,7 +44,7 @@
 .yd-search__examples a:hover { background: var(--yarn-bg-sunken); }
 
 /* 分组标签：细下划线，有搜索词 / 筛选 / 收藏时显示。 */
-.yd-search__tabs { display: flex; gap: var(--yarn-space-5); margin-top: var(--yarn-space-2); overflow-x: auto; scrollbar-width: none; }
+.yd-search__tabs { display: flex; gap: var(--yarn-space-5); margin-top: var(--yarn-space-2); padding-block: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .yd-search__tabs::-webkit-scrollbar { display: none; }
 .yd-search__tab { flex: none; display: inline-flex; align-items: baseline; gap: 5px; min-height: var(--yarn-touch); padding: var(--yarn-space-2) 2px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-15); font-weight: 500; cursor: pointer; white-space: nowrap; }
 .yd-search__tab [data-search-tab-count], .yd-search__soon { color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); font-weight: 400; }
@@ -110,7 +110,7 @@
 
 @media (max-width: 749px) {
   .yd-search__submit { display: none; }
-  .yd-search__hot { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--yarn-gutter)); padding-inline: var(--yarn-gutter); }
+  .yd-search__hot { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: var(--yarn-gutter); scrollbar-width: none; margin-inline: calc(-1 * var(--yarn-gutter)); padding: 4px var(--yarn-gutter); }
   .yd-search__hot::-webkit-scrollbar { display: none; }
   .yd-search__examples { flex-wrap: nowrap; }
   .yd-search__examples a { flex: none; white-space: nowrap; }

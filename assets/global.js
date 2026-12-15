@@ -1,3 +1,59 @@
+/* Shared reference-counted body scroll lock with scrollbar-width compensation and bfcache cleanup. */
+window.YarnScrollLock = (() => {
+  const owners = new Set();
+
+  function apply() {
+    const html = document.documentElement;
+    const body = document.body;
+    if (!body) return;
+    if (owners.size > 0) {
+      if (!body.classList.contains('yarn-scroll-locked')) {
+        const beforeWidth = html.clientWidth;
+        // Lock body only (never html): setting overflow:hidden on html stops body's overflow from propagating to the viewport and pushes position:sticky headers off-screen by -scrollY.
+        body.classList.add('yarn-scroll-locked');
+        // Compensate only if hiding the scrollbar actually widened the layout viewport (zero double-padding with scrollbar-gutter: stable).
+        const shift = Math.max(0, html.clientWidth - beforeWidth);
+        if (shift > 0) html.style.setProperty('--scrollbar-comp', `${shift}px`);
+      }
+    } else {
+      body.classList.remove('yarn-scroll-locked');
+      html.style.removeProperty('--scrollbar-comp');
+    }
+  }
+
+  const api = {
+    lock(owner = 'default') {
+      owners.add(owner);
+      apply();
+    },
+    unlock(owner = 'default') {
+      owners.delete(owner);
+      apply();
+    },
+    unlockAll() {
+      owners.clear();
+      apply();
+    },
+    isLocked() {
+      return owners.size > 0;
+    },
+  };
+
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    api.unlockAll();
+    document.body?.classList.remove(
+      'overflow-hidden',
+      'overflow-hidden-mobile',
+      'overflow-hidden-tablet',
+      'overflow-hidden-desktop'
+    );
+    document.documentElement?.classList.remove('yig-lightbox-open', 'yx-lightbox-open');
+  });
+
+  return api;
+})();
+
 function getFocusableElements(container) {
   return Array.from(
     container.querySelectorAll(
@@ -86,7 +142,7 @@ document.querySelectorAll('[id^="Details-"] summary').forEach((summary) => {
 
 const trapFocusHandlers = {};
 
-function trapFocus(container, elementToFocus = container) {
+function trapFocus(container, elementToFocus = container, { preventScroll = false } = {}) {
   var elements = getFocusableElements(container);
   var first = elements[0];
   var last = elements[elements.length - 1];
@@ -108,22 +164,23 @@ function trapFocus(container, elementToFocus = container) {
     // On the last focusable element and tab forward, focus the first element.
     if (event.target === last && !event.shiftKey) {
       event.preventDefault();
-      first.focus();
+      first?.focus();
     }
 
     //  On the first focusable element and tab backward, focus the last element.
     if ((event.target === container || event.target === first) && event.shiftKey) {
       event.preventDefault();
-      last.focus();
+      last?.focus();
     }
   };
 
   document.addEventListener('focusout', trapFocusHandlers.focusout);
   document.addEventListener('focusin', trapFocusHandlers.focusin);
 
-  elementToFocus.focus();
+  elementToFocus?.focus(preventScroll ? { preventScroll: true } : undefined);
 
   if (
+    elementToFocus &&
     elementToFocus.tagName === 'INPUT' &&
     ['search', 'text', 'email', 'url'].includes(elementToFocus.type) &&
     elementToFocus.value
@@ -196,8 +253,9 @@ class QuantityInput extends HTMLElement {
   onButtonClick(event) {
     event.preventDefault();
     const previousValue = this.input.value;
+    const buttonName = event.currentTarget.name;
 
-    if (event.target.name === 'plus') {
+    if (buttonName === 'plus') {
       if (parseInt(this.input.dataset.min) > parseInt(this.input.step) && this.input.value == 0) {
         this.input.value = this.input.dataset.min;
       } else {
@@ -209,21 +267,27 @@ class QuantityInput extends HTMLElement {
 
     if (previousValue !== this.input.value) this.input.dispatchEvent(this.changeEvent);
 
-    if (this.input.dataset.min === previousValue && event.target.name === 'minus') {
+    if (this.input.dataset.min === previousValue && buttonName === 'minus') {
       this.input.value = parseInt(this.input.min);
     }
   }
 
   validateQtyRules() {
-    const value = parseInt(this.input.value);
-    if (this.input.min) {
-      const buttonMinus = this.querySelector(".quantity__button[name='minus']");
-      buttonMinus.classList.toggle('disabled', parseInt(value) <= parseInt(this.input.min));
+    const rawValue = parseInt(this.input.value, 10);
+    const min = this.input.min !== '' ? parseInt(this.input.min, 10) : NaN;
+    const value = Number.isNaN(rawValue) ? (Number.isNaN(min) ? 1 : min) : rawValue;
+    const buttonMinus = this.querySelector(".quantity__button[name='minus']");
+    const buttonPlus = this.querySelector(".quantity__button[name='plus']");
+    if (buttonMinus && !Number.isNaN(min)) {
+      buttonMinus.classList.toggle('disabled', value <= min);
     }
-    if (this.input.max) {
-      const max = parseInt(this.input.max);
-      const buttonPlus = this.querySelector(".quantity__button[name='plus']");
-      buttonPlus.classList.toggle('disabled', value >= max);
+    if (buttonPlus) {
+      if (this.input.max !== '') {
+        const max = parseInt(this.input.max, 10);
+        buttonPlus.classList.toggle('disabled', !Number.isNaN(max) && value >= max);
+      } else {
+        buttonPlus.classList.remove('disabled');
+      }
     }
   }
 }
@@ -239,7 +303,7 @@ function debounce(fn, wait) {
 }
 
 
-function throttle(fn, delay) {
+function throttle(fn, delay = 100) {
   let lastCall = 0;
   return function (...args) {
     const now = new Date().getTime();
@@ -417,11 +481,13 @@ class MenuDrawer extends HTMLElement {
       if (isOpen) event.preventDefault();
       isOpen ? this.closeMenuDrawer(event, summaryElement) : this.openMenuDrawer(summaryElement);
 
-      if (window.matchMedia('(max-width: 990px)')) {
+      if (window.matchMedia('(max-width: 1339px)').matches) {
         document.documentElement.style.setProperty('--viewport-height', `${window.innerHeight}px`);
       }
     } else {
+      this.cancelCloseAnimation(detailsElement);
       setTimeout(() => {
+        if (!detailsElement.hasAttribute('open')) return;
         detailsElement.classList.add('menu-opening');
         summaryElement.setAttribute('aria-expanded', true);
         parentMenuElement && parentMenuElement.classList.add('submenu-open');
@@ -432,20 +498,31 @@ class MenuDrawer extends HTMLElement {
     }
   }
 
+  cancelCloseAnimation(detailsElement) {
+    if (!this.closeRafs) this.closeRafs = new WeakMap();
+    const pending = this.closeRafs.get(detailsElement);
+    if (pending) {
+      window.cancelAnimationFrame(pending);
+      this.closeRafs.delete(detailsElement);
+    }
+  }
+
   openMenuDrawer(summaryElement) {
+    this.cancelCloseAnimation(this.mainDetailsToggle);
     setTimeout(() => {
+      if (!this.mainDetailsToggle.hasAttribute('open')) return;
       this.mainDetailsToggle.classList.add('menu-opening');
     });
     summaryElement.setAttribute('aria-expanded', true);
     trapFocus(this.mainDetailsToggle, summaryElement);
     document.body.classList.add(`overflow-hidden-${this.dataset.breakpoint}`);
+    window.YarnScrollLock?.lock(this);
   }
 
-  closeMenuDrawer(event, elementToFocus = false) {
-    if (event === undefined) return;
-
+  closeMenuDrawer(event = null, elementToFocus = false) {
     this.mainDetailsToggle.classList.remove('menu-opening');
     this.mainDetailsToggle.querySelectorAll('details').forEach((details) => {
+      this.cancelCloseAnimation(details);
       details.removeAttribute('open');
       details.classList.remove('menu-opening');
     });
@@ -453,16 +530,24 @@ class MenuDrawer extends HTMLElement {
       submenu.classList.remove('submenu-open');
     });
     document.body.classList.remove(`overflow-hidden-${this.dataset.breakpoint}`);
-    removeTrapFocus(elementToFocus);
+    window.YarnScrollLock?.unlock(this);
+    removeTrapFocus(elementToFocus || null);
     this.closeAnimation(this.mainDetailsToggle);
 
-    if (event instanceof KeyboardEvent) elementToFocus?.setAttribute('aria-expanded', false);
+    if (event instanceof KeyboardEvent) elementToFocus?.setAttribute?.('aria-expanded', false);
   }
 
   onFocusOut() {
     setTimeout(() => {
-      if (this.mainDetailsToggle.hasAttribute('open') && !this.mainDetailsToggle.contains(document.activeElement))
-        this.closeMenuDrawer();
+      const active = document.activeElement;
+      if (
+        this.mainDetailsToggle.hasAttribute('open') &&
+        active &&
+        active !== document.body &&
+        !this.mainDetailsToggle.contains(active)
+      ) {
+        this.closeMenuDrawer(null, false);
+      }
     });
   }
 
@@ -481,9 +566,14 @@ class MenuDrawer extends HTMLElement {
   }
 
   closeAnimation(detailsElement) {
+    this.cancelCloseAnimation(detailsElement);
     let animationStart;
 
     const handleAnimation = (time) => {
+      if (detailsElement.classList.contains('menu-opening')) {
+        this.closeRafs.delete(detailsElement);
+        return;
+      }
       if (animationStart === undefined) {
         animationStart = time;
       }
@@ -491,8 +581,9 @@ class MenuDrawer extends HTMLElement {
       const elapsedTime = time - animationStart;
 
       if (elapsedTime < 400) {
-        window.requestAnimationFrame(handleAnimation);
+        this.closeRafs.set(detailsElement, window.requestAnimationFrame(handleAnimation));
       } else {
+        this.closeRafs.delete(detailsElement);
         detailsElement.removeAttribute('open');
         if (detailsElement.closest('details[open]')) {
           trapFocus(detailsElement.closest('details[open]'), detailsElement.querySelector('summary'));
@@ -500,7 +591,7 @@ class MenuDrawer extends HTMLElement {
       }
     };
 
-    window.requestAnimationFrame(handleAnimation);
+    this.closeRafs.set(detailsElement, window.requestAnimationFrame(handleAnimation));
   }
 }
 
@@ -528,9 +619,17 @@ class HeaderDrawer extends MenuDrawer {
       this.closeMenuDrawer(event, target);
       this.mainDetailsToggle.querySelector('summary').setAttribute('aria-expanded', 'false');
     });
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted && this.mainDetailsToggle?.hasAttribute('open')) {
+        this.closeMenuDrawer(null, false);
+        this.mainDetailsToggle.removeAttribute('open');
+        this.mainDetailsToggle.querySelector('summary')?.setAttribute('aria-expanded', 'false');
+      }
+    });
   }
 
   openMenuDrawer(summaryElement) {
+    this.cancelCloseAnimation(this.mainDetailsToggle);
     this.header = this.header || document.querySelector('.section-header');
     this.borderOffset =
       this.borderOffset || this.closest('.header-wrapper').classList.contains('header-wrapper--border-bottom') ? 1 : 0;
@@ -541,6 +640,7 @@ class HeaderDrawer extends MenuDrawer {
     this.header.classList.add('menu-open');
 
     setTimeout(() => {
+      if (!this.mainDetailsToggle.hasAttribute('open')) return;
       this.mainDetailsToggle.classList.add('menu-opening');
     });
 
@@ -548,12 +648,12 @@ class HeaderDrawer extends MenuDrawer {
     window.addEventListener('resize', this.onResize);
     trapFocus(this.mainDetailsToggle, summaryElement);
     document.body.classList.add(`overflow-hidden-${this.dataset.breakpoint}`);
+    window.YarnScrollLock?.lock(this);
   }
 
-  closeMenuDrawer(event, elementToFocus) {
-    if (!elementToFocus) return;
+  closeMenuDrawer(event = null, elementToFocus = false) {
     super.closeMenuDrawer(event, elementToFocus);
-    this.header.classList.remove('menu-open');
+    this.header?.classList.remove('menu-open');
     window.removeEventListener('resize', this.onResize);
   }
 
@@ -598,6 +698,7 @@ class ModalDialog extends HTMLElement {
     this.openedBy = opener;
     const popup = this.querySelector('.template-popup');
     document.body.classList.add('overflow-hidden');
+    window.YarnScrollLock?.lock(this);
     this.setAttribute('open', '');
     if (popup) popup.loadContent();
     trapFocus(this, this.querySelector('[role="dialog"]'));
@@ -606,6 +707,7 @@ class ModalDialog extends HTMLElement {
 
   hide() {
     document.body.classList.remove('overflow-hidden');
+    window.YarnScrollLock?.unlock(this);
     document.body.dispatchEvent(new CustomEvent('modalClosed'));
     this.removeAttribute('open');
     removeTrapFocus(this.openedBy);
@@ -712,7 +814,18 @@ class SliderComponent extends HTMLElement {
     const resizeObserver = new ResizeObserver((entries) => this.initPages());
     resizeObserver.observe(this.slider);
 
-    this.slider.addEventListener('scroll', this.update.bind(this));
+    this.scrollRaf = 0;
+    this.slider.addEventListener(
+      'scroll',
+      () => {
+        if (this.scrollRaf) return;
+        this.scrollRaf = window.requestAnimationFrame(() => {
+          this.scrollRaf = 0;
+          this.update();
+        });
+      },
+      { passive: true }
+    );
     this.prevButton.addEventListener('click', this.onButtonClick.bind(this));
     this.nextButton.addEventListener('click', this.onButtonClick.bind(this));
   }
@@ -813,7 +926,18 @@ class SlideshowComponent extends SliderComponent {
 
     this.sliderControlLinksArray = Array.from(this.sliderControlWrapper.querySelectorAll('.slider-counter__link'));
     this.sliderControlLinksArray.forEach((link) => link.addEventListener('click', this.linkToSlide.bind(this)));
-    this.slider.addEventListener('scroll', this.setSlideVisibility.bind(this));
+    this.visibilityRaf = 0;
+    this.slider.addEventListener(
+      'scroll',
+      () => {
+        if (this.visibilityRaf) return;
+        this.visibilityRaf = window.requestAnimationFrame(() => {
+          this.visibilityRaf = 0;
+          this.setSlideVisibility();
+        });
+      },
+      { passive: true }
+    );
     this.setSlideVisibility();
 
     if (this.announcementBarSlider) {
