@@ -10,6 +10,7 @@ const {
   parseJapaneseAddress,
   countFilledFields,
   isValidJapaneseAddress,
+  formatAddressSlip,
   getCheckoutPath,
   buildCheckoutUrl,
 } = require('../assets/yarn-address-paste.js');
@@ -209,10 +210,39 @@ test('derives locale checkout paths and skips query params for invalid/empty add
   assert.equal(params.get('checkout[shipping_address][phone]'), '07098765432');
 });
 
-test('theme wires address paste snippet with drawer scroll fix, cart.js token binding, and [count] placeholder', () => {
+test('formats 3-line shipping slip and compact checkout linkage summary', () => {
+  const slip = formatAddressSlip({
+    last_name: '李',
+    first_name: '华',
+    zip: '150-0001',
+    province_code: 'JP-13',
+    city: '渋谷区',
+    address1: '神宮前1-2-3',
+    address2: 'さくらマンション305',
+    phone: '09012345678',
+  });
+  assert.equal(slip.line1, '〒150-0001  東京都 渋谷区');
+  assert.equal(slip.line2, '神宮前1-2-3 · さくらマンション305');
+  assert.equal(slip.line3, '李 华 · 09012345678');
+  assert.equal(slip.summary, '東京都渋谷区神宮前1-2-3 · 李 华');
+
+  const partial = formatAddressSlip({
+    zip: '0600001',
+    province_code: 'JP-01',
+    city: '札幌市中央区',
+    address1: '北1条西2丁目1-1',
+  });
+  assert.equal(partial.line1, '〒060-0001  北海道 札幌市中央区');
+  assert.equal(partial.line2, '北1条西2丁目1-1');
+  assert.equal(partial.line3, '');
+  assert.ok(partial.summary.endsWith('…'));
+});
+
+test('theme wires Scheme C address card in cart content areas, logged-in fallback, linkage hint, and [count]/[summary] placeholders', () => {
   assert.equal(PREFECTURES.length, 47);
   const snippet = fs.readFileSync('snippets/yarn-cart-address-paste.liquid', 'utf8');
   const drawer = fs.readFileSync('snippets/cart-drawer.liquid', 'utf8');
+  const items = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
   const footer = fs.readFileSync('sections/main-cart-footer.liquid', 'utf8');
   const css = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   const js = fs.readFileSync('assets/yarn-address-paste.js', 'utf8');
@@ -221,15 +251,37 @@ test('theme wires address paste snippet with drawer scroll fix, cart.js token bi
   assert.match(js, /pageshow/);
   assert.match(js, /requestSubmit/);
   assert.match(js, /quantityLineKey/);
-  assert.match(drawer, /render 'yarn-cart-address-paste', placement: 'drawer'/);
-  assert.match(footer, /render 'yarn-cart-address-paste', placement: 'page'/);
-  assert.match(css, /\.cart-drawer \.drawer__inner:has\(\.yarn-addr-paste\[open\]\)\s*\{\s*overflow-y:\s*auto/);
+
+  // Scheme C: address card lives in cart content area, not inside pinned checkout footer
+  const drawerItemsIdx = drawer.indexOf('id="CartDrawer-CartItems"');
+  const drawerFooterIdx = drawer.indexOf('class="drawer__footer"');
+  const drawerCardIdx = drawer.indexOf("render 'yarn-cart-address-paste', placement: 'drawer'");
+  assert.ok(drawerCardIdx > drawerItemsIdx && drawerCardIdx < drawerFooterIdx, 'drawer card must live inside CartDrawer-CartItems');
+  assert.match(drawer, /data-yarn-addr-linkage="drawer"/);
+
+  assert.match(items, /render 'yarn-cart-address-paste', placement: 'page'/);
+  assert.doesNotMatch(footer, /render 'yarn-cart-address-paste'/);
+  assert.match(footer, /data-yarn-addr-linkage="page"/);
+
+  // Delivery spot icon, logged-in saved-address collapse & caveat, no redundant parse button
+  assert.match(snippet, /render 'yarn-spot-icon', name: 'delivery'/);
+  assert.match(snippet, /customer\.default_address/);
+  assert.match(snippet, /data-addr-caveat/);
+  assert.doesNotMatch(snippet, /data-addr-parse-btn/);
+
+  // Drawer scroll hack removed; warm-paper surface & 44px touch inputs used
+  assert.doesNotMatch(css, /\.cart-drawer \.drawer__inner:has\(\.yarn-addr-paste\[open\]\)/);
+  assert.match(css, /\.yarn-addr-card\s*\{[\s\S]*background:\s*var\(--yarn-bg-band\)/);
+  assert.match(css, /\.yarn-addr-field input[\s\S]*min-height:\s*var\(--yarn-touch\)/);
+
   for (const [code] of PREFECTURES) {
     assert.ok(snippet.includes(code), `snippet missing ${code}`);
   }
   for (const file of ['locales/ja.json', 'locales/zh-CN.json', 'locales/en.default.json']) {
     const raw = fs.readFileSync(file, 'utf8');
     assert.match(raw, /"addr_ready":\s*"[^"]*\[count\][^"]*"/, `${file} should use [count] placeholder`);
+    assert.match(raw, /"addr_count_pill":\s*"[^"]*\[count\][^"]*"/, `${file} should use [count] placeholder in pill`);
+    assert.match(raw, /"addr_checkout_hint":\s*"[^"]*\[summary\][^"]*"/, `${file} should use [summary] placeholder in linkage hint`);
     assert.doesNotMatch(raw, /"addr_ready":\s*"[^"]*\{\{\s*count\s*\}\}/, `${file} must not leave uninterpolated {{ count }}`);
   }
 });

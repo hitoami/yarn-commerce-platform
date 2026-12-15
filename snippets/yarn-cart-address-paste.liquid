@@ -1,72 +1,134 @@
 {%- comment -%}
-  Scheme B prototype: collapsible Japanese full-address paste helper.
-  Renders above the checkout CTA in cart drawer (placement: 'drawer') and cart page (placement: 'page').
-  Parses locally in assets/yarn-address-paste.js and prefills Shopify Checkout via /checkout?checkout[shipping_address][...].
+  Scheme C (PR 469): Japanese full-address smart-paste warm-paper card.
+  Mounted in cart content areas (cart-drawer-items & main-cart-items left column) so checkout summary stays pinned.
+  States:
+    - saved: logged-in customer with default_address (collapsed 1-row card + "ship elsewhere" trigger)
+    - empty: warm-paper card with delivery illustration, white textarea, and clipboard paste link (auto-parses on paste)
+    - ready: white 3-line "ship to" slip with count badge, edit & replace links (plus honest logged-in caveat if signed in)
+    - edit:  44px compact 8-field grid (2-col on desktop) + done button
 {%- endcomment -%}
-{%- assign addr_placement = placement | default: 'page' -%}
-{%- assign addr_prefix = 'YarnAddrPaste-' | append: addr_placement -%}
+{%- liquid
+  assign addr_placement = placement | default: 'page'
+  assign addr_prefix = 'YarnAddrPaste-' | append: addr_placement
+  assign has_saved_addr = false
+  assign saved_addr_summary = ''
+  if customer and customer.default_address
+    assign has_saved_addr = true
+    assign saved_addr_summary = customer.default_address.province | append: customer.default_address.city | append: customer.default_address.address1 | strip
+    if saved_addr_summary == blank
+      assign saved_addr_summary = customer.default_address.zip | strip
+    endif
+  endif
+  assign initial_state = 'empty'
+  if has_saved_addr
+    assign initial_state = 'saved'
+  endif
+-%}
 {%- assign jp_prefectures = 'JP-01:北海道,JP-02:青森県,JP-03:岩手県,JP-04:宮城県,JP-05:秋田県,JP-06:山形県,JP-07:福島県,JP-08:茨城県,JP-09:栃木県,JP-10:群馬県,JP-11:埼玉県,JP-12:千葉県,JP-13:東京都,JP-14:神奈川県,JP-15:新潟県,JP-16:富山県,JP-17:石川県,JP-18:福井県,JP-19:山梨県,JP-20:長野県,JP-21:岐阜県,JP-22:静岡県,JP-23:愛知県,JP-24:三重県,JP-25:滋賀県,JP-26:京都府,JP-27:大阪府,JP-28:兵庫県,JP-29:奈良県,JP-30:和歌山県,JP-31:鳥取県,JP-32:島根県,JP-33:岡山県,JP-34:広島県,JP-35:山口県,JP-36:徳島県,JP-37:香川県,JP-38:愛媛県,JP-39:高知県,JP-40:福岡県,JP-41:佐賀県,JP-42:長崎県,JP-43:熊本県,JP-44:大分県,JP-45:宮崎県,JP-46:鹿児島県,JP-47:沖縄県' | split: ',' -%}
 
-<details
-  class="yarn-addr-paste"
+<section
+  id="{{ addr_prefix }}"
+  class="yarn-addr-card yarn-addr-card--{{ addr_placement }}"
   data-yarn-addr-paste="{{ addr_placement }}"
+  data-addr-state="{{ initial_state }}"
+  data-has-saved-addr="{% if has_saved_addr %}1{% else %}0{% endif %}"
   data-msg-empty="{{ 'yarn_cart.addr_empty' | t }}"
   data-msg-ready="{{ 'yarn_cart.addr_ready' | t }}"
+  data-msg-count="{{ 'yarn_cart.addr_count_pill' | t }}"
   data-msg-not-found="{{ 'yarn_cart.addr_not_found' | t }}"
   data-msg-clipboard-denied="{{ 'yarn_cart.addr_clipboard_denied' | t }}"
+  aria-label="{{ 'yarn_cart.addr_card_title' | t }}"
 >
-  <summary class="yarn-addr-paste__summary">
-    <span class="yarn-addr-paste__summary-main">
-      <span class="yarn-addr-paste__title">{{ 'yarn_cart.addr_toggle' | t }}</span>
-      <span class="yarn-addr-paste__badge" data-addr-badge hidden>{{ 'yarn_cart.addr_badge_active' | t }}</span>
-    </span>
-    <span class="yarn-addr-paste__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
-  </summary>
-
-  <div class="yarn-addr-paste__body">
-    <p class="yarn-addr-paste__hint">{{ 'yarn_cart.addr_hint' | t }}</p>
-
-    <label class="visually-hidden" for="{{ addr_prefix }}-raw">{{ 'yarn_cart.addr_input_label' | t }}</label>
-    <textarea
-      id="{{ addr_prefix }}-raw"
-      class="yarn-addr-paste__textarea"
-      rows="3"
-      data-addr-input
-      placeholder="{{ 'yarn_cart.addr_placeholder' | t }}"
-    ></textarea>
-
-    <div class="yarn-addr-paste__actions">
-      <button type="button" class="yarn-addr-paste__btn yarn-addr-paste__btn--primary" data-addr-paste-btn>
-        {{ 'yarn_cart.addr_paste_btn' | t }}
-      </button>
-      <button type="button" class="yarn-addr-paste__btn yarn-addr-paste__btn--secondary" data-addr-parse-btn>
-        {{ 'yarn_cart.addr_parse_btn' | t }}
-      </button>
-      <button type="button" class="yarn-addr-paste__btn yarn-addr-paste__btn--ghost" data-addr-clear hidden>
-        {{ 'yarn_cart.addr_clear_btn' | t }}
+  {%- if has_saved_addr -%}
+    <div class="yarn-addr-card__saved" data-addr-saved-view>
+      {% render 'yarn-spot-icon', name: 'delivery', size: 40, base: 'cream' %}
+      <div class="yarn-addr-card__saved-copy">
+        <p class="yarn-addr-card__title">{{ 'yarn_cart.addr_saved_title' | t }}</p>
+        {%- if saved_addr_summary != blank -%}
+          <p class="yarn-addr-card__sub">{{ saved_addr_summary | truncate: 28 | escape }}</p>
+        {%- endif -%}
+      </div>
+      <button type="button" class="yarn-addr-card__link" data-addr-use-other>
+        {{ 'yarn_cart.addr_use_other' | t }}
       </button>
     </div>
+  {%- endif -%}
 
-    <p class="yarn-addr-paste__status" data-addr-status role="status" aria-live="polite"></p>
+  <div class="yarn-addr-card__main" data-addr-main-view{% if has_saved_addr %} hidden{% endif %}>
+    <div class="yarn-addr-card__head">
+      {% render 'yarn-spot-icon', name: 'delivery', size: 40, base: 'cream' %}
+      <div class="yarn-addr-card__head-copy">
+        <p class="yarn-addr-card__title" data-addr-title-empty>{{ 'yarn_cart.addr_card_title' | t }}</p>
+        <p class="yarn-addr-card__sub" data-addr-sub-empty>{{ 'yarn_cart.addr_hint' | t }}</p>
+        <p class="yarn-addr-card__title" data-addr-title-ready hidden>{{ 'yarn_cart.addr_ready_title' | t }}</p>
+        <p class="yarn-addr-card__sub" data-addr-sub-ready hidden>{{ 'yarn_cart.addr_ready_sub' | t }}</p>
+      </div>
+    </div>
 
-    <div class="yarn-addr-paste__results" data-addr-results hidden>
-      <div class="yarn-addr-paste__row yarn-addr-paste__row--two">
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-last">
+    <div class="yarn-addr-card__paste" data-addr-paste-view>
+      <label class="visually-hidden" for="{{ addr_prefix }}-raw">{{ 'yarn_cart.addr_input_label' | t }}</label>
+      <textarea
+        id="{{ addr_prefix }}-raw"
+        class="yarn-addr-card__textarea"
+        rows="3"
+        data-addr-input
+        placeholder="{{ 'yarn_cart.addr_placeholder' | t }}"
+      ></textarea>
+
+      <div class="yarn-addr-card__paste-bar">
+        <button type="button" class="yarn-addr-card__link" data-addr-paste-btn>
+          {{ 'yarn_cart.addr_paste_clip' | t }}
+        </button>
+        {%- if has_saved_addr -%}
+          <button type="button" class="yarn-addr-card__muted-link" data-addr-use-saved>
+            {{ 'yarn_cart.addr_use_saved' | t }}
+          </button>
+        {%- else -%}
+          <span class="yarn-addr-card__auto-note">{{ 'yarn_cart.addr_auto_note' | t }}</span>
+        {%- endif -%}
+      </div>
+    </div>
+
+    <p class="yarn-addr-card__status" data-addr-status role="status" aria-live="polite"></p>
+
+    <div class="yarn-addr-slip" data-addr-slip hidden>
+      <div class="yarn-addr-slip__head">
+        <div class="yarn-addr-slip__meta">
+          <span class="yarn-addr-slip__label">{{ 'yarn_cart.addr_slip_label' | t }}</span>
+          <span class="yarn-addr-slip__pill" data-addr-count-pill></span>
+        </div>
+        <div class="yarn-addr-slip__actions">
+          <button type="button" class="yarn-addr-card__link yarn-addr-card__link--compact" data-addr-edit-btn>
+            {{ 'yarn_cart.addr_edit_btn' | t }}
+          </button>
+          <button type="button" class="yarn-addr-card__muted-link yarn-addr-card__muted-link--compact" data-addr-clear>
+            {{ 'yarn_cart.addr_replace_btn' | t }}
+          </button>
+        </div>
+      </div>
+      <div class="yarn-addr-slip__lines">
+        <p class="yarn-addr-slip__line yarn-addr-slip__line--primary" data-addr-line1></p>
+        <p class="yarn-addr-slip__line" data-addr-line2 hidden></p>
+        <p class="yarn-addr-slip__line yarn-addr-slip__line--muted" data-addr-line3 hidden></p>
+      </div>
+    </div>
+
+    <div class="yarn-addr-fields" data-addr-results hidden>
+      <div class="yarn-addr-fields__grid">
+        <label class="yarn-addr-field" for="{{ addr_prefix }}-last">
           <span>{{ 'yarn_cart.addr_last_name' | t }}</span>
           <input id="{{ addr_prefix }}-last" type="text" data-addr-field="last_name" autocomplete="off">
         </label>
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-first">
+        <label class="yarn-addr-field" for="{{ addr_prefix }}-first">
           <span>{{ 'yarn_cart.addr_first_name' | t }}</span>
           <input id="{{ addr_prefix }}-first" type="text" data-addr-field="first_name" autocomplete="off">
         </label>
-      </div>
 
-      <div class="yarn-addr-paste__row yarn-addr-paste__row--two">
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-zip">
+        <label class="yarn-addr-field" for="{{ addr_prefix }}-zip">
           <span>{{ 'yarn_cart.addr_zip' | t }}</span>
           <input id="{{ addr_prefix }}-zip" type="text" inputmode="numeric" data-addr-field="zip" autocomplete="off">
         </label>
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-pref">
+        <label class="yarn-addr-field" for="{{ addr_prefix }}-pref">
           <span>{{ 'yarn_cart.addr_province' | t }}</span>
           <select id="{{ addr_prefix }}-pref" data-addr-field="province_code">
             <option value="">{{ 'yarn_cart.addr_province_placeholder' | t }}</option>
@@ -76,35 +138,40 @@
             {%- endfor -%}
           </select>
         </label>
-      </div>
 
-      <div class="yarn-addr-paste__row">
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-city">
+        <label class="yarn-addr-field yarn-addr-field--span-mobile" for="{{ addr_prefix }}-city">
           <span>{{ 'yarn_cart.addr_city' | t }}</span>
           <input id="{{ addr_prefix }}-city" type="text" data-addr-field="city" autocomplete="off">
         </label>
-      </div>
-
-      <div class="yarn-addr-paste__row">
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-addr1">
+        <label class="yarn-addr-field yarn-addr-field--span-mobile" for="{{ addr_prefix }}-addr1">
           <span>{{ 'yarn_cart.addr_address1' | t }}</span>
           <input id="{{ addr_prefix }}-addr1" type="text" data-addr-field="address1" autocomplete="off">
         </label>
-      </div>
 
-      <div class="yarn-addr-paste__row">
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-addr2">
+        <label class="yarn-addr-field yarn-addr-field--span-mobile" for="{{ addr_prefix }}-addr2">
           <span>{{ 'yarn_cart.addr_address2' | t }}</span>
           <input id="{{ addr_prefix }}-addr2" type="text" data-addr-field="address2" autocomplete="off">
         </label>
-      </div>
-
-      <div class="yarn-addr-paste__row">
-        <label class="yarn-addr-paste__field" for="{{ addr_prefix }}-phone">
+        <label class="yarn-addr-field yarn-addr-field--span-mobile" for="{{ addr_prefix }}-phone">
           <span>{{ 'yarn_cart.addr_phone' | t }}</span>
           <input id="{{ addr_prefix }}-phone" type="tel" data-addr-field="phone" autocomplete="off">
         </label>
       </div>
+
+      <div class="yarn-addr-fields__foot">
+        <button type="button" class="yarn-addr-card__muted-link" data-addr-clear>
+          {{ 'yarn_cart.addr_repaste_btn' | t }}
+        </button>
+        <button type="button" class="yarn-addr-card__done-btn" data-addr-done-btn>
+          {{ 'yarn_cart.addr_done_btn' | t }}
+        </button>
+      </div>
     </div>
+
+    {%- if has_saved_addr -%}
+      <p class="yarn-addr-card__caveat" data-addr-caveat hidden>
+        {{ 'yarn_cart.addr_logged_in_note' | t }}
+      </p>
+    {%- endif -%}
   </div>
-</details>
+</section>

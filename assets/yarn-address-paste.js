@@ -511,6 +511,28 @@
     return hasZip && hasPref && hasCity;
   }
 
+  function formatAddressSlip(addr) {
+    if (!addr) return { line1: '', line2: '', line3: '', summary: '' };
+    const prefName = String(addr.province || PREF_BY_CODE[addr.province_code] || '').trim();
+    const zipText = normalizeZip(addr.zip) || String(addr.zip || '').trim();
+    const city = String(addr.city || '').trim();
+    const addr1 = String(addr.address1 || '').trim();
+    const addr2 = String(addr.address2 || '').trim();
+    const fullName = [addr.last_name, addr.first_name].map((s) => String(s || '').trim()).filter(Boolean).join(' ');
+    const phone = String(addr.phone || '').trim();
+
+    const region = [prefName, city].filter(Boolean).join(' ');
+    const line1 = [zipText ? `〒${zipText}` : '', region].filter(Boolean).join('  ');
+    const line2 = [addr1, addr2].filter(Boolean).join(' · ');
+    const line3 = [fullName, phone].filter(Boolean).join(' · ');
+
+    const placeRaw = [prefName, city, addr1].filter(Boolean).join('') || zipText;
+    const placeShort = placeRaw.length > 14 ? `${placeRaw.slice(0, 12)}…` : placeRaw;
+    const summary = [placeShort, fullName].filter(Boolean).join(' · ');
+
+    return { line1, line2, line3, summary };
+  }
+
   function getCheckoutPath(cartUrl) {
     const url = String(cartUrl || '/cart').trim();
     if (/\/cart\/?$/.test(url)) return url.replace(/\/cart\/?$/, '/checkout');
@@ -657,23 +679,100 @@
     return widget.__addrSeqGuard;
   }
 
-  function syncAllWidgets(addr, sourceWidget, token) {
+  function applyWidgetState(widget, state, addr) {
+    const valid = isValidJapaneseAddress(addr);
+    widget.dataset.addrState = state;
+
+    const savedView = widget.querySelector('[data-addr-saved-view]');
+    if (savedView) savedView.hidden = state !== 'saved';
+
+    const mainView = widget.querySelector('[data-addr-main-view]');
+    if (mainView) mainView.hidden = state === 'saved';
+
+    const isReadyOrEdit = state === 'ready' || state === 'edit';
+    const titleEmpty = widget.querySelector('[data-addr-title-empty]');
+    const subEmpty = widget.querySelector('[data-addr-sub-empty]');
+    const titleReady = widget.querySelector('[data-addr-title-ready]');
+    const subReady = widget.querySelector('[data-addr-sub-ready]');
+    if (titleEmpty) titleEmpty.hidden = isReadyOrEdit;
+    if (subEmpty) subEmpty.hidden = isReadyOrEdit;
+    if (titleReady) titleReady.hidden = !isReadyOrEdit;
+    if (subReady) subReady.hidden = !isReadyOrEdit;
+
+    const pasteView = widget.querySelector('[data-addr-paste-view]');
+    if (pasteView) pasteView.hidden = isReadyOrEdit;
+
+    const slipBox = widget.querySelector('[data-addr-slip]');
+    if (slipBox) slipBox.hidden = state !== 'ready';
+
+    const resultsBox = widget.querySelector('[data-addr-results]');
+    if (resultsBox) resultsBox.hidden = state !== 'edit';
+
+    const caveat = widget.querySelector('[data-addr-caveat]');
+    if (caveat) caveat.hidden = !isReadyOrEdit;
+
+    if (valid) {
+      const slip = formatAddressSlip(addr);
+      const pill = widget.querySelector('[data-addr-count-pill]');
+      if (pill) {
+        pill.textContent = (widget.dataset.msgCount || '[count]').replace('[count]', String(countFilledFields(addr)));
+      }
+      const l1 = widget.querySelector('[data-addr-line1]');
+      const l2 = widget.querySelector('[data-addr-line2]');
+      const l3 = widget.querySelector('[data-addr-line3]');
+      if (l1) l1.textContent = slip.line1;
+      if (l2) {
+        l2.textContent = slip.line2;
+        l2.hidden = !slip.line2;
+      }
+      if (l3) {
+        l3.textContent = slip.line3;
+        l3.hidden = !slip.line3;
+      }
+    }
+  }
+
+  function updateLinkages(addr) {
+    const valid = isValidJapaneseAddress(addr);
+    const summary = valid ? formatAddressSlip(addr).summary : '';
+    document.querySelectorAll('[data-yarn-addr-linkage]').forEach((el) => {
+      if (!valid || !summary) {
+        el.hidden = true;
+        return;
+      }
+      const textEl = el.querySelector('[data-addr-linkage-text]') || el;
+      textEl.textContent = (el.dataset.tpl || '[summary]').replace('[summary]', summary);
+      el.hidden = false;
+    });
+  }
+
+  function syncAllWidgets(addr, sourceWidget, token, options = {}) {
     const activeToken = token !== undefined ? token : cachedCartToken;
     const valid = isValidJapaneseAddress(addr);
     writeStoredAddress(valid ? addr : null, activeToken);
+    updateLinkages(valid ? addr : null);
+
     document.querySelectorAll('[data-yarn-addr-paste]').forEach((widget) => {
-      const badge = widget.querySelector('[data-addr-badge]');
-      if (badge) badge.hidden = !valid;
-      const resultsBox = widget.querySelector('[data-addr-results]');
-      if (resultsBox && valid) resultsBox.hidden = false;
-      const clearBtn = widget.querySelector('[data-addr-clear]');
-      const hasAny = countFilledFields(addr) > 0 || Boolean((widget.querySelector('[data-addr-input]')?.value || '').trim());
-      if (clearBtn) clearBtn.hidden = !hasAny;
-      if (widget === sourceWidget) return;
-      for (const field of ['last_name', 'first_name', 'zip', 'province_code', 'city', 'address1', 'address2', 'phone']) {
-        const el = widget.querySelector(`[data-addr-field="${field}"]`);
-        if (el) el.value = addr?.[field] || '';
+      if (widget !== sourceWidget || !options.keepFields) {
+        for (const field of ['last_name', 'first_name', 'zip', 'province_code', 'city', 'address1', 'address2', 'phone']) {
+          const el = widget.querySelector(`[data-addr-field="${field}"]`);
+          if (el) el.value = addr?.[field] || '';
+        }
       }
+
+      const currentState = widget.dataset.addrState || (widget.dataset.hasSavedAddr === '1' ? 'saved' : 'empty');
+      let nextState = currentState;
+      if (widget === sourceWidget && options.nextState) {
+        nextState = options.nextState;
+      } else if (valid) {
+        nextState = currentState === 'edit' ? 'edit' : 'ready';
+      } else if (widget === sourceWidget && currentState === 'edit') {
+        nextState = 'edit';
+      } else {
+        nextState = widget.dataset.hasSavedAddr === '1' ? 'saved' : 'empty';
+      }
+
+      applyWidgetState(widget, nextState, valid ? addr : null);
     });
   }
 
@@ -719,18 +818,13 @@
     if (!guard.isCurrent(seq)) return;
 
     const valid = isValidJapaneseAddress(parsed);
-    for (const field of ['last_name', 'first_name', 'zip', 'province_code', 'city', 'address1', 'address2', 'phone']) {
-      const el = widget.querySelector(`[data-addr-field="${field}"]`);
-      if (el) el.value = valid ? (parsed[field] || '') : '';
+    if (valid) {
+      setStatus(widget, '');
+      syncAllWidgets(parsed, widget, token, { nextState: 'ready' });
+    } else {
+      syncAllWidgets({}, widget, token, { nextState: 'edit' });
+      setStatus(widget, widget.dataset.msgNotFound || '');
     }
-
-    const resultsBox = widget.querySelector('[data-addr-results]');
-    if (resultsBox) resultsBox.hidden = false;
-
-    const filled = valid ? countFilledFields(parsed) : 0;
-    syncAllWidgets(valid ? parsed : {}, widget, token);
-    const tpl = valid ? (widget.dataset.msgReady || '') : (widget.dataset.msgNotFound || '');
-    setStatus(widget, tpl.replace('[count]', String(filled)));
   }
 
   function hasRawStoredEntry() {
@@ -748,22 +842,25 @@
       if (isEmptyCart) {
         cachedCartToken = '';
         clearStoredAddress();
+        updateLinkages(null);
       }
       return;
     }
     if (!hasRawStoredEntry()) {
+      updateLinkages(null);
       widgets.forEach((w) => {
-        const badge = w.querySelector('[data-addr-badge]');
-        if (badge) badge.hidden = true;
+        const defaultState = w.dataset.hasSavedAddr === '1' ? 'saved' : 'empty';
+        applyWidgetState(w, defaultState, null);
       });
       return;
     }
     const token = await resolveCartToken(forceTokenCheck);
     const stored = readStoredAddress(token);
     if (!stored) {
+      updateLinkages(null);
       widgets.forEach((w) => {
-        const badge = w.querySelector('[data-addr-badge]');
-        if (badge) badge.hidden = true;
+        const defaultState = w.dataset.hasSavedAddr === '1' ? 'saved' : 'empty';
+        applyWidgetState(w, defaultState, null);
       });
       return;
     }
@@ -790,20 +887,23 @@
     window.addEventListener('pagehide', restorePendingCheckoutButtons);
 
     if (typeof MutationObserver === 'function') {
-      const drawer = document.querySelector('cart-drawer');
-      if (drawer) {
+      const observeHost = (host) => {
+        if (!host) return;
         new MutationObserver(() => {
-          if (drawer.classList.contains('is-empty')) {
+          if (host.classList.contains('is-empty')) {
             clearStoredAddress();
+            updateLinkages(null);
             return;
           }
-          const widget = drawer.querySelector('[data-yarn-addr-paste]');
+          const widget = host.querySelector('[data-yarn-addr-paste]');
           if (widget && !widget.dataset.addrHydrated) {
             widget.dataset.addrHydrated = '1';
             hydrateWidgets();
           }
-        }).observe(drawer, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-      }
+        }).observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      };
+      observeHost(document.querySelector('cart-drawer'));
+      observeHost(document.querySelector('#main-cart-items'));
     }
 
     document.addEventListener('paste', (event) => {
@@ -814,6 +914,30 @@
       setTimeout(() => runParse(widget), 20);
     });
 
+    document.addEventListener('focusout', (event) => {
+      const input = event.target.closest?.('[data-addr-input]');
+      if (!input) return;
+      const widget = input.closest('[data-yarn-addr-paste]');
+      if (!widget || widget.dataset.addrState !== 'empty') return;
+      if (input.value.trim()) {
+        runParse(widget);
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const field = event.target.closest?.('[data-addr-field]');
+      if (!field) return;
+      event.preventDefault();
+      const widget = field.closest('[data-yarn-addr-paste]');
+      if (!widget) return;
+      const addr = readFieldsFromWidget(widget);
+      if (isValidJapaneseAddress(addr)) {
+        setStatus(widget, '');
+        resolveCartToken().then((token) => syncAllWidgets(addr, widget, token, { nextState: 'ready', keepFields: true }));
+      }
+    });
+
     document.addEventListener('input', (event) => {
       const field = event.target.closest?.('[data-addr-field]');
       if (field) {
@@ -821,14 +945,7 @@
         if (!widget) return;
         getWidgetGuard(widget).invalidate();
         const addr = readFieldsFromWidget(widget);
-        resolveCartToken().then((token) => syncAllWidgets(addr, widget, token));
-        return;
-      }
-      const input = event.target.closest?.('[data-addr-input]');
-      if (input) {
-        const widget = input.closest('[data-yarn-addr-paste]');
-        const clearBtn = widget?.querySelector('[data-addr-clear]');
-        if (clearBtn) clearBtn.hidden = !input.value.trim() && countFilledFields(readFieldsFromWidget(widget)) === 0;
+        resolveCartToken().then((token) => syncAllWidgets(addr, widget, token, { keepFields: true }));
       }
     });
 
@@ -839,10 +956,69 @@
       if (!widget) return;
       getWidgetGuard(widget).invalidate();
       const addr = readFieldsFromWidget(widget);
-      resolveCartToken().then((token) => syncAllWidgets(addr, widget, token));
+      resolveCartToken().then((token) => syncAllWidgets(addr, widget, token, { keepFields: true }));
     });
 
     document.addEventListener('click', async (event) => {
+      const linkageBtn = event.target.closest?.('[data-yarn-addr-linkage]');
+      if (linkageBtn) {
+        const targetPlacement = linkageBtn.dataset.yarnAddrLinkage;
+        const widget = document.querySelector(`[data-yarn-addr-paste="${targetPlacement}"]`);
+        if (widget && typeof widget.scrollIntoView === 'function') {
+          widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return;
+      }
+
+      const useOtherBtn = event.target.closest?.('[data-addr-use-other]');
+      if (useOtherBtn) {
+        const widget = useOtherBtn.closest('[data-yarn-addr-paste]');
+        if (!widget) return;
+        setStatus(widget, '');
+        applyWidgetState(widget, 'empty', null);
+        const input = widget.querySelector('[data-addr-input]');
+        if (input) input.focus();
+        return;
+      }
+
+      const useSavedBtn = event.target.closest?.('[data-addr-use-saved]');
+      if (useSavedBtn) {
+        const widget = useSavedBtn.closest('[data-yarn-addr-paste]');
+        if (!widget) return;
+        getWidgetGuard(widget).invalidate();
+        const input = widget.querySelector('[data-addr-input]');
+        if (input) input.value = '';
+        setStatus(widget, '');
+        syncAllWidgets({}, widget, cachedCartToken, { nextState: 'saved' });
+        return;
+      }
+
+      const editBtn = event.target.closest?.('[data-addr-edit-btn]');
+      if (editBtn) {
+        const widget = editBtn.closest('[data-yarn-addr-paste]');
+        if (!widget) return;
+        setStatus(widget, '');
+        applyWidgetState(widget, 'edit', readFieldsFromWidget(widget));
+        const firstInput = widget.querySelector('[data-addr-field="last_name"]');
+        if (firstInput) firstInput.focus();
+        return;
+      }
+
+      const doneBtn = event.target.closest?.('[data-addr-done-btn]');
+      if (doneBtn) {
+        const widget = doneBtn.closest('[data-yarn-addr-paste]');
+        if (!widget) return;
+        const addr = readFieldsFromWidget(widget);
+        if (isValidJapaneseAddress(addr)) {
+          setStatus(widget, '');
+          const token = await resolveCartToken();
+          syncAllWidgets(addr, widget, token, { nextState: 'ready', keepFields: true });
+        } else {
+          setStatus(widget, widget.dataset.msgNotFound || '');
+        }
+        return;
+      }
+
       const pasteBtn = event.target.closest?.('[data-addr-paste-btn]');
       if (pasteBtn) {
         const widget = pasteBtn.closest('[data-yarn-addr-paste]');
@@ -864,13 +1040,6 @@
         return;
       }
 
-      const parseBtn = event.target.closest?.('[data-addr-parse-btn]');
-      if (parseBtn) {
-        const widget = parseBtn.closest('[data-yarn-addr-paste]');
-        if (widget) await runParse(widget);
-        return;
-      }
-
       const clearBtn = event.target.closest?.('[data-addr-clear]');
       if (clearBtn) {
         const widget = clearBtn.closest('[data-yarn-addr-paste]');
@@ -878,11 +1047,8 @@
         getWidgetGuard(widget).invalidate();
         const input = widget.querySelector('[data-addr-input]');
         if (input) input.value = '';
-        widget.querySelectorAll('[data-addr-field]').forEach((el) => { el.value = ''; });
-        const resultsBox = widget.querySelector('[data-addr-results]');
-        if (resultsBox) resultsBox.hidden = true;
         setStatus(widget, '');
-        syncAllWidgets({}, null);
+        syncAllWidgets({}, widget, cachedCartToken, { nextState: 'empty' });
         if (input) input.focus();
         return;
       }
@@ -960,6 +1126,7 @@
     parseJapaneseAddress,
     countFilledFields,
     isValidJapaneseAddress,
+    formatAddressSlip,
     getCheckoutPath,
     buildCheckoutUrl,
     init,
