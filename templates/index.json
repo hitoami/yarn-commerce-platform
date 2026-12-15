@@ -142,6 +142,7 @@
     },
     "season": {
       "type": "yarn-season-feature",
+      "disabled": true,
       "settings": {
         "source_image": true,
         "image": "shopify://shop_images/731400c7c342d78c02d88d23c6a08a2b.jpg",
