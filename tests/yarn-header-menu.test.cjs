@@ -384,3 +384,19 @@ test('2026-12-16: retired season feature link is excluded from desktop nav, mobi
     assert.match(source, /link\.url contains '\/pages\/season'/, `${name} filters /pages/season url`);
   }
 });
+
+test('2026-12-16: mobile and tablet header (Plan A) shows favorites on the right, moves language left, and keeps Logo truly centred', () => {
+  assert.doesNotMatch(headerCss, /\.header-wrapper \.header__icon--favorites \{ display: none; \}/, 'favorites icon stays visible below 1340px');
+  assert.match(headerCss, /#YarnHeader:not\(\.header--project\) \{[^}]*grid-template-areas: 'left-icons lang heading search fav cart';/);
+  assert.match(headerCss, /#YarnHeader:not\(\.header--project\) \{[^}]*grid-template-columns: 44px 88px minmax\(0, 1fr\) 44px 44px 44px;/);
+  assert.match(headerCss, /#YarnHeader:not\(\.header--project\) \.header__icons \{\s*display: contents;/);
+  assert.match(headerCss, /#YarnHeader > \.header__search \{\s*display: none;/);
+  assert.match(headerCss, /#YarnHeader:not\(\.header--project\) \.header__icons > \.header__search \{[^}]*display: inline-flex;[^}]*grid-area: search;/);
+  assert.match(headerCss, /#YarnHeader:not\(\.header--project\) \.header__icon--favorites \{[^}]*display: inline-flex;[^}]*grid-area: fav;/);
+  // Tablet (750–1339px) language popover opens from the left edge; desktop (>=1340px) returns to right alignment.
+  assert.match(headerCss, /@media screen and \(min-width: 750px\) \{[\s\S]*?\.yarn-lang__panel \{[^}]*left: 0;\s*right: auto;/);
+  assert.match(headerCss, /@media screen and \(min-width: 1340px\) \{[\s\S]*?\.yarn-lang__panel \{ left: auto; right: 0; \}/);
+  // Mobile (<750px) uses symmetric 106px side tracks, 56px capsule, 20px icons, 34px circles with expanded vertical touch area, and 108px max Logo.
+  assert.match(headerCss, /@media screen and \(max-width: 749px\) \{[\s\S]*?grid-template-columns: 34px 70px minmax\(0, 1fr\) 34px 34px 34px;[\s\S]*?min-height: 56px;/);
+  assert.match(headerCss, /@media screen and \(max-width: 749px\) \{[\s\S]*?\.section-header \.header__heading-link > \.yarn-wordmark \{ width: min\(108px, 100%\); \}/);
+});

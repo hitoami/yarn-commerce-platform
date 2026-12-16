@@ -99,7 +99,7 @@ test('home frosted header lives in head-blocking yarn-header.css and keeps the p
   assert.match(layout, /<body class="[^"]*\{% if request\.page_type == 'index' %\} yarn-home-page\{% endif %\}/, 'index body carries yarn-home-page for first-paint hero rules');
   const earlyHome = /body\.yarn-home-page:not\(:has\(#MainContent > \.shopify-section:first-child:not\(\.hitoami-hero-section\)\)\)/;
   assert.match(headerCss, new RegExp(`${earlyHome.source} \\.announcement-bar-section,`), 'early first-paint rule hides announcement bar on homepage');
-  assert.match(headerCss, new RegExp(`${earlyHome.source} \\.section-header,[\\s\\S]*?margin-bottom: -78px;`));
+  assert.match(headerCss, new RegExp(`${earlyHome.source} \\.section-header,[\\s\\S]*?margin-bottom: -66px;`));
   assert.match(headerCss, new RegExp(`${earlyHome.source} \\.header-wrapper:not\\(\\.scrolled-past-header \\.header-wrapper\\)::before,`));
   assert.match(headerCss, /\.header-wrapper:not\(\.scrolled-past-header \.header-wrapper\)::before \{[^}]*backdrop-filter: blur/);
   assert.match(headerCss, /color-mix\(in srgb, var\(--yarn-bg-surface\) 92%, transparent\)/, 'keeps main 92% sticky frosted header on homepage');
