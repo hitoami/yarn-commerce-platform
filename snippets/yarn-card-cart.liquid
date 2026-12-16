@@ -9,13 +9,26 @@
 {% endcomment %}
 {%- liquid
   assign eff_price = cart_product.price
+  assign eff_compare_at_price = cart_product.compare_at_price
+  if cart_product.selected_or_first_available_variant.compare_at_price != blank
+    assign eff_compare_at_price = cart_product.selected_or_first_available_variant.compare_at_price
+  endif
   assign eff_available = cart_product.available
   assign eff_variant_id = cart_product.selected_or_first_available_variant.id
   if target_variant != blank
     assign eff_price = target_variant.price
+    assign eff_compare_at_price = target_variant.compare_at_price
     assign eff_available = target_variant.available
     if target_variant.id != blank
       assign eff_variant_id = target_variant.id
+    endif
+  endif
+  assign quick_price = ''
+  assign quick_was = ''
+  if eff_price > 0
+    assign quick_price = eff_price | money
+    if eff_compare_at_price != blank and eff_compare_at_price > eff_price
+      assign quick_was = eff_compare_at_price | money
     endif
   endif
   assign cart_classes = 'yx-card-cart'
@@ -55,6 +68,8 @@
       data-quick-title="{{ cart_product.title | escape }}"
       data-quick-url="{{ cart_url | default: cart_product.url | escape }}"
       {%- if quick_image != blank %} data-quick-image="{{ quick_image | escape }}"{% endif -%}
+      {%- if quick_price != blank %} data-quick-price="{{ quick_price | escape }}"{% endif -%}
+      {%- if quick_was != blank %} data-quick-was="{{ quick_was | escape }}"{% endif -%}
       {%- if target_variant != blank and target_variant.id != blank %} data-quick-variant="{{ target_variant.id }}"{% endif -%}
       data-state="idle"
       aria-label="{{ 'yarn_project.card_choose_options' | t: title: cart_product.title | escape }}"
