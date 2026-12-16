@@ -214,7 +214,6 @@
     if (!button || !message) return null;
     const el = document.createElement('p');
     el.className = 'yx-card-error';
-    el.setAttribute('role', 'alert');
     el.setAttribute('data-card-error-msg', '');
     el.textContent = message;
     const { target, position } = findCardErrorAnchor(button);

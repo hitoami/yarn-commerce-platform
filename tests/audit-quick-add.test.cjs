@@ -452,6 +452,37 @@ test('[QA-5] initial price/was render immediately without blank flash, loading s
   assert.match(saleHtml, /data-quick-price="¥780"/);
   assert.match(saleHtml, /data-quick-was="¥980"/);
 
+  // price_varies without target_variant: uses selected_or_first_available_variant's matched price/compare_at_price, not product min price
+  const priceVariesDiscounted = {
+    ...baseMulti,
+    price: 53100,
+    price_varies: true,
+    compare_at_price: 90000,
+    selected_or_first_available_variant: { id: 301, price: 55000, compare_at_price: 68000, available: true },
+  };
+  const pvDiscHtml = await engine.renderFile('yarn-card-cart', {
+    cart_product: priceVariesDiscounted,
+    cart_url: '/products/mohair-cloud',
+    placement: 'media',
+  });
+  assert.match(pvDiscHtml, /data-quick-price="¥550"/);
+  assert.match(pvDiscHtml, /data-quick-was="¥680"/);
+
+  const priceVariesRegularSelected = {
+    ...baseMulti,
+    price: 53100,
+    price_varies: true,
+    compare_at_price: 90000,
+    selected_or_first_available_variant: { id: 302, price: 55000, compare_at_price: null, available: true },
+  };
+  const pvRegHtml = await engine.renderFile('yarn-card-cart', {
+    cart_product: priceVariesRegularSelected,
+    cart_url: '/products/mohair-cloud',
+    placement: 'media',
+  });
+  assert.match(pvRegHtml, /data-quick-price="¥550"/);
+  assert.doesNotMatch(pvRegHtml, /data-quick-was=/, 'must not pair product-level compare_at_price with a non-discounted selected variant');
+
   // Non-discounted target_variant omits data-quick-was
   const regularHtml = await engine.renderFile('yarn-card-cart', {
     cart_product: baseMulti,
@@ -589,14 +620,14 @@ test('[QA-6] single-variant quick-add failure renders visible inline card error 
   card.append(media, cardBody);
   harness.body.appendChild(card);
 
-  // 1) Recoverable 422 failure -> visible inline role="alert" anchored inside cardBody (not clipped by media) + live status
+  // 1) Recoverable 422 failure -> visible inline error anchored inside cardBody (not clipped by media) + single live announcement via announce()
   harness.click(btn);
   await new Promise((r) => setImmediate(r));
 
   assert.equal(btn.dataset.state, 'error');
   const errEl = cardBody.querySelector('.yx-card-error');
   assert.ok(errEl, 'visible inline error element is inserted into card body');
-  assert.equal(errEl.getAttribute('role'), 'alert');
+  assert.equal(errEl.getAttribute('role'), null, 'must not duplicate screen-reader announcements alongside announce()');
   assert.equal(errEl.textContent, '在庫が不足しています');
   assert.equal(media.querySelector('.yx-card-error'), null, 'error must not sit inside overflow:hidden media container');
 

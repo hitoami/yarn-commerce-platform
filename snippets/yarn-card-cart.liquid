@@ -9,26 +9,31 @@
 {% endcomment %}
 {%- liquid
   assign eff_price = cart_product.price
-  assign eff_compare_at_price = cart_product.compare_at_price
-  if cart_product.selected_or_first_available_variant.compare_at_price != blank
-    assign eff_compare_at_price = cart_product.selected_or_first_available_variant.compare_at_price
-  endif
   assign eff_available = cart_product.available
   assign eff_variant_id = cart_product.selected_or_first_available_variant.id
   if target_variant != blank
     assign eff_price = target_variant.price
-    assign eff_compare_at_price = target_variant.compare_at_price
     assign eff_available = target_variant.available
     if target_variant.id != blank
       assign eff_variant_id = target_variant.id
     endif
   endif
+  assign quick_source = cart_product.selected_or_first_available_variant
+  if target_variant != blank
+    assign quick_source = target_variant
+  endif
+  assign quick_price_val = eff_price
+  assign quick_was_val = cart_product.compare_at_price
+  if quick_source != blank and quick_source.price != blank
+    assign quick_price_val = quick_source.price
+    assign quick_was_val = quick_source.compare_at_price
+  endif
   assign quick_price = ''
   assign quick_was = ''
-  if eff_price > 0
-    assign quick_price = eff_price | money
-    if eff_compare_at_price != blank and eff_compare_at_price > eff_price
-      assign quick_was = eff_compare_at_price | money
+  if quick_price_val > 0
+    assign quick_price = quick_price_val | money
+    if quick_was_val != blank and quick_was_val > quick_price_val
+      assign quick_was = quick_was_val | money
     endif
   endif
   assign cart_classes = 'yx-card-cart'
