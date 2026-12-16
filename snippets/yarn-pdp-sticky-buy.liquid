@@ -8,19 +8,54 @@
   assign sticky_variant = product.selected_or_first_available_variant
   assign sticky_min = sticky_variant.quantity_rule.min | default: 1
   assign sticky_total = sticky_variant.price | times: sticky_min | money
-  assign sticky_option = product.options_with_values.first
-  for opt in product.options_with_values
-    if opt.values.size > 1
-      assign sticky_option = opt
-      break
-    endif
-  endfor
-  assign sticky_swatch = sticky_option.selected_value.swatch
+  assign sticky_swatch = nil
+  assign sticky_parts = ''
   assign sticky_disabled = false
   unless sticky_variant.available and sticky_variant.price > 0
     assign sticky_disabled = true
   endunless
 -%}
+{%- unless product.has_only_default_variant -%}
+  {%- for option in product.options_with_values -%}
+    {%- capture localized_option_name -%}{%- render 'yarn-option-label', option_name: option.name -%}{%- endcapture -%}
+    {%- liquid
+      assign opt_name_lc = option.name | downcase
+      assign opt_is_color = false
+      if opt_name_lc contains '色' or opt_name_lc contains 'color' or opt_name_lc contains 'colour' or opt_name_lc contains 'カラー'
+        assign opt_is_color = true
+      elsif option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
+        assign opt_is_color = true
+      endif
+
+      # 与主规格区 product-variant-picker.liquid 保持一致：隐藏单值非颜色规格（如唯一克重 150g），避免出现「19 / 150g」歧义。
+      if option.values.size == 1 and opt_is_color == false
+        continue
+      endif
+
+      if sticky_swatch == nil and option.selected_value.swatch != blank
+        if option.selected_value.swatch.image != blank or option.selected_value.swatch.color != blank
+          assign sticky_swatch = option.selected_value.swatch
+        endif
+      endif
+
+      assign sticky_opt_label = localized_option_name | strip
+      if option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
+        assign sticky_opt_label = 'yarn_pdp.color_label' | t
+      endif
+
+      assign sticky_opt_value = '' | append: option.selected_value | strip
+      if sticky_opt_value == blank
+        continue
+      endif
+
+      assign sticky_opt_pair = sticky_opt_label | append: ' ' | append: sticky_opt_value
+      if sticky_parts != blank
+        assign sticky_parts = sticky_parts | append: ' · '
+      endif
+      assign sticky_parts = sticky_parts | append: sticky_opt_pair
+    -%}
+  {%- endfor -%}
+{%- endunless -%}
 <yarn-sticky-buy
   class="yp-sticky"
   data-section="{{ section_id }}"
@@ -32,16 +67,28 @@
 >
   <p class="yp-sticky__error" role="alert" data-sticky-error hidden></p>
   <div class="yp-sticky__bar" role="region" aria-label="{{ 'yarn_pdp.sticky_label' | t }}">
-    {%- unless product.has_only_default_variant -%}
+    {%- unless product.has_only_default_variant or sticky_parts == blank -%}
       <button type="button" class="yp-sticky__chip" id="YarnStickyChip-{{ section_id }}" data-sticky-chip>
-        {%- if sticky_swatch.color != blank or sticky_swatch.image != blank -%}
+        {%- if sticky_swatch != nil and sticky_swatch.image != blank -%}
           <span
             class="yp-sticky__swatch"
-            style="{% if sticky_swatch.image != blank %}background-image: url({{ sticky_swatch.image | image_url: width: 96 }});{% else %}background-color: {{ sticky_swatch.color }};{% endif %}"
+            style="background-image: url({{ sticky_swatch.image | image_url: width: 96 }});"
+            aria-hidden="true"
+          ></span>
+        {%- elsif sticky_swatch != nil and sticky_swatch.color != blank -%}
+          <span
+            class="yp-sticky__swatch"
+            style="background-color: {{ sticky_swatch.color }};"
+            aria-hidden="true"
+          ></span>
+        {%- elsif sticky_variant.featured_image != blank -%}
+          <span
+            class="yp-sticky__swatch"
+            style="background-image: url({{ sticky_variant.featured_image | image_url: width: 96 }});"
             aria-hidden="true"
           ></span>
         {%- endif -%}
-        <span class="yp-sticky__selected" data-proof-content>{{ 'yarn_pdp.sticky_selected' | t: value: sticky_variant.title }}</span>
+        <span class="yp-sticky__selected" data-proof-content>{{ 'yarn_pdp.sticky_selected' | t: value: sticky_parts }}</span>
         <span class="svg-wrapper yp-sticky__chevron" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
       </button>
     {%- endunless -%}

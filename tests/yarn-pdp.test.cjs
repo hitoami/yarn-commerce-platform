@@ -296,3 +296,133 @@ test('sticky buy bar prefers multi-value option swatch over hidden single-value 
   assert.match(html, /class="yp-sticky__swatch"[^>]*background-color:\s*#f5efe6/);
   assert.match(html, /class="yp-sticky__selected"/);
 });
+
+test('sticky bar formats selectable options with labels, hides single-value non-color options, avoids slash, and falls back to variant image', async () => {
+  const path = require('node:path');
+  const { Liquid } = require('liquidjs');
+  const stickyLiquid = read('snippets/yarn-pdp-sticky-buy.liquid');
+  assert.doesNotMatch(stickyLiquid, /sticky_variant\.title/, 'must not dump raw Shopify "19 / 150g" variant.title into sticky bar');
+
+  const strip = (text) => text.replace(/^\/\*[\s\S]*?\*\/\s*/, '');
+  const locales = {
+    zh: JSON.parse(strip(read('locales/zh-CN.json'))),
+    ja: JSON.parse(strip(read('locales/ja.json'))),
+    en: JSON.parse(strip(read('locales/en.default.json'))),
+  };
+
+  const renderSticky = async (product, lang = 'zh') => {
+    const engine = new Liquid({
+      root: path.join(process.cwd(), 'snippets'),
+      extname: '.liquid',
+    });
+    engine.registerFilter('t', (key, ...args) => {
+      const vars = Object.fromEntries(args.filter((a) => Array.isArray(a)));
+      const template = key.split('.').reduce((acc, part) => acc?.[part], locales[lang]) ?? key;
+      return String(template).replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (vars[k] ?? ''));
+    });
+    engine.registerFilter('money', (cents) => `¥${Math.round(Number(cents || 0) / 100).toLocaleString('en-US')}`);
+    engine.registerFilter('image_url', (img, ...args) => {
+      const opts = Object.fromEntries(args.filter((a) => Array.isArray(a)));
+      return `${img}?width=${opts.width || ''}`;
+    });
+    engine.registerFilter('inline_asset_content', (name) => `<svg data-asset="${name}"></svg>`);
+
+    return engine.parseAndRender(stickyLiquid, {
+      product,
+      section_id: 'sec-1',
+      product_title: '精梳空心棉线',
+      shop: { money_format: '¥{{amount_no_decimals}}' },
+    });
+  };
+
+  // Case 1: Color (19) + single-value Weight (150g) + variant photo fallback (repro for IMG_0105.png)
+  const singleWeightHtml = await renderSticky({
+    has_only_default_variant: false,
+    selected_or_first_available_variant: {
+      title: '19 / 150g',
+      price: 102000,
+      available: true,
+      quantity_rule: { min: 1 },
+      featured_image: 'https://cdn.shopify.com/yarn-19.jpg',
+    },
+    options_with_values: [
+      { name: '颜色', values: ['01', '19'], selected_value: '19' },
+      { name: '重量', values: ['150g'], selected_value: '150g' },
+    ],
+  });
+  assert.match(singleWeightHtml, /<span class="yp-sticky__selected" data-proof-content>已选：颜色 19<\/span>/);
+  assert.doesNotMatch(singleWeightHtml, /150g/, 'single-value non-color option must be omitted like in product-variant-picker');
+  assert.doesNotMatch(singleWeightHtml, /19\s*\/\s*150g/);
+  assert.match(singleWeightHtml, /class="yp-sticky__swatch"\s+style="background-image: url\(https:\/\/cdn\.shopify\.com\/yarn-19\.jpg\?width=96\);"/);
+
+  // Case 2: Color (19) + multi-value Weight (50g, 150g) -> both labeled and joined with middle dot, never slash
+  const multiWeightHtml = await renderSticky({
+    has_only_default_variant: false,
+    selected_or_first_available_variant: {
+      title: '19 / 150g',
+      price: 102000,
+      available: true,
+      quantity_rule: { min: 1 },
+      featured_image: 'https://cdn.shopify.com/yarn-19.jpg',
+    },
+    options_with_values: [
+      { name: '颜色', values: ['01', '19'], selected_value: '19' },
+      { name: '重量', values: ['50g', '150g'], selected_value: '150g' },
+    ],
+  });
+  assert.match(multiWeightHtml, /<span class="yp-sticky__selected" data-proof-content>已选：颜色 19 · 重量 150g<\/span>/);
+
+  // Case 3: Default option name ("选项" / "Option" / "Title") maps to localized color label in zh / ja / en
+  const defaultOptionProduct = {
+    has_only_default_variant: false,
+    selected_or_first_available_variant: {
+      title: '19',
+      price: 102000,
+      available: true,
+      quantity_rule: { min: 1 },
+    },
+    options_with_values: [
+      { name: 'Option', values: ['01', '19'], selected_value: '19' },
+    ],
+  };
+  assert.match(await renderSticky(defaultOptionProduct, 'zh'), />已选：颜色 19</);
+  assert.match(await renderSticky(defaultOptionProduct, 'ja'), />選択中：色 19</);
+  assert.match(await renderSticky(defaultOptionProduct, 'en'), />Selected: Color 19</);
+
+  // Case 4: Explicit swatch color on second option wins over variant featured_image
+  const swatchHtml = await renderSticky({
+    has_only_default_variant: false,
+    selected_or_first_available_variant: {
+      title: '150g / 19',
+      price: 102000,
+      available: true,
+      quantity_rule: { min: 1 },
+      featured_image: 'https://cdn.shopify.com/yarn-19.jpg',
+    },
+    options_with_values: [
+      { name: '重量', values: ['150g'], selected_value: '150g' },
+      {
+        name: '颜色',
+        values: ['01', '19'],
+        selected_value: { swatch: { color: '#AB5631' }, toString: () => '19' },
+      },
+    ],
+  });
+  assert.match(swatchHtml, /style="background-color: #AB5631;"/);
+  assert.match(swatchHtml, />已选：颜色 19</);
+
+  // Case 5: Only a single-value non-color option (nothing selectable) -> chip omitted
+  const onlySingleWeightHtml = await renderSticky({
+    has_only_default_variant: false,
+    selected_or_first_available_variant: {
+      title: '150g',
+      price: 102000,
+      available: true,
+      quantity_rule: { min: 1 },
+    },
+    options_with_values: [
+      { name: '重量', values: ['150g'], selected_value: '150g' },
+    ],
+  });
+  assert.doesNotMatch(onlySingleWeightHtml, /yp-sticky__chip/);
+});
