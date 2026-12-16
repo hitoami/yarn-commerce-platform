@@ -1,0 +1,351 @@
+{%- comment -%}
+  全部商品总目录页（/collections/all，Figma Page 4）：
+  按「毛线 / 材料包 / 手织成品」三类真实数据源分栏展示（collections['yarn']、shop.metaobjects.knit_kit.values、collections['finished-goods']），
+  支持顶部 4 态分类切换（全部 / 毛线 / 材料包 / 手织成品）与按分类自动切换上下文筛选/排序条。
+  shortcut: 依赖集合与 Metaobject 默认单次最多遍历 50 条；商品数超 50 时毛线与成品分组仍通过专页入口查看完整列表。
+{%- endcomment -%}
+{%- liquid
+  assign yac_yarn_col = collections['yarn']
+  assign yac_yarn_url = yac_yarn_col.url | default: '/collections/yarn'
+  assign yac_yarn_total = 0
+  if yac_yarn_col != blank
+    assign yac_yarn_total = yac_yarn_col.all_products_count
+  endif
+
+  assign yac_finished_col = collections['finished-goods']
+  assign yac_finished_url = yac_finished_col.url | default: '/collections/finished-goods'
+  assign yac_finished_total = 0
+  if yac_finished_col != blank
+    assign yac_finished_total = yac_finished_col.all_products_count
+  endif
+
+  assign yac_kits_url = section.settings.kits_url | default: '/pages/kits'
+  assign yac_kits_source = shop.metaobjects.knit_kit.values
+  assign yac_kit_total = 0
+  assign yac_kit_video_all = true
+  for kit in yac_kits_source
+    if kit.cover.value == blank
+      continue
+    endif
+    assign yac_kit_total = yac_kit_total | plus: 1
+    if kit.video_url.value == blank
+      assign yac_kit_video_all = false
+    endif
+  endfor
+  if yac_kit_total == 0
+    assign yac_kit_video_all = false
+  endif
+
+  assign yac_all_total = yac_yarn_total | plus: yac_kit_total | plus: yac_finished_total
+  assign yac_step = section.settings.products_per_page | default: 12
+  assign yac_sort_keys = 'manual,price-ascending,price-descending,created-descending' | split: ','
+  assign yac_default_sort_name = 'yarn_collection.sort_manual' | t
+  assign yac_finished_badge = 'yarn_collection.all_badge_finished' | t
+
+  assign yac_beginner_handles = '' | split: ','
+  if collections['beginner-picks'] != blank
+    assign yac_beginner_handles = collections['beginner-picks'].products | map: 'handle'
+  endif
+-%}
+
+<section class="ycb yac" data-yac data-yac-tab="all" data-section-id="{{ section.id }}">
+  <script>
+    (function () {
+      var tab = new URLSearchParams(location.search).get('tab');
+      if (tab === 'yarn' || tab === 'kit' || tab === 'finished') {
+        document.currentScript.parentElement.setAttribute('data-yac-tab', tab);
+      }
+    })();
+  </script>
+
+  <div class="yfb-wave-head">
+    <div class="yfb-wave-head__inner">
+      <nav class="ycb-crumbs" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
+        <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
+        <span aria-hidden="true">/</span>
+        <a href="{{ collection.url }}" data-yac-crumb-root>{{ 'yarn_collection.all_products_title' | t }}</a>
+        <span data-yac-crumb-tab hidden><span aria-hidden="true">/</span> <span aria-current="page" data-yac-crumb-label></span></span>
+      </nav>
+
+      <header class="ycb-head yac-head">
+        <h1 class="ycb-head__title">{{ 'yarn_collection.all_products_title' | t }}</h1>
+        <p class="ycb-head__intro">{{ 'yarn_collection.all_products_lead' | t }}</p>
+      </header>
+
+      <div class="yac-tabs" role="tablist" aria-label="{{ 'yarn_collection.all_tabs_label' | t }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-all" aria-controls="YacBody" aria-selected="true" data-yac-tab-btn="all" data-label="{{ 'yarn_collection.all_tab_all' | t | escape }}">
+          <span class="yac-tab__label">{{ 'yarn_collection.all_tab_all' | t }}</span>
+          <span class="yac-tab__count">{{ yac_all_total }}</span>
+        </button>
+        <button class="yac-tab" type="button" role="tab" id="YacTab-yarn" aria-controls="YacBody" aria-selected="false" data-yac-tab-btn="yarn" data-label="{{ 'yarn_collection.all_tab_yarn' | t | escape }}">
+          <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'yarn', uid: 'YacTabYarn' -%}</span>
+          <span class="yac-tab__label">{{ 'yarn_collection.all_tab_yarn' | t }}</span>
+          <span class="yac-tab__count">{{ yac_yarn_total }}</span>
+        </button>
+        <button class="yac-tab" type="button" role="tab" id="YacTab-kit" aria-controls="YacBody" aria-selected="false" data-yac-tab-btn="kit" data-label="{{ 'yarn_collection.all_tab_kits' | t | escape }}">
+          <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'kit', uid: 'YacTabKit' -%}</span>
+          <span class="yac-tab__label">{{ 'yarn_collection.all_tab_kits' | t }}</span>
+          <span class="yac-tab__count">{{ yac_kit_total }}</span>
+        </button>
+        <button class="yac-tab" type="button" role="tab" id="YacTab-finished" aria-controls="YacBody" aria-selected="false" data-yac-tab-btn="finished" data-label="{{ 'yarn_collection.all_tab_finished' | t | escape }}">
+          <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'finished', uid: 'YacTabFin' -%}</span>
+          <span class="yac-tab__label">{{ 'yarn_collection.all_tab_finished' | t }}</span>
+          <span class="yac-tab__count">{{ yac_finished_total }}</span>
+        </button>
+      </div>
+
+      {%- if yac_yarn_total > 0 -%}
+        <div class="yfb ycb-bar yac-subbar" data-yac-subbar="yarn">
+          <div class="yfb__bar">
+            <div class="yfb__filters" data-yfb-filters>
+              {%- render 'yarn-filter-menus', uid: 'AllCatalogBar', blocks: section.blocks -%}
+            </div>
+            <div class="yfb__meta">
+              <p class="yfb__count" role="status"><span data-yac-yarn-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' | escape }}">{{ 'yarn_collection.count_all' | t: n: yac_yarn_total }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
+              <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort" data-yac-sort-menu="yarn">
+                <summary class="yfb__trigger yfb__trigger--sort" aria-label="{{ 'yarn_collection.sort' | t }}">
+                  <span data-yac-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__NAME__' | escape }}">{{ 'yarn_collection.sort_option' | t: name: yac_default_sort_name }}</span>
+                  <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </summary>
+                <div class="yfb__popover">
+                  <div class="yfb__pop-list">
+                    {%- for key in yac_sort_keys -%}
+                      {%- assign yac_opt_key = 'yarn_collection.sort_' | append: key | replace: '-', '_' -%}
+                      {%- assign yac_opt_name = yac_opt_key | t -%}
+                      <button class="yfb__opt" type="button" data-yac-sort-opt="{{ key }}" data-yac-sort-target="yarn"{% if key == 'manual' %} aria-current="true"{% endif %}>
+                        <span class="yfb__opt-left">
+                          <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                          <span class="yfb__opt-name">{{ yac_opt_name }}</span>
+                        </span>
+                      </button>
+                    {%- endfor -%}
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div class="yfb__active" data-yac-active data-t-clear="{{ 'yarn_collection.clear_all' | t | escape }}" data-t-remove="{{ 'accessibility.close' | t | escape }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t | escape }}" hidden></div>
+        </div>
+      {%- endif -%}
+
+      <div class="yac-subbar yac-subbar--kit" data-yac-subbar="kit">
+        <div class="yac-kit-checks-wrap">
+          <ul class="yk-check yac-kit-checks" role="list">
+            <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_list_check_balls' | t }}</span></li>
+            {%- if yac_kit_video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
+            <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
+          </ul>
+        </div>
+        {%- if yac_kit_total > 0 -%}
+          <div class="yfb ycb-bar">
+            <div class="yfb__bar yfb__bar--no-filters">
+              <div class="yfb__meta">
+                <p class="yfb__count" role="status">{{ 'yarn_collection.count_all' | t: n: yac_kit_total }} · {{ 'yarn_collection.tax_included' | t }}</p>
+              </div>
+            </div>
+          </div>
+        {%- endif -%}
+      </div>
+
+      {%- if yac_finished_total > 0 -%}
+        <div class="yfb ycb-bar yac-subbar" data-yac-subbar="finished">
+          <div class="yfb__bar yfb__bar--no-filters">
+            <div class="yfb__meta">
+              <p class="yfb__count" role="status">{{ 'yarn_collection.count_all' | t: n: yac_finished_total }} · {{ 'yarn_collection.tax_included' | t }}</p>
+              <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort" data-yac-sort-menu="finished">
+                <summary class="yfb__trigger yfb__trigger--sort" aria-label="{{ 'yarn_collection.sort' | t }}">
+                  <span data-yac-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__NAME__' | escape }}">{{ 'yarn_collection.sort_option' | t: name: yac_default_sort_name }}</span>
+                  <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </summary>
+                <div class="yfb__popover">
+                  <div class="yfb__pop-list">
+                    {%- for key in yac_sort_keys -%}
+                      {%- assign yac_opt_key = 'yarn_collection.sort_' | append: key | replace: '-', '_' -%}
+                      {%- assign yac_opt_name = yac_opt_key | t -%}
+                      <button class="yfb__opt" type="button" data-yac-sort-opt="{{ key }}" data-yac-sort-target="finished"{% if key == 'manual' %} aria-current="true"{% endif %}>
+                        <span class="yfb__opt-left">
+                          <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                          <span class="yfb__opt-name">{{ yac_opt_name }}</span>
+                        </span>
+                      </button>
+                    {%- endfor -%}
+                  </div>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+    <svg class="yfb-wave-head__edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V16C1220 40 980 40 720 20C460 0 220 0 0 24V0Z" fill="currentColor"/></svg>
+  </div>
+
+  <div class="ycb__body yac__body" id="YacBody" role="tabpanel">
+    <div hidden data-yac-facet-labels>
+      {%- assign yac_facet_groups = 'thick:fine,medium,chunky|color:solid,variegated|fiber:wool,wool_blend,cotton,synthetic|works:sweater,hat,scarf,blanket,bag,doll' | split: '|' -%}
+      {%- for grp_def in yac_facet_groups -%}
+        {%- assign grp_pair = grp_def | split: ':' -%}
+        {%- assign grp_vals = grp_pair[1] | split: ',' -%}
+        {%- for val in grp_vals -%}
+          {%- assign val_key = 'yarn_collection.facet_' | append: grp_pair[0] | append: '_' | append: val -%}
+          <span data-yac-facet="{{ grp_pair[0] }}:{{ val }}">{{ val_key | t }}</span>
+        {%- endfor -%}
+      {%- endfor -%}
+      <span data-yac-facet="beginner:yes">{{ 'yarn_collection.beginner' | t }}</span>
+      <span data-yac-group-label="thick">{{ 'yarn_collection.facet_group_thick' | t }}</span>
+      <span data-yac-group-label="color">{{ 'yarn_collection.facet_group_color' | t }}</span>
+      <span data-yac-group-label="fiber">{{ 'yarn_collection.facet_group_fiber' | t }}</span>
+      <span data-yac-group-label="works">{{ 'yarn_collection.nav_works' | t }}</span>
+    </div>
+
+    {%- comment -%} 1. 毛线分组 {%- endcomment -%}
+    <section class="yac-group" data-yac-group="yarn" aria-labelledby="YacHeading-yarn">
+      <div class="yac-group__head">
+        <div class="yac-group__ident">
+          <span class="yac-group__icon yac-group__icon--yarn" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'yarn', uid: 'YacGrpYarn' -%}</span>
+          <div class="yac-group__titles">
+            <div class="yac-group__title-row">
+              <h2 class="yac-group__title" id="YacHeading-yarn">{{ 'yarn_collection.all_tab_yarn' | t }}</h2>
+              <span class="yac-group__pill">{{ 'yarn_collection.count' | t: n: yac_yarn_total }}</span>
+            </div>
+            <p class="yac-group__subtitle">{{ 'yarn_collection.all_yarn_subtitle' | t }}</p>
+          </div>
+        </div>
+        <a class="yac-group__all" href="{{ yac_yarn_url }}">{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }} <span aria-hidden="true">→</span></a>
+      </div>
+
+      <div class="yac-shortcuts" aria-label="{{ 'yarn_collection.all_shortcuts_label' | t }}">
+        <span class="yac-shortcuts__label">{{ 'yarn_collection.all_shortcuts_label' | t }}</span>
+        <div class="yac-shortcuts__list">
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_beginner=1">{%- render 'yarn-facet-icon', group: 'beginner', value: 'yes', uid: 'YacChip' -%}<span>{{ 'yarn_collection.beginner' | t }}</span></a>
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_color=variegated">{%- render 'yarn-facet-icon', group: 'color', value: 'variegated', uid: 'YacChip' -%}<span>{{ 'yarn_collection.facet_color_variegated' | t }}</span></a>
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_color=solid">{%- render 'yarn-facet-icon', group: 'color', value: 'solid', uid: 'YacChip' -%}<span>{{ 'yarn_collection.facet_color_solid' | t }}</span></a>
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_thick=fine">{%- render 'yarn-facet-icon', group: 'thick', value: 'fine', uid: 'YacChip' -%}<span>{{ 'yarn_collection.facet_thick_fine' | t }}</span></a>
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_thick=chunky">{%- render 'yarn-facet-icon', group: 'thick', value: 'chunky', uid: 'YacChip' -%}<span>{{ 'yarn_collection.facet_thick_chunky' | t }}</span></a>
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_works=scarf">{%- render 'yarn-facet-icon', group: 'works', value: 'scarf', uid: 'YacChip' -%}<span>{{ 'yarn_collection.facet_works_scarf' | t }}</span></a>
+          <a class="yac-chip" href="{{ yac_yarn_url }}?ycb_works=sweater">{%- render 'yarn-facet-icon', group: 'works', value: 'sweater', uid: 'YacChip' -%}<span>{{ 'yarn_collection.facet_works_sweater' | t }}</span></a>
+        </div>
+      </div>
+
+      {%- if yac_yarn_col != blank and yac_yarn_col.products.size > 0 -%}
+        <ul class="ycb-grid yac-grid" role="list" data-yac-yarn-grid data-yac-step="{{ yac_step }}">
+          {%- for product in yac_yarn_col.products -%}
+            {%- assign yac_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+            {%- assign yac_is_beginner = false -%}
+            {%- if yac_beginner_handles contains product.handle -%}{%- assign yac_is_beginner = true -%}{%- endif -%}
+            {%- assign yac_eager = false -%}{%- if forloop.index <= 4 -%}{%- assign yac_eager = true -%}{%- endif -%}
+            {%- assign yac_priority = false -%}{%- if forloop.index <= 2 -%}{%- assign yac_priority = true -%}{%- endif -%}
+            <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-yarn-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-facets="{%- render 'yarn-facets', product: product, beginner_handles: yac_beginner_handles -%}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-available="{{ product.available }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
+              {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+        {%- if yac_yarn_total > 8 -%}
+          <div class="yac-group__foot">
+            <button class="yac-pill-btn" type="button" data-yac-switch="yarn">{{ 'yarn_collection.all_filter_all_yarn' | t: n: yac_yarn_total }} <span aria-hidden="true">→</span></button>
+          </div>
+        {%- endif -%}
+        <div class="ycb-empty" data-yac-yarn-none hidden>
+          <h2>{{ 'yarn_collection.empty_title' | t }}</h2>
+          <p>{{ 'yarn_collection.empty_text' | t }}</p>
+          <button class="ycb-exit" type="button" data-yac-yarn-clear>{{ 'yarn_collection.clear_all' | t }}</button>
+        </div>
+        <div class="ycb-near" data-yac-yarn-near hidden>
+          <h2 class="ycb-near__title">{{ 'yarn_collection.near_title' | t }}</h2>
+          <ul class="ycb-grid" role="list" data-yac-yarn-near-grid></ul>
+        </div>
+        <div class="ycb-more yac-tab-only" data-yac-yarn-more data-t-shown="{{ 'yarn_collection.shown' | t: shown: '__S__', total: '__T__' | escape }}">
+          <p class="ycb-more__status" data-yac-yarn-status>{{ 'yarn_collection.shown' | t: shown: yac_yarn_col.products.size, total: yac_yarn_col.products.size }}</p>
+          <button class="ycb-more__button" type="button" data-yac-yarn-reveal hidden>{{ 'yarn_collection.show_more' | t }}</button>
+          {%- if yac_yarn_total > yac_yarn_col.products.size -%}
+            <a class="ycb-exit" href="{{ yac_yarn_url }}">{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }} <span aria-hidden="true">→</span></a>
+          {%- endif -%}
+        </div>
+      {%- else -%}
+        <p class="ycb-preparing__text">{{ 'yarn_collection.empty_collection' | t }}</p>
+      {%- endif -%}
+    </section>
+
+    {%- comment -%} 2. 材料包分组 {%- endcomment -%}
+    <section class="yac-group yac-group--divided" data-yac-group="kit" aria-labelledby="YacHeading-kit">
+      <div class="yac-group__head">
+        <div class="yac-group__ident">
+          <span class="yac-group__icon yac-group__icon--kit" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'kit', uid: 'YacGrpKit' -%}</span>
+          <div class="yac-group__titles">
+            <div class="yac-group__title-row">
+              <h2 class="yac-group__title" id="YacHeading-kit">{{ 'yarn_collection.all_tab_kits' | t }}</h2>
+              <span class="yac-group__pill">{{ 'yarn_collection.count' | t: n: yac_kit_total }}</span>
+            </div>
+            <p class="yac-group__subtitle">{{ 'yarn_collection.all_kits_subtitle' | t }}</p>
+          </div>
+        </div>
+        <a class="yac-group__all" href="{{ yac_kits_url }}">{{ 'yarn_collection.all_view_kits_page' | t }} <span aria-hidden="true">→</span></a>
+      </div>
+
+      {%- if yac_kit_total > 0 -%}
+        <div class="yac-kit-grid{% if yac_kit_total == 1 %} yac-kit-grid--one{% elsif yac_kit_total == 2 %} yac-kit-grid--two{% endif %}">
+          {%- for kit in yac_kits_source -%}
+            {%- if kit.cover.value == blank -%}{%- continue -%}{%- endif -%}
+            {%- assign yac_kit_title = kit.title.value | append: '' | strip -%}
+            <div class="yac-kit-card">
+              {%- render 'yarn-project-pick-card', kit: kit -%}
+              {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit.system.id, entity_title: yac_kit_title, modifier: 'yx-card-fav' -%}
+            </div>
+          {%- endfor -%}
+
+          {%- if yac_kit_total <= 2 -%}
+            <aside class="yac-kit-guide">
+              <span class="yac-kit-guide__badge">{{ 'yarn_project.kit_badge' | t }}</span>
+              <h3 class="yac-kit-guide__title">{{ 'yarn_collection.all_kit_guide_title' | t }}</h3>
+              <p class="yac-kit-guide__body">{{ 'yarn_collection.all_kit_guide_body' | t }}</p>
+              <ul class="yk-check yac-kit-guide__checks" role="list">
+                <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_list_check_balls' | t }}</span></li>
+                {%- if yac_kit_video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
+                <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
+              </ul>
+              <a class="yac-kit-guide__link" href="{{ yac_kits_url }}">{{ 'yarn_collection.all_view_kits_page' | t }} <span aria-hidden="true">→</span></a>
+            </aside>
+          {%- endif -%}
+        </div>
+        <div class="ycb-more yac-tab-only">
+          <p class="ycb-more__status">{{ 'yarn_collection.shown' | t: shown: yac_kit_total, total: yac_kit_total }}</p>
+        </div>
+      {%- else -%}
+        <p class="yk-note yk-list__empty">{{ 'yarn_project.kit_list_empty' | t }}</p>
+      {%- endif -%}
+    </section>
+
+    {%- comment -%} 3. 手织成品分组 {%- endcomment -%}
+    <section class="yac-group yac-group--divided" data-yac-group="finished" aria-labelledby="YacHeading-finished">
+      <div class="yac-group__head">
+        <div class="yac-group__ident">
+          <span class="yac-group__icon yac-group__icon--finished" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'finished', uid: 'YacGrpFin' -%}</span>
+          <div class="yac-group__titles">
+            <div class="yac-group__title-row">
+              <h2 class="yac-group__title" id="YacHeading-finished">{{ 'yarn_collection.all_tab_finished' | t }}</h2>
+              <span class="yac-group__pill">{{ 'yarn_collection.count' | t: n: yac_finished_total }}</span>
+            </div>
+            <p class="yac-group__subtitle">{{ 'yarn_collection.all_finished_subtitle' | t }}</p>
+          </div>
+        </div>
+        <a class="yac-group__all" href="{{ yac_finished_url }}">{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }} <span aria-hidden="true">→</span></a>
+      </div>
+
+      {%- if yac_finished_col != blank and yac_finished_col.products.size > 0 -%}
+        <ul class="ycb-grid ycb-grid--handmade yac-grid" role="list" data-yac-finished-grid>
+          {%- for product in yac_finished_col.products -%}
+            {%- assign yac_fin_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+            <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-finished-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
+              {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+        <div class="ycb-more yac-tab-only">
+          <p class="ycb-more__status">{{ 'yarn_collection.shown' | t: shown: yac_finished_col.products.size, total: yac_finished_col.products.size }}</p>
+        </div>
+      {%- else -%}
+        <p class="ycb-preparing__text">{{ 'yarn_collection.preparing_text' | t }}</p>
+      {%- endif -%}
+    </section>
+  </div>
+</section>

@@ -41,6 +41,9 @@
       capture line_text
         render 'yarn-setting-text', settings: section.settings, key: 'finished_text', allow_blank: true
       endcapture
+    elsif collection != blank and collection.handle == 'all'
+      assign line_heading = 'yarn_collection.all_help_heading' | t
+      assign line_text = 'yarn_collection.all_help_text' | t
     else
       capture line_heading
         render 'yarn-setting-text', settings: section.settings, key: 'compact_heading'
