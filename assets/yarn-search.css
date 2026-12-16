@@ -4,7 +4,7 @@
 .yd-search :is(button, input, a, select):focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 .yd-search ::selection { background: var(--yarn-tint-blush); color: var(--yarn-text-primary); }
 .yd-search button, .yd-search input, .yd-search select { font: inherit; }
-.yd-search a { color: inherit; }
+.yd-search a:not(.yx-card-cart) { color: inherit; }
 .yd-search h2 { margin: 0; font-family: var(--yarn-display); font-weight: 500; line-height: 1.4; color: var(--yarn-text-heading); }
 
 /* 页头：手机为返回 / 搜索 / 收藏；桌面左标题 + 右侧单行胶囊搜索框同行，无搜索词时隐藏结果分组 Tab。 */

@@ -433,7 +433,7 @@
       const values = Array.isArray(opt.values)
         ? opt.values
         : [...new Set((product.variants || []).map((v) => v[`option${optIdx + 1}`]).filter(Boolean))];
-      if (values.length <= 1 && values[0] === 'Default Title') return;
+      if (values.length <= 1) return;
 
       const group = document.createElement('div');
       group.className = 'yx-quick-add__group';
