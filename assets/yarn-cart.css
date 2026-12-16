@@ -77,7 +77,8 @@
 .cart-item:not(.cart-item__nested-line) .cart-item__image { width: 100%; }
 .cart-drawer .drawer__header { gap: 12px; padding-right: var(--yarn-touch); }
 .cart-drawer .drawer__heading { margin: 0; }
-.cart-drawer .drawer__header .drawer__close { display: inline-flex; align-items: center; justify-content: center; top: 50%; transform: translateY(-50%); }
+.cart-drawer .drawer__close { display: inline-flex; align-items: center; justify-content: center; }
+.cart-drawer .drawer__header .drawer__close { top: 50%; transform: translateY(-50%); }
 .yarn-cart-drawer__view-link { display: inline-flex; flex: none; align-items: center; min-height: var(--yarn-touch); margin-left: auto; color: var(--yarn-action); font-size: var(--yarn-fs-13); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .yarn-cart-drawer__view-link:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; border-radius: 4px; }
 cart-items .title-wrapper-with-link a { display: inline-flex; align-items: center; min-height: var(--yarn-touch); }

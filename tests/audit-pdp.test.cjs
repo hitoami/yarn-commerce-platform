@@ -666,8 +666,12 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
   const cartCss = read('assets/yarn-cart.css');
   assert.match(
     cartCss,
-    /\.cart-drawer \.drawer__header \.drawer__close\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center;/
+    /\.cart-drawer \.drawer__close\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center;/
   );
+
+  const kitPdpCss = read('assets/yarn-kit-pdp.css');
+  const kitPlaySvg = kitPdpCss.match(/\.yk-video__play svg\s*\{([^}]*)\}/)?.[1] || '';
+  assert.doesNotMatch(kitPlaySvg, /margin-left/);
 
   const cardsCss = read('assets/yarn-cards.css');
   assert.match(cardsCss, /\.yx-product-card--row \.yarn-favorite\.yx-card-fav\s*\{\s*top:\s*6px;\s*right:\s*6px;/);
