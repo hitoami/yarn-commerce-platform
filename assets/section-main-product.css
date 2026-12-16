@@ -618,6 +618,7 @@ a.product__text {
 
 .product-media-modal__dialog {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
   height: 100vh;

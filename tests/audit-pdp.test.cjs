@@ -633,3 +633,43 @@ test('[PDP-10] P2 fixes: toggleSubmitButton before variantChange, quantity_rule_
   assert.doesNotMatch(productMedia, /'icon-3d-model'\s*\|/, 'no bare icon-3d-model without .svg extension');
   assert.equal([...productMedia.matchAll(/'icon-3d-model\.svg'\s*\|\s*inline_asset_content/g)].length, 2);
 });
+
+test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrain grid column, and drawer/row/finished icons align', () => {
+  const pdpCss = read('assets/yarn-pdp.css');
+  const mobileBlock = pdpCss.slice(pdpCss.lastIndexOf('@media (max-width: 749px)'), pdpCss.indexOf('/* 标题独占全宽'));
+  assert.match(mobileBlock, /\.product-media-container\.constrain-height\s*\{\s*--constrained-height:\s*100%;\s*\}/);
+  assert.match(mobileBlock, /\.product-media-container\.constrain-height\.media-fit-contain\s*\{\s*width:\s*100%;\s*\}/);
+  assert.match(
+    mobileBlock,
+    /\.product__media-wrapper:has\(\.product__media-item:nth-child\(2\)\)\s*>\s*\.yarn-favorite\s*\{\s*right:\s*calc\(44px \+ var\(--yarn-space-3\)\);\s*\}/
+  );
+
+  const mainProductCss = read('assets/section-main-product.css');
+  assert.match(
+    mainProductCss,
+    /\.product-media-modal__dialog\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
+  );
+
+  const seasonCss = read('assets/yarn-season-page.css');
+  assert.match(
+    seasonCss,
+    /\.yx-lightbox\[open\]\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
+  );
+
+  const ctxCss = read('assets/yarn-product-context.css');
+  const ctxMobile = ctxCss.slice(ctxCss.indexOf('@media (max-width: 749px)'), ctxCss.indexOf('body:has(product-info.yarn-product-page)'));
+  assert.match(
+    ctxMobile,
+    /product-info\.yarn-product-page \.product__media-list\.grid--peek\.slider \.product__media-item:first-of-type\s*\{\s*margin-left:\s*0;\s*\}/
+  );
+
+  const cartCss = read('assets/yarn-cart.css');
+  assert.match(
+    cartCss,
+    /\.cart-drawer \.drawer__header \.drawer__close\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center;/
+  );
+
+  const cardsCss = read('assets/yarn-cards.css');
+  assert.match(cardsCss, /\.yx-product-card--row \.yarn-favorite\.yx-card-fav\s*\{\s*top:\s*6px;\s*right:\s*6px;/);
+  assert.match(cardsCss, /\.yx-product-card--row \.yx-card-cart--media\s*\{\s*right:\s*6px;\s*bottom:\s*6px;/);
+});
