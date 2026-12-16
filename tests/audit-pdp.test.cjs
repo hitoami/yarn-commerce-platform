@@ -216,7 +216,7 @@ test('[PDP-2] product-media.liquid keeps SSR lazy loading and outputs 160px data
   assert.equal(thumbAttrs.length, 2, 'both image and video/model poster output 160px data-thumb-src');
 });
 
-test('[PDP-2] ProductModal dynamically prioritizes active ±1 slides, uses data-thumb-src without lazy, and pre-warms after variant switch', () => {
+test('[PDP-2] ProductModal dynamically prioritizes active ±1 slides, uses data-thumb-src without lazy, and avoids background eager fetch when closed', () => {
   const src = read('assets/product-modal.js');
   const registry = new Map();
 
@@ -349,14 +349,23 @@ test('[PDP-2] ProductModal dynamically prioritizes active ±1 slides, uses data-
   assert.equal(slides[1].fetchPriority, 'auto');
   assert.equal(slides[2].fetchPriority, 'auto');
 
-  // Variant update clears cache and pre-warms newly featured modal image
+  // Variant update while modal is closed clears cache without triggering background eager/high download
   slides[0].loading = 'lazy';
   slides[0].fetchPriority = 'auto';
   modal.onMediaUpdated('m0');
   assert.equal(modal._visibleMediaCache, null);
   assert.equal(modal.lastThumbSignature, '');
+  assert.equal(slides[0].loading, 'lazy');
+  assert.equal(slides[0].fetchPriority, 'auto');
+
+  // Variant update while modal is open refreshes active media and prioritizes active ±1 slides
+  modal.openedBy = { getAttribute: (k) => (k === 'data-media-id' ? 'm0' : null) };
+  modal.setAttribute('open', '');
+  modal.onMediaUpdated('m0');
   assert.equal(slides[0].loading, 'eager');
   assert.equal(slides[0].fetchPriority, 'high');
+  assert.equal(slides[1].loading, 'eager');
+  assert.equal(slides[1].fetchPriority, 'high');
 });
 
 test('[PDP-2] lightbox overscroll-behavior: contain and IG lightbox instant card preview swap', () => {

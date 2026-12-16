@@ -16,6 +16,8 @@
   if position == 1
     assign is_first = true
   endif
+  assign kit_slide_sizes = '(min-width: 750px) 520px, (min-resolution: 2.5dppx) calc((100vw - 32px) * 0.7), calc(100vw - 32px)'
+  assign kit_slide_widths = '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946'
 -%}
 
 {%- if part == 'slide' -%}
@@ -54,8 +56,8 @@
                 loading: 'eager',
                 fetchpriority: 'high',
                 decoding: 'sync',
-                sizes: '(min-width: 990px) 520px, (min-width: 750px) 520px, calc(100vw - 32px)',
-                widths: '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946',
+                sizes: kit_slide_sizes,
+                widths: kit_slide_widths,
                 alt: item_alt
             }}
           {%- else -%}
@@ -66,8 +68,8 @@
                 class: 'image-magnify-lightbox',
                 loading: 'lazy',
                 decoding: 'async',
-                sizes: '(min-width: 990px) 520px, (min-width: 750px) 520px, calc(100vw - 32px)',
-                widths: '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946',
+                sizes: kit_slide_sizes,
+                widths: kit_slide_widths,
                 alt: item_alt
             }}
           {%- endif -%}
