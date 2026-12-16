@@ -26,7 +26,7 @@
   data-section="{{ section_id }}"
   data-price="{{ sticky_variant.price }}"
   data-money-format="{{ shop.money_format | strip_html | escape }}"
-  data-label="{{ 'yarn_pdp.sticky_add' | t: price: '[price]' | escape }}"
+  data-label="{{ 'yarn_pdp.sticky_add' | t: price: '[price]' }}"
   data-visible="false"
   inert
 >
@@ -41,18 +41,18 @@
             aria-hidden="true"
           ></span>
         {%- endif -%}
-        <span class="yp-sticky__selected" data-proof-content>{{ 'yarn_pdp.sticky_selected' | t: value: sticky_variant.title | escape }}</span>
+        <span class="yp-sticky__selected" data-proof-content>{{ 'yarn_pdp.sticky_selected' | t: value: sticky_variant.title }}</span>
         <span class="svg-wrapper yp-sticky__chevron" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
       </button>
     {%- endunless -%}
     <div class="yp-sticky__actions">
       <div class="yp-sticky__qty" data-sticky-qty>
         <span class="visually-hidden">{{ 'products.product.quantity.label' | t }}</span>
-        <button type="button" data-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: product_title | escape }}"{% if sticky_disabled %} disabled{% endif %}>
+        <button type="button" data-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: product_title }}"{% if sticky_disabled %} disabled{% endif %}>
           <span class="svg-wrapper">{{- 'icon-minus.svg' | inline_asset_content -}}</span>
         </button>
         <span class="yp-sticky__qty-value" data-sticky-qty-value aria-live="polite">{{ sticky_min }}</span>
-        <button type="button" data-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: product_title | escape }}"{% if sticky_disabled %} disabled{% endif %}>
+        <button type="button" data-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: product_title }}"{% if sticky_disabled %} disabled{% endif %}>
           <span class="svg-wrapper">{{- 'icon-plus.svg' | inline_asset_content -}}</span>
         </button>
       </div>

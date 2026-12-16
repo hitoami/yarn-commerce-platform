@@ -73,21 +73,21 @@
       </header>
 
       <div class="yac-tabs" role="tablist" aria-label="{{ 'yarn_collection.all_tabs_label' | t }}">
-        <button class="yac-tab" type="button" role="tab" id="YacTab-all" aria-controls="YacBody" aria-selected="true" tabindex="0" data-yac-tab-btn="all" data-label="{{ 'yarn_collection.all_tab_all' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-all" aria-controls="YacBody" aria-selected="true" tabindex="0" data-yac-tab-btn="all" data-label="{{ 'yarn_collection.all_tab_all' | t }}">
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_all' | t }}</span>
           <span class="yac-tab__count">{{ yac_all_total }}</span>
         </button>
-        <button class="yac-tab" type="button" role="tab" id="YacTab-yarn" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="yarn" data-label="{{ 'yarn_collection.all_tab_yarn' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-yarn" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="yarn" data-label="{{ 'yarn_collection.all_tab_yarn' | t }}">
           <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'yarn', uid: 'YacTabYarn' -%}</span>
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_yarn' | t }}</span>
           <span class="yac-tab__count">{{ yac_yarn_total }}</span>
         </button>
-        <button class="yac-tab" type="button" role="tab" id="YacTab-kit" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="kit" data-label="{{ 'yarn_collection.all_tab_kits' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-kit" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="kit" data-label="{{ 'yarn_collection.all_tab_kits' | t }}">
           <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'kit', uid: 'YacTabKit' -%}</span>
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_kits' | t }}</span>
           <span class="yac-tab__count">{{ yac_kit_total }}</span>
         </button>
-        <button class="yac-tab" type="button" role="tab" id="YacTab-finished" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="finished" data-label="{{ 'yarn_collection.all_tab_finished' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-finished" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="finished" data-label="{{ 'yarn_collection.all_tab_finished' | t }}">
           <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'finished', uid: 'YacTabFin' -%}</span>
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_finished' | t }}</span>
           <span class="yac-tab__count">{{ yac_finished_total }}</span>
@@ -101,10 +101,10 @@
               {%- render 'yarn-filter-menus', uid: 'AllCatalogBar', blocks: section.blocks -%}
             </div>
             <div class="yfb__meta">
-              <p class="yfb__count" role="status"><span data-yac-yarn-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' | escape }}">{{ 'yarn_collection.count_all' | t: n: yac_yarn_total }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
+              <p class="yfb__count" role="status"><span data-yac-yarn-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' }}">{{ 'yarn_collection.count_all' | t: n: yac_yarn_total }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
               <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort" data-yac-sort-menu="yarn">
                 <summary class="yfb__trigger yfb__trigger--sort">
-                  <span data-yac-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__NAME__' | escape }}">{{ 'yarn_collection.sort_option' | t: name: yac_default_sort_name }}</span>
+                  <span data-yac-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__NAME__' }}">{{ 'yarn_collection.sort_option' | t: name: yac_default_sort_name }}</span>
                   <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>
                 <div class="yfb__popover">
@@ -128,7 +128,7 @@
               </details>
             </div>
           </div>
-          <div class="yfb__active" data-yac-active data-t-clear="{{ 'yarn_collection.clear_all' | t | escape }}" data-t-remove="{{ 'accessibility.close' | t | escape }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t | escape }}" hidden></div>
+          <div class="yfb__active" data-yac-active data-t-clear="{{ 'yarn_collection.clear_all' | t }}" data-t-remove="{{ 'accessibility.close' | t }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t }}" hidden></div>
         </div>
       {%- endif -%}
 
@@ -158,7 +158,7 @@
               <p class="yfb__count" role="status">{{ 'yarn_collection.count_all' | t: n: yac_finished_total }} · {{ 'yarn_collection.tax_included' | t }}</p>
               <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort" data-yac-sort-menu="finished">
                 <summary class="yfb__trigger yfb__trigger--sort">
-                  <span data-yac-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__NAME__' | escape }}">{{ 'yarn_collection.sort_option' | t: name: yac_default_sort_name }}</span>
+                  <span data-yac-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__NAME__' }}">{{ 'yarn_collection.sort_option' | t: name: yac_default_sort_name }}</span>
                   <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>
                 <div class="yfb__popover">
@@ -285,7 +285,7 @@
           <h2 class="ycb-near__title">{{ 'yarn_collection.near_title' | t }}</h2>
           <ul class="ycb-grid" role="list" data-yac-yarn-near-grid></ul>
         </div>
-        <div class="ycb-more yac-tab-only" data-yac-yarn-more data-t-shown="{{ 'yarn_collection.shown' | t: shown: '__S__', total: '__T__' | escape }}">
+        <div class="ycb-more yac-tab-only" data-yac-yarn-more data-t-shown="{{ 'yarn_collection.shown' | t: shown: '__S__', total: '__T__' }}">
           <p class="ycb-more__status" data-yac-yarn-status>{{ 'yarn_collection.shown' | t: shown: yac_yarn_rendered, total: yac_yarn_rendered }}</p>
           <button class="ycb-more__button" type="button" data-yac-yarn-reveal hidden>{{ 'yarn_collection.show_more' | t }}</button>
           {%- if yac_yarn_total > yac_yarn_rendered -%}

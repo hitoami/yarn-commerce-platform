@@ -18,7 +18,7 @@
   {% if id != blank %}id="{{ id | escape }}"{% endif %}
   {% if onclick != blank %}onclick="{{ onclick }}"{% endif %}
   {% if data_attr != blank %}{{ data_attr }}{% endif %}
-  aria-label="{{ close_label | escape }}"
+  aria-label="{{ close_label }}"
 >
   <span class="svg-wrapper" aria-hidden="true">{{- 'icon-close.svg' | inline_asset_content -}}</span>
 </button>

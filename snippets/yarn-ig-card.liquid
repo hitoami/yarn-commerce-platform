@@ -90,7 +90,7 @@
     <span class="yig-card__media">
       {{ cover_img | image_url: width: 640 | image_tag: widths: '160, 240, 320, 480, 640', sizes: card_sizes, loading: 'lazy', decoding: 'async', class: 'yig-card__img', alt: card_alt }}
       {%- if card_variant != 'row' and badge_text != blank -%}
-        <span class="yig-card__badge{% if badge_tone == 'butter' %} yig-card__badge--butter{% endif %}">{{ badge_text | escape }}</span>
+        <span class="yig-card__badge{% if badge_tone == 'butter' %} yig-card__badge--butter{% endif %}">{{ badge_text }}</span>
       {%- endif -%}
       {%- if is_video -%}
         <span class="yig-card__play" aria-hidden="true">{{- 'icon-play.svg' | inline_asset_content -}}</span>
@@ -98,7 +98,7 @@
     </span>
     <span class="yig-card__body">
       {%- if card_variant == 'row' and badge_text != blank -%}
-        <span class="yig-card__row-tag">{{ badge_text | escape }}</span>
+        <span class="yig-card__row-tag">{{ badge_text }}</span>
       {%- endif -%}
       {%- if p_caption != blank -%}
         {%- if card_variant == 'reel' -%}
@@ -125,6 +125,6 @@
         <span class="yig-card__meta">{{ 'yarn_ig.ask_line_fallback' | t }} →</span>
       {%- endif -%}
     </span>
-    <span class="visually-hidden"> — {{ 'yarn_ig.open_post' | t | escape }}</span>
+    <span class="visually-hidden"> — {{ 'yarn_ig.open_post' | t }}</span>
   </button>
 {%- endif -%}
