@@ -672,4 +672,10 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
   const cardsCss = read('assets/yarn-cards.css');
   assert.match(cardsCss, /\.yx-product-card--row \.yarn-favorite\.yx-card-fav\s*\{\s*top:\s*6px;\s*right:\s*6px;/);
   assert.match(cardsCss, /\.yx-product-card--row \.yx-card-cart--media\s*\{\s*right:\s*6px;\s*bottom:\s*6px;/);
+
+  const protoCss = read('assets/yarn-prototype.css');
+  const favBase = protoCss.match(/\.yarn-favorite\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(favBase, /display:\s*grid;/);
+  assert.match(favBase, /place-items:\s*center;/);
+  assert.match(favBase, /padding:\s*0;/);
 });
