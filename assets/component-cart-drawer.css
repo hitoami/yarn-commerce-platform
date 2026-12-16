@@ -8,6 +8,7 @@
   height: var(--vvh, 100dvh);
   display: flex;
   justify-content: flex-end;
+  overflow: hidden;
   background-color: transparent;
   transition: visibility 0s linear var(--duration-default);
 }

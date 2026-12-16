@@ -221,6 +221,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
 
 /* 单张 IG 卡片 */
 .yig-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--yarn-space-2);
