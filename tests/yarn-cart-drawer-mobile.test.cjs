@@ -33,3 +33,12 @@ test('mobile cart drawer only scrolls vertically (Issue 297)', () => {
   assert.doesNotMatch(addonList, /margin[^;]*-/);
   assert.match(yarnCartCss, /\.cart-drawer cart-drawer-items, \.cart-drawer \.drawer__inner\s*\{\s*overflow-x:\s*clip/);
 });
+
+test('desktop /cart wraps the item table (not #main-cart-items itself) in the padded white card', () => {
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  const itemsSection = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
+  // #main-cart-items is itself .cart__items, so a descendant .cart__items selector never matches.
+  assert.match(itemsSection, /class="cart__items" id="main-cart-items"/);
+  assert.doesNotMatch(yarnCartCss, /#main-cart-items \.cart__items/);
+  assert.match(yarnCartCss, /#main-cart-items \.cart-items \{[\s\S]*?padding: 20px;[\s\S]*?background: var\(--yarn-bg-surface\)/);
+});

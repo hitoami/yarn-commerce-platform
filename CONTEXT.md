@@ -13,8 +13,8 @@ _Avoid_: Item, Listing
 _Avoid_: SKU（除非明确指库存编码）
 
 **Project**:
-围绕一个目标作品组织真实照片、所需毛线与团数、制作准备及教程领取安排的内容。当前使用 yarn_project，本身不可购买；对应的可购买商品是 Project Kit。
-_Avoid_: Kit, Product
+围绕一个目标作品组织真实照片、所需毛线与团数、制作准备及页内视频教程的内容。历史 `yarn_project` 已合并为下方 `Project Kit（材料包）`（`knit_kit`）。
+_Avoid_: Product
 
 **Draft Project**:
 团队正在准备、但材料清单或主要 Tutorial 尚未达到公开标准的 Project。它不会对 Visitor 或 Member 公开。
@@ -25,7 +25,7 @@ _Avoid_: Inspiration, Published Project
 _Avoid_: Project, Tutorial
 
 **Project Kit（材料包）**:
-围绕一个目标作品组织真实成品参考图、可选固定配色（每配色关联 1–3 个真实毛线色号 Variant 与团数）、自备工具与页内视频教程的内容页（Metaobject `knit_kit` + `knit_kit_colorway`，网页路径 `/pages/kits/<handle>`）。它不是独立 Product，也不维护第二份库存；点击加购直接将所选配色的真实毛线批量加入购物车（带隐藏 `_kit` 属性溯源）。
+围绕一个目标作品组织真实成品参考图、可选固定配色（每配色关联 1–3 个真实毛线色号 Variant 与团数）、自备工具与页内视频教程的内容页（Metaobject `knit_kit` + `knit_kit_colorway`，网页路径 `/pages/kits/<handle>`）。它不是独立 Product，也不维护第二份库存；视频教程在材料包网页内直接观看，购物车不再展示教程领取提醒；点击加购直接将所选配色的真实毛线批量加入购物车（写入隐藏 `_kit` 属性用于站内回链，并写入本地化可见属性 `材料包` / `キット` / `Kit` 供结账页与订单邮件保留归属）。
 _Avoid_: Tutorial, Duplicate Product
 
 **Season Feature（本季主推）**:

@@ -571,8 +571,8 @@
     "quick_error": "Couldn't add to cart.",
     "footer_trust": "LINE yarn advice · Secure Shopify checkout",
     "free_remaining": "{{ amount }} more for free shipping",
-    "free_reached": "You qualify for free shipping",
-    "free_rule": "Free shipping from {{ amount }} including tax. Check eligible areas and conditions at checkout.",
+    "free_reached": "Free shipping threshold reached (Honshu, Shikoku & Kyushu)",
+    "free_rule": "Free shipping from {{ amount }} incl. tax for Honshu, Shikoku & Kyushu (check other areas at checkout).",
     "kit_title": "Yarn kit in your cart",
     "kit_text": "Kits include the yarn for the piece only. Watch the video guide anytime on the kit page (tools are not included).",
     "quick_uncertain": "We couldn’t confirm whether this was added. Check your cart before adding it again.",
@@ -580,7 +580,7 @@
     "addon_choose": "Choose options",
     "addon_choose_label": "Choose options for {{ name }}",
     "addr_toggle": "Paste a Japanese address",
-    "addr_hint": "Paste a copied Japanese address to prefill your shipping details at checkout.",
+    "addr_hint": "Paste a Japanese address (Japan delivery only) to prefill your standard checkout form.",
     "addr_input_label": "Paste address text",
     "addr_placeholder": "e.g. 〒150-0001 東京都渋谷区神宮前1-2-3 テストマンション201 山田花子 090-1234-5678",
     "addr_paste_btn": "Paste",
@@ -598,13 +598,13 @@
     "addr_city": "City / Ward",
     "addr_address1": "Street address",
     "addr_address2": "Building / Apt (optional)",
-    "addr_phone": "Phone",
+    "addr_phone": "Phone (optional)",
     "addr_badge_active": "Ready",
     "addr_card_title": "Paste a Japanese address",
     "addr_paste_clip": "Paste from clipboard",
     "addr_auto_note": "Auto-detects on paste",
     "addr_ready_title": "Shipping address ready",
-    "addr_ready_sub": "Prefills your checkout form",
+    "addr_ready_sub": "Checkout will prefill this address and skip Shop Pay override",
     "addr_slip_label": "Ship to",
     "addr_count_pill": "[count] fields",
     "addr_edit_btn": "Edit",
@@ -615,7 +615,15 @@
     "addr_saved_title": "Using your saved address",
     "addr_use_other": "Ship elsewhere",
     "addr_use_saved": "Use saved address",
-    "addr_logged_in_note": "While signed in, checkout may prioritize your default account address—please verify before paying."
+    "addr_logged_in_note": "While signed in, checkout may prioritize your default account address—please verify before paying.",
+    "estimated_total_with_count": {
+      "one": "Estimated total · {{ count }} item",
+      "other": "Estimated total · {{ count }} items"
+    },
+    "addr_collapsed_title": "Paste a Japanese address to autofill",
+    "addr_collapsed_sub": "Expand for first-time orders or a new Japan address",
+    "addr_expand_btn": "Expand",
+    "addr_collapse_btn": "Collapse"
   },
   "yarn_pdp": {
     "trust_line_note": "Ask about colors and how much to buy",
@@ -1000,7 +1008,8 @@
     "card_stock_last_one": "Last 1",
     "card_quick_add_loading": "Loading options…",
     "card_quick_add_load_error": "Couldn't load options. You can still choose on the product page.",
-    "card_quick_add_kit_note": "Adds all yarn balls for this colourway at regular yarn price"
+    "card_quick_add_kit_note": "Adds all yarn balls for this colourway at regular yarn price",
+    "kit_prop_label": "Kit"
   },
   "yarn_discovery": {
     "search": "Search",
@@ -1081,7 +1090,7 @@
   },
   "yarn_cart_assurance": {
     "title_1": "Delivery information",
-    "text_1": "Areas and fees are being confirmed. Contact us before purchasing.",
+    "text_1": "Free shipping over ¥8,800 (incl. tax) for Honshu, Shikoku & Kyushu; check other areas at checkout.",
     "title_2": "Yarn guidance",
     "text_2": "Ask about colour matching and quantity",
     "title_3": "Shop with confidence",

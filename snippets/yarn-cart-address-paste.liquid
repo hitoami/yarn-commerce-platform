@@ -1,11 +1,12 @@
 {%- comment -%}
-  Scheme C (PR 469): Japanese full-address smart-paste warm-paper card.
+  Scheme C (PR 469 + cart/checkout consistency): Japanese full-address smart-paste warm-paper card.
   Mounted in cart content areas (cart-drawer-items & main-cart-items left column) so checkout summary stays pinned.
   States:
-    - saved: logged-in customer with default_address (collapsed 1-row card + "ship elsewhere" trigger)
-    - empty: warm-paper card with delivery illustration, white textarea, and clipboard paste link (auto-parses on paste)
-    - ready: white 3-line "ship to" slip with count badge, edit & replace links (plus honest logged-in caveat if signed in)
-    - edit:  44px compact 8-field grid (2-col on desktop) + done button
+    - saved:     logged-in customer with default_address (collapsed 1-row card + "ship elsewhere" trigger)
+    - collapsed: default guest / no saved address (compact 1-row warm-paper trigger so Shop Pay regulars stay undisturbed)
+    - empty:     expanded warm-paper card with delivery illustration, white textarea, and clipboard paste link (auto-parses on paste)
+    - ready:     white 3-line "ship to" slip with count badge, edit & replace links (routes checkout with skip_shop_pay=true)
+    - edit:      44px compact 8-field grid (2-col on desktop) + done button
 {%- endcomment -%}
 {%- liquid
   assign addr_placement = placement | default: 'page'
@@ -19,7 +20,7 @@
       assign saved_addr_summary = customer.default_address.zip | strip
     endif
   endif
-  assign initial_state = 'empty'
+  assign initial_state = 'collapsed'
   if has_saved_addr
     assign initial_state = 'saved'
   endif
@@ -52,9 +53,21 @@
         {{ 'yarn_cart.addr_use_other' | t }}
       </button>
     </div>
+  {%- else -%}
+    <div class="yarn-addr-card__saved yarn-addr-card__collapsed" data-addr-collapsed-view>
+      {% render 'yarn-spot-icon', name: 'delivery', size: 40, base: 'cream' %}
+      <div class="yarn-addr-card__saved-copy">
+        <p class="yarn-addr-card__title">{{ 'yarn_cart.addr_collapsed_title' | t }}</p>
+        <p class="yarn-addr-card__sub">{{ 'yarn_cart.addr_collapsed_sub' | t }}</p>
+      </div>
+      <button type="button" class="yarn-addr-card__link yarn-addr-card__expand" data-addr-expand aria-expanded="false">
+        <span>{{ 'yarn_cart.addr_expand_btn' | t }}</span>
+        <span class="yarn-addr-card__caret" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+      </button>
+    </div>
   {%- endif -%}
 
-  <div class="yarn-addr-card__main" data-addr-main-view{% if has_saved_addr %} hidden{% endif %}>
+  <div class="yarn-addr-card__main" data-addr-main-view hidden>
     <div class="yarn-addr-card__head">
       {% render 'yarn-spot-icon', name: 'delivery', size: 40, base: 'cream' %}
       <div class="yarn-addr-card__head-copy">
@@ -84,7 +97,12 @@
             {{ 'yarn_cart.addr_use_saved' | t }}
           </button>
         {%- else -%}
-          <span class="yarn-addr-card__auto-note">{{ 'yarn_cart.addr_auto_note' | t }}</span>
+          <div class="yarn-addr-card__paste-meta">
+            <span class="yarn-addr-card__auto-note">{{ 'yarn_cart.addr_auto_note' | t }}</span>
+            <button type="button" class="yarn-addr-card__muted-link yarn-addr-card__muted-link--compact" data-addr-collapse>
+              {{ 'yarn_cart.addr_collapse_btn' | t }}
+            </button>
+          </div>
         {%- endif -%}
       </div>
     </div>

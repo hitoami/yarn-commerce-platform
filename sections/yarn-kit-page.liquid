@@ -99,6 +99,8 @@
 <yarn-kit-page
   class="yk-page color-scheme-1"
   data-kit-handle="{{ kit_handle | escape }}"
+  data-kit-title="{{ kit_title | escape }}"
+  data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
   data-cart-url="{{ routes.cart_url }}"
   data-add-url="{{ routes.cart_add_url }}"
   data-pending="{{ 'yarn_project.kit_adding' | t | escape }}"
