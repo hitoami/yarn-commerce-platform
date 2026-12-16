@@ -690,7 +690,7 @@
     "kits_heading": "搭配的编织包",
     "care_heading": "怎么洗",
     "sticky_label": "快速购买",
-    "sticky_add": "加入 · {{ price }}",
+    "sticky_add": "加入购物车 · {{ price }}",
     "sticky_selected": "已选：{{ value }}",
     "about_read_more": "展开全文",
     "about_show_less": "收起",

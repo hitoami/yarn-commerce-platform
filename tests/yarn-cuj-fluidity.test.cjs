@@ -189,7 +189,7 @@ test('CUJ 3: PDP quantity rules order, swatch state preservation, sticky bar bus
   assert.match(pdpJs, /PUB_SUB_EVENTS\.quantityUpdate/);
   assert.match(pdpJs, /const isLoading = Boolean\(main\?\.classList\.contains\('loading'\)\)/);
   assert.match(pdpCss, /\.product-form__submit\.loading\s*\{\s*color:\s*transparent;\s*\}/);
-  assert.match(pdpCss, /padding-bottom:\s*calc\(84px \+ env\(safe-area-inset-bottom/);
+  assert.match(pdpCss, /padding-bottom:\s*calc\(118px \+ env\(safe-area-inset-bottom/);
 
   // yarn-kit-buy distinguishes preflight failure from POST failure and recovers on pageshow
   assert.match(kitBuyJs, /let postStarted = false/);
