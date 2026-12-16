@@ -1,0 +1,24 @@
+{% comment %}
+  全站统一的弹窗 / 抽屉 / 浮层圆形关闭按钮（Issue 500）。
+  样式基座见 assets/yarn-foundation.css 的 .yarn-close；各组件仅通过附加 class 控制定位与显隐。
+  参数：
+  - class: 附加样式类（可选）
+  - id: 按钮 id（可选）
+  - label: aria-label 文案，默认 accessibility.close（可选）
+  - onclick: 内联点击回调（可选，用于兼容 Rise 原生 cart-drawer）
+  - data_attr: 单个数据属性名，如 'data-qa-close' / 'data-yfb-close' / 'data-yig-close'（可选）
+{% endcomment %}
+{%- assign close_label = label | default: '' -%}
+{%- if close_label == blank -%}
+  {%- assign close_label = 'accessibility.close' | t -%}
+{%- endif -%}
+<button
+  type="button"
+  class="yarn-close{% if class != blank %} {{ class }}{% endif %}"
+  {% if id != blank %}id="{{ id | escape }}"{% endif %}
+  {% if onclick != blank %}onclick="{{ onclick }}"{% endif %}
+  {% if data_attr != blank %}{{ data_attr }}{% endif %}
+  aria-label="{{ close_label | escape }}"
+>
+  <span class="svg-wrapper" aria-hidden="true">{{- 'icon-close.svg' | inline_asset_content -}}</span>
+</button>

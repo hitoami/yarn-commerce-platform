@@ -418,11 +418,16 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   /* 原生购买表单只由常驻栏驱动（#122），保留在 DOM 中但不占高度。 */
   product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > div:has(> product-form) { height: 0; margin: 0; overflow: hidden; }
   product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-24); }
-  /* 图库：去掉缩略图行，主图横滑并露出下一张。 */
+  /* 图库：去掉缩略图行，主图横滑并露出下一张；收藏爱心按主图实际右边缘内缩（Issue 500）。 */
   product-info.yarn-product-page--yarn .thumbnail-slider { display: none; }
   product-info.yarn-product-page--yarn .product__media-list.slider { gap: 10px; scroll-padding-left: 0; }
   product-info.yarn-product-page--yarn .product__media-list.slider .product__media-item { width: calc(100% - 44px); }
   product-info.yarn-product-page--yarn .product__media-list.slider .product__media-item:only-child { width: 100%; }
+  product-info.yarn-product-page--yarn .product-media-container.constrain-height { --constrained-height: 100%; }
+  product-info.yarn-product-page--yarn .product-media-container.constrain-height.media-fit-contain { width: 100%; }
+  product-info.yarn-product-page--yarn .product__media-wrapper:has(.product__media-item:nth-child(2)) > .yarn-favorite {
+    right: calc(44px + var(--yarn-space-3));
+  }
   product-info.yarn-product-page--yarn .product__media { border-radius: 16px; }
 }
 

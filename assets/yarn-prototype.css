@@ -155,7 +155,7 @@ body:has(.yarn-hero) .announcement-bar-section {
   place-items: center;
   width: var(--yarn-touch);
   height: var(--yarn-touch);
-  padding: var(--yarn-space-3);
+  padding: 0;
   border: 0;
   border-radius: var(--yarn-radius-pill);
   background: var(--yarn-bg-surface);

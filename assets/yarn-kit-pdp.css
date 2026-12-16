@@ -682,7 +682,7 @@
 .yk-video__poster:focus-visible .yk-video__play {
   transform: scale(1.06);
 }
-.yk-video__play svg { width: 24px; height: 24px; margin-left: 3px; }
+.yk-video__play svg { width: 24px; height: 24px; }
 .yk-video__frame iframe {
   position: absolute;
   inset: 0;

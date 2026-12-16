@@ -98,7 +98,7 @@
 .yx-lightbox-open body { overflow: hidden; }
 .yx-lightbox { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--yarn-text-heading); color: var(--yarn-text-inverse); overscroll-behavior: contain; }
 .yx-lightbox::backdrop { background: var(--yarn-text-heading); }
-.yx-lightbox[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.yx-lightbox[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
 .yx-lightbox button { display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .yx-lightbox button:focus-visible { outline: 2px solid var(--yarn-text-inverse); outline-offset: 2px; }
 .yx-lightbox__bar { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: env(safe-area-inset-top) var(--yarn-gutter) 0; }

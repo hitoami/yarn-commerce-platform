@@ -110,7 +110,7 @@
                 <div class="yfb__popover">
                   <div class="yfb__pop-head yfb__pop-head--sort">
                     <span>{{ 'yarn_collection.sort' | t }}</span>
-                    <button class="yfb__pop-close" type="button" data-yfb-close aria-label="{{ 'accessibility.close' | t }}"><span aria-hidden="true">×</span></button>
+                    {%- render 'yarn-close-button', class: 'yfb__pop-close', data_attr: 'data-yfb-close' -%}
                   </div>
                   <div class="yfb__pop-list">
                     {%- for key in yac_sort_keys -%}
@@ -164,7 +164,7 @@
                 <div class="yfb__popover">
                   <div class="yfb__pop-head yfb__pop-head--sort">
                     <span>{{ 'yarn_collection.sort' | t }}</span>
-                    <button class="yfb__pop-close" type="button" data-yfb-close aria-label="{{ 'accessibility.close' | t }}"><span aria-hidden="true">×</span></button>
+                    {%- render 'yarn-close-button', class: 'yfb__pop-close', data_attr: 'data-yfb-close' -%}
                   </div>
                   <div class="yfb__pop-list">
                     {%- for key in yac_sort_keys -%}
