@@ -6,6 +6,12 @@ const drawerCss = fs.readFileSync('assets/component-cart-drawer.css', 'utf8');
 const drawerLiquid = fs.readFileSync('snippets/cart-drawer.liquid', 'utf8');
 const mobileRule = drawerCss.match(/@media screen and \(max-width: 749px\) \{([\s\S]*?)\n\}/)?.[1] || '';
 
+test('cart-drawer flex wrapper docks drawer right and spans full width on mobile without left offset', () => {
+  assert.match(drawerCss, /\.cart-drawer\s*\{[^}]*display:\s*flex;[^}]*justify-content:\s*flex-end;[^}]*(?<![-\w])width:\s*100%;/);
+  assert.match(drawerCss, /\.drawer__inner\s*\{[^}]*max-width:\s*calc\(100% - 3rem\);/);
+  assert.match(mobileRule, /\.cart-drawer \.drawer__inner\s*\{[^}]*(?<![-\w])width:\s*100%;[^}]*max-width:\s*100%;[^}]*border:\s*0;/);
+});
+
 test('mobile cart drawer gives product identity the full content width', () => {
   assert.match(mobileRule, /\.cart-drawer \.cart-item\s*\{[\s\S]*grid-template:\s*auto auto auto \/ 8rem minmax\(0, 1fr\)/);
   assert.match(mobileRule, /\.cart-drawer \.cart-item__details\s*\{[\s\S]*grid-column:\s*2[\s\S]*min-width:\s*0/);

@@ -152,6 +152,14 @@ cart-drawer {
   width: 100%;
   height: 100%;
   height: 100dvh;
+  height: var(--vvh, 100dvh);
+}
+
+.cart-drawer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  height: 100%;
 }
 
 .cart-drawer__overlay {
@@ -325,6 +333,12 @@ cart-drawer-items {
 }
 
 @media screen and (max-width: 749px) {
+  .cart-drawer .drawer__inner {
+    width: 100%;
+    max-width: 100%;
+    border: 0;
+  }
+
   .cart-drawer .cart-item {
     grid-template: auto auto auto / 8rem minmax(0, 1fr);
     column-gap: 1.2rem;
