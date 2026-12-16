@@ -19,14 +19,13 @@
   #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper + .shopify-section { grid-column: 2; grid-row: 2; }
   #MainContent:has(> .cart__footer-wrapper) .page-width { max-width: none; padding-inline: 0; }
   #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .yarn-cart-ship { display: none; }
-  #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .cart__items {
-    padding: 0 var(--yarn-space-5);
+  /* #main-cart-items 本身就是 .cart__items（内含地址卡），白卡只包商品表；去掉 Dawn 在地址卡下方的孤立底线。 */
+  #MainContent:not(:has(cart-items.is-empty)) #main-cart-items { border-bottom: 0; }
+  #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .cart-items {
+    padding: 20px;
     border: 1px solid var(--yarn-border-subtle);
     border-radius: var(--yarn-radius-panel);
     background: var(--yarn-bg-surface);
-  }
-  #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .cart-items {
-    background: transparent;
   }
   #MainContent:not(:has(cart-items.is-empty)) .yarn-cart-ship--summary { display: grid; margin-bottom: 20px; }
   #MainContent:not(:has(cart-items.is-empty)) .cart__footer { display: block; padding: 24px; border: 1px solid var(--yarn-border-card); border-radius: 16px; background: var(--yarn-bg-surface); }
