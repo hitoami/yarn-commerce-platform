@@ -22,9 +22,30 @@
     const scrim = ensureScrim();
     const lockOwner = { root };
     let rafId = 0;
+    let fadeRafId = 0;
     let tracking = false;
+    let scrollerObserver = null;
 
     const getOpenMenu = () => menus.find((m) => m.open) || null;
+
+    function syncScrollerFade() {
+      if (!scroller || scroller.clientWidth <= 0) return;
+      const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+      const hasOverflow = maxScroll > 2;
+      const left = hasOverflow && scroller.scrollLeft > 2;
+      const right = hasOverflow && scroller.scrollLeft < maxScroll - 2;
+      scroller.classList.add('is-scroll-ready');
+      scroller.classList.toggle('is-fade-left', left);
+      scroller.classList.toggle('is-fade-right', right);
+    }
+
+    function scheduleFadeSync() {
+      if (fadeRafId || !scroller) return;
+      fadeRafId = window.requestAnimationFrame(() => {
+        fadeRafId = 0;
+        syncScrollerFade();
+      });
+    }
 
     function hidePop(menu) {
       const pop = menu.querySelector('.yfb__popover');
@@ -157,7 +178,24 @@
           if (!stillOpen) setTracking(false);
         }
       }, { signal });
+      menu.querySelectorAll('[data-yfb-close]').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          closeAll({ returnFocus: true });
+        }, { signal });
+      });
     });
+
+    if (scroller) {
+      scroller.addEventListener('scroll', scheduleFadeSync, { passive: true, signal });
+      window.addEventListener('resize', scheduleFadeSync, { passive: true, signal });
+      if (typeof ResizeObserver !== 'undefined') {
+        scrollerObserver = new ResizeObserver(scheduleFadeSync);
+        scrollerObserver.observe(scroller);
+      }
+      syncScrollerFade();
+    }
 
     scrim.addEventListener('click', (event) => {
       if (!getOpenMenu()) return;
@@ -184,11 +222,13 @@
 
     signal?.addEventListener('abort', () => {
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (fadeRafId) window.cancelAnimationFrame(fadeRafId);
+      scrollerObserver?.disconnect();
       window.YarnScrollLock?.unlock(lockOwner);
       scrim.hidden = true;
     }, { once: true });
 
-    return { closeAll, positionPopover };
+    return { closeAll, positionPopover, syncScrollerFade };
   }
 
   window.YarnFilterBar = { bind };

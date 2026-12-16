@@ -2,6 +2,7 @@
    顶部 4 态分类切换（全部 / 毛线 / 材料包 / 手织成品）+ 按分类上下文筛选/排序条 + 三类分组卡片与材料包伴随导购卡。
    所有色值与字号均引用 yarn-design-tokens.css 变量；与 yarn-collection-browse.css / yarn-filter-bar.css / yarn-cards.css 共用基础样式。 */
 
+.yac { scroll-margin-top: var(--header-height, 84px); }
 .yac-head { margin-bottom: var(--yarn-space-4); }
 
 /* 4 态分类切换胶囊 */
@@ -348,14 +349,28 @@
 
 @media (max-width: 749px) {
   .yac-tabs {
-    display: flex;
-    justify-content: flex-start;
-    width: fit-content;
-    margin-bottom: var(--yarn-space-2);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    padding: 5px;
+    gap: 5px;
+    border-radius: var(--yarn-radius-panel);
+    overflow: visible;
+    margin-bottom: var(--yarn-space-3);
   }
-  .yac-tab { min-height: var(--yarn-touch); padding: 0 12px; gap: 5px; font-size: var(--yarn-fs-13); }
-  .yac-tab__icon { width: 20px; height: 20px; }
+  .yac-tab {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--yarn-touch);
+    padding: 0 10px;
+    gap: 5px;
+    border-radius: var(--yarn-card-radius);
+    font-size: var(--yarn-fs-13);
+  }
+  .yac-tab__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .yac-tab__icon { width: 20px; height: 20px; flex: none; }
   .yac-tab__icon .yfi { width: 18px; height: 16px; }
+  .yac-tab__count { flex: none; }
   .yac-kit-checks { gap: 6px 12px; padding: 9px 14px; border-radius: var(--yarn-radius-panel); }
   .yac-kit-checks .yk-check__row { font-size: var(--yarn-fs-12); }
   .yac-group--divided { margin-top: var(--yarn-space-6); padding-top: var(--yarn-space-5); }
@@ -364,7 +379,8 @@
   .yac-group__icon .yfi { width: 24px; height: 21px; }
   .yac-group__title { font-size: var(--yarn-fs-24); }
   .yac-group__subtitle { font-size: var(--yarn-fs-13); }
-  .yac-group__all { min-height: 36px; font-size: var(--yarn-fs-13); }
+  .yac-group__all { min-height: var(--yarn-touch); font-size: var(--yarn-fs-13); }
+  .yac-chip { min-height: var(--yarn-touch); }
   .yac-shortcuts__label { display: none; }
   .yac-shortcuts { margin-inline: calc(-1 * var(--yarn-gutter)); padding-inline: var(--yarn-gutter); }
   .yac-kit-guide { padding: var(--yarn-space-4); }

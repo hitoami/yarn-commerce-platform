@@ -73,21 +73,21 @@
       </header>
 
       <div class="yac-tabs" role="tablist" aria-label="{{ 'yarn_collection.all_tabs_label' | t }}">
-        <button class="yac-tab" type="button" role="tab" id="YacTab-all" aria-controls="YacBody" aria-selected="true" data-yac-tab-btn="all" data-label="{{ 'yarn_collection.all_tab_all' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-all" aria-controls="YacBody" aria-selected="true" tabindex="0" data-yac-tab-btn="all" data-label="{{ 'yarn_collection.all_tab_all' | t | escape }}">
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_all' | t }}</span>
           <span class="yac-tab__count">{{ yac_all_total }}</span>
         </button>
-        <button class="yac-tab" type="button" role="tab" id="YacTab-yarn" aria-controls="YacBody" aria-selected="false" data-yac-tab-btn="yarn" data-label="{{ 'yarn_collection.all_tab_yarn' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-yarn" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="yarn" data-label="{{ 'yarn_collection.all_tab_yarn' | t | escape }}">
           <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'yarn', uid: 'YacTabYarn' -%}</span>
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_yarn' | t }}</span>
           <span class="yac-tab__count">{{ yac_yarn_total }}</span>
         </button>
-        <button class="yac-tab" type="button" role="tab" id="YacTab-kit" aria-controls="YacBody" aria-selected="false" data-yac-tab-btn="kit" data-label="{{ 'yarn_collection.all_tab_kits' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-kit" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="kit" data-label="{{ 'yarn_collection.all_tab_kits' | t | escape }}">
           <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'kit', uid: 'YacTabKit' -%}</span>
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_kits' | t }}</span>
           <span class="yac-tab__count">{{ yac_kit_total }}</span>
         </button>
-        <button class="yac-tab" type="button" role="tab" id="YacTab-finished" aria-controls="YacBody" aria-selected="false" data-yac-tab-btn="finished" data-label="{{ 'yarn_collection.all_tab_finished' | t | escape }}">
+        <button class="yac-tab" type="button" role="tab" id="YacTab-finished" aria-controls="YacBody" aria-selected="false" tabindex="-1" data-yac-tab-btn="finished" data-label="{{ 'yarn_collection.all_tab_finished' | t | escape }}">
           <span class="yac-tab__icon" aria-hidden="true">{%- render 'yarn-facet-icon', group: 'catalog', value: 'finished', uid: 'YacTabFin' -%}</span>
           <span class="yac-tab__label">{{ 'yarn_collection.all_tab_finished' | t }}</span>
           <span class="yac-tab__count">{{ yac_finished_total }}</span>
@@ -108,6 +108,10 @@
                   <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>
                 <div class="yfb__popover">
+                  <div class="yfb__pop-head yfb__pop-head--sort">
+                    <span>{{ 'yarn_collection.sort' | t }}</span>
+                    <button class="yfb__pop-close" type="button" data-yfb-close aria-label="{{ 'accessibility.close' | t }}"><span aria-hidden="true">×</span></button>
+                  </div>
                   <div class="yfb__pop-list">
                     {%- for key in yac_sort_keys -%}
                       {%- assign yac_opt_key = 'yarn_collection.sort_' | append: key | replace: '-', '_' -%}
@@ -158,6 +162,10 @@
                   <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>
                 <div class="yfb__popover">
+                  <div class="yfb__pop-head yfb__pop-head--sort">
+                    <span>{{ 'yarn_collection.sort' | t }}</span>
+                    <button class="yfb__pop-close" type="button" data-yfb-close aria-label="{{ 'accessibility.close' | t }}"><span aria-hidden="true">×</span></button>
+                  </div>
                   <div class="yfb__pop-list">
                     {%- for key in yac_sort_keys -%}
                       {%- assign yac_opt_key = 'yarn_collection.sort_' | append: key | replace: '-', '_' -%}
@@ -180,7 +188,7 @@
     <svg class="yfb-wave-head__edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V16C1220 40 980 40 720 20C460 0 220 0 0 24V0Z" fill="currentColor"/></svg>
   </div>
 
-  <div class="ycb__body yac__body" id="YacBody" role="tabpanel">
+  <div class="ycb__body yac__body" id="YacBody" role="tabpanel" aria-labelledby="YacTab-all">
     <div hidden data-yac-facet-labels>
       {%- assign yac_facet_groups = 'thick:fine,medium,chunky|color:solid,variegated|fiber:wool,wool_blend,cotton,synthetic|works:sweater,hat,scarf,blanket,bag,doll' | split: '|' -%}
       {%- for grp_def in yac_facet_groups -%}
