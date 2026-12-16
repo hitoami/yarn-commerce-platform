@@ -10,6 +10,8 @@ test('CUJ 1: global foundation enforces app-like touch ergonomics, scroll stabil
   const igCss = read('assets/yarn-ig.css');
   const seasonCss = read('assets/yarn-season-page.css');
   assert.match(foundation, /scrollbar-gutter:\s*stable/);
+  assert.match(foundation, /#MainContent\s*\{[^}]*overflow-x:\s*clip;/);
+  assert.doesNotMatch(foundation, /(?:^|[\s,}])(?:html|body)[^{]*\{[^}]*overflow-x:\s*(?:clip|hidden)/m);
   assert.match(foundation, /touch-action:\s*manipulation/);
   assert.match(foundation, /-webkit-tap-highlight-color:\s*transparent/);
   assert.match(foundation, /\.gradient\s*\{[^}]*background-attachment:\s*scroll/);
@@ -219,9 +221,11 @@ test('CUJ 4: Cart 1->0 removal, scroll preservation, per-line debounce, mobile t
   assert.match(cartItemsLiquid, /data-line-key="\{\{ item\.key \}\}"/);
   assert.doesNotMatch(drawerLiquid, /data-variant-id="\{\{ item\.variant\.id \}\}"\s*\{% if item\.instructions and item\.instructions\.can_remove == false %\}\s*class="hidden"/);
 
-  // Cart drawer uses 100dvh, overscroll-behavior: contain, safe-area bottom padding, and YarnScrollLock
+  // Cart drawer uses 100dvh, overscroll-behavior: contain, safe-area bottom padding, overflow: clip on .drawer, and YarnScrollLock
   assert.match(cartDrawerJs, /window\.YarnScrollLock\?\.lock\(this\)/);
   assert.match(cartDrawerJs, /window\.YarnCartUI\?\.snapshot\(this\)/);
+  assert.match(drawerCss, /^\.drawer\s*\{[^}]*overflow:\s*clip;/m);
+  assert.match(drawerLiquid, /\.drawer\s*\{[^}]*overflow:\s*clip;/);
   assert.match(drawerCss, /height:\s*100dvh/);
   assert.match(drawerCss, /overscroll-behavior:\s*contain/);
   assert.match(drawerCss, /env\(safe-area-inset-bottom/);

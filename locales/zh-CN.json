@@ -706,10 +706,11 @@
     "spec_color_type": "花色",
     "spec_works": "适合织什么",
     "works_cta": "查看材料包 →",
-    "works_note_editorial": "按团数算好，教程在官方 LINE 免费领取",
+    "works_note_editorial": "按作品算好团数，各材料包页内可直接观看视频教程",
     "swatches_expand_all": "展开全部 {{ count }} 色",
     "swatches_expand_oos": "展开全部 {{ count }} 色参考",
-    "swatches_collapse": "收起部分色号"
+    "swatches_collapse": "收起部分色号",
+    "ig_tagline": "One Stitch, More Warmth."
   },
   "yarn_project": {
     "kit_step1_title": "下单买线",
@@ -1012,7 +1013,8 @@
     "card_quick_add_loading": "正在加载款式…",
     "card_quick_add_load_error": "暂时无法加载款式，可前往详情页选购。",
     "card_quick_add_kit_note": "按毛线原价结算，一键加入本配色全部毛线",
-    "kit_prop_label": "材料包"
+    "kit_prop_label": "材料包",
+    "card_option_colon": "："
   },
   "yarn_discovery": {
     "search": "搜索",
