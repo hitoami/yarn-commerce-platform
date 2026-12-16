@@ -217,7 +217,7 @@ test('mobile PDP unifies accordion rhythm, masks scrolled header top gap, and sh
   assert.match(stickyLiquid, /class="yp-sticky__actions"/);
 
   const headerCss = read('assets/yarn-header.css');
-  assert.match(headerCss, /grid-template-columns: 44px 60px minmax\(0, 1fr\) 104px;/);
+  assert.match(headerCss, /grid-template-columns: 34px 70px minmax\(0, 1fr\) 34px 34px 34px;/);
   assert.match(headerCss, /\.section-header\.scrolled-past-header:not\(\.menu-open\)::before \{/);
 
   const strip = (text) => text.replace(/^\/\*[\s\S]*?\*\/\s*/, '');
