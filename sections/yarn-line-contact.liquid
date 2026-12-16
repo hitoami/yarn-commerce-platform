@@ -1,6 +1,7 @@
 {% liquid
+  assign line_primary_url = section.settings.primary_link | default: settings.yarn_line_url
   assign line_has_primary = false
-  if section.settings.primary_link != blank
+  if line_primary_url != blank
     assign line_has_primary = true
   endif
   capture line_heading
@@ -28,15 +29,30 @@
     endcapture
   endunless
   if section.settings.compact_layout
-    capture line_heading
-      render 'yarn-setting-text', settings: section.settings, key: 'compact_heading'
-    endcapture
+    assign line_finished_handles = section.settings.finished_collections | remove: ' ' | split: ','
+    assign line_is_finished = false
+    if collection != blank and line_finished_handles contains collection.handle
+      assign line_is_finished = true
+    endif
+    if line_is_finished and section.settings.finished_heading != blank
+      capture line_heading
+        render 'yarn-setting-text', settings: section.settings, key: 'finished_heading'
+      endcapture
+      capture line_text
+        render 'yarn-setting-text', settings: section.settings, key: 'finished_text', allow_blank: true
+      endcapture
+    else
+      capture line_heading
+        render 'yarn-setting-text', settings: section.settings, key: 'compact_heading'
+      endcapture
+      capture line_text
+        render 'yarn-setting-text', settings: section.settings, key: 'compact_text'
+      endcapture
+    endif
     capture line_secondary
       render 'yarn-setting-text', settings: section.settings, key: 'compact_action'
     endcapture
-    capture line_text
-      render 'yarn-setting-text', settings: section.settings, key: 'compact_text'
-    endcapture
+    assign line_primary = line_secondary
   endif
 %}
 
@@ -50,13 +66,15 @@
       </div>
       <div class="yarn-line__actions">
         {% if line_has_primary %}
-          <a class="button yarn-line__primary" href="{{ section.settings.primary_link }}">
+          <a class="button yarn-line__primary" href="{{ line_primary_url }}" target="_blank" rel="noopener noreferrer">
             <img class="yarn-line__icon" src="{{ 'line-brand-icon.png' | asset_url }}" width="22" height="22" loading="lazy" alt="" aria-hidden="true">
             <span>{{ line_primary | escape }}</span>
           </a>
-          <a class="yarn-line__secondary" href="{{ section.settings.secondary_link | default: routes.contact_url }}">
-            {{ line_secondary | escape }} <span aria-hidden="true">{{- 'icon-arrow.svg' | inline_asset_content -}}</span>
-          </a>
+          {% unless section.settings.compact_layout %}
+            <a class="yarn-line__secondary" href="{{ section.settings.secondary_link | default: routes.contact_url }}">
+              {{ line_secondary | escape }} <span aria-hidden="true">{{- 'icon-arrow.svg' | inline_asset_content -}}</span>
+            </a>
+          {% endunless %}
         {% else %}
           <a class="button yarn-line__fallback" href="{{ section.settings.secondary_link | default: routes.contact_url }}">
             {{ line_secondary | escape }}{% if section.settings.compact_layout %}<span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span>{% endif %}
@@ -204,12 +222,13 @@
     }
   }
   .section:has(.yarn-line--compact) { margin-top: 0; }
-  .yarn-line.yarn-line--compact { padding: var(--yarn-space-6) 0 72px; background: var(--yarn-bg-surface); color: var(--yarn-text-primary); }
+  .yarn-line.yarn-line--compact { padding: var(--yarn-space-6) 0 72px; background: var(--yarn-bg-page); color: var(--yarn-text-primary); }
   .yarn-line--compact > .page-width { width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); max-width: none; padding: 0; }
   .yarn-line--compact .yarn-line__inner { grid-template-columns: minmax(0, 1fr) auto; padding: 28px 32px; gap: 24px; min-height: 0; border: 1px solid var(--yarn-cta-border); border-radius: var(--yarn-radius-panel); background: var(--yarn-action-subtle-bg); box-shadow: none; }
   .yarn-line--compact .yarn-line__copy h2 { max-width: none; font: 500 var(--yarn-fs-20)/1.4 var(--yarn-display); color: var(--yarn-text-primary); }
   .yarn-line__note { margin: 4px 0 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); line-height: 1.6; }
   .yarn-line--compact .yarn-line__actions { min-width: 0; }
+  .yarn-line--compact .yarn-line__primary { min-height: 44px; padding: 0 22px; font: 500 var(--yarn-fs-14)/1.2 var(--yarn-body); }
   .yarn-line--compact .yarn-line__fallback { min-height: 44px; padding: 0 24px; gap: 8px; border: 0; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); font: 500 var(--yarn-fs-15)/1.2 var(--yarn-body); box-shadow: none; }
   .yarn-line--compact .yarn-line__fallback::before, .yarn-line--compact .yarn-line__fallback::after { display: none; }
   .yarn-line--compact .yarn-line__fallback:hover { background: var(--yarn-text-warm); }
@@ -217,10 +236,11 @@
   @media (max-width: 749px) {
     .yarn-line.yarn-line--compact { padding: 24px 0 32px; }
     .yarn-line--compact > .page-width { width: calc(100% - 32px); }
-    .yarn-line--compact .yarn-line__inner { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 18px 16px; }
+    .yarn-line--compact .yarn-line__inner { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px 16px; }
     .yarn-line--compact .yarn-line__copy h2 { font-size: var(--yarn-fs-16); }
-    .yarn-line__note { display: none; }
+    .yarn-line__note { font-size: var(--yarn-fs-13); }
     .yarn-line--compact .yarn-line__actions { justify-self: start; }
+    .yarn-line--compact .yarn-line__primary { min-height: 44px; padding: 0 18px; }
     .yarn-line--compact .yarn-line__fallback { justify-content: flex-start; min-width: 0; min-height: 32px; padding: 0; gap: 8px; background: transparent; color: var(--yarn-action); font: 400 var(--yarn-fs-14)/1.4 var(--yarn-body); }
     .yarn-line--compact .yarn-line__fallback:hover { background: transparent; text-decoration: underline; text-underline-offset: 5px; }
     .yarn-line--compact .yarn-line__fallback svg { width: 14px; height: 14px; }
@@ -243,6 +263,13 @@
     { "type": "text", "id": "compact_text", "label": "紧凑说明 · 日文（仅桌面）", "default": "作りたいものを教えてください。糸と道具選びをお手伝いします。" },
     { "type": "text", "id": "compact_text_zh", "label": "紧凑说明 · 中文（仅桌面）", "default": "告诉我们想做什么，我们帮你配线和工具。" },
     { "type": "text", "id": "compact_text_en", "label": "紧凑说明 · 英文（仅桌面）", "default": "Tell us what you'd like to make and we'll help you pick yarn and tools." },
+    { "type": "text", "id": "finished_collections", "label": "按手织成品显示文案的集合 handle", "default": "finished-goods" },
+    { "type": "text", "id": "finished_heading", "label": "手织成品紧凑标题 · 日文", "default": "サイズや在庫、ギフトのご相談はありますか？" },
+    { "type": "text", "id": "finished_heading_zh", "label": "手织成品紧凑标题 · 中文", "default": "想了解成品尺寸、现货或礼赠包装？" },
+    { "type": "text", "id": "finished_heading_en", "label": "手织成品紧凑标题 · 英文", "default": "Questions about sizing, stock or gift wrap?" },
+    { "type": "text", "id": "finished_text", "label": "手织成品紧凑说明 · 日文", "default": "一点ずつ手編みで仕立てています。ご購入前の疑問はLINEでお気軽にどうぞ。" },
+    { "type": "text", "id": "finished_text_zh", "label": "手织成品紧凑说明 · 中文", "default": "每件手织成品均为手工编织，选购前有任何疑问都可以直接问我们。" },
+    { "type": "text", "id": "finished_text_en", "label": "手织成品紧凑说明 · 英文", "default": "Each piece is hand-knitted. Message us on LINE with any questions before ordering." },
     { "type": "text", "id": "fallback_heading", "label": "未配置 LINE 时的标题", "default": "迷ったら、つくりたいものからご相談ください。" },
     { "type": "richtext", "id": "fallback_text", "label": "未配置 LINE 时的说明", "default": "<p>色合わせや必要量、在庫で迷ったときは、お問い合わせフォームから気軽にお知らせください。</p>" },
     {

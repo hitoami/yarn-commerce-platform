@@ -169,10 +169,36 @@ test('2026-12-09: yarn-facets renders exact tokens for 3-tier thickness and 4-op
   assert.equal(await render({ thickness: { value: '中粗（蓬松）' }, fiber: { value: '合成纤维' }, color_type: { type: 'single_line_text_field', value: '段染渐变' }, works: { value: ['毛衣', '包包'] } }), 'thick:medium fiber:synthetic color:variegated works:sweater works:bag');
 });
 
-test('#450: collection circle images let later entry blocks win and stop product fallback at the first matching product', () => {
+test('2026-12-16: all catalog switcher circles use unified hand-drawn yarn-facet-icon badges and sync works nav/breadcrumb state', () => {
   const section = fs.readFileSync('sections/yarn-collection-browse.liquid', 'utf8');
-  const blockLoop = section.match(/\{%- for block in section\.blocks -%\}([\s\S]*?)\{%- endfor -%\}/);
-  assert.ok(blockLoop, 'entry block loop present');
-  assert.doesNotMatch(blockLoop[1], /\{%-?\s*break\s*-?%\}/, 'later matching entry block must overwrite earlier one');
-  assert.match(section, /assign cb_image_picked = false[\s\S]*unless cb_image_picked[\s\S]*assign cb_circle_image = cb_circle_product\.metafields\.yarn\.card_image\.value \| default: cb_circle_product\.featured_image[\s\S]*assign cb_image_picked = true/);
+  const js = fs.readFileSync('assets/yarn-collection-browse.js', 'utf8');
+  const filterCss = fs.readFileSync('assets/yarn-filter-bar.css', 'utf8');
+  const facetIcon = fs.readFileSync('snippets/yarn-facet-icon.liquid', 'utf8');
+
+  // Every switcher circle (all, beginner, works, color, thick, fiber) renders the same hand-drawn SVG icon badge as the navbar.
+  assert.match(facetIcon, /elsif group == 'all'/);
+  assert.match(section, /render 'yarn-facet-icon', group: 'all', value: 'all', uid: cb_icon_uid/);
+  assert.match(section, /render 'yarn-facet-icon', group: cb_item_group, value: cb_value, uid: cb_icon_uid/);
+  assert.match(section, /works:beginner:yes,works:sweater/);
+  assert.doesNotMatch(section, /assign cb_circle_image/);
+
+  // Unified naming & works/beginner breadcrumb + active navbar state sync.
+  assert.match(section, /'yarn_collection\.nav_finished' \| t/);
+  assert.match(section, /'yarn_collection\.directory_yarn_group' \| t/);
+  assert.match(section, /data-ycb-crumb-parent/);
+  assert.match(js, /function syncHeaderActive\(/);
+  assert.match(js, /YarnHeaderMenu-works/);
+  assert.match(js, /token === 'beginner:yes'/);
+
+  // Clean no-filter toolbar (no orphan vertical divider) and mobile filter right-edge fade.
+  assert.match(section, /yfb__bar--no-filters/);
+  assert.match(filterCss, /\.yfb__bar--no-filters/);
+  assert.match(filterCss, /mask-image:\s*linear-gradient/);
+
+  // Finished-goods collection gets dedicated LINE help copy instead of yarn-ball copy.
+  const template = JSON.parse(fs.readFileSync('templates/collection.json', 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
+  assert.equal(template.sections['line-help'].settings.finished_collections, 'finished-goods');
+  assert.ok(template.sections['line-help'].settings.finished_heading_zh);
+  assert.ok(template.sections['line-help'].settings.finished_heading_en);
+  assert.ok(template.sections['line-help'].settings.finished_heading);
 });
