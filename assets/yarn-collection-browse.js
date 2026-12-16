@@ -157,11 +157,12 @@
     const defaults = { title: title?.dataset.default ?? title?.textContent ?? '', lead: lead?.dataset.default ?? lead?.innerHTML ?? '' };
     const menus = Array.from(section.querySelectorAll('[data-yfb-menu]'));
     const priceButtons = Array.from(section.querySelectorAll('[data-yfb-price]'));
+    const priceBands = priceButtons.map((b) => b.dataset.yfbPrice);
     const stockButton = section.querySelector('[data-yfb-stock]');
 
     const initialParams = new URLSearchParams(window.location.search);
     let state = readState(initialParams);
-    state.priceBand = activeBand(initialParams, priceButtons.map((b) => b.dataset.yfbPrice)) || '';
+    state.priceBand = activeBand(initialParams, priceBands) || '';
     let items = [];
     let limit = step;
 
@@ -234,7 +235,19 @@
         const url = new URL(window.location.href);
         url.searchParams.set('page', String(index + 2));
         url.searchParams.set('section_id', section.dataset.sectionId);
-        const response = await fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(15000), headers: { Accept: 'text/html' } });
+        // iOS Safari < 16 lacks AbortSignal.timeout; use a linked AbortController with 15s timeout.
+        const reqCtrl = new AbortController();
+        const onParentAbort = () => reqCtrl.abort();
+        if (signal.aborted) reqCtrl.abort();
+        else signal.addEventListener('abort', onParentAbort, { once: true });
+        const timer = setTimeout(() => reqCtrl.abort(), 15000);
+        let response;
+        try {
+          response = await fetch(url, { credentials: 'same-origin', signal: reqCtrl.signal, headers: { Accept: 'text/html' } });
+        } finally {
+          clearTimeout(timer);
+          signal.removeEventListener('abort', onParentAbort);
+        }
         if (!response.ok) throw new Error('Collection page failed');
         const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
         const nodes = doc.querySelectorAll('[data-ycb-grid] > li');

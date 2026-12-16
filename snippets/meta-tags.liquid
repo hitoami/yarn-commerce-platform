@@ -123,6 +123,9 @@
   endif
 -%}
 
+{%- if page_description == blank and og_description != blank -%}
+  <meta name="description" content="{{ og_description | escape }}">
+{%- endif -%}
 <meta property="og:site_name" content="{{ og_site_name }}">
 <meta property="og:locale" content="{{ og_locale }}">
 <meta property="og:url" content="{{ og_url }}">

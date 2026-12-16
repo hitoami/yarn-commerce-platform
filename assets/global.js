@@ -54,12 +54,45 @@ window.YarnScrollLock = (() => {
   return api;
 })();
 
+/* Keep drawers and bottom sheets visible above the iOS virtual keyboard (100dvh does not shrink for soft keyboards). */
+if (window.visualViewport) {
+  let vvRaf = 0;
+  const syncVisualViewport = () => {
+    vvRaf = 0;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const root = document.documentElement;
+    // Ignore pinch-zoom (scale > 1) so zooming in does not shrink drawers or sheets.
+    const keyboardOpen = (!vv.scale || vv.scale <= 1.01) && window.innerHeight - vv.height > 80;
+    if (keyboardOpen) {
+      const h = Math.max(260, Math.round(vv.height));
+      root.style.setProperty('--vvh', `${h}px`);
+      root.style.setProperty('--vvh-sheet', `${Math.max(240, Math.round(h * 0.92))}px`);
+    } else {
+      root.style.removeProperty('--vvh');
+      root.style.removeProperty('--vvh-sheet');
+    }
+  };
+  const scheduleVv = () => {
+    if (!vvRaf) vvRaf = window.requestAnimationFrame(syncVisualViewport);
+  };
+  window.visualViewport.addEventListener('resize', scheduleVv, { passive: true });
+}
+
 function getFocusableElements(container) {
+  if (!container) return [];
   return Array.from(
     container.querySelectorAll(
       "summary, a[href], button:enabled, [tabindex]:not([tabindex^='-']), [draggable], area, input:not([type=hidden]):enabled, select:enabled, textarea:enabled, object, iframe"
     )
-  );
+  ).filter((el) => {
+    if (el.hidden || el.closest('[hidden], [inert]')) return false;
+    if (typeof window.getComputedStyle === 'function') {
+      const cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    }
+    return true;
+  });
 }
 
 class SectionId {
@@ -143,35 +176,35 @@ document.querySelectorAll('[id^="Details-"] summary').forEach((summary) => {
 const trapFocusHandlers = {};
 
 function trapFocus(container, elementToFocus = container, { preventScroll = false } = {}) {
-  var elements = getFocusableElements(container);
-  var first = elements[0];
-  var last = elements[elements.length - 1];
-
   removeTrapFocus();
 
-  trapFocusHandlers.focusin = (event) => {
-    if (event.target !== container && event.target !== last && event.target !== first) return;
+  trapFocusHandlers.keydown = function (event) {
+    if (event.key !== 'Tab') return; // If not TAB key (handles Chrome autofill where event.code may be undefined)
+    const elements = getFocusableElements(container);
+    const first = elements[0];
+    const last = elements[elements.length - 1];
+    if (!first || !last) return;
 
+    // On the last focusable element and tab forward, focus the first element.
+    if (event.target === last && !event.shiftKey) {
+      event.preventDefault();
+      first.focus();
+    }
+
+    // On the first focusable element and tab backward, focus the last element.
+    if ((event.target === container || event.target === first) && event.shiftKey) {
+      event.preventDefault();
+      last.focus();
+    }
+  };
+
+  trapFocusHandlers.focusin = (event) => {
+    if (!container.contains(event.target)) return;
     document.addEventListener('keydown', trapFocusHandlers.keydown);
   };
 
   trapFocusHandlers.focusout = function () {
     document.removeEventListener('keydown', trapFocusHandlers.keydown);
-  };
-
-  trapFocusHandlers.keydown = function (event) {
-    if (event.code.toUpperCase() !== 'TAB') return; // If not TAB key
-    // On the last focusable element and tab forward, focus the first element.
-    if (event.target === last && !event.shiftKey) {
-      event.preventDefault();
-      first?.focus();
-    }
-
-    //  On the first focusable element and tab backward, focus the last element.
-    if ((event.target === container || event.target === first) && event.shiftKey) {
-      event.preventDefault();
-      last?.focus();
-    }
   };
 
   document.addEventListener('focusout', trapFocusHandlers.focusout);
@@ -207,7 +240,7 @@ function removeTrapFocus(elementToFocus = null) {
   document.removeEventListener('focusout', trapFocusHandlers.focusout);
   document.removeEventListener('keydown', trapFocusHandlers.keydown);
 
-  if (elementToFocus) elementToFocus.focus();
+  if (elementToFocus) elementToFocus.focus({ preventScroll: true });
 }
 
 function onKeyUpEscape(event) {

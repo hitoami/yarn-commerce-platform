@@ -1,0 +1,7 @@
+{
+  "kind": "derived brand apple-touch-icon",
+  "date": "2026-12-15",
+  "source": "assets/hitoami-logo.webp（用户在 #140 提供的 hitoami 猫抱毛线球字标）",
+  "processing": "从原图居中裁出猫抱毛线球图形区域（x=395..650, y=3..312），铺 #FFFDFA 暖白底留 11% 安全边距等比缩放为 180×180 PNG；未重画图形或改色",
+  "scope": "iOS Safari 主屏书签与移动端图标"
+}

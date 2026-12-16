@@ -332,7 +332,7 @@
         "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">登录</a>以快速结账。"
       },
       "estimated_total": "预计总额",
-      "new_estimated_total": "没有预计总额",
+      "new_estimated_total": "新的预计总额",
       "duties_and_taxes_included_shipping_at_checkout_with_policy_html": "已含关税和税费。结账时计算折扣和<a href=\"{{ link }}\">运费</a>。",
       "duties_and_taxes_included_shipping_at_checkout_without_policy": "已含关税和税费。结账时计算折扣和运费。",
       "taxes_included_shipping_at_checkout_with_policy_html": "已含税费。结账时计算折扣和<a href=\"{{ link }}\">运费</a>。",
@@ -358,7 +358,7 @@
       "view_all": "查看全部"
     },
     "collection_template": {
-      "title": "收藏",
+      "title": "商品系列",
       "empty": "未找到产品",
       "use_fewer_filters_html": "减少使用的筛选条件数量或<a class=\"{{ class }}\" href=\"{{ link }}\">删除所有筛选条件</a>"
     },
@@ -453,7 +453,7 @@
       "add": "添加地址",
       "update": "更新地址",
       "cancel": "取消",
-      "edit": "“编辑”。",
+      "edit": "编辑",
       "delete": "删除",
       "delete_confirm": "确定要删除此地址吗？"
     },
@@ -623,7 +623,10 @@
     "addr_collapsed_title": "粘贴整段日本地址自动填表",
     "addr_collapsed_sub": "首次下单或寄新日本地址时展开",
     "addr_expand_btn": "展开",
-    "addr_collapse_btn": "收起"
+    "addr_collapse_btn": "收起",
+    "removed_notice": "已从购物车移除「{{ title }}」",
+    "undo_remove": "撤销",
+    "undo_error": "未能恢复，请从商品页重新加入。"
   },
   "yarn_pdp": {
     "trust_line_note": "配色与用量都能问",
@@ -1090,7 +1093,7 @@
   },
   "yarn_cart_assurance": {
     "title_1": "配送说明",
-    "text_1": "本州・四国・九州订单含税满 ¥8,800 免邮，其余地区运费可在结账页核对。",
+    "text_1": "本州・四国・九州订单含税满 ¥8,800 免运费，其余地区运费可在结账页核对。",
     "title_2": "选线支持",
     "text_2": "可咨询配色与作品所需用量",
     "title_3": "放心购物",

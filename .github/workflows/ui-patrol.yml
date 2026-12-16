@@ -38,17 +38,21 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright-core install --with-deps chromium
 
-      - name: Run UI Patrol (report only)
+      - name: Run UI Patrol
         id: patrol
         continue-on-error: true
         env:
           PREVIEW_THEME_ID: ${{ inputs.preview_theme_id }}
         run: |
+          set +e
           if [[ -n "${PREVIEW_THEME_ID}" ]]; then
             npm run patrol -- --preview "${PREVIEW_THEME_ID}"
           else
             npm run patrol -- --live
           fi
+          rc=$?
+          echo "exit_code=${rc}" >> "${GITHUB_OUTPUT}"
+          exit "${rc}"
 
       - name: Publish patrol summary
         if: always()
@@ -91,3 +95,9 @@ jobs:
           path: output/patrol/
           retention-days: 30
           if-no-files-found: warn
+
+      - name: Fail job on real patrol failure (ignore INFRA_WARN exit 3)
+        if: steps.patrol.outputs.exit_code != '0' && steps.patrol.outputs.exit_code != '3'
+        run: |
+          echo "::error title=UI Patrol FAIL::线上巡检发现真实失败项（exit_code=${{ steps.patrol.outputs.exit_code }}），请查看 Job Summary 与报告 artifact。"
+          exit 1

@@ -18,7 +18,7 @@
           "type": "announcement",
           "settings": {
             "text": "本州・四国・九州は税込¥8,800以上で送料無料",
-            "text_zh": "本州・四国・九州订单满 ¥8,800 免邮",
+            "text_zh": "本州・四国・九州订单满 ¥8,800 免运费",
             "text_en": "Free shipping over ¥8,800 (Honshu/Shikoku/Kyushu)",
             "link": ""
           }

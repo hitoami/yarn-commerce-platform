@@ -1,0 +1,7 @@
+{
+  "kind": "derived brand favicon",
+  "date": "2026-12-15",
+  "source": "assets/hitoami-logo.webp（用户在 #140 提供的 hitoami 猫抱毛线球字标）",
+  "processing": "从原图居中裁出猫抱毛线球图形区域（x=395..650, y=3..312），铺 #FFFDFA 暖白底等比缩放为 32×32 PNG；未重画图形或改色",
+  "scope": "全站浏览器标签页默认 Favicon 兜底（当后台 settings.favicon 未配置时生效，消除 /favicon.ico 404）"
+}

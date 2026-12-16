@@ -26,7 +26,7 @@ const {
 const OUT_ROOT = path.join('output', 'patrol');
 const MAX_CONCURRENCY = 2;
 const KEEP_RUNS = 30;
-const ALL_PAGES = ['home', 'collection', 'search', 'pdp', 'cart-drawer'];
+const ALL_PAGES = ['home', 'collection', 'all', 'kits', 'search', 'pdp', 'cart-drawer'];
 const ALL_VIEWPORTS = ['iphone', 'desktop'];
 
 class InfraBlockError extends Error {
@@ -290,6 +290,48 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId) {
       hidePreviewBar,
       waitAfterClick: async () => { await page.waitForTimeout(200); return details.evaluate(el => Boolean(el?.open)).catch(() => false); },
       getPopup: () => ({ popupLoc: isMobile ? page.locator('#menu-drawer').first() : details.locator(':scope > :not(summary)').first() }),
+    });
+    return { actionLabel, ...res, invariantBExtra: { status: 'PASS', reasons: [], metrics: {} }, extraPng: null };
+  }
+
+  if (pageKey === 'all') {
+    const actionLabel = '总目录切换毛线分类页签';
+    const trigger = await findVisible(page, ['#YacTab-yarn', '[data-yac-tab-btn="yarn"]'], 15000);
+    if (!trigger) return failMissing(actionLabel, '未找到总目录毛线分类页签');
+    const root = page.locator('[data-yac]').first();
+    const res = await clickPopupAndEvaluate(page, trigger, {
+      viewport,
+      hidePreviewBar,
+      waitAfterClick: async () => {
+        await page.waitForTimeout(200);
+        return root.evaluate((el) => el?.getAttribute('data-yac-tab') === 'yarn').catch(() => false);
+      },
+      getPopup: () => ({ popupLoc: page.locator('[data-yac-subbar="yarn"]').first() }),
+    });
+    return { actionLabel, ...res, invariantBExtra: { status: 'PASS', reasons: [], metrics: {} }, extraPng: null };
+  }
+
+  if (pageKey === 'kits') {
+    const actionLabel = '材料包页打开快速加购或展开导航（只读）';
+    const trigger = await findVisible(page, ['[data-kit-quick-add]', '[data-card-quick-add]', '#cart-icon-bubble'], 15000);
+    if (!trigger) return failMissing(actionLabel, '未找到材料包页可交互入口');
+    const isQuick = await trigger.evaluate((el) => el.hasAttribute('data-kit-quick-add') || el.hasAttribute('data-card-quick-add')).catch(() => false);
+    if (isQuick) {
+      const dialog = page.locator('#YarnQuickAddDialog[open]').first();
+      const res = await clickPopupAndEvaluate(page, trigger, {
+        viewport,
+        hidePreviewBar,
+        waitAfterClick: async () => dialog.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false),
+        getPopup: () => ({ popupLoc: dialog }),
+      });
+      return { actionLabel, ...res, invariantBExtra: { status: 'PASS', reasons: [], metrics: {} }, extraPng: null };
+    }
+    const drawer = page.locator('cart-drawer.active').first();
+    const res = await clickPopupAndEvaluate(page, trigger, {
+      viewport,
+      hidePreviewBar,
+      waitAfterClick: async () => drawer.waitFor({ state: 'visible', timeout: 10000 }).then(() => true).catch(() => false),
+      getPopup: () => ({ popupLoc: page.locator('cart-drawer.active .drawer__inner').first(), clipLoc: drawer }),
     });
     return { actionLabel, ...res, invariantBExtra: { status: 'PASS', reasons: [], metrics: {} }, extraPng: null };
   }
@@ -588,7 +630,7 @@ async function main() {
     }
 
     if (!infraAborted) {
-      const pathMap = { home: '/', collection: '/collections/yarn', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': '/' };
+      const pathMap = { home: '/', collection: '/collections/yarn', all: '/collections/all', kits: '/pages/kits', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': '/' };
       const jobs = locales.flatMap(locale => pageKeys.flatMap(pageKey => profiles.map(profile => ({ pageKey, pagePath: pathMap[pageKey], locale, profile }))));
       let cursor = 0;
       const worker = async () => {

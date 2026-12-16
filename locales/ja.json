@@ -244,7 +244,7 @@
       },
       "title": "検索結果",
       "page": "ページ",
-      "products": "商品管理",
+      "products": "商品",
       "search_for": "「{{ terms }}」を検索",
       "results_with_count_and_term": {
         "one": "「{{ terms }}」の検索結果{{ count }}件",
@@ -329,7 +329,7 @@
       "update": "アップデート",
       "login": {
         "title": "アカウントをお持ちですか?",
-        "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">ログイン</a>することで、チェックアウトがスピーディーに行えます。"
+        "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">ログイン</a>することで、チェックアウトが<span class=\"nowrap\">スピーディーに</span>行えます。"
       },
       "estimated_total": "見積もり合計",
       "new_estimated_total": "新たな推定総額",
@@ -557,8 +557,8 @@
       "email_label_optional_for_no_js_behavior": "受信者のメール (任意）",
       "send_on": "YYYY-MM-DD",
       "send_on_label": "送信日 (任意)",
-      "expanded": "ギフトカードカードの受取人フォームを展開しました",
-      "collapsed": "ギフトカードカードの受取人フォームを折りたたみました"
+      "expanded": "ギフトカードの受取人フォームを展開しました",
+      "collapsed": "ギフトカードの受取人フォームを折りたたみました"
     }
   },
   "yarn_cart": {
@@ -623,7 +623,10 @@
     "addr_collapsed_title": "日本の住所を貼り付けて自動入力",
     "addr_collapsed_sub": "初めてのご注文や新しいお届け先の場合に開く",
     "addr_expand_btn": "開く",
-    "addr_collapse_btn": "閉じる"
+    "addr_collapse_btn": "閉じる",
+    "removed_notice": "{{ title }} をカートから削除しました",
+    "undo_remove": "元に戻す",
+    "undo_error": "元に戻せませんでした。商品ページから再度追加してください。"
   },
   "yarn_pdp": {
     "trust_line_note": "配色や必要量の相談も",
