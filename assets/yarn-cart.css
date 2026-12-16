@@ -75,10 +75,24 @@
 .cart-item:not(.cart-item__nested-line) .cart-item__image-container { border-radius: var(--yarn-radius-media); background: var(--yarn-bg-sunken); }
 .cart-item .cart-item__image { display: block; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--yarn-radius-media); background: var(--yarn-bg-sunken); }
 .cart-item:not(.cart-item__nested-line) .cart-item__image { width: 100%; }
-.cart-drawer .drawer__header { gap: 12px; padding-right: var(--yarn-touch); }
+.cart-drawer .drawer__header { gap: 12px; padding-right: calc(var(--yarn-touch) + 8px); }
 .cart-drawer .drawer__heading { margin: 0; }
-.cart-drawer .drawer__close { display: inline-flex; align-items: center; justify-content: center; }
+.cart-drawer .drawer__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  right: 0;
+  background-color: var(--yarn-bg-band);
+  color: var(--yarn-text-heading);
+}
+.cart-drawer .drawer__close .svg-wrapper { width: 18px; height: 18px; }
+@media (hover: hover) {
+  .cart-drawer .drawer__close:hover { background-color: var(--yarn-action-subtle-hover); color: var(--yarn-action); }
+}
 .cart-drawer .drawer__header .drawer__close { top: 50%; transform: translateY(-50%); }
+.cart-drawer .cart-drawer__warnings .drawer__close { top: 10px; right: 0; }
+/* 移动端软键盘打开且正在编辑抽屉内地址/备注时，临时让出底部结算栏避免抽屉高度压缩跳动（Issue 500）。 */
+html[data-keyboard-open='true'] cart-drawer:has(cart-drawer-items :is(input, textarea):focus) .drawer__footer { display: none; }
 .yarn-cart-drawer__view-link { display: inline-flex; flex: none; align-items: center; min-height: var(--yarn-touch); margin-left: auto; color: var(--yarn-action); font-size: var(--yarn-fs-13); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .yarn-cart-drawer__view-link:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; border-radius: 4px; }
 cart-items .title-wrapper-with-link a { display: inline-flex; align-items: center; min-height: var(--yarn-touch); }

@@ -734,6 +734,9 @@
   }
   /* 抽屉已铺满整屏，Rise 原本铺在页面上的半透明遮罩不再需要，否则会盖在抽屉上并挡住点击。 */
   .header-wrapper .header__icon--menu[aria-expanded='true']::before { content: none; }
+  /* 手机菜单展开后的关闭圆钮与全站 .yarn-close 保持一致（Issue 500）。 */
+  .header-wrapper .header__icon--menu[aria-expanded='true'] { background: var(--yarn-bg-band); color: var(--yarn-text-heading); }
+  .header-wrapper .header__icon--menu[aria-expanded='true'] .icon-close { width: 18px; height: 18px; }
   /* 页面小猫（z-index 4）在页头之上，抽屉打开时先藏起来。 */
   body:has(#Details-menu-drawer-container[open]) yarn-scroll-cat { visibility: hidden; }
   .header-wrapper .menu-drawer__inner-container,

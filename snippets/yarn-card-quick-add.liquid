@@ -40,9 +40,7 @@
           <s class="yx-quick-add__was" data-qa-was hidden></s>
         </div>
       </div>
-      <button class="yx-quick-add__close" type="button" data-qa-close aria-label="{{ 'accessibility.close' | t | escape }}">
-        {{ 'icon-close.svg' | inline_asset_content }}
-      </button>
+      {%- render 'yarn-close-button', class: 'yx-quick-add__close', data_attr: 'data-qa-close' -%}
     </div>
 
     <div class="yx-quick-add__body" data-qa-body></div>

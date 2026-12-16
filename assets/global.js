@@ -54,6 +54,24 @@ window.YarnScrollLock = (() => {
   return api;
 })();
 
+/* Track input modality so programmatic focus restoration after touch/mouse modal or drawer close
+   does not leave a persistent keyboard focus ring on buttons/links (especially on iOS WebKit). */
+(() => {
+  const html = document.documentElement;
+  if (!html || typeof document.addEventListener !== 'function') return;
+  const setPointer = () => {
+    html.dataset.inputModality = 'pointer';
+  };
+  const setKeyboard = (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta') return;
+    html.dataset.inputModality = 'keyboard';
+  };
+  document.addEventListener('pointerdown', setPointer, { capture: true, passive: true });
+  document.addEventListener('touchstart', setPointer, { capture: true, passive: true });
+  document.addEventListener('keydown', setKeyboard, true);
+})();
+
 /* Keep drawers and bottom sheets visible above the iOS virtual keyboard (100dvh does not shrink for soft keyboards). */
 if (window.visualViewport) {
   let vvRaf = 0;
@@ -66,17 +84,23 @@ if (window.visualViewport) {
     const keyboardOpen = (!vv.scale || vv.scale <= 1.01) && window.innerHeight - vv.height > 80;
     if (keyboardOpen) {
       const h = Math.max(260, Math.round(vv.height));
+      const top = Math.max(0, Math.round(vv.offsetTop || 0));
       root.style.setProperty('--vvh', `${h}px`);
+      root.style.setProperty('--vvt', `${top}px`);
       root.style.setProperty('--vvh-sheet', `${Math.max(240, Math.round(h * 0.92))}px`);
+      root.dataset.keyboardOpen = 'true';
     } else {
       root.style.removeProperty('--vvh');
+      root.style.removeProperty('--vvt');
       root.style.removeProperty('--vvh-sheet');
+      delete root.dataset.keyboardOpen;
     }
   };
   const scheduleVv = () => {
     if (!vvRaf) vvRaf = window.requestAnimationFrame(syncVisualViewport);
   };
   window.visualViewport.addEventListener('resize', scheduleVv, { passive: true });
+  window.visualViewport.addEventListener('scroll', scheduleVv, { passive: true });
 }
 
 function getFocusableElements(container) {

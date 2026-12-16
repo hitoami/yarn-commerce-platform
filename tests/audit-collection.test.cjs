@@ -127,10 +127,12 @@ test('COL-1: scrim specificity beats base.css div:empty, mobile popovers include
   assert.match(mob, /\.yfb__pop-head--sort\s*\{\s*display:\s*flex;\s*\}/);
   assert.match(mob, /overscroll-behavior:\s*contain;/);
 
-  // Filter menus (group + price_stock) and all sort popovers expose explicit close buttons using accessibility.close
+  // Filter menus (group + price_stock) and all sort popovers expose explicit close buttons using shared yarn-close-button (accessibility.close)
+  const closeSnippet = read('snippets/yarn-close-button.liquid');
+  assert.match(closeSnippet, /'accessibility\.close'\s*\|\s*t/);
   assert.equal((menusLiquid.match(/data-yfb-close/g) || []).length, 2);
-  assert.equal((menusLiquid.match(/data-yfb-close[^>]*aria-label="\{\{\s*'accessibility\.close'\s*\|\s*t\s*\}\}"/g) || []).length, 2);
-  assert.match(browseLiquid, /yfb__pop-head--sort[\s\S]*?data-yfb-close[^>]*aria-label="\{\{\s*'accessibility\.close'\s*\|\s*t\s*\}\}"/);
+  assert.equal((menusLiquid.match(/render 'yarn-close-button'[^%]*data-yfb-close/g) || []).length, 2);
+  assert.match(browseLiquid, /yfb__pop-head--sort[\s\S]*?render 'yarn-close-button'[^%]*data-yfb-close/);
   assert.equal((allLiquid.match(/yfb__pop-head--sort/g) || []).length, 2);
   assert.equal((allLiquid.match(/data-yfb-close/g) || []).length, 2);
 });

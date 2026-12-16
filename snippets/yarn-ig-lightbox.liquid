@@ -113,9 +113,8 @@
           </div>
           <div class="yig-lightbox__head-right">
             <span class="yig-lightbox__counter" data-yig-counter></span>
-            <button type="button" class="yig-lightbox__close" data-yig-close aria-label="{{ 'yarn_ig.close' | t }}">
-              <span class="svg-wrapper" aria-hidden="true">{{- 'icon-close.svg' | inline_asset_content -}}</span>
-            </button>
+            {%- assign ig_close_label = 'yarn_ig.close' | t -%}
+            {%- render 'yarn-close-button', class: 'yig-lightbox__close', data_attr: 'data-yig-close', label: ig_close_label -%}
           </div>
         </header>
 

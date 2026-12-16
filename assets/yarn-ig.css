@@ -1091,21 +1091,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-lightbox__close {
-  display: grid;
-  place-items: center;
   width: var(--yarn-touch);
   height: var(--yarn-touch);
-  padding: 0;
-  border: 0;
-  border-radius: var(--yarn-radius-pill);
-  background: var(--yarn-bg-band);
-  color: var(--yarn-text-heading);
-  cursor: pointer;
-}
-
-.yig-lightbox__close svg {
-  width: 14px;
-  height: 14px;
 }
 
 .yig-lightbox__body {

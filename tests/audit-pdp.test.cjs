@@ -682,4 +682,42 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
   assert.match(favBase, /display:\s*grid;/);
   assert.match(favBase, /place-items:\s*center;/);
   assert.match(favBase, /padding:\s*0;/);
+
+  const foundationCss = read('assets/yarn-foundation.css');
+  assert.match(
+    foundationCss,
+    /html\[data-input-modality='pointer'\][^\{]*:focus-visible[^\{]*\{\s*outline:\s*none !important;/
+  );
+  assert.match(foundationCss, /\.yarn-close\s*\{[^}]*width:\s*var\(--yarn-touch\);[^}]*background:\s*var\(--yarn-bg-band\);/);
+  const globalJs = read('assets/global.js');
+  assert.match(globalJs, /html\.dataset\.inputModality\s*=\s*'pointer'/);
+  assert.match(globalJs, /html\.dataset\.inputModality\s*=\s*'keyboard'/);
+  assert.match(globalJs, /--vvt/);
+  assert.match(globalJs, /visualViewport\.addEventListener\('scroll'/);
+
+  // Shared close-button snippet reused across drawers, popovers, dialogs, and lightboxes
+  const closeSnippet = read('snippets/yarn-close-button.liquid');
+  assert.match(closeSnippet, /class="yarn-close/);
+  assert.match(closeSnippet, /'icon-close\.svg'\s*\|\s*inline_asset_content/);
+  for (const tpl of [
+    'snippets/cart-drawer.liquid',
+    'snippets/yarn-card-quick-add.liquid',
+    'snippets/yarn-filter-menus.liquid',
+    'sections/yarn-collection-browse.liquid',
+    'snippets/yarn-all-catalog.liquid',
+    'snippets/product-media-modal.liquid',
+    'sections/main-product.liquid',
+    'snippets/yarn-ig-lightbox.liquid',
+    'snippets/cart-notification.liquid',
+  ]) {
+    assert.match(read(tpl), /render 'yarn-close-button'/, `${tpl} must reuse yarn-close-button`);
+  }
+
+  // Smart-paste coarse-pointer expand avoids forcing soft keyboard jump
+  const addrJs = read('assets/yarn-address-paste.js');
+  assert.match(addrJs, /\(pointer:\s*coarse\)/);
+  assert.match(addrJs, /input\.focus\(\{\s*preventScroll:\s*true\s*\}\)/);
+  const drawerCss = read('assets/component-cart-drawer.css');
+  assert.match(drawerCss, /top:\s*var\(--vvt,\s*0px\);/);
+  assert.match(cartCss, /html\[data-keyboard-open='true'\][^{]*\.drawer__footer\s*\{\s*display:\s*none;\s*\}/);
 });

@@ -29,14 +29,8 @@
         <span class="product-media-modal__counter-text" aria-hidden="true"></span>
         <span class="visually-hidden" data-counter-sr></span>
       </div>
-      <button
-        id="ModalClose-{{ section.id }}"
-        type="button"
-        class="product-media-modal__toggle"
-        aria-label="{{ 'accessibility.close' | t }}"
-      >
-        {{ 'icon-close.svg' | inline_asset_content }}
-      </button>
+      {%- assign modal_close_id = 'ModalClose-' | append: section.id -%}
+      {%- render 'yarn-close-button', id: modal_close_id, class: 'product-media-modal__toggle' -%}
     </div>
 
     <div class="product-media-modal__stage">
