@@ -361,7 +361,7 @@ body:has(.yarn-hero) .announcement-bar-section {
 .cart-item__media img,
 .cart-drawer .cart-item__image {
   border-radius: var(--yarn-radius-media);
-  background: var(--yarn-bg-page);
+  background: var(--yarn-bg-sunken);
 }
 
 .footer {

@@ -56,6 +56,16 @@ test('mobile quantity stepper cannot collapse, keeps safe remove gap, and shares
   assert.match(mobileRule, /\.cart-drawer \.cart-item \.loading__spinner\s*\{[^}]*bottom:\s*auto;/);
 });
 
+test('cart thumbnails eager-load the first four items and lock 1:1 cover framing with sunken placeholder', () => {
+  const mainCartItems = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  assert.match(drawerLiquid, /loading="\{% if forloop\.index <= 4 %\}eager\{% else %\}lazy\{% endif %\}"[\s\S]*fetchpriority="low"/);
+  assert.match(mainCartItems, /loading="\{% if forloop\.index <= 4 %\}eager\{% else %\}lazy\{% endif %\}"/);
+  assert.match(yarnCartCss, /^\.cart-item \.cart-item__image\s*\{[^}]*aspect-ratio:\s*1 \/ 1;[^}]*object-fit:\s*cover;[^}]*background:\s*var\(--yarn-bg-sunken\);/m);
+  assert.match(yarnCartCss, /^\.cart-item:not\(\.cart-item__nested-line\) \.cart-item__image\s*\{\s*width:\s*100%;\s*\}/m);
+  assert.doesNotMatch(yarnCartCss, /^\.cart-item__image-container\s*\{/m, 'nested-line image container must not get full-width sunken background');
+});
+
 test('mobile cart drawer only scrolls vertically (Issue 297)', () => {
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   const addonList = yarnCartCss.match(/^\.yarn-cart-addons__list\s*\{([^}]*)\}/m)?.[1] || '';

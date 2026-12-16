@@ -151,7 +151,9 @@
                               class="cart-item__image"
                               src="{{ item.image | image_url: width: 300 }}"
                               alt="{{ item.image.alt | escape }}"
-                              loading="lazy"
+                              loading="{% if forloop.index <= 4 %}eager{% else %}lazy{% endif %}"
+                              decoding="async"
+                              {% if forloop.index <= 4 %}fetchpriority="low"{% endif %}
                               width="150"
                               height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
                             >

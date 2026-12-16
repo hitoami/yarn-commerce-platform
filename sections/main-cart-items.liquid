@@ -100,7 +100,8 @@
                             src="{{ item.image | image_url: width: 300 }}"
                             class="cart-item__image {% if item.parent_relationship.parent != null %}global-media-settings{% endif %}"
                             alt="{{ item.image.alt | escape }}"
-                            loading="lazy"
+                            loading="{% if forloop.index <= 4 %}eager{% else %}lazy{% endif %}"
+                            decoding="async"
                             width="150"
                             height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
                           >
