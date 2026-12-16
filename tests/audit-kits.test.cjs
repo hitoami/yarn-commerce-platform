@@ -72,13 +72,23 @@ test('KIT-2: mobile stage is constrained, thumbnails stay single-row horizontal 
   const pdpCss = read('assets/yarn-kit-pdp.css');
   const pdpLiquid = read('sections/yarn-kit-page.liquid');
 
-  const mobileBlock = pdpCss.match(/@media\s*\(max-width:\s*989px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
-  assert.match(mobileBlock, /\.yk-page__stage\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/);
-  assert.match(mobileBlock, /\.yk-page__stage\s*\{[^}]*max-height:\s*min\(360px,\s*46dvh\)/);
-  assert.match(mobileBlock, /\.yk-page__thumbs\s*\{[^}]*flex-wrap:\s*nowrap/);
-  assert.match(mobileBlock, /\.yk-page__thumbs\s*\{[^}]*overflow-x:\s*auto/);
-  assert.match(mobileBlock, /\.yk-page__thumbs\s*\{[^}]*overscroll-behavior-x:\s*contain/);
-  assert.match(mobileBlock, /\.yk-page__thumb\s*\{[^}]*width:\s*60px/);
+  const mobileAndTabletBlock = pdpCss.match(/@media\s*\(max-width:\s*989px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(mobileAndTabletBlock, /\.yk-page__stage\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/);
+  assert.doesNotMatch(mobileAndTabletBlock, /\.yk-page__stage\s*\{[^}]*max-height:/, 'tablet 750-989 stage must not set max-height');
+  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*flex-wrap:\s*nowrap/);
+  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*overflow-x:\s*auto/);
+  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*overscroll-behavior-x:\s*contain/);
+  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*padding:\s*var\(--yarn-space-1\);/);
+  assert.match(mobileAndTabletBlock, /\.yk-page__thumb\s*\{[^}]*width:\s*60px/);
+
+  const tabletBlock = pdpCss.match(/@media\s*\(min-width:\s*750px\)\s+and\s+\(max-width:\s*989px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(tabletBlock, /\.yk-page__media\s*\{[^}]*width:\s*min\(100%,\s*520px\)/);
+  assert.match(tabletBlock, /\.yk-page__media\s*\{[^}]*margin-inline:\s*auto/);
+  assert.doesNotMatch(tabletBlock, /max-height:/);
+
+  const phoneBlock = pdpCss.match(/@media\s*\(max-width:\s*749px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(phoneBlock, /\.yk-page__stage\s*\{[^}]*max-height:\s*min\(360px,\s*46vh\)/);
+  assert.match(phoneBlock, /\.yk-page__stage\s*\{[^}]*max-height:\s*min\(360px,\s*46dvh\)/);
 
   // Desktop vertical tightening appears after base rules so it wins the cascade.
   const desktopTightenIdx = pdpCss.lastIndexOf('@media (min-width: 990px)');
@@ -313,11 +323,20 @@ test('KIT-9: SSR renders default colorway ball count in CTA and marks deduplicat
   };
 
   const html = await renderKitPage(kit, 'zh-CN');
+  const zhLocale = JSON.parse(stripJsonComments(read('locales/zh-CN.json')));
+  const expectedZhCta = zhLocale.yarn_project.kit_add_balls.replace(/\{\{\s*count\s*\}\}/g, '5');
 
-  // 1) SSR CTA directly renders colorway 2's 5-ball label (zero hydration flash).
+  // 1) SSR CTA directly renders colorway 2's full localized 5-ball label (zero hydration flash).
   const ctaMatch = html.match(/<button type="button" class="yk-page__cta" data-kit-add>\s*([\s\S]*?)\s*<\/button>/);
   assert.ok(ctaMatch, 'missing SSR CTA button');
-  assert.match(ctaMatch[1], /5/, `expected SSR CTA to include default colorway ball count 5, got: ${ctaMatch[1]}`);
+  assert.equal(ctaMatch[1].trim(), expectedZhCta);
+
+  const htmlJa = await renderKitPage(kit, 'ja');
+  const jaLocale = JSON.parse(stripJsonComments(read('locales/ja.json')));
+  const expectedJaCta = jaLocale.yarn_project.kit_add_balls.replace(/\{\{\s*count\s*\}\}/g, '5');
+  const ctaMatchJa = htmlJa.match(/<button type="button" class="yk-page__cta" data-kit-add>\s*([\s\S]*?)\s*<\/button>/);
+  assert.ok(ctaMatchJa, 'missing Japanese SSR CTA button');
+  assert.equal(ctaMatchJa[1].trim(), expectedJaCta);
 
   // 2) Deduplicated thumbnail (/shared.jpg emitted at cw-1) is active & aria-pressed="true" even though default_cw_index === 2.
   const thumbs = [...html.matchAll(/<button[\s\S]*?data-kit-thumb[\s\S]*?>/g)].map((m) => m[0]);

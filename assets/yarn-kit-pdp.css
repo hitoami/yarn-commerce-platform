@@ -136,15 +136,14 @@
   }
   .yk-page__stage {
     aspect-ratio: 1 / 1;
-    max-height: min(360px, 46vh);
-    max-height: min(360px, 46dvh);
   }
   .yk-page__thumbs {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    padding: var(--yarn-space-1) 2px;
+    padding: var(--yarn-space-1);
+    scroll-padding-inline: var(--yarn-space-1);
   }
   .yk-page__thumbs::-webkit-scrollbar {
     display: none;
@@ -153,6 +152,18 @@
     flex: 0 0 60px;
     width: 60px;
     height: 60px;
+  }
+}
+@media (min-width: 750px) and (max-width: 989px) {
+  .yk-page__media {
+    width: min(100%, 520px);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 749px) {
+  .yk-page__stage {
+    max-height: min(360px, 46vh);
+    max-height: min(360px, 46dvh);
   }
 }
 
