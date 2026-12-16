@@ -31,3 +31,11 @@ test('keeps the selected variant and redesigned #394 catalog/search facet state 
 test('never copies state to a cross-origin destination', () => {
   assert.equal(languageUrl('https://evil.test', 'https://hitoami.com/?q=private'), 'https://evil.test');
 });
+
+test('preserves ycb_entry across language switches so non-entry filters do not hijack entry state (COL-3)', () => {
+  const current = 'https://hitoami.com/collections/yarn?ycb_color=variegated&ycb_entry=none&sort_by=price-ascending';
+  const next = new URL(languageUrl('/zh/collections/yarn', current));
+  assert.equal(next.searchParams.get('ycb_color'), 'variegated');
+  assert.equal(next.searchParams.get('ycb_entry'), 'none');
+  assert.equal(next.searchParams.get('sort_by'), 'price-ascending');
+});

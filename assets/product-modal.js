@@ -291,7 +291,46 @@ if (!customElements.get('product-modal')) {
       getThumbSource(el) {
         const img = el.tagName === 'IMG' ? el : el.querySelector('.deferred-media__poster img, img');
         if (!img) return '';
-        return img.currentSrc || img.getAttribute('src') || '';
+        return img.dataset?.thumbSrc || img.currentSrc || img.getAttribute('src') || '';
+      }
+
+      prioritizeNearbyMedia(items, index) {
+        const total = items.length;
+        if (!total) return;
+        const clamped = Math.max(0, Math.min(total - 1, index));
+        items.forEach((el, i) => {
+          const img = el.tagName === 'IMG' ? el : el.querySelector('.deferred-media__poster img, img');
+          if (!img) return;
+          if (Math.abs(i - clamped) <= 1) {
+            img.loading = 'eager';
+            img.fetchPriority = 'high';
+          } else if (img.fetchPriority === 'high') {
+            img.fetchPriority = 'auto';
+          }
+        });
+      }
+
+      onMediaUpdated(featuredMediaId) {
+        this._visibleMediaCache = null;
+        this.lastThumbSignature = '';
+        if (this.hasAttribute('open')) {
+          this.showActiveMedia();
+          return;
+        }
+        const safeId =
+          featuredMediaId !== undefined && featuredMediaId !== null
+            ? typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+              ? CSS.escape(String(featuredMediaId))
+              : String(featuredMediaId).replace(/"/g, '\\"')
+            : '';
+        const target = safeId
+          ? this.content?.querySelector(`[data-media-id="${safeId}"]`)
+          : this.content?.querySelector('[data-media-id]');
+        const img = target?.tagName === 'IMG' ? target : target?.querySelector('.deferred-media__poster img, img');
+        if (img) {
+          img.loading = 'eager';
+          img.fetchPriority = 'high';
+        }
       }
 
       buildThumbnails(items) {
@@ -331,7 +370,6 @@ if (!customElements.get('product-modal')) {
             const thumbImg = document.createElement('img');
             thumbImg.src = src;
             thumbImg.alt = '';
-            thumbImg.loading = 'lazy';
             thumbImg.decoding = 'async';
             btn.append(thumbImg);
           }
@@ -403,6 +441,7 @@ if (!customElements.get('product-modal')) {
         items.forEach((el, i) => {
           el.classList.toggle('active', i === clamped);
         });
+        this.prioritizeNearbyMedia(items, clamped);
 
         const hasMultiple = total > 1;
         if (this.counter) {
@@ -473,6 +512,7 @@ if (!customElements.get('product-modal')) {
 
         this.buildThumbnails(items);
         const targetIndex = Math.max(0, items.indexOf(activeMedia));
+        this.prioritizeNearbyMedia(items, targetIndex);
         this.lastCounterKey = '';
         this.scrollToIndex(targetIndex, 'instant');
         this.syncUI(items, targetIndex);

@@ -706,10 +706,11 @@
     "spec_color_type": "Colour",
     "spec_works": "Great for",
     "works_cta": "View kit →",
-    "works_note_editorial": "Pre-measured yarn balls with free pattern via LINE",
+    "works_note_editorial": "Pre-measured yarn balls with a step-by-step video tutorial on each kit page",
     "swatches_expand_all": "Show all {{ count }} colors",
     "swatches_expand_oos": "View all {{ count }} color references",
-    "swatches_collapse": "Show fewer colors"
+    "swatches_collapse": "Show fewer colors",
+    "ig_tagline": "One Stitch, More Warmth."
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",
@@ -1012,7 +1013,8 @@
     "card_quick_add_loading": "Loading options…",
     "card_quick_add_load_error": "Couldn't load options. You can still choose on the product page.",
     "card_quick_add_kit_note": "Adds all yarn balls for this colourway at regular yarn price",
-    "kit_prop_label": "Kit"
+    "kit_prop_label": "Kit",
+    "card_option_colon": ": "
   },
   "yarn_discovery": {
     "search": "Search",

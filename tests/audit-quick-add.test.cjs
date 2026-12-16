@@ -1,0 +1,731 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { Liquid } = require('liquidjs');
+
+const read = (path) => fs.readFileSync(path, 'utf8');
+const parseJsonc = (path) => JSON.parse(read(path).replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
+
+function createLiquidEngine() {
+  const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
+  engine.registerFilter('inline_asset_content', () => '<svg/>');
+  engine.registerFilter('image_url', (img, ...args) => {
+    const src = typeof img === 'string' ? img : (img && img.src) || '//hitoami.com/cdn/shop/files/sample.jpg';
+    const w = args.find((a) => Array.isArray(a) && a[0] === 'width');
+    return w ? `${src}?width=${w[1]}` : src;
+  });
+  engine.registerFilter('money', (v) => `¥${Math.round(Number(v) / 100)}`);
+  engine.registerFilter('money_without_trailing_zeros', (v) => `¥${Math.round(Number(v) / 100)}`);
+  engine.registerFilter('t', (k, ...args) => {
+    const pairs = args.filter((a) => Array.isArray(a)).map(([n, val]) => `${n}=${val}`);
+    return pairs.length ? `${k}(${pairs.join(',')})` : k;
+  });
+  return engine;
+}
+
+// Minimal DOM harness for running assets/yarn-card-actions.js behavior tests without external deps.
+function createDomHarness({ fetchImpl, dataset = {} } = {}) {
+  const docListeners = new Map();
+  const winListeners = new Map();
+  const timers = [];
+
+  class FakeElement {
+    constructor(tagName, attrs = {}) {
+      this.tagName = tagName.toUpperCase();
+      this.attributes = new Map();
+      this.dataset = {};
+      this.children = [];
+      this.parentElement = null;
+      this.hidden = false;
+      this.disabled = false;
+      this.open = false;
+      this.inert = false;
+      this.scrollTop = 0;
+      this.value = '';
+      this.href = '';
+      this.src = '';
+      this.alt = '';
+      this.type = '';
+      this.listeners = new Map();
+      this._textContent = '';
+      this._innerHTML = '';
+      this.className = attrs.class || '';
+      this.id = attrs.id || '';
+      if (attrs.dataset) Object.assign(this.dataset, attrs.dataset);
+      if (attrs.attrs) {
+        for (const [k, v] of Object.entries(attrs.attrs)) this.attributes.set(k, String(v));
+      }
+    }
+    get textContent() {
+      if (this.children.length) return this.children.map((c) => c.textContent).join('');
+      return this._textContent;
+    }
+    set textContent(v) {
+      this.children = [];
+      this._textContent = String(v ?? '');
+    }
+    get innerHTML() {
+      return this._innerHTML;
+    }
+    set innerHTML(v) {
+      this._innerHTML = String(v ?? '');
+      this.children = [];
+      this._textContent = '';
+    }
+    get classList() {
+      const classes = () => new Set(this.className.split(/\s+/).filter(Boolean));
+      return {
+        contains: (c) => classes().has(c),
+        add: (...cs) => { const s = classes(); cs.forEach((c) => s.add(c)); this.className = [...s].join(' '); },
+        remove: (...cs) => { const s = classes(); cs.forEach((c) => s.delete(c)); this.className = [...s].join(' '); },
+      };
+    }
+    setAttribute(k, v) { this.attributes.set(k, String(v)); }
+    getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
+    removeAttribute(k) { this.attributes.delete(k); }
+    addEventListener(type, fn) {
+      if (!this.listeners.has(type)) this.listeners.set(type, []);
+      this.listeners.get(type).push(fn);
+    }
+    dispatch(type, event = {}) {
+      (this.listeners.get(type) || []).forEach((fn) => fn(event));
+    }
+    appendChild(child) {
+      child.parentElement = this;
+      this.children.push(child);
+      return child;
+    }
+    append(...nodes) {
+      nodes.forEach((n) => this.appendChild(n));
+    }
+    remove() {
+      if (!this.parentElement) return;
+      const idx = this.parentElement.children.indexOf(this);
+      if (idx >= 0) this.parentElement.children.splice(idx, 1);
+      this.parentElement = null;
+    }
+    insertAdjacentElement(position, el) {
+      if (position === 'afterbegin') {
+        el.parentElement = this;
+        this.children.unshift(el);
+      } else if (position === 'beforeend') {
+        this.appendChild(el);
+      } else if (position === 'afterend' && this.parentElement) {
+        const siblings = this.parentElement.children;
+        const idx = siblings.indexOf(this);
+        el.parentElement = this.parentElement;
+        siblings.splice(idx + 1, 0, el);
+      }
+      return el;
+    }
+    matches(selector) {
+      return selector.split(',').map((s) => s.trim()).some((part) => {
+        if (part.startsWith('.')) return this.classList.contains(part.slice(1));
+        if (part.startsWith('#')) return this.id === part.slice(1);
+        const attrMatch = part.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+        if (attrMatch) {
+          const [, attr, val] = attrMatch;
+          const camel = attr.startsWith('data-')
+            ? attr.slice(5).replace(/-([a-z])/g, (_, ch) => ch.toUpperCase())
+            : null;
+          const has = this.attributes.has(attr) || (camel && camel in this.dataset);
+          if (!has) return false;
+          if (val === undefined) return true;
+          return (this.attributes.get(attr) ?? this.dataset[camel]) === val;
+        }
+        return this.tagName === part.toUpperCase();
+      });
+    }
+    closest(selector) {
+      let cur = this;
+      while (cur) {
+        if (cur.matches(selector)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    }
+    querySelectorAll(selector) {
+      const out = [];
+      const walk = (node) => {
+        for (const ch of node.children) {
+          if (ch.matches(selector)) out.push(ch);
+          walk(ch);
+        }
+      };
+      walk(this);
+      return out;
+    }
+    querySelector(selector) {
+      return this.querySelectorAll(selector)[0] || null;
+    }
+    getClientRects() { return []; }
+    focus() {}
+    showModal() { this.open = true; this.showModalCalled = true; }
+    close() { this.open = false; this.dispatch('close'); }
+  }
+
+  const body = new FakeElement('body');
+  const dialog = new FakeElement('dialog', {
+    id: 'YarnQuickAddDialog',
+    class: 'yx-quick-add',
+    dataset: {
+      moneyFormat: '¥{{amount_no_decimals}}',
+      addLabel: 'Add to cart',
+      addingLabel: 'Adding...',
+      addedLabel: 'Added',
+      soldOutLabel: 'Sold out',
+      qtyLabel: 'Quantity',
+      qtyDec: 'Decrease quantity for __TITLE__',
+      qtyInc: 'Increase quantity for __TITLE__',
+      optionColon: ': ',
+      loadingLabel: 'Loading options...',
+      loadErrorLabel: 'Could not load',
+      cartErrorLabel: 'Could not add to cart.',
+      viewDetailsLabel: 'View details',
+      kitChooseLabel: 'Choose colorway',
+      kitBallsTemplate: '__N__ balls',
+      kitAddTemplate: 'Add __N__ balls',
+      kitNote: '',
+      kitOosTag: 'Sold out',
+      kitLimitTemplate: '[name]: [in_cart]/[need]',
+      ...dataset,
+    },
+  });
+  const sheet = new FakeElement('div', { class: 'yx-quick-add__sheet', attrs: { 'data-qa-sheet': '' } });
+  const head = new FakeElement('div', { class: 'yx-quick-add__head' });
+  const thumb = new FakeElement('div', { class: 'yx-quick-add__thumb', attrs: { 'data-qa-thumb': '' } });
+  const title = new FakeElement('h2', { id: 'YarnQuickAddTitle', class: 'yx-quick-add__title', attrs: { 'data-qa-title': '' } });
+  const price = new FakeElement('span', { class: 'yx-quick-add__price', attrs: { 'data-qa-price': '' } });
+  const was = new FakeElement('s', { class: 'yx-quick-add__was', attrs: { 'data-qa-was': '' } });
+  was.hidden = true;
+  const qaBody = new FakeElement('div', { class: 'yx-quick-add__body', attrs: { 'data-qa-body': '' } });
+  const note = new FakeElement('p', { class: 'yx-quick-add__note', attrs: { 'data-qa-note': '' } });
+  note.hidden = true;
+  const error = new FakeElement('p', { class: 'yx-quick-add__error', attrs: { 'data-qa-error': '', role: 'alert' } });
+  error.hidden = true;
+  const submit = new FakeElement('button', { class: 'yx-quick-add__submit', attrs: { 'data-qa-submit': '' } });
+  const submitLabel = new FakeElement('span', { attrs: { 'data-qa-submit-label': '' } });
+  submit.appendChild(submitLabel);
+  const details = new FakeElement('a', { class: 'yx-quick-add__details', attrs: { 'data-qa-details': '' } });
+  head.append(thumb, title, price, was);
+  sheet.append(head, qaBody, note, error, submit, details);
+  dialog.appendChild(sheet);
+  body.appendChild(dialog);
+
+  const document = {
+    readyState: 'complete',
+    body,
+    createElement: (tag) => new FakeElement(tag),
+    createDocumentFragment: () => new FakeElement('fragment'),
+    getElementById: (id) => (id === 'YarnQuickAddDialog' ? dialog : body.querySelector(`#${id}`)),
+    querySelector: (sel) => body.querySelector(sel),
+    querySelectorAll: (sel) => body.querySelectorAll(sel),
+    contains: (el) => {
+      let cur = el;
+      while (cur) {
+        if (cur === body) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    },
+    addEventListener: (type, fn) => {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+  };
+
+  const lockCalls = [];
+  const window = {
+    Shopify: { routes: { root: '/' } },
+    location: { origin: 'https://hitoami.com', pathname: '/collections/yarn', assign: () => {} },
+    matchMedia: () => ({ matches: true }),
+    YarnScrollLock: {
+      lock: (k) => lockCalls.push(['lock', k]),
+      unlock: (k) => lockCalls.push(['unlock', k]),
+    },
+    addEventListener: (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+  };
+
+  const sandbox = {
+    window,
+    document,
+    URL,
+    AbortController,
+    fetch: fetchImpl || (async () => ({ ok: true, status: 200, json: async () => ({}) })),
+    requestAnimationFrame: (cb) => cb(),
+    setTimeout: (fn, ms) => {
+      const entry = { fn, ms, cleared: false };
+      timers.push(entry);
+      return entry;
+    },
+    clearTimeout: (entry) => { if (entry) entry.cleared = true; },
+    module: { exports: {} },
+    exports: {},
+  };
+
+  vm.runInNewContext(read('assets/yarn-card-actions.js'), sandbox);
+
+  return {
+    FakeElement,
+    body,
+    dialog,
+    els: { thumb, title, price, was, qaBody, note, error, submit, submitLabel, details },
+    lockCalls,
+    timers,
+    exports: sandbox.module.exports,
+    click(target) {
+      const event = { target, button: 0, preventDefault() {} };
+      (docListeners.get('click') || []).forEach((fn) => fn(event));
+    },
+    firePageshow(persisted = true) {
+      (winListeners.get('pageshow') || []).forEach((fn) => fn({ persisted }));
+    },
+  };
+}
+
+test('[QA-1] Quick-Add sheet pins header and footer, scrolls only body with overscroll contain, clamps mobile title to 2 lines, and exposes modal semantics', () => {
+  const css = read('assets/yarn-cards.css');
+  const liquid = read('snippets/yarn-card-quick-add.liquid');
+  const js = read('assets/yarn-card-actions.js');
+
+  // Native <dialog> modal accessibility + showModal()
+  assert.match(liquid, /<dialog[\s\S]*?id="YarnQuickAddDialog"[\s\S]*?aria-modal="true"/);
+  assert.match(js, /els\.dialog\.showModal\(\)/);
+
+  // Dialog frame & sheet flex column with overflow hidden (never whole-sheet scrolling)
+  const dialogRule = css.match(/\.yx-quick-add\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(dialogRule, /overflow:\s*hidden;/);
+  assert.match(dialogRule, /overscroll-behavior:\s*contain;/);
+  assert.match(css, /\.yx-quick-add\[open\]\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+
+  const sheetRule = css.match(/\.yx-quick-add__sheet\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(sheetRule, /display:\s*flex;/);
+  assert.match(sheetRule, /flex-direction:\s*column;/);
+  assert.match(sheetRule, /overflow:\s*hidden;/);
+  assert.doesNotMatch(sheetRule, /overflow-y:\s*auto/);
+
+  // Header & footer stay flex: none; footer has subtle top border + safe-area bottom padding
+  const headRule = css.match(/\.yx-quick-add__head\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(headRule, /flex:\s*none;/);
+
+  const footRule = css.match(/\.yx-quick-add__foot\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(footRule, /flex:\s*none;/);
+  assert.match(footRule, /border-top:\s*1px solid var\(--yarn-border-subtle\);/);
+  assert.match(footRule, /calc\(16px \+ env\(safe-area-inset-bottom,\s*0px\)\)/);
+
+  // Body is the sole scrollable flex child with overscroll-behavior: contain
+  const bodyRule = css.match(/\.yx-quick-add__body\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(bodyRule, /flex:\s*1 1 auto;/);
+  assert.match(bodyRule, /min-height:\s*0;/);
+  assert.match(bodyRule, /overflow-y:\s*auto;/);
+  assert.match(bodyRule, /overscroll-behavior:\s*contain;/);
+
+  // Desktop title has no line-clamp regression; mobile <=749px clamps title to 2 lines
+  const desktopTitleRule = css.match(/\.yx-quick-add__title\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(desktopTitleRule, /font-family:\s*var\(--yarn-body\)/);
+  assert.doesNotMatch(desktopTitleRule, /-webkit-line-clamp/);
+
+  const mobileQuickAddBlock = css.slice(css.lastIndexOf('@media (max-width: 749px)'));
+  assert.match(
+    mobileQuickAddBlock,
+    /\.yx-quick-add__title\s*\{[^}]*display:\s*-webkit-box;[^}]*-webkit-line-clamp:\s*2;[^}]*-webkit-box-orient:\s*vertical;[^}]*overflow:\s*hidden;/,
+  );
+  assert.match(mobileQuickAddBlock, /\.yx-quick-add__foot\s*\{[^}]*calc\(16px \+ env\(safe-area-inset-bottom,\s*0px\)\)/);
+
+  // Cross-slice guard (#7): .yx-project-picks selector specificity must remain untouched
+  assert.match(css, /^\.yx-project-picks\s*\{\s*display:\s*grid;/m);
+});
+
+test('[QA-3] qty stepper aria-labels interpolate product title cleanly across ja/zh/en and fall back when title is empty', async () => {
+  const liquid = read('snippets/yarn-card-quick-add.liquid');
+  assert.doesNotMatch(liquid, /quantity\.(?:decrease|increase)'\s*\|\s*t:\s*product:\s*''/);
+  assert.match(liquid, /data-qty-dec="\{\{\s*'products\.product\.quantity\.decrease'\s*\|\s*t:\s*product:\s*'__TITLE__'\s*\|\s*escape\s*\}\}"/);
+  assert.match(liquid, /data-qty-inc="\{\{\s*'products\.product\.quantity\.increase'\s*\|\s*t:\s*product:\s*'__TITLE__'\s*\|\s*escape\s*\}\}"/);
+
+  const ja = parseJsonc('locales/ja.json');
+  const zh = parseJsonc('locales/zh-CN.json');
+  const en = parseJsonc('locales/en.default.json');
+
+  let resolveFetch;
+  const harness = createDomHarness({
+    fetchImpl: () => new Promise((resolve) => { resolveFetch = resolve; }),
+  });
+  const { formatQtyActionLabel } = harness.exports;
+
+  // Test all 3 real locale templates with title and with empty title
+  const jaDec = ja.products.product.quantity.decrease.replace('{{ product }}', '__TITLE__');
+  const zhDec = zh.products.product.quantity.decrease.replace('{{ product }}', '__TITLE__');
+  const enInc = en.products.product.quantity.increase.replace('{{ product }}', '__TITLE__');
+
+  assert.equal(formatQtyActionLabel(jaDec, '雪宝毛绒线', '-'), '雪宝毛绒线の数量を減らす');
+  assert.equal(formatQtyActionLabel(zhDec, '雪宝毛绒线', '-'), '减少 雪宝毛绒线 的数量');
+  assert.equal(formatQtyActionLabel(enInc, 'Snow Yarn', '+'), 'Increase quantity for Snow Yarn');
+
+  assert.equal(formatQtyActionLabel(jaDec, '', '-'), '数量を減らす');
+  assert.equal(formatQtyActionLabel(zhDec, '', '-'), '减少数量');
+  assert.equal(formatQtyActionLabel(enInc, '', '+'), 'Increase quantity');
+  for (const s of [formatQtyActionLabel(jaDec, '', '-'), formatQtyActionLabel(zhDec, '', '-'), formatQtyActionLabel(enInc, '', '+')]) {
+    assert.doesNotMatch(s, /__TITLE__|^\s*の|\s{2,}|\bfor\s*$/i);
+  }
+
+  // Verify live rendering in openProductQuickAdd interpolates product.title
+  const trigger = new harness.FakeElement('a', {
+    dataset: { cardQuickAdd: 'snow-yarn', quickTitle: 'Snow Yarn', quickUrl: '/products/snow-yarn', quickPrice: '¥880' },
+  });
+  harness.body.appendChild(trigger);
+  harness.click(trigger);
+
+  resolveFetch({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      id: 42,
+      handle: 'snow-yarn',
+      title: 'Snow Yarn',
+      price: 88000,
+      compare_at_price: null,
+      featured_image: '//hitoami.com/cdn/shop/files/snow.jpg?v=1',
+      options: [{ name: 'Color', values: ['Ivory', 'Sage'] }],
+      variants: [
+        { id: 101, option1: 'Ivory', price: 88000, compare_at_price: null, available: true },
+        { id: 102, option1: 'Sage', price: 88000, compare_at_price: null, available: true },
+      ],
+    }),
+  });
+  await new Promise((r) => setImmediate(r));
+
+  const qtyButtons = harness.els.qaBody.querySelector('.yx-card-buy__qty').querySelectorAll('button');
+  assert.equal(qtyButtons.length, 2);
+  assert.equal(qtyButtons[0].getAttribute('aria-label'), 'Decrease quantity for Snow Yarn');
+  assert.equal(qtyButtons[1].getAttribute('aria-label'), 'Increase quantity for Snow Yarn');
+});
+
+test('[QA-4] touch targets meet 44px (--yarn-touch) without swatch thumbnails, and row-card cart hit area is unclipped', () => {
+  const css = read('assets/yarn-cards.css');
+  const js = read('assets/yarn-card-actions.js');
+
+  const pillRule = css.match(/\.yx-quick-add__pill\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(pillRule, /min-width:\s*var\(--yarn-touch\);/);
+  assert.match(pillRule, /min-height:\s*var\(--yarn-touch\);/);
+
+  const qtyBtnRule = css.match(/\.yx-card-buy__qty button\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(qtyBtnRule, /width:\s*var\(--yarn-touch\);/);
+
+  const detailsRule = css.match(/\.yx-quick-add__details\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(detailsRule, /min-height:\s*var\(--yarn-touch\);/);
+
+  const rowCartRule = css.match(/\.yx-product-card--row \.yx-card-cart--media\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(rowCartRule, /right:\s*6px;/);
+  assert.match(rowCartRule, /bottom:\s*6px;/);
+  assert.match(css, /\.yx-product-card--row \.yx-card-cart--media::before\s*\{[^}]*inset:\s*-6px;/);
+
+  // Swatch thumbnails remain deferred per #7
+  assert.doesNotMatch(js, /yx-quick-add__pill-thumb|yx-quick-add__swatch/);
+});
+
+test('[QA-5] initial price/was render immediately without blank flash, loading skeleton holds 160px height, and Shopify CDN thumbs force width=240', async () => {
+  const engine = createLiquidEngine();
+  const baseMulti = {
+    id: 10,
+    handle: 'mohair-cloud',
+    title: '云朵马海毛',
+    price: 78000,
+    compare_at_price: 98000,
+    available: true,
+    url: '/products/mohair-cloud',
+    featured_image: { src: '//hitoami.com/cdn/shop/files/mohair.jpg' },
+    variants: [{ id: 301 }, { id: 302 }],
+    selected_or_first_available_variant: { id: 301, compare_at_price: 98000 },
+    metafields: { yarn: {} },
+  };
+
+  // Discounted multi-variant product emits both data-quick-price and data-quick-was
+  const saleHtml = await engine.renderFile('yarn-card-cart', {
+    cart_product: baseMulti,
+    cart_url: '/products/mohair-cloud',
+    placement: 'media',
+  });
+  assert.match(saleHtml, /data-quick-price="¥780"/);
+  assert.match(saleHtml, /data-quick-was="¥980"/);
+
+  // price_varies without target_variant: uses selected_or_first_available_variant's matched price/compare_at_price, not product min price
+  const priceVariesDiscounted = {
+    ...baseMulti,
+    price: 53100,
+    price_varies: true,
+    compare_at_price: 90000,
+    selected_or_first_available_variant: { id: 301, price: 55000, compare_at_price: 68000, available: true },
+  };
+  const pvDiscHtml = await engine.renderFile('yarn-card-cart', {
+    cart_product: priceVariesDiscounted,
+    cart_url: '/products/mohair-cloud',
+    placement: 'media',
+  });
+  assert.match(pvDiscHtml, /data-quick-price="¥550"/);
+  assert.match(pvDiscHtml, /data-quick-was="¥680"/);
+
+  const priceVariesRegularSelected = {
+    ...baseMulti,
+    price: 53100,
+    price_varies: true,
+    compare_at_price: 90000,
+    selected_or_first_available_variant: { id: 302, price: 55000, compare_at_price: null, available: true },
+  };
+  const pvRegHtml = await engine.renderFile('yarn-card-cart', {
+    cart_product: priceVariesRegularSelected,
+    cart_url: '/products/mohair-cloud',
+    placement: 'media',
+  });
+  assert.match(pvRegHtml, /data-quick-price="¥550"/);
+  assert.doesNotMatch(pvRegHtml, /data-quick-was=/, 'must not pair product-level compare_at_price with a non-discounted selected variant');
+
+  // Non-discounted target_variant omits data-quick-was
+  const regularHtml = await engine.renderFile('yarn-card-cart', {
+    cart_product: baseMulti,
+    cart_url: '/products/mohair-cloud',
+    placement: 'media',
+    target_variant: { id: 302, price: 88000, compare_at_price: null, available: true },
+  });
+  assert.match(regularHtml, /data-quick-price="¥880"/);
+  assert.doesNotMatch(regularHtml, /data-quick-was=/);
+
+  // Multi-colorway kit emits data-quick-price for the first ready colorway
+  const makeCw = (name, id, qty, price, available) => ({
+    name: { value: name },
+    image: { value: { src: `//hitoami.com/cdn/shop/files/${id}.jpg` } },
+    yarn_1: {
+      value: {
+        id, title: name, price, available,
+        inventory_management: 'shopify', inventory_policy: 'deny', inventory_quantity: available ? 10 : 0,
+        product: { title: '毛线' },
+      },
+    },
+    qty_1: { value: qty },
+    yarn_2: { value: null }, qty_2: { value: 0 },
+    yarn_3: { value: null }, qty_3: { value: 0 },
+  });
+  const kitHtml = await engine.renderFile('yarn-kit-card-cart', {
+    kit: {
+      system: { id: '601', handle: 'scarf-kit', url: '/pages/kits/scarf-kit' },
+      colorways: { value: [makeCw('售罄色', 901, 2, 50000, false), makeCw('燕麦色', 902, 2, 65000, true)] },
+    },
+    kit_state: 'ready',
+    kit_title: '围巾材料包',
+    kit_cover: { src: '//hitoami.com/cdn/shop/files/kit.jpg' },
+  });
+  assert.match(kitHtml, /data-quick-price="¥1300"/);
+
+  // CSS loading skeleton reserves ~160px min-height
+  const css = read('assets/yarn-cards.css');
+  const loadingRule = css.match(/\.yx-quick-add__loading\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(loadingRule, /min-height:\s*160px;/);
+
+  // Runtime: price/was show BEFORE fetch finishes, and Shopify CDN URLs receive width=240
+  let resolveFetch;
+  const harness = createDomHarness({
+    fetchImpl: () => new Promise((resolve) => { resolveFetch = resolve; }),
+  });
+  const { optimizeThumbUrl } = harness.exports;
+
+  assert.equal(
+    optimizeThumbUrl('https://cdn.shopify.com/s/files/1/0001/files/yarn.jpg?v=123'),
+    'https://cdn.shopify.com/s/files/1/0001/files/yarn.jpg?v=123&width=240',
+  );
+  assert.equal(
+    optimizeThumbUrl('//hitoami.com/cdn/shop/files/yarn.jpg?v=123'),
+    '//hitoami.com/cdn/shop/files/yarn.jpg?v=123&width=240',
+  );
+  assert.equal(
+    optimizeThumbUrl('//hitoami.com/cdn/shop/files/yarn.jpg?v=123&width=1600'),
+    '//hitoami.com/cdn/shop/files/yarn.jpg?v=123&width=240',
+  );
+  assert.equal(
+    optimizeThumbUrl('/cdn/shop/products/yarn.jpg?v=9'),
+    '/cdn/shop/products/yarn.jpg?v=9&width=240',
+  );
+  assert.equal(optimizeThumbUrl('/img/local-fixture.jpg'), '/img/local-fixture.jpg');
+
+  const trigger = new harness.FakeElement('a', {
+    dataset: {
+      cardQuickAdd: 'mohair-cloud',
+      quickTitle: '云朵马海毛',
+      quickUrl: '/products/mohair-cloud',
+      quickImage: '//hitoami.com/cdn/shop/files/mohair.jpg?v=1',
+      quickPrice: '¥780',
+      quickWas: '¥980',
+    },
+  });
+  harness.body.appendChild(trigger);
+  harness.click(trigger);
+
+  // Immediately visible before fetch resolves
+  assert.equal(harness.dialog.open, true);
+  assert.equal(harness.els.price.textContent, '¥780');
+  assert.equal(harness.els.was.textContent, '¥980');
+  assert.equal(harness.els.was.hidden, false);
+  assert.ok(harness.els.qaBody.querySelector('.yx-quick-add__loading'));
+  assert.equal(harness.els.thumb.querySelector('img').src, '//hitoami.com/cdn/shop/files/mohair.jpg?v=1&width=240');
+
+  // When variant JSON returns full-res CDN URL without width, qaSetThumb appends width=240
+  resolveFetch({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      id: 10,
+      handle: 'mohair-cloud',
+      title: '云朵马海毛',
+      price: 78000,
+      compare_at_price: 98000,
+      featured_image: 'https://cdn.shopify.com/s/files/1/0001/files/fullres.jpg?v=5',
+      options: [{ name: '色号', values: ['01 奶油', '02 燕麦'] }],
+      variants: [
+        {
+          id: 301,
+          option1: '01 奶油',
+          price: 78000,
+          compare_at_price: 98000,
+          available: true,
+          featured_image: { src: 'https://cdn.shopify.com/s/files/1/0001/files/variant-fullres.jpg?v=7' },
+        },
+      ],
+    }),
+  });
+  await new Promise((r) => setImmediate(r));
+
+  assert.equal(
+    harness.els.thumb.querySelector('img').src,
+    'https://cdn.shopify.com/s/files/1/0001/files/variant-fullres.jpg?v=7&width=240',
+  );
+});
+
+test('[QA-6] single-variant quick-add failure renders visible inline card error + live region announcement without adding a global toast system', async () => {
+  let nextResponse = { ok: false, status: 422, json: async () => ({ description: '在庫が不足しています' }) };
+  const harness = createDomHarness({
+    fetchImpl: async () => nextResponse,
+  });
+
+  // Card structure matching snippets/yarn-pick-card.liquid
+  const card = new harness.FakeElement('div', { class: 'yx-product-card' });
+  const media = new harness.FakeElement('div', { class: 'yx-product-card__media' });
+  const cardBody = new harness.FakeElement('div', { class: 'yx-product-card__body' });
+  const btn = new harness.FakeElement('button', {
+    class: 'yx-card-cart yx-card-cart--media',
+    dataset: { cardAdd: '991', state: 'idle', error: 'カートに追加できませんでした。' },
+  });
+  media.appendChild(btn);
+  card.append(media, cardBody);
+  harness.body.appendChild(card);
+
+  // 1) Recoverable 422 failure -> visible inline error anchored inside cardBody (not clipped by media) + single live announcement via announce()
+  harness.click(btn);
+  await new Promise((r) => setImmediate(r));
+
+  assert.equal(btn.dataset.state, 'error');
+  const errEl = cardBody.querySelector('.yx-card-error');
+  assert.ok(errEl, 'visible inline error element is inserted into card body');
+  assert.equal(errEl.getAttribute('role'), null, 'must not duplicate screen-reader announcements alongside announce()');
+  assert.equal(errEl.textContent, '在庫が不足しています');
+  assert.equal(media.querySelector('.yx-card-error'), null, 'error must not sit inside overflow:hidden media container');
+
+  const statusLive = harness.body.querySelector('[role="status"]');
+  assert.ok(statusLive);
+  assert.equal(statusLive.textContent, '在庫が不足しています');
+
+  // 2) Uncertain 500 failure -> button locks uncertain and error persists until pageshow
+  btn.dataset.state = 'idle';
+  nextResponse = { ok: false, status: 500, json: async () => ({}) };
+  harness.click(btn);
+  await new Promise((r) => setImmediate(r));
+
+  assert.equal(btn.dataset.state, 'uncertain');
+  assert.equal(btn.getAttribute('aria-disabled'), 'true');
+  const uncertainErr = cardBody.querySelector('.yx-card-error');
+  assert.ok(uncertainErr);
+  assert.equal(uncertainErr.textContent, 'カートに追加できませんでした。');
+
+  // bfcache pageshow clears both uncertain lock and inline error
+  harness.firePageshow(true);
+  assert.equal(btn.dataset.state, 'idle');
+  assert.equal(cardBody.querySelector('.yx-card-error'), null);
+
+  // CSS styling uses tokens and no global toast system was added (#7 DEFER)
+  const css = read('assets/yarn-cards.css');
+  const js = read('assets/yarn-card-actions.js');
+  const errCss = css.match(/\.yx-card-error\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(errCss, /background:\s*var\(--yarn-tint-blush\);/);
+  assert.match(errCss, /color:\s*var\(--yarn-action-strong\);/);
+  assert.match(errCss, /font-size:\s*var\(--yarn-fs-12\);/);
+  assert.doesNotMatch(js, /yx-toast|view-cart-toast/i);
+});
+
+test('[QA-7] kit colorway price uses --yarn-action, option colon is localized without hardcoded full-width colon, and dead data-qa-img is removed', async () => {
+  const css = read('assets/yarn-cards.css');
+  const liquid = read('snippets/yarn-card-quick-add.liquid');
+  const js = read('assets/yarn-card-actions.js');
+
+  // .yx-quick-add__cw-price uses var(--yarn-action) instead of var(--yarn-accent)
+  const cwPriceRule = css.match(/\.yx-quick-add__cw-price\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(cwPriceRule, /color:\s*var\(--yarn-action\);/);
+  assert.doesNotMatch(cwPriceRule, /var\(--yarn-accent\)/);
+
+  // Localized option colon passed via Liquid dataset, zero hardcoded full-width colon in JS
+  assert.match(liquid, /data-option-colon="\{\{\s*'yarn_project\.card_option_colon'\s*\|\s*t\s*\|\s*escape\s*\}\}"/);
+  assert.doesNotMatch(js, /：/, 'JS must read localized data-option-colon rather than hardcoding full-width colon');
+
+  // Dead data-qa-img query removed
+  assert.doesNotMatch(js, /data-qa-img/);
+
+  // Behavioral check: English locale renders ": " and Japanese locale renders "：" for both product & kit
+  for (const [colon, expectedOpt, expectedKit] of [
+    [': ', 'Color: ', 'Choose colorway: '],
+    ['：', '色：', '配色を選ぶ：'],
+  ]) {
+    const harness = createDomHarness({
+      dataset: { optionColon: colon, kitChooseLabel: colon === '：' ? '配色を選ぶ' : 'Choose colorway' },
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          id: 77,
+          handle: 'wool',
+          title: 'Wool',
+          price: 50000,
+          options: [{ name: colon === '：' ? '色' : 'Color', values: ['A', 'B'] }],
+          variants: [
+            { id: 1, option1: 'A', price: 50000, available: true },
+            { id: 2, option1: 'B', price: 50000, available: true },
+          ],
+        }),
+      }),
+    });
+
+    const prodTrigger = new harness.FakeElement('a', {
+      dataset: { cardQuickAdd: 'wool', quickTitle: 'Wool', quickUrl: '/products/wool' },
+    });
+    harness.body.appendChild(prodTrigger);
+    harness.click(prodTrigger);
+    await new Promise((r) => setImmediate(r));
+    const prodLabelSpan = harness.els.qaBody.querySelector('.yx-quick-add__label').children[0];
+    assert.equal(prodLabelSpan.textContent, expectedOpt);
+
+    const kitTrigger = new harness.FakeElement('a', {
+      dataset: {
+        kitQuickAdd: '',
+        kitHandle: 'bag',
+        quickTitle: 'Bag Kit',
+        quickUrl: '/pages/kits/bag',
+        kitColorways: JSON.stringify([
+          { name: 'Cream', ready: true, price: '¥1,200', balls: 3, image: '', items: [{ id: 1, quantity: 3 }] },
+        ]),
+      },
+    });
+    harness.body.appendChild(kitTrigger);
+    harness.click(kitTrigger);
+    const kitLabelSpan = harness.els.qaBody.querySelector('.yx-quick-add__label').children[0];
+    assert.equal(kitLabelSpan.textContent, expectedKit);
+  }
+});

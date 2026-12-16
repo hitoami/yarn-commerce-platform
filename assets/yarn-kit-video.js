@@ -14,7 +14,7 @@ if (!customElements.get('yarn-kit-video')) {
           if (frame.querySelector?.('iframe')) return;
           const iframe = document.createElement('iframe');
           iframe.className = 'js-youtube';
-          iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+          iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1`;
           iframe.title = this.dataset.videoTitle || 'Video tutorial';
           iframe.loading = 'eager';
           iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
@@ -25,14 +25,16 @@ if (!customElements.get('yarn-kit-video')) {
             iframe.style.opacity = '0';
             iframe.style.pointerEvents = 'none';
             iframe.style.transition = 'opacity 180ms ease';
-            const reveal = () => {
+            const reveal = (event) => {
               if (settled) return;
-              settled = true;
               clearTimeout(fallbackTimer);
               iframe.style.opacity = '1';
               iframe.style.pointerEvents = '';
-              trigger.remove?.();
-              iframe.focus?.({ preventScroll: true });
+              if (event?.type === 'load') {
+                settled = true;
+                trigger.remove?.();
+                iframe.focus?.({ preventScroll: true });
+              }
             };
             const fallbackTimer = setTimeout(reveal, 2500);
             iframe.addEventListener('load', reveal, { once: true });

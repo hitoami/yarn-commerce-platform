@@ -36,6 +36,7 @@ product-info.yarn-product-page--yarn .yp-yarn-price > [id^='price-'],
 product-info.yarn-product-page--yarn .yp-yarn-price .price { display: contents; }
 product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price__container { order: 1; color: var(--yarn-home-action); font-size: var(--yarn-fs-24); font-weight: 500; line-height: 1.3; }
 product-info.yarn-product-page--yarn .yp-yarn-price .price .price-item { font-size: inherit; color: inherit; font-weight: inherit; }
+product-info.yarn-product-page--yarn .yp-yarn-price .price--on-sale .price-item--regular { font-size: var(--yarn-fs-15); font-weight: 400; color: var(--yarn-text-muted); }
 product-info.yarn-product-page--yarn .yp-yarn-price__unit { order: 2; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.5; }
 product-info.yarn-product-page--yarn .yp-yarn-price .badge {
   order: 3; align-self: center; margin: 0; padding: 3px 10px;
@@ -90,7 +91,7 @@ product-info.yarn-product-page--yarn .yp-swatches-extra { display: contents; }
 product-info.yarn-product-page--yarn .yp-swatches-extra[hidden] { display: none; }
 product-info.yarn-product-page--yarn .yp-swatches-toggle {
   flex: 0 0 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-height: 38px; margin-top: 4px; padding: 0 16px;
+  min-height: var(--yarn-touch); margin-top: 4px; padding: 0 16px;
   border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-pill);
   background: var(--yarn-bg-surface); color: var(--yarn-text-primary);
   font-family: var(--yarn-body); font-size: var(--yarn-fs-13); font-weight: 500; line-height: 1.4; cursor: pointer;
@@ -108,8 +109,8 @@ product-info.yarn-product-page--yarn .yp-oos-group {
   margin-top: 6px; padding-top: 0; border-top: 0;
 }
 product-info.yarn-product-page--yarn .yp-oos-group__summary {
-  display: inline-flex; justify-content: flex-start; gap: 6px;
-  min-height: 30px; padding: 4px 12px;
+  display: inline-flex; align-items: center; justify-content: flex-start; gap: 6px;
+  min-height: var(--yarn-touch); padding: 0 14px;
   border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-radius-pill);
   background: var(--yarn-bg-band); color: var(--yarn-text-muted);
   font-size: var(--yarn-fs-12); font-weight: 400; line-height: 1.4;
@@ -147,7 +148,7 @@ product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[dis
 .yp-yarn-spec__row--works { gap: 10px; padding-bottom: var(--yarn-space-4); }
 .yp-yarn-work-pills { display: flex; flex-wrap: wrap; gap: var(--yarn-space-2); }
 .yp-yarn-work-pill {
-  display: inline-flex; align-items: center; padding: 5px 14px;
+  display: inline-flex; align-items: center; min-height: var(--yarn-touch); padding: 8px 14px;
   border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-radius-pill);
   background: var(--yarn-bg-band); color: var(--yarn-text-primary);
   font-size: var(--yarn-fs-13); font-weight: 400; line-height: 1.4; text-decoration: none;
@@ -232,8 +233,8 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   padding: var(--yarn-space-3) var(--yarn-space-4) calc(var(--yarn-space-4) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--yarn-border-subtle); background: var(--yarn-bg-surface);
 }
-.yp-sticky__chip { flex: none; display: grid; place-items: center; }
-.yp-sticky__swatch { display: block; width: var(--yarn-touch); height: var(--yarn-touch); border-radius: var(--yarn-radius-pill); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px var(--yarn-border-card); }
+.yp-sticky__chip { flex: none; display: grid; place-items: center; min-width: var(--yarn-touch); min-height: var(--yarn-touch); padding: 0; border: 0; border-radius: var(--yarn-radius-pill); background: transparent; cursor: pointer; }
+.yp-sticky__swatch { display: block; width: var(--yarn-touch); height: var(--yarn-touch); border-radius: var(--yarn-radius-pill); background-color: var(--yarn-bg-sunken); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px var(--yarn-border-card); }
 .yp-sticky__value {
   display: grid; place-items: center; min-width: var(--yarn-touch); max-width: 72px; height: var(--yarn-touch); padding: 0 8px;
   overflow: hidden; border: 2px solid var(--yarn-home-action); border-radius: var(--yarn-radius-pill);
@@ -405,13 +406,13 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
   product-info.yarn-product-page--yarn .product__info-container > * + * { margin-block: var(--yarn-space-4) 0; }
   product-info.yarn-product-page.yarn-product-page--yarn .product__title h1 { font-size: var(--yarn-fs-24); line-height: 1.4; }
   product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-24); }
-  /* 数量与加入同一行；保障条排在购买按钮之后。 */
-  product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity { grid-column: 1; margin: 16px 0 0; }
+  /* 平板（750px–989px）数量与加购按钮各占整行，避免主按钮被挤压成多行；桌面（>=990px）恢复同行排布。 */
+  product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity { grid-column: 1 / -1; margin: 16px 0 0; }
   product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity .form__label {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
     clip-path: inset(50%); border: 0; white-space: nowrap;
   }
-  product-info.yarn-product-page--yarn .product__info-container > div:has(> product-form) { grid-column: 2 / -1; margin: 16px 0 0; }
+  product-info.yarn-product-page--yarn .product__info-container > div:has(> product-form) { grid-column: 1 / -1; margin: 12px 0 0; }
   product-info.yarn-product-page--yarn .product__info-container > .yp-trust { order: 2; }
   product-info.yarn-product-page--yarn .product__info-container > :is(.product__text, .product__inventory, .product__view-details) { display: none; }
   product-info.yarn-product-page--yarn .shopify-payment-button { display: none; }
@@ -435,6 +436,8 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
 
 /* 桌面（990px 及以上）方案 1A 无缝暖纸编织志：主图收藏爱心对称内缩 14px；下方通栏两列（左：关于 + 规格；右：怎么洗 + 政策折叠行 + 材料包） */
 @media (min-width: 990px) {
+  product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity { grid-column: 1; margin: 16px 0 0; }
+  product-info.yarn-product-page--yarn .product__info-container > div:has(> product-form) { grid-column: 2 / -1; margin: 16px 0 0; }
   product-info.yarn-product-page--yarn .product__media-wrapper {
     --yp-media-size: min(100%, 520px, max(360px, calc(100vh - 300px)));
   }

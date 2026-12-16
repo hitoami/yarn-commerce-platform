@@ -183,16 +183,50 @@ class YarnIgGallery extends HTMLElement {
     this.dialog.removeAttribute('data-mode');
   }
 
+  getCardPreviewSrc(index) {
+    const trigger =
+      (this.opener?.dataset?.yigOpen === String(index) ? this.opener : null) ||
+      this.querySelector(`[data-yig-open="${index}"]`);
+    const cardImg = trigger?.querySelector('img');
+    if (!cardImg) return '';
+    if ('complete' in cardImg && (!cardImg.complete || cardImg.naturalWidth === 0)) return '';
+    return cardImg.currentSrc || cardImg.getAttribute('src') || '';
+  }
+
+  mountProgressiveImage(targetImg, fullUrl, previewSrc, item) {
+    if (previewSrc && fullUrl && previewSrc !== fullUrl) {
+      targetImg.src = previewSrc;
+      const hiRes = new Image();
+      hiRes.decoding = 'async';
+      hiRes.addEventListener(
+        'load',
+        () => {
+          if (targetImg.isConnected && this.items[this.index] === item) {
+            targetImg.src = fullUrl;
+          }
+        },
+        { once: true }
+      );
+      hiRes.src = fullUrl;
+      if (hiRes.complete && hiRes.naturalWidth > 0) {
+        targetImg.src = fullUrl;
+      }
+      return;
+    }
+    targetImg.src = fullUrl || previewSrc || '';
+  }
+
   renderMedia(item) {
     const hasVideoSources = Array.isArray(item.videoSources) && item.videoSources.length > 0;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const previewSrc = this.getCardPreviewSrc(this.index);
 
     if (hasVideoSources && this.videoEl) {
       this.dialog.setAttribute('data-mode', 'video');
       this.videoEl.hidden = false;
       this.videoEl.defaultMuted = true;
       this.videoEl.muted = true;
-      this.videoEl.poster = item.coverUrl || '';
+      this.videoEl.poster = previewSrc || item.coverUrl || '';
       item.videoSources.forEach((src) => {
         if (!src || !src.url) return;
         const source = document.createElement('source');
@@ -227,11 +261,11 @@ class YarnIgGallery extends HTMLElement {
     }
 
     this.dialog.setAttribute('data-mode', 'image');
-    if (this.imgWrap && item.coverUrl) {
+    if (this.imgWrap && (item.coverUrl || previewSrc)) {
       const img = document.createElement('img');
-      img.src = item.coverUrl;
       img.alt = item.caption || '';
       img.decoding = 'async';
+      this.mountProgressiveImage(img, item.coverUrl, previewSrc, item);
       this.imgWrap.appendChild(img);
       this.imgWrap.hidden = false;
     }

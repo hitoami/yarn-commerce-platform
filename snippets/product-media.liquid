@@ -37,6 +37,7 @@
     height="{{ 1100 | divided_by: media.preview_image.aspect_ratio | ceil }}"
     data-media-id="{{ media.id }}"
     data-media-type="image"
+    data-thumb-src="{{ media.preview_image | image_url: width: 160 }}"
   >
 {%- else -%}
   {%- if media.media_type == 'model' -%}
@@ -83,6 +84,7 @@
       width="576"
       height="{{ 576 | divided_by: media.preview_image.aspect_ratio }}"
       alt="{{ media.preview_image.alt | escape }}"
+      data-thumb-src="{{ media.preview_image | image_url: width: 160 }}"
     >
   </button>
   <template>
@@ -120,7 +122,7 @@
       data-shopify-title="title"
       data-shopify-xr-hidden
     >
-      <span class="svg-wrapper">{{ 'icon-3d-model' | inline_asset_content }}</span>
+      <span class="svg-wrapper">{{ 'icon-3d-model.svg' | inline_asset_content }}</span>
       {{ 'products.product.xr_button' | t }}
     </button>
     </div>
