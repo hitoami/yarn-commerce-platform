@@ -91,8 +91,18 @@
   </header>
 
   {%- if sp_count == 0 -%}
-    <p class="yx-season-page__empty">{{ 'yarn_project.catalog_preparing' | t }}</p>
-    {%- if request.design_mode -%}<p class="yx-season-page__empty">本季主推：请在左侧添加「毛线介绍」块并选择已上架商品。</p>{%- endif -%}
+    {%- liquid
+      assign raw_sp_yarn_url = collections['yarn'].url | default: '/collections/yarn'
+      capture sp_yarn_url
+        render 'yarn-local-url', url: raw_sp_yarn_url
+      endcapture
+      assign sp_yarn_url = sp_yarn_url | strip
+    -%}
+    <div class="yx-season-page__empty">
+      <p>{{ 'yarn_project.catalog_preparing' | t }}</p>
+      <a class="yx-season-page__empty-link" href="{{ sp_yarn_url }}">{{ 'yarn_project.collection_preparing_link' | t }} <span aria-hidden="true">→</span></a>
+      {%- if request.design_mode -%}<p>本季主推：请在左侧添加「毛线介绍」块并选择已上架商品。</p>{%- endif -%}
+    </div>
   {%- else -%}
     <ol class="yx-season-page__list">
       {%- assign sp_index = 0 -%}
@@ -105,6 +115,7 @@
         {%- capture sp_lead -%}{%- render 'yarn-setting-text', settings: block.settings, key: 'lead' -%}{%- endcapture -%}
         {%- comment -%} 3 个图位：每个图位先用 block 上传图，其次 block 填的 Theme 素材文件名（逗号分隔，按图位顺序）。{%- endcomment -%}
         {%- assign sp_assets = block.settings.assets | remove: ' ' | split: ',' -%}
+        {%- assign sp_rendered = 0 -%}
         {%- capture sp_gallery -%}
           {%- for sp_slot in (1..3) -%}
             {%- assign sp_slot_at = sp_slot | minus: 1 -%}
@@ -130,11 +141,12 @@
               {%- assign sp_full = sp_fallback | image_url: width: 2000 -%}
             {%- endif -%}
             {%- if sp_full != blank -%}
-              <button type="button" class="yx-season-page__shot" data-full="{{ sp_full }}" aria-label="{{ 'yarn_project.season_photo_open' | t: name: sp_item.title, index: sp_slot, total: '__SHOTS__' | escape }}">{{ sp_img }}{%- if sp_slot == 1 -%}<span class="yx-season-page__zoom" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>1/__SHOTS__</span>{%- endif -%}</button>
+              {%- assign sp_rendered = sp_rendered | plus: 1 -%}
+              <button type="button" class="yx-season-page__shot" data-full="{{ sp_full }}" aria-label="{{ 'yarn_project.season_photo_open' | t: name: sp_item.title, index: sp_rendered, total: '__SHOTS__' | escape }}">{{ sp_img }}{%- if sp_rendered == 1 -%}<span class="yx-season-page__zoom" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>1/__SHOTS__</span>{%- endif -%}</button>
             {%- endif -%}
           {%- endfor -%}
         {%- endcapture -%}
-        {%- assign sp_shots = sp_gallery | split: 'yx-season-page__shot"' | size | minus: 1 -%}
+        {%- assign sp_shots = sp_rendered -%}
         {%- assign sp_num = sp_index | prepend: '0' | slice: -2, 2 -%}
         {%- assign sp_mod = sp_index | modulo: 2 -%}
         <li class="yx-season-page__yarn{% if sp_mod == 0 %} yx-season-page__yarn--flip{% endif %}" id="SeasonYarn-{{ sp_index }}" {{ block.shopify_attributes }}>

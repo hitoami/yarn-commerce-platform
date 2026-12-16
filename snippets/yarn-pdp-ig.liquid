@@ -41,9 +41,17 @@
 {%- endcapture -%}
 {%- if match_count > 0 -%}
   {%- liquid
-    assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+    assign raw_yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+    capture yarn_col_url
+      render 'yarn-local-url', url: raw_yarn_col_url
+    endcapture
+    assign yarn_col_url = yarn_col_url | strip
     assign ig_url = settings.social_instagram_link | default: 'https://www.instagram.com/hitoami_official/'
-    assign hub_href = pages['ig'].url | default: '/pages/ig'
+    assign raw_hub_href = pages['ig'].url | default: '/pages/ig'
+    capture hub_href
+      render 'yarn-local-url', url: raw_hub_href
+    endcapture
+    assign hub_href = hub_href | strip
     assign avatar_src = 'hitoami-logo-400.webp' | asset_url
   -%}
   {{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
@@ -105,7 +113,7 @@
       </div>
 
       {%- render 'yarn-ig-posts-json', items: ig_posts, source_type: 'metaobject', limit: pdp_ig_limit, filter_product_id: product.id, fallback_url: yarn_col_url -%}
-      {%- render 'yarn-ig-lightbox' -%}
+      {%- render 'yarn-ig-lightbox', fallback_url: yarn_col_url -%}
     </yarn-ig-gallery>
   </section>
 {%- endif -%}
