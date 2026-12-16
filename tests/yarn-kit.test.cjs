@@ -330,7 +330,8 @@ test('2026-12-16: kit catalog page unifies wave header, desktop+mobile value str
   assert.match(listLiquid, /yfb-wave-head/);
   assert.match(listLiquid, /ycb-crumbs/);
   assert.match(listLiquid, /yk-list__checks/);
-  assert.match(listLiquid, /render 'yarn-favorite-button'[\s\S]*modifier: 'yx-card-fav'/);
+  assert.match(read('snippets/yarn-project-pick-card.liquid'), /render 'yarn-favorite-button'[\s\S]*modifier: 'yx-card-fav'/);
+  assert.match(read('snippets/yarn-project-pick-card.liquid'), /render 'yarn-kit-card-cart'/);
   assert.match(listLiquid, /'yarn_collection\.count_all' \| t: n: kl_shown/);
   assert.match(listLiquid, /'yarn_collection\.shown' \| t: shown: kl_shown, total: kl_shown/);
 

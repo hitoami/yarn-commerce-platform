@@ -1,0 +1,148 @@
+{% comment %}
+  材料包卡（knit_kit Metaobject）的一键加购按钮：浮在封面照片右下角，与右上收藏爱心成对。
+  - 单配色且有货：点击直接执行 /cart.js 库存预检并批量加购真实毛线（带 _kit 属性），按钮变陶土「已加入」。
+  - 多配色且至少 1 个配色有货：点击打开页内快速加购面板选配色并一键加购，无 JS 时跳转材料包详情页。
+  - 售罄或未定价：不在照片上显示按钮（保留收藏爱心）。
+  参数：kit (knit_kit Metaobject), kit_state ('ready' | 'sold_out' | 'pending'), kit_title, kit_cover。
+{% endcomment %}
+{%- if kit_state == 'ready' -%}
+  {%- liquid
+    assign kit_handle = kit.system.handle | append: '' | strip
+    assign kit_cw_list = kit.colorways.value
+    assign cw_total = 0
+    assign cw_ready_count = 0
+    assign single_items_json = '[]'
+    assign all_cws_json = '['
+    assign first_cw = true
+
+    for cw in kit_cw_list
+      assign cw_name = cw.name.value | append: '' | strip
+      assign cw_img = cw.image.value | default: kit_cover
+      assign y1 = cw.yarn_1.value
+      assign q1 = cw.qty_1.value | default: 0 | plus: 0
+      assign y2 = cw.yarn_2.value
+      assign q2 = cw.qty_2.value | default: 0 | plus: 0
+      assign y3 = cw.yarn_3.value
+      assign q3 = cw.qty_3.value | default: 0 | plus: 0
+
+      assign cw_ok = true
+      assign cw_has_slot = false
+      assign cw_balls = 0
+      assign cw_price = 0
+      assign items_json = '['
+      assign first_item = true
+
+      for slot in (1..3)
+        if slot == 1
+          assign sy = y1
+          assign sq = q1
+        elsif slot == 2
+          assign sy = y2
+          assign sq = q2
+        else
+          assign sy = y3
+          assign sq = q3
+        endif
+        if sq > 0 and sy == blank
+          assign cw_ok = false
+        elsif sy != blank
+          assign cw_has_slot = true
+          assign demand = 0
+          if y1 != blank and y1.id == sy.id
+            assign demand = demand | plus: q1
+          endif
+          if y2 != blank and y2.id == sy.id
+            assign demand = demand | plus: q2
+          endif
+          if y3 != blank and y3.id == sy.id
+            assign demand = demand | plus: q3
+          endif
+          if sq <= 0 or sy.price <= 0 or sy.available == false
+            assign cw_ok = false
+          elsif sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue' and sy.inventory_quantity < demand
+            assign cw_ok = false
+          endif
+          if sq > 0
+            assign cw_balls = cw_balls | plus: sq
+            if sy.price > 0
+              assign sub = sy.price | times: sq
+              assign cw_price = cw_price | plus: sub
+            endif
+            unless first_item
+              assign items_json = items_json | append: ','
+            endunless
+            assign first_item = false
+            assign max_val = 'null'
+            if sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue'
+              assign max_val = sy.inventory_quantity | plus: 0
+            endif
+            assign item_label = sy.product.title | append: ' ' | append: sy.title | strip
+            assign item_label_json = item_label | json
+            assign items_json = items_json | append: '{"id":' | append: sy.id | append: ',"quantity":' | append: sq | append: ',"max":' | append: max_val | append: ',"name":' | append: item_label_json | append: '}'
+          endif
+        endif
+      endfor
+      assign items_json = items_json | append: ']'
+      if cw_has_slot == false or cw_price <= 0
+        assign cw_ok = false
+      endif
+
+      if cw_has_slot
+        assign cw_total = cw_total | plus: 1
+        if cw_ok
+          assign cw_ready_count = cw_ready_count | plus: 1
+          assign single_items_json = items_json
+        endif
+        unless first_cw
+          assign all_cws_json = all_cws_json | append: ','
+        endunless
+        assign first_cw = false
+        assign cw_img_url = ''
+        if cw_img != blank
+          assign cw_img_url = cw_img | image_url: width: 240
+        endif
+        assign cw_price_fmt = cw_price | money_without_trailing_zeros
+        assign cw_name_json = cw_name | json
+        assign cw_img_json = cw_img_url | json
+        assign cw_price_json = cw_price_fmt | json
+        assign all_cws_json = all_cws_json | append: '{"name":' | append: cw_name_json | append: ',"ready":' | append: cw_ok | append: ',"price":' | append: cw_price_json | append: ',"balls":' | append: cw_balls | append: ',"image":' | append: cw_img_json | append: ',"items":' | append: items_json | append: '}'
+      endif
+    endfor
+    assign all_cws_json = all_cws_json | append: ']'
+    assign cover_thumb = ''
+    if kit_cover != blank
+      assign cover_thumb = kit_cover | image_url: width: 240
+    endif
+  -%}
+  {%- if cw_ready_count > 0 -%}
+    {%- capture kit_cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}<svg class="yx-card-cart__plus" viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg></span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
+    {%- if cw_total == 1 -%}
+      <button
+        class="yx-card-cart yx-card-cart--media"
+        type="button"
+        data-kit-card-add
+        data-kit-handle="{{ kit_handle | escape }}"
+        data-kit-items="{{ single_items_json | escape }}"
+        data-state="idle"
+        aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: kit_title | escape }}"
+        data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title | escape }}"
+        data-error="{{ 'yarn_project.card_cart_error' | t | escape }}"
+      >{{ kit_cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></button>
+    {%- else -%}
+      <a
+        class="yx-card-cart yx-card-cart--media"
+        href="{{ kit.system.url }}"
+        data-kit-quick-add
+        data-kit-handle="{{ kit_handle | escape }}"
+        data-quick-title="{{ kit_title | escape }}"
+        data-quick-url="{{ kit.system.url | escape }}"
+        {%- if cover_thumb != blank %} data-quick-image="{{ cover_thumb | escape }}"{% endif -%}
+        data-kit-colorways="{{ all_cws_json | escape }}"
+        data-state="idle"
+        aria-label="{{ 'yarn_project.card_choose_options' | t: title: kit_title | escape }}"
+        data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title | escape }}"
+        data-error="{{ 'yarn_project.card_cart_error' | t | escape }}"
+      >{{ kit_cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></a>
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}

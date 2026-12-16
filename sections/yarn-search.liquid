@@ -170,10 +170,8 @@
     {%- if browse_kit_count >= 2 -%}{%- break -%}{%- endif -%}
     {%- if kit.cover.value == blank -%}{%- continue -%}{%- endif -%}
     {%- assign browse_kit_count = browse_kit_count | plus: 1 -%}
-    {%- assign kit_title = kit.title.value | append: '' | strip -%}
     <div class="yd-search__item">
       {%- render 'yarn-project-pick-card', kit: kit -%}
-      {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit.system.id, entity_title: kit_title -%}
     </div>
   {%- endfor -%}
 {%- endcapture -%}
@@ -394,7 +392,6 @@
             data-title="{{ kit_title | escape }}" data-summary="{{ kit_search_summary | strip | escape }}" data-tags=""
             data-facets="" data-price="{{ sk_min_price | divided_by: 100.0 }}" data-available="{{ sk_available }}" data-created="0">
             {%- render 'yarn-project-pick-card', kit: kit -%}
-            {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit.system.id, entity_title: kit_title -%}
           </div>
         {%- endfor -%}
       </div>

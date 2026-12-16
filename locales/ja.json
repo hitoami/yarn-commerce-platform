@@ -997,7 +997,10 @@
     "kit_qty_x": "× {{ count }} 玉",
     "kit_all_colorways_oos": "必要な毛糸の在庫が不足しています。再入荷はお気軽にお問い合わせください。",
     "kit_ask_restock": "LINE で再入荷を相談",
-    "card_stock_last_one": "ラスト1点"
+    "card_stock_last_one": "ラスト1点",
+    "card_quick_add_loading": "バリエーションを読み込み中…",
+    "card_quick_add_load_error": "バリエーションを読み込めませんでした。商品ページから選択できます。",
+    "card_quick_add_kit_note": "毛糸の通常価格で、この配色の毛糸をまとめてカートに入れます"
   },
   "yarn_discovery": {
     "search": "検索",
