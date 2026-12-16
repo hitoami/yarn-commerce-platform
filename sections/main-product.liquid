@@ -896,14 +896,8 @@
             class="product-popup-modal__content"
             tabindex="-1"
           >
-            <button
-              id="ModalClose-{{ block.id }}"
-              type="button"
-              class="product-popup-modal__toggle"
-              aria-label="{{ 'accessibility.close' | t }}"
-            >
-              {{- 'icon-close.svg' | inline_asset_content -}}
-            </button>
+            {%- assign popup_close_id = 'ModalClose-' | append: block.id -%}
+            {%- render 'yarn-close-button', id: popup_close_id, class: 'product-popup-modal__toggle' -%}
             <div class="product-popup-modal__content-info">
               <h1 class="h2">{{ block.settings.page.title | escape }}</h1>
               {{ block.settings.page.content }}

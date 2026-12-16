@@ -176,6 +176,8 @@ product-info.yarn-product-page .yp-kitstory__fact-icon { display: none; }
   product-info.yarn-product-page .product__info-container > * + * { margin-block: 12px; }
   product-info.yarn-product-page .product__media-wrapper .product__media-list { margin-inline: 0; width: 100%; }
   product-info.yarn-product-page .product__media-list .product__media-item { width: 100%; margin: 0; padding: 0; }
+  product-info.yarn-product-page .product__media-list.grid--peek.slider .product__media-item:first-of-type { margin-left: 0; }
+  product-info.yarn-product-page .product__media-list.grid--peek.slider::after { display: none; }
   product-info.yarn-product-page .product__media-wrapper slider-component { margin-inline: 0; }
   product-info.yarn-product-page .product-media-container { --aspect-ratio: 1.5; }
   product-info.yarn-product-page .product > .grid__item { width: 100%; max-width: none; }

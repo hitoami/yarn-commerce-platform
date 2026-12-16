@@ -999,14 +999,26 @@
         return;
       }
 
+      const isCoarsePointer = () =>
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches;
+
       const expandBtn = event.target.closest?.('[data-addr-expand]');
       if (expandBtn) {
         const widget = expandBtn.closest('[data-yarn-addr-paste]');
         if (!widget) return;
         setStatus(widget, '');
         applyWidgetState(widget, 'empty', null);
-        const input = widget.querySelector('[data-addr-input]');
-        if (input) input.focus();
+        if (isCoarsePointer()) {
+          // On touch devices, expanding reveals the card & one-tap clipboard paste button without forcibly opening the iOS keyboard (which jumps fixed drawers).
+          if (typeof widget.scrollIntoView === 'function') {
+            widget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        } else {
+          const input = widget.querySelector('[data-addr-input]');
+          if (input) input.focus({ preventScroll: true });
+        }
         return;
       }
 
@@ -1028,8 +1040,14 @@
         if (!widget) return;
         setStatus(widget, '');
         applyWidgetState(widget, 'empty', null);
-        const input = widget.querySelector('[data-addr-input]');
-        if (input) input.focus();
+        if (isCoarsePointer()) {
+          if (typeof widget.scrollIntoView === 'function') {
+            widget.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        } else {
+          const input = widget.querySelector('[data-addr-input]');
+          if (input) input.focus({ preventScroll: true });
+        }
         return;
       }
 

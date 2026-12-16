@@ -34,6 +34,14 @@ body.yarn-scroll-locked {
   outline-offset: var(--yarn-focus-offset);
   box-shadow: none;
 }
+/* 触摸 / 指针操作后关闭弹层或抽屉时，程序化归还焦点不应在按钮上残留键盘蓝色焦点环（Issue 500）。 */
+html[data-input-modality='pointer'] :is(a, button, summary, [role='button'], [tabindex]):focus-visible,
+html[data-input-modality='pointer'] :is(.yx-product-card, .yx-project-pick):has(:focus-visible) {
+  outline: none !important;
+}
+html[data-input-modality='pointer'] :is(.focus-inset, .focus-offset):focus-visible {
+  box-shadow: none !important;
+}
 :is(.header-wrapper, .yarn-footer, .yp-library--rows) :is(input, textarea) {
   caret-color: var(--yarn-action);
 }
@@ -85,3 +93,51 @@ body.yarn-scroll-locked {
 .yarn-spot--cream { border-radius: var(--yarn-radius-pill); background: var(--yarn-cta-bg); }
 .yarn-spot--cream img { width: 78%; height: 78%; }
 .accordion summary > .yarn-spot { margin-inline-end: var(--yarn-space-3); }
+
+/* 全站统一的弹窗 / 抽屉 / 浮层圆形关闭按钮（snippets/yarn-close-button.liquid，Issue 500）。 */
+.yarn-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--yarn-touch);
+  height: var(--yarn-touch);
+  min-width: var(--yarn-touch);
+  min-height: var(--yarn-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-band);
+  color: var(--yarn-text-heading);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.yarn-close .svg-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+.yarn-close svg,
+.yarn-close .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+@media (hover: hover) {
+  .yarn-close:hover {
+    background: var(--yarn-action-subtle-hover);
+    color: var(--yarn-action);
+  }
+}
+.yarn-close:focus-visible {
+  outline: var(--yarn-focus-width) solid var(--yarn-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yarn-close {
+    transition: none;
+  }
+}

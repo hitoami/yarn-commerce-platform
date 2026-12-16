@@ -633,3 +633,91 @@ test('[PDP-10] P2 fixes: toggleSubmitButton before variantChange, quantity_rule_
   assert.doesNotMatch(productMedia, /'icon-3d-model'\s*\|/, 'no bare icon-3d-model without .svg extension');
   assert.equal([...productMedia.matchAll(/'icon-3d-model\.svg'\s*\|\s*inline_asset_content/g)].length, 2);
 });
+
+test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrain grid column, and drawer/row/finished icons align', () => {
+  const pdpCss = read('assets/yarn-pdp.css');
+  const mobileBlock = pdpCss.slice(pdpCss.lastIndexOf('@media (max-width: 749px)'), pdpCss.indexOf('/* 标题独占全宽'));
+  assert.match(mobileBlock, /\.product-media-container\.constrain-height\s*\{\s*--constrained-height:\s*100%;\s*\}/);
+  assert.match(mobileBlock, /\.product-media-container\.constrain-height\.media-fit-contain\s*\{\s*width:\s*100%;\s*\}/);
+  assert.match(
+    mobileBlock,
+    /\.product__media-wrapper:has\(\.product__media-item:nth-child\(2\)\)\s*>\s*\.yarn-favorite\s*\{\s*right:\s*calc\(44px \+ var\(--yarn-space-3\)\);\s*\}/
+  );
+
+  const mainProductCss = read('assets/section-main-product.css');
+  assert.match(
+    mainProductCss,
+    /\.product-media-modal__dialog\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
+  );
+
+  const seasonCss = read('assets/yarn-season-page.css');
+  assert.match(
+    seasonCss,
+    /\.yx-lightbox\[open\]\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
+  );
+
+  const ctxCss = read('assets/yarn-product-context.css');
+  const ctxMobile = ctxCss.slice(ctxCss.indexOf('@media (max-width: 749px)'), ctxCss.indexOf('body:has(product-info.yarn-product-page)'));
+  assert.match(
+    ctxMobile,
+    /product-info\.yarn-product-page \.product__media-list\.grid--peek\.slider \.product__media-item:first-of-type\s*\{\s*margin-left:\s*0;\s*\}/
+  );
+
+  const cartCss = read('assets/yarn-cart.css');
+  assert.match(
+    cartCss,
+    /\.cart-drawer \.drawer__close\s*\{[^}]*display:\s*inline-flex;[^}]*align-items:\s*center;[^}]*justify-content:\s*center;/
+  );
+
+  const kitPdpCss = read('assets/yarn-kit-pdp.css');
+  const kitPlaySvg = kitPdpCss.match(/\.yk-video__play svg\s*\{([^}]*)\}/)?.[1] || '';
+  assert.doesNotMatch(kitPlaySvg, /margin-left/);
+
+  const cardsCss = read('assets/yarn-cards.css');
+  assert.match(cardsCss, /\.yx-product-card--row \.yarn-favorite\.yx-card-fav\s*\{\s*top:\s*6px;\s*right:\s*6px;/);
+  assert.match(cardsCss, /\.yx-product-card--row \.yx-card-cart--media\s*\{\s*right:\s*6px;\s*bottom:\s*6px;/);
+
+  const protoCss = read('assets/yarn-prototype.css');
+  const favBase = protoCss.match(/\.yarn-favorite\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(favBase, /display:\s*grid;/);
+  assert.match(favBase, /place-items:\s*center;/);
+  assert.match(favBase, /padding:\s*0;/);
+
+  const foundationCss = read('assets/yarn-foundation.css');
+  assert.match(
+    foundationCss,
+    /html\[data-input-modality='pointer'\][^\{]*:focus-visible[^\{]*\{\s*outline:\s*none !important;/
+  );
+  assert.match(foundationCss, /\.yarn-close\s*\{[^}]*width:\s*var\(--yarn-touch\);[^}]*background:\s*var\(--yarn-bg-band\);/);
+  const globalJs = read('assets/global.js');
+  assert.match(globalJs, /html\.dataset\.inputModality\s*=\s*'pointer'/);
+  assert.match(globalJs, /html\.dataset\.inputModality\s*=\s*'keyboard'/);
+  assert.match(globalJs, /--vvt/);
+  assert.match(globalJs, /visualViewport\.addEventListener\('scroll'/);
+
+  // Shared close-button snippet reused across drawers, popovers, dialogs, and lightboxes
+  const closeSnippet = read('snippets/yarn-close-button.liquid');
+  assert.match(closeSnippet, /class="yarn-close/);
+  assert.match(closeSnippet, /'icon-close\.svg'\s*\|\s*inline_asset_content/);
+  for (const tpl of [
+    'snippets/cart-drawer.liquid',
+    'snippets/yarn-card-quick-add.liquid',
+    'snippets/yarn-filter-menus.liquid',
+    'sections/yarn-collection-browse.liquid',
+    'snippets/yarn-all-catalog.liquid',
+    'snippets/product-media-modal.liquid',
+    'sections/main-product.liquid',
+    'snippets/yarn-ig-lightbox.liquid',
+    'snippets/cart-notification.liquid',
+  ]) {
+    assert.match(read(tpl), /render 'yarn-close-button'/, `${tpl} must reuse yarn-close-button`);
+  }
+
+  // Smart-paste coarse-pointer expand avoids forcing soft keyboard jump
+  const addrJs = read('assets/yarn-address-paste.js');
+  assert.match(addrJs, /\(pointer:\s*coarse\)/);
+  assert.match(addrJs, /input\.focus\(\{\s*preventScroll:\s*true\s*\}\)/);
+  const drawerCss = read('assets/component-cart-drawer.css');
+  assert.match(drawerCss, /top:\s*var\(--vvt,\s*0px\);/);
+  assert.match(cartCss, /html\[data-keyboard-open='true'\][^{]*\.drawer__footer\s*\{\s*display:\s*none;\s*\}/);
+});
