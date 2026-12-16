@@ -69,6 +69,7 @@ class YarnKitPage extends HTMLElement {
       this.thumbs.forEach((t) => {
         const matched = t.dataset.thumbKey === `cw-${this.activeIndex}` || t.dataset.imageSrc === radio.dataset.imageSrc;
         t.classList.toggle('is-active', matched);
+        t.setAttribute?.('aria-pressed', matched ? 'true' : 'false');
       });
     }
 
@@ -80,7 +81,11 @@ class YarnKitPage extends HTMLElement {
     this.heroImg.src = thumb.dataset.imageSrc;
     if (thumb.dataset.imageSrcset) this.heroImg.srcset = thumb.dataset.imageSrcset;
     if (thumb.dataset.imageAlt) this.heroImg.alt = thumb.dataset.imageAlt;
-    this.thumbs.forEach((t) => t.classList.toggle('is-active', t === thumb));
+    this.thumbs.forEach((t) => {
+      const active = t === thumb;
+      t.classList.toggle('is-active', active);
+      t.setAttribute?.('aria-pressed', active ? 'true' : 'false');
+    });
   }
 
   syncButton(radio) {
