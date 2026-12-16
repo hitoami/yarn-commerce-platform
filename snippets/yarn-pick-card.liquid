@@ -90,8 +90,9 @@
         {{ card_image | image_url: width: 600 | image_tag: widths: '160, 240, 300, 360, 450, 600', sizes: card_sizes, loading: 'lazy', decoding: 'async', alt: card_image.alt | default: card_product.title }}
       {%- endif -%}
     {%- endif -%}
-    {%- if card_off > 0 or card_stock != blank or beginner -%}
+    {%- if card_off > 0 or card_stock != blank or beginner or kind_badge != blank -%}
       <div class="yx-product-card__media-badges">
+        {%- if kind_badge != blank -%}<span class="yx-product-card__badge yx-product-card__badge--kind">{{ kind_badge | escape }}</span>{%- endif -%}
         {%- if card_off > 0 -%}<span class="yx-product-card__off">-{{ card_off }}%</span>{%- endif -%}
         {%- if card_stock != blank -%}<span class="yx-product-card__stock{% if card_stock_tone != blank %} yx-product-card__stock--{{ card_stock_tone }}{% endif %}">{{ card_stock }}</span>{%- endif -%}
         {%- if beginner -%}<span class="yx-product-card__badge">{{ 'yarn_project.card_badge_beginner' | t }}</span>{%- endif -%}
