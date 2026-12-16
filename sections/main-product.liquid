@@ -80,6 +80,7 @@
   <script src="{{ 'product-form.js' | asset_url }}" defer="defer"></script>
   <script src="{{ 'yarn-product-context.js' | asset_url }}" defer="defer"></script>
   {{ 'yarn-product-context.css' | asset_url | stylesheet_tag }}
+  {{ 'yarn-pdp-gallery.css' | asset_url | stylesheet_tag }}
   {%- if yarn_pdp -%}
     {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
     {{ 'yarn-pdp.css' | asset_url | stylesheet_tag }}
@@ -122,9 +123,9 @@
   <product-component view-event-payload="{{ product | standard_event_data: 'view', context: 'page' | escape }}">
     <div class="page-width">
       <div class="product product--{{ section.settings.media_size }} product--{{ section.settings.media_position }} product--{{ section.settings.gallery_layout }} product--mobile-{{ section.settings.mobile_thumbnails }} grid grid--1-col {% if product.media.size > 0 %}grid--2-col-tablet{% else %}product--no-media{% endif %}">
-        <div class="grid__item product__media-wrapper{% if section.settings.enable_sticky_info %} product__media-wrapper--sticky{% endif %}">
+        <div class="grid__item product__media-wrapper{% if section.settings.enable_sticky_info %} product__media-wrapper--sticky{% endif %} yarn-pdp-gallery">
           {% render 'product-media-gallery', variant_images: variant_images %}
-          {%- if yarn_pdp -%}
+          {%- if product.media.size > 0 -%}
             {% render 'yarn-favorite-button', entity_type: 'product', entity_id: product.id, entity_title: product_title_text %}
           {%- endif -%}
         </div>
