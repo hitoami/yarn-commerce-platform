@@ -332,7 +332,7 @@
         "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">登录</a>以快速结账。"
       },
       "estimated_total": "预计总额",
-      "new_estimated_total": "没有预计总额",
+      "new_estimated_total": "新的预计总额",
       "duties_and_taxes_included_shipping_at_checkout_with_policy_html": "已含关税和税费。结账时计算折扣和<a href=\"{{ link }}\">运费</a>。",
       "duties_and_taxes_included_shipping_at_checkout_without_policy": "已含关税和税费。结账时计算折扣和运费。",
       "taxes_included_shipping_at_checkout_with_policy_html": "已含税费。结账时计算折扣和<a href=\"{{ link }}\">运费</a>。",
@@ -358,7 +358,7 @@
       "view_all": "查看全部"
     },
     "collection_template": {
-      "title": "收藏",
+      "title": "商品系列",
       "empty": "未找到产品",
       "use_fewer_filters_html": "减少使用的筛选条件数量或<a class=\"{{ class }}\" href=\"{{ link }}\">删除所有筛选条件</a>"
     },
@@ -453,7 +453,7 @@
       "add": "添加地址",
       "update": "更新地址",
       "cancel": "取消",
-      "edit": "“编辑”。",
+      "edit": "编辑",
       "delete": "删除",
       "delete_confirm": "确定要删除此地址吗？"
     },

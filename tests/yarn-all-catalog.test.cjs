@@ -35,7 +35,9 @@ test('yarn-all-catalog separates yarn, kits and finished goods with real Shopify
   assert.match(liquid, /data-yac-subbar="finished"/);
   assert.match(liquid, /render 'yarn-filter-menus', uid: 'AllCatalogBar'/);
   assert.match(liquid, /render 'yarn-project-pick-card', kit: kit/);
-  assert.match(liquid, /render 'yarn-favorite-button', entity_type: 'project'/);
+  assert.doesNotMatch(liquid, /render 'yarn-favorite-button', entity_type: 'project'/, '收藏按钮已由 yarn-project-pick-card 内置，不得重复渲染');
+  assert.match(liquid, /paginate yac_yarn_col\.products by 250/);
+  assert.match(liquid, /paginate yac_finished_col\.products by 250/);
   assert.match(liquid, /render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge/);
   assert.match(liquid, /if yac_kit_total <= 2/);
   assert.doesNotMatch(liquid, /\| t: count:/, 'count triggers Shopify plural keys');

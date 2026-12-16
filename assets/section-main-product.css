@@ -722,7 +722,7 @@ a.product__text {
   background: transparent;
   overflow-x: auto;
   overflow-y: hidden;
-  overscroll-behavior-x: contain;
+  overscroll-behavior: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
@@ -891,6 +891,7 @@ a.product__text {
   gap: var(--yarn-space-2);
   max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding: var(--yarn-space-1);
   scrollbar-width: none;
 }

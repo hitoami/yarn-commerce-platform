@@ -4,11 +4,15 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="theme-color" content="">
+    <meta name="theme-color" content="#fffdfa">
     <link rel="canonical" href="{{ canonical_url }}">
 
     {%- if settings.favicon != blank -%}
       <link rel="icon" type="image/png" href="{{ settings.favicon | image_url: width: 32, height: 32 }}">
+      <link rel="apple-touch-icon" href="{{ settings.favicon | image_url: width: 180, height: 180 }}">
+    {%- else -%}
+      <link rel="icon" type="image/png" sizes="32x32" href="{{ 'hitoami-favicon-32.png' | asset_url }}">
+      <link rel="apple-touch-icon" sizes="180x180" href="{{ 'hitoami-apple-touch-icon.png' | asset_url }}">
     {%- endif -%}
 
 
@@ -48,7 +52,7 @@
       {%- unless yarn_page_title contains yarn_shop_name %} &ndash; {{ yarn_shop_name }}{% endunless -%}
     </title>
 
-    {% if page_description %}
+    {% if page_description != blank %}
       <meta name="description" content="{{ page_description | escape }}">
     {% endif %}
 
@@ -279,8 +283,6 @@
 
     {{ content_for_header }}
 
-    <link rel="stylesheet" href="{{ 'yarn-discovery.css' | asset_url }}" media="print" onload="this.media='all'">
-    <noscript>{{ 'yarn-discovery.css' | asset_url | stylesheet_tag }}</noscript>
     <link rel="stylesheet" href="{{ 'component-cart-items.css' | asset_url }}" media="print" onload="this.media='all'">
 
     {%- if settings.cart_type == 'drawer' -%}
@@ -452,5 +454,49 @@
     {%- if settings.cart_type == 'drawer' -%}
       <script src="{{ 'cart-drawer.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
+
+    {%- liquid
+      assign spec_prefix = routes.root_url | default: '/'
+      unless spec_prefix == '/'
+        assign spec_prefix = spec_prefix | append: '/' | replace: '//', '/'
+      endunless
+    -%}
+    <script type="speculationrules">
+      {
+        "prefetch": [
+          {
+            "where": {
+              "and": [
+                {
+                  "href_matches": [
+                    {{ spec_prefix | append: 'products/*' | json }},
+                    {{ spec_prefix | append: 'collections/*' | json }},
+                    {{ spec_prefix | append: 'pages/*' | json }}
+                  ]
+                },
+                {
+                  "not": {
+                    "href_matches": [
+                      {{ spec_prefix | append: 'cart*' | json }},
+                      {{ spec_prefix | append: 'checkout*' | json }},
+                      {{ spec_prefix | append: 'checkouts*' | json }},
+                      {{ spec_prefix | append: 'account*' | json }},
+                      {{ spec_prefix | append: 'apps/*' | json }},
+                      {{ spec_prefix | append: 'search*' | json }}
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "selector_matches": "[data-no-prefetch], [target='_blank'], [href*='?']"
+                  }
+                }
+              ]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
   </body>
 </html>

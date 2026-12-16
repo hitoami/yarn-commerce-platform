@@ -1,0 +1,142 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+
+const read = (file) => fs.readFileSync(file, 'utf8');
+
+test('P0-1: yarn-collection-browse defines priceBands before popstate and avoids bare AbortSignal.timeout', () => {
+  const src = read('assets/yarn-collection-browse.js');
+  assert.match(src, /const priceBands = priceButtons\.map\(\(b\) => b\.dataset\.yfbPrice\);/);
+  assert.match(src, /priceBand: activeBand\(nextParams, priceBands\) \|\| ''/);
+  assert.doesNotMatch(src, /AbortSignal\.timeout\(/, 'iOS Safari < 16 lacks AbortSignal.timeout');
+});
+
+test('P0-2: cart.js registers CartItems cleanly even when external StandardEvents script fails to load', () => {
+  const src = read('assets/cart.js');
+  const defined = new Map();
+  class FakeHTMLElement {
+    connectedCallback() {}
+  }
+  const sandbox = {
+    window: {},
+    HTMLElement: FakeHTMLElement,
+    customElements: { define: (name, ctor) => defined.set(name, ctor), get: (name) => defined.get(name) },
+    document: { addEventListener: () => {}, querySelector: () => null },
+    subscribe: () => () => {},
+    PUB_SUB_EVENTS: { cartUpdate: 'cart-update' },
+    ON_CHANGE_DEBOUNCE_TIMER: 300,
+    debounce: (fn) => fn,
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(src, sandbox, { filename: 'assets/cart.js' });
+  assert.ok(defined.has('cart-items'), 'cart-items custom element must still register when StandardEvents is absent');
+  const CartItemsCtor = defined.get('cart-items');
+  assert.ok(CartItemsCtor.prototype instanceof FakeHTMLElement);
+});
+
+const parseJsonc = (file) => JSON.parse(read(file).replace(/^\s*\/\*[\s\S]*?\*\//, ''));
+
+test('P0-4: Chinese and Japanese locale files contain no known mistranslations', () => {
+  const zh = parseJsonc('locales/zh-CN.json');
+  const ja = parseJsonc('locales/ja.json');
+  assert.equal(zh.sections.cart.new_estimated_total, '新的预计总额');
+  assert.equal(zh.sections.collection_template.title, '商品系列');
+  assert.equal(zh.customer.addresses.edit, '编辑');
+  assert.equal(ja.templates.search.products, '商品');
+  assert.doesNotMatch(ja.recipient.form.expanded, /ギフトカードカード/);
+  assert.doesNotMatch(ja.recipient.form.collapsed, /ギフトカードカード/);
+});
+
+test('P0-5: settings_data configures yarn_line_url and theme.liquid provides favicon, apple-touch-icon, theme-color, and safe speculationrules', () => {
+  const settings = read('config/settings_data.json');
+  assert.match(settings, /"yarn_line_url":\s*"https:\/\/lin\.ee\/p5xrDGo"/);
+  assert.ok(fs.existsSync('assets/hitoami-favicon-32.png'));
+  assert.ok(fs.existsSync('assets/hitoami-favicon-32.png.source.json'));
+  assert.ok(fs.existsSync('assets/hitoami-apple-touch-icon.png'));
+  assert.ok(fs.existsSync('assets/hitoami-apple-touch-icon.png.source.json'));
+
+  const layout = read('layout/theme.liquid');
+  assert.match(layout, /<meta name="theme-color" content="#fffdfa">/);
+  assert.match(layout, /hitoami-favicon-32\.png/);
+  assert.match(layout, /hitoami-apple-touch-icon\.png/);
+  assert.match(layout, /<script type="speculationrules">/);
+  assert.match(layout, /"prefetch":/);
+  assert.doesNotMatch(layout, /"prerender":/, 'must not prerender to avoid polluting PageViewEvent');
+  assert.match(layout, /"eagerness":\s*"moderate"/);
+  assert.match(layout, /spec_prefix \| append: 'products\/\*'/);
+  assert.match(layout, /spec_prefix \| append: 'cart\*'/);
+  assert.match(layout, /spec_prefix \| append: 'checkout\*'/);
+  assert.match(layout, /if page_description != blank/);
+});
+
+test('P1 font LCP + WCAG contrast + A11y + SEO + JSON-LD guardrails', () => {
+  const cardsCss = read('assets/yarn-cards.css');
+  assert.match(cardsCss, /\.yx-product-card__title,\s*\.yx-catalog-card \.card__heading\s*\{[^}]*font-family:\s*var\(--yarn-body\)/);
+  assert.match(cardsCss, /\.yx-project-pick__title\s*\{[^}]*font-family:\s*var\(--yarn-body\)/);
+  assert.match(cardsCss, /\.yx-quick-add__title\s*\{[^}]*font-family:\s*var\(--yarn-body\)/);
+  assert.match(cardsCss, /\.yx-product-card__price,\s*\.yx-catalog-card \.price\s*\{[^}]*color:\s*var\(--yarn-action\)/);
+  assert.match(cardsCss, /\.yx-product-card__was\s*\{[^}]*color:\s*var\(--yarn-text-muted\)/);
+
+  const allCss = read('assets/yarn-all-catalog.css');
+  assert.match(allCss, /\.yac-tab\[aria-selected='true'\] \.yac-tab__count\s*\{[^}]*background:\s*var\(--yarn-action-strong\)/);
+
+  const pdpCss = read('assets/yarn-pdp.css');
+  assert.doesNotMatch(pdpCss, /\.product-form__quantity \.form__label\s*\{\s*display:\s*none;/);
+
+  const pdpIg = read('snippets/yarn-pdp-ig.liquid');
+  assert.match(pdpIg, /yig-profile__cat-mobile[\s\S]*width="120"[\s\S]*height="118"/);
+
+  const metaTags = read('snippets/meta-tags.liquid');
+  assert.match(metaTags, /if page_description == blank and og_description != blank[\s\S]*<meta name="description"/);
+
+  const header = read('sections/header.liquid');
+  assert.doesNotMatch(header, /http:\/\/schema\.org/);
+  assert.match(header, /https:\/\/schema\.org/);
+  assert.match(header, /"url":\s*\{\{\s*request\.origin \| json\s*\}\}/);
+
+  const buildFonts = read('scripts/build-fonts.py');
+  assert.match(buildFonts, /"--chunkSize",\s*"40000"/);
+});
+
+test('P1 runtime fluidity: Quick-Add timeout/uncertain/incremental DOM, Lightbox cache/guard, CartDrawer rAF/bfcache, DetailsModal lock', () => {
+  const cardJs = read('assets/yarn-card-actions.js');
+  assert.match(cardJs, /CART_TIMEOUT_MS\s*=\s*15000/);
+  assert.match(cardJs, /err\.uncertain\s*=\s*isServerErr/);
+  assert.match(cardJs, /quickAdd\.uncertain/);
+  assert.match(cardJs, /submitSeq/);
+  assert.match(cardJs, /buildQuickAddProductDom/);
+  assert.match(cardJs, /buildQuickAddKitDom/);
+  assert.match(cardJs, /isModifiedNav/);
+
+  const allCatalogLiquid = read('snippets/yarn-all-catalog.liquid');
+  assert.match(allCatalogLiquid, /if current_page == 1/);
+
+  const modalJs = read('assets/product-modal.js');
+  assert.match(modalJs, /if \(clamped === this\.currentIndex\) return;/);
+  assert.match(modalJs, /this\._visibleMediaCache/);
+
+  const drawerJs = read('assets/cart-drawer.js');
+  assert.match(drawerJs, /cancelAnimationFrame\(this\._openRaf1\)/);
+  assert.match(drawerJs, /refreshOnBfcache/);
+
+  const detailsModalJs = read('assets/details-modal.js');
+  assert.match(detailsModalJs, /YarnScrollLock\.lock\(this\)/);
+  assert.match(detailsModalJs, /YarnScrollLock\.unlock\(this\)/);
+
+  const globalJs = read('assets/global.js');
+  assert.match(globalJs, /window\.visualViewport/);
+  assert.match(globalJs, /vv\.scale <= 1\.01/);
+  assert.match(globalJs, /event\.key !== 'Tab'/);
+  assert.match(globalJs, /elementToFocus\.focus\(\{ preventScroll: true \}\)/);
+});
+
+test('P1 delivery guardrails: release.sh post-publish patrol & ui-patrol covers /collections/all and /pages/kits', () => {
+  const release = read('scripts/release.sh');
+  assert.match(release, /npm run patrol -- --live --pages home,collection,all,pdp/);
+  const patrol = read('scripts/ui-patrol.cjs');
+  assert.match(patrol, /'all'/);
+  assert.match(patrol, /'kits'/);
+  const workflow = read('.github/workflows/ui-patrol.yml');
+  assert.match(workflow, /steps\.patrol\.outputs\.exit_code != '0' && steps\.patrol\.outputs\.exit_code != '3'/);
+});
