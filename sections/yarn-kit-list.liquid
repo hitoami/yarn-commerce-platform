@@ -25,10 +25,8 @@
     {%- if kit.video_url.value == blank -%}{%- assign kl_video_all = false -%}{%- endif -%}
     {%- assign kl_eager = false -%}{%- if kl_shown <= 4 -%}{%- assign kl_eager = true -%}{%- endif -%}
     {%- assign kl_priority = false -%}{%- if kl_shown <= 2 -%}{%- assign kl_priority = true -%}{%- endif -%}
-    {%- assign kl_kit_title = kit.title.value | append: '' | strip -%}
     <div class="yk-list__card">
       {%- render 'yarn-project-pick-card', kit: kit, eager: kl_eager, priority: kl_priority -%}
-      {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit.system.id, entity_title: kl_kit_title, modifier: 'yx-card-fav' -%}
     </div>
   {%- endfor -%}
   {%- if kl_shown == 0 -%}{%- assign kl_video_all = false -%}{%- endif -%}

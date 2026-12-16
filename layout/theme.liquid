@@ -372,6 +372,7 @@
 
   <body class="gradient{% if request.page_type == 'search' %} yarn-search-page{% endif %}{% if metaobject.system.type == 'yarn_project' %} yarn-project-page{% endif %}{% if settings.animations_hover_elements != 'none' %} animate--hover-{{ settings.animations_hover_elements }}{% endif %}">
     {% render 'yarn-favorites-runtime' %}
+    {% render 'yarn-card-quick-add' %}
     <a class="skip-to-content-link button visually-hidden" href="#MainContent">
       {{ 'accessibility.skip_to_text' | t }}
     </a>

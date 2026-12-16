@@ -1006,6 +1006,9 @@
     "kit_all_colorways_oos": "该作品所需毛线暂时库存不足，可联系我们咨询补货。",
     "kit_ask_restock": "LINE 咨询补货",
     "card_stock_last_one": "仅此 1 件",
+    "card_quick_add_loading": "正在加载款式…",
+    "card_quick_add_load_error": "暂时无法加载款式，可前往详情页选购。",
+    "card_quick_add_kit_note": "按毛线原价结算，一键加入本配色全部毛线",
     "kit_prop_label": "材料包"
   },
   "yarn_discovery": {
