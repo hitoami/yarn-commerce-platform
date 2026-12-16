@@ -6,36 +6,40 @@
 {%- endcomment -%}
 {%- liquid
   assign spare_item = ''
-  assign cart_ids = cart.items | map: 'product_id'
-  for item in cart.items
-    capture item_kind
-      render 'yarn-product-kind', product: item.product
-    endcapture
-    assign item_kind = item_kind | strip
-    unless item_kind == 'yarn'
-      continue
-    endunless
-    if item.instructions and item.instructions.can_update_quantity == false
-      continue
-    endif
-    if item.variant.quantity_rule.increment != null and item.variant.quantity_rule.increment > 1
-      continue
-    endif
-    if spare_item == '' and item.variant.available
-      assign spare_room = true
-      if item.variant.inventory_management == 'shopify' and item.variant.inventory_policy != 'continue' and item.variant.inventory_quantity <= item.quantity
-        assign spare_room = false
+  if part == 'spare'
+    for item in cart.items
+      capture item_kind
+        render 'yarn-product-kind', product: item.product
+      endcapture
+      assign item_kind = item_kind | strip
+      unless item_kind == 'yarn'
+        continue
+      endunless
+      if item.instructions and item.instructions.can_update_quantity == false
+        continue
       endif
-      if item.variant.quantity_rule.max != null and item.quantity >= item.variant.quantity_rule.max
-        assign spare_room = false
+      if item.variant.quantity_rule.increment != null and item.variant.quantity_rule.increment > 1
+        continue
       endif
-      if spare_room
-        assign spare_item = item
+      if spare_item == '' and item.variant.available
+        assign spare_room = true
+        if item.variant.inventory_management == 'shopify' and item.variant.inventory_policy != 'continue' and item.variant.inventory_quantity <= item.quantity
+          assign spare_room = false
+        endif
+        if item.variant.quantity_rule.max != null and item.quantity >= item.variant.quantity_rule.max
+          assign spare_room = false
+        endif
+        if spare_room
+          assign spare_item = item
+          break
+        endif
       endif
-    endif
-  endfor
-  assign addon_threshold = settings.yarn_free_shipping_threshold | default: 0
-  assign addon_left = addon_threshold | times: 100 | minus: cart.total_price
+    endfor
+  elsif part == 'addons'
+    assign cart_ids = cart.items | map: 'product_id'
+    assign addon_threshold = settings.yarn_free_shipping_threshold | default: 0
+    assign addon_left = addon_threshold | times: 100 | minus: cart.total_price
+  endif
 -%}
 {%- if part == 'spare' and spare_item != '' -%}
   <div class="yarn-cart-spare">

@@ -60,11 +60,16 @@ test('mobile quantity stepper cannot collapse, keeps safe remove gap, and shares
   assert.match(mobileRule, /\.cart-drawer \.cart-item \.loading__spinner\s*\{[^}]*bottom:\s*auto;/);
 });
 
-test('cart thumbnails eager-load the first four items and lock 1:1 cover framing with sunken placeholder', () => {
+test('cart thumbnails lazy-load inside hidden drawer, eager-load first four on /cart, and lock 1:1 cover framing with sunken placeholder', () => {
   const mainCartItems = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
+  const mainCartFooter = fs.readFileSync('sections/main-cart-footer.liquid', 'utf8');
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
-  assert.match(drawerLiquid, /loading="\{% if forloop\.index <= 4 %\}eager\{% else %\}lazy\{% endif %\}"[\s\S]*fetchpriority="low"/);
+  assert.match(drawerLiquid, /class="cart-item__image"[\s\S]*?loading="lazy"\s*decoding="async"/);
+  assert.doesNotMatch(drawerLiquid, /loading="\{% if forloop\.index <= 4 %\}eager/);
   assert.match(mainCartItems, /loading="\{% if forloop\.index <= 4 %\}eager\{% else %\}lazy\{% endif %\}"/);
+  assert.match(mainCartItems, /component-cart\.css/);
+  assert.match(mainCartFooter, /unless request\.page_type == 'cart'/);
+  assert.match(drawerLiquid, /unless request\.page_type == 'cart'/);
   assert.match(yarnCartCss, /^\.cart-item \.cart-item__image\s*\{[^}]*aspect-ratio:\s*1 \/ 1;[^}]*object-fit:\s*cover;[^}]*background:\s*var\(--yarn-bg-sunken\);/m);
   assert.match(yarnCartCss, /^\.cart-item:not\(\.cart-item__nested-line\) \.cart-item__image\s*\{\s*width:\s*100%;\s*\}/m);
   assert.doesNotMatch(yarnCartCss, /^\.cart-item__image-container\s*\{/m, 'nested-line image container must not get full-width sunken background');

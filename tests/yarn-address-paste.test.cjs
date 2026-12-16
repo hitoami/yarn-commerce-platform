@@ -650,3 +650,106 @@ test('Liquid render: cart drawer deduplicates visible kit property while preserv
   assert.match(html, /<dt>备注:<\/dt>/, 'preserves unrelated visible custom properties');
   assert.match(html, /data-addr-state="collapsed"/, 'defaults address card to collapsed single row');
 });
+
+test('non-/cart pages lazy-load yarn-address-paste.js on drawer open or idle when saved address exists', () => {
+  const vm = require('node:vm');
+  const drawerLiquid = fs.readFileSync('snippets/cart-drawer.liquid', 'utf8');
+  const footerLiquid = fs.readFileSync('sections/main-cart-footer.liquid', 'utf8');
+  const cartDrawerJs = fs.readFileSync('assets/cart-drawer.js', 'utf8');
+
+  assert.doesNotMatch(drawerLiquid, /<script[^>]*yarn-address-paste\.js/);
+  assert.match(drawerLiquid, /data-address-paste-src="\{\{ 'yarn-address-paste\.js' \| asset_url \}\}"/);
+  assert.match(footerLiquid, /<script src="\{\{ 'yarn-address-paste\.js' \| asset_url \}\}" defer="defer"><\/script>/);
+
+  function loadCartDrawer({ storedAddress = null } = {}) {
+    const defined = new Map();
+    const appendedScripts = [];
+    const idleQueue = [];
+    const classes = new Set();
+    class FakeElement {
+      constructor() {
+        this.dataset = { addressPasteSrc: '/assets/yarn-address-paste.js' };
+        this.classList = {
+          add: (...n) => n.forEach((c) => classes.add(c)),
+          remove: (...n) => n.forEach((c) => classes.delete(c)),
+          toggle: (c, f) => (f ? classes.add(c) : classes.delete(c)),
+          contains: (c) => classes.has(c),
+        };
+      }
+      addEventListener() {}
+      querySelector() { return null; }
+      contains() { return false; }
+    }
+    class FakeCartItems {}
+    const storage = new Map();
+    if (storedAddress) storage.set('yarn_jp_addr_paste_v2', storedAddress);
+
+    const sandbox = {
+      HTMLElement: FakeElement,
+      CartItems: FakeCartItems,
+      customElements: { define: (n, c) => defined.set(n, c) },
+      setTimeout: (fn) => { fn(); return 1; },
+      clearTimeout() {},
+      trapFocus() {},
+      removeTrapFocus() {},
+      onKeyUpEscape() {},
+      window: {
+        sessionStorage: { getItem: (k) => (storage.has(k) ? storage.get(k) : null) },
+        requestIdleCallback: (fn) => { idleQueue.push(fn); return idleQueue.length; },
+        matchMedia: () => ({ matches: true }),
+        requestAnimationFrame: (fn) => { fn(); return 1; },
+        cancelAnimationFrame() {},
+        addEventListener() {},
+      },
+      document: {
+        body: { classList: { add() {}, remove() {} } },
+        head: { appendChild: (s) => { appendedScripts.push(s); return s; } },
+        querySelector: () => null,
+        getElementById: () => null,
+        createElement: (tag) => {
+          const listeners = new Map();
+          return {
+            tagName: tag.toUpperCase(),
+            dataset: {},
+            src: '',
+            async: false,
+            addEventListener: (t, fn) => listeners.set(t, fn),
+            dispatchError: () => listeners.get('error')?.(),
+            remove() {
+              const i = appendedScripts.indexOf(this);
+              if (i !== -1) appendedScripts.splice(i, 1);
+            },
+          };
+        },
+      },
+    };
+    vm.runInNewContext(cartDrawerJs, sandbox, { filename: 'assets/cart-drawer.js' });
+    const CartDrawer = defined.get('cart-drawer');
+    const drawer = new CartDrawer();
+    return { drawer, classes, appendedScripts, idleQueue, sandbox };
+  }
+
+  // 1. Fresh visitor with empty sessionStorage: 0 scripts on construct, loads once on non-empty open(), retries after error
+  const fresh = loadCartDrawer();
+  assert.equal(fresh.appendedScripts.length, 0);
+  assert.equal(fresh.idleQueue.length, 0);
+  fresh.drawer.open();
+  assert.equal(fresh.appendedScripts.length, 1);
+  assert.equal(fresh.appendedScripts[0].src, '/assets/yarn-address-paste.js');
+  fresh.classes.delete('active');
+  fresh.drawer.open();
+  assert.equal(fresh.appendedScripts.length, 1, 'never injects duplicate script');
+  fresh.appendedScripts[0].dispatchError();
+  assert.equal(fresh.appendedScripts.length, 0);
+  fresh.classes.delete('active');
+  fresh.drawer.open();
+  assert.equal(fresh.appendedScripts.length, 1, 'retries injection after load error');
+
+  // 2. Returning visitor with saved address in sessionStorage: preloads on requestIdleCallback
+  const returning = loadCartDrawer({ storedAddress: '{"token":"t1","address":{"zip":"150-0001"}}' });
+  assert.equal(returning.appendedScripts.length, 0);
+  assert.equal(returning.idleQueue.length, 1);
+  returning.idleQueue[0]();
+  assert.equal(returning.appendedScripts.length, 1);
+  assert.equal(returning.appendedScripts[0].src, '/assets/yarn-address-paste.js');
+});

@@ -1,0 +1,71 @@
+{%- comment -%}
+  全部商品总目录页（/collections/all）完整商品网格按需段：
+  由 assets/yarn-all-catalog.js 在切 Tab（yarn / finished）、URL 带 ?tab= 或触发筛选/排序时
+  通过 ?section_id=yarn-all-catalog-grid 延迟拉取，削减总览态首屏 HTML 与 DOM 体积。
+  毛线与成品集合均采用 paginate by 250，避免超过 50 款时静默截断；current_page > 1 时跳过 paginate 防空页。
+{%- endcomment -%}
+{%- liquid
+  assign yac_yarn_col = collections['yarn']
+  assign yac_finished_col = collections['finished-goods']
+  assign yac_finished_badge = 'yarn_collection.all_badge_finished' | t
+  assign yac_beginner_handles = '' | split: ','
+  if collections['beginner-picks'] != blank
+    assign yac_beginner_handles = collections['beginner-picks'].products | map: 'handle'
+  endif
+-%}
+<div data-yac-grid-payload>
+  {%- if yac_yarn_col != blank and yac_yarn_col.all_products_count > 0 -%}
+    {%- if current_page == 1 -%}
+      {%- paginate yac_yarn_col.products by 250 -%}
+        <ul data-yac-yarn-grid-full>
+          {%- for product in yac_yarn_col.products -%}
+            {%- assign yac_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+            {%- assign yac_is_beginner = false -%}
+            {%- if yac_beginner_handles contains product.handle -%}{%- assign yac_is_beginner = true -%}{%- endif -%}
+            {%- assign yac_eager = false -%}{%- if forloop.index <= 2 -%}{%- assign yac_eager = true -%}{%- endif -%}
+            {%- assign yac_priority = false -%}{%- if forloop.index == 1 -%}{%- assign yac_priority = true -%}{%- endif -%}
+            <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-yarn-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-facets="{%- render 'yarn-facets', product: product, beginner_handles: yac_beginner_handles -%}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-available="{{ product.available }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
+              {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img, show_discount: true -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endpaginate -%}
+    {%- else -%}
+      <ul data-yac-yarn-grid-full>
+        {%- for product in yac_yarn_col.products -%}
+          {%- assign yac_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+          {%- assign yac_is_beginner = false -%}
+          {%- if yac_beginner_handles contains product.handle -%}{%- assign yac_is_beginner = true -%}{%- endif -%}
+          {%- assign yac_eager = false -%}{%- if forloop.index <= 2 -%}{%- assign yac_eager = true -%}{%- endif -%}
+          {%- assign yac_priority = false -%}{%- if forloop.index == 1 -%}{%- assign yac_priority = true -%}{%- endif -%}
+          <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-yarn-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-facets="{%- render 'yarn-facets', product: product, beginner_handles: yac_beginner_handles -%}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-available="{{ product.available }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
+            {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img, show_discount: true -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  {%- endif -%}
+  {%- if yac_finished_col != blank and yac_finished_col.all_products_count > 0 -%}
+    {%- if current_page == 1 -%}
+      {%- paginate yac_finished_col.products by 250 -%}
+        <ul data-yac-finished-grid-full>
+          {%- for product in yac_finished_col.products -%}
+            {%- assign yac_fin_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+            <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-finished-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
+              {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img, show_discount: true -%}
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endpaginate -%}
+    {%- else -%}
+      <ul data-yac-finished-grid-full>
+        {%- for product in yac_finished_col.products -%}
+          {%- assign yac_fin_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+          <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-finished-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
+            {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img, show_discount: true -%}
+          </li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  {%- endif -%}
+</div>

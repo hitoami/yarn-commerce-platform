@@ -136,7 +136,15 @@
     return next;
   }
 
-  if (typeof module !== 'undefined') module.exports = { FACET_ALLOWED, applyBand, activeBand, parseBand, matchesPrice, readFacets, readState, writeState, matches, matchesItem, countOptions, isFiltered, readEntry };
+  function needsImmediateRest(params) {
+    for (const [key, value] of params) {
+      if (!value) continue;
+      if (key.startsWith('ycb_') || key.startsWith('filter.') || key === 'sort_by') return true;
+    }
+    return false;
+  }
+
+  if (typeof module !== 'undefined') module.exports = { FACET_ALLOWED, applyBand, activeBand, parseBand, matchesPrice, readFacets, readState, writeState, matches, matchesItem, countOptions, isFiltered, readEntry, needsImmediateRest };
   if (typeof document === 'undefined') return;
 
   const el = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text != null ? { textContent: text } : {});
@@ -237,8 +245,40 @@
 
     const loadErrors = section.querySelectorAll('[data-ycb-load-error]');
     const showLoadError = (shown) => loadErrors.forEach((node) => { node.hidden = !shown; });
+    const totalPages = Number(grid.dataset.ycbPages) || 1;
     let restLoading = null;
-    let restLoaded = false;
+    let restLoaded = totalPages <= 1;
+    let idleRestHandle = null;
+    let idleRestTimer = null;
+
+    function cancelIdleRest() {
+      if (idleRestHandle !== null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleRestHandle);
+        idleRestHandle = null;
+      }
+      if (idleRestTimer !== null) {
+        clearTimeout(idleRestTimer);
+        idleRestTimer = null;
+      }
+    }
+    signal.addEventListener('abort', cancelIdleRest, { once: true });
+
+    function triggerRestLoad(opts) {
+      if (totalPages <= 1 || restLoaded) return Promise.resolve(true);
+      cancelIdleRest();
+      return loadRest(opts).then((complete) => {
+        if (complete) render({ sync: false });
+        return complete;
+      });
+    }
+
+    if (totalPages > 1) {
+      menus.forEach((menu) => {
+        menu.addEventListener('toggle', () => {
+          if (menu.open && !restLoaded) triggerRestLoad();
+        }, { signal });
+      });
+    }
 
     async function loadRest({ blocking = false } = {}) {
       const pages = Number(grid.dataset.ycbPages) || 1;
@@ -517,6 +557,7 @@
     function update(change, options) {
       state = { ...state, ...change };
       limit = step;
+      if (totalPages > 1 && !restLoaded && isFiltered(state)) triggerRestLoad();
       render(options);
     }
 
@@ -529,12 +570,20 @@
       };
       limit = step;
       filterBar?.closeAll();
+      if (totalPages > 1 && !restLoaded && (needsImmediateRest(nextParams) || isFiltered(state))) triggerRestLoad();
       render({ sync: false });
     }, { signal });
 
-    reveal?.addEventListener('click', () => {
+    reveal?.addEventListener('click', async () => {
       const before = limit;
       limit += step;
+      if (totalPages > 1 && !restLoaded) {
+        if (limit > items.length) {
+          await triggerRestLoad({ blocking: true });
+        } else {
+          triggerRestLoad();
+        }
+      }
       renderList(active.querySelectorAll('[data-ycb-tag]').length);
       const first = items.filter((item) => matchesItem(item, state))[before];
       first?.li.querySelector('a')?.focus({ preventScroll: true });
@@ -601,7 +650,21 @@
     if (currentCircle && window.innerWidth < 750) {
       currentCircle.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'instant' });
     }
-    if (Number(grid.dataset.ycbPages) > 1) loadRest().then((complete) => { if (complete) render(); });
+    if (totalPages > 1) {
+      if (needsImmediateRest(initialParams) || isFiltered(state)) {
+        triggerRestLoad();
+      } else if (typeof window.requestIdleCallback === 'function') {
+        idleRestHandle = window.requestIdleCallback(() => {
+          idleRestHandle = null;
+          triggerRestLoad();
+        }, { timeout: 2500 });
+      } else {
+        idleRestTimer = setTimeout(() => {
+          idleRestTimer = null;
+          triggerRestLoad();
+        }, 2500);
+      }
+    }
   }
 
   connect(document);
