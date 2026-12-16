@@ -210,7 +210,15 @@ test('layout mounts shared Quick-Add dialog once and yarn-card-actions supports 
   const actionsJs = read('assets/yarn-card-actions.js');
   assert.match(actionsJs, /YarnScrollLock\?\.lock\('quick-add'\)/);
   assert.match(actionsJs, /YarnScrollLock\?\.unlock\('quick-add'\)/);
-  assert.match(actionsJs, /quantity: quantityFor\(button\)/);
+  assert.match(actionsJs, /const qty = quantityFor\(button\)/);
+  assert.match(actionsJs, /burstSparks\(/);
+  assert.match(actionsJs, /floatDelta\(/);
+
+  const cardsCss = read('assets/yarn-cards.css');
+  assert.match(cardsCss, /\.yx-action-spark\b/);
+  assert.match(cardsCss, /\.yx-action-float\b/);
+  assert.match(cardsCss, /@keyframes yx-added-pop\b/);
+  assert.match(cardsCss, /@keyframes yx-unpop\b/);
 
   const buy = read('snippets/yarn-card-buy.liquid');
   assert.match(buy, /<label><span class="visually-hidden">[^<]*<\/span><input type="number" inputmode="numeric" min="1" max="99" value="1" data-card-qty><\/label>/);

@@ -72,13 +72,58 @@
     bubble._yxBumpTimer = setTimeout(() => bubble.classList.remove('is-bumping'), 600);
   }
 
-  function popHeart(heart) {
+  function popHeart(heart, saved = true) {
     if (!heart || !heart.classList.contains('yx-card-fav')) return;
     clearTimeout(heart._yxPopTimer);
-    heart.classList.remove('is-popping');
+    heart.classList.remove('is-popping', 'is-unpopping');
     void heart.offsetWidth;
-    heart.classList.add('is-popping');
-    heart._yxPopTimer = setTimeout(() => heart.classList.remove('is-popping'), 600);
+    const cls = saved ? 'is-popping' : 'is-unpopping';
+    heart.classList.add(cls);
+    heart._yxPopTimer = setTimeout(() => heart.classList.remove(cls), 620);
+    if (saved) burstSparks(heart, 6);
+  }
+
+  // Tactile radial micro-sparks around the button so feedback is immediately visible right where the user tapped (mobile & desktop).
+  function burstSparks(from, count = 6) {
+    if (reduceMotion() || !from || !from.getClientRects().length) return;
+    const rect = from.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
+      const dist = 22 + (i % 2) * 7;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist;
+      const spark = document.createElement('span');
+      spark.className = i % 2 === 0 ? 'yx-action-spark' : 'yx-action-spark yx-action-spark--warm';
+      document.body.appendChild(spark);
+      const anim = spark.animate([
+        { transform: `translate(${cx}px, ${cy}px) scale(0.4)`, opacity: 1 },
+        { transform: `translate(${cx + dx * 0.72}px, ${cy + dy * 0.72}px) scale(1.1)`, opacity: 0.95, offset: 0.45 },
+        { transform: `translate(${cx + dx}px, ${cy + dy}px) scale(0)`, opacity: 0 },
+      ], { duration: 500, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      anim.finished.catch(() => {}).finally(() => spark.remove());
+    }
+  }
+
+  // Rising "+1" / "+N" badge right above the cart button: zero width expansion on the photo, unmistakable confirmation.
+  function floatDelta(from, count = 1) {
+    if (reduceMotion() || !from || !from.getClientRects().length) return;
+    const rect = from.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const top = rect.top - 4;
+    const badge = document.createElement('span');
+    badge.className = 'yx-action-float';
+    badge.setAttribute('aria-hidden', 'true');
+    badge.textContent = `+${Math.max(1, Number(count) || 1)}`;
+    document.body.appendChild(badge);
+    const anim = badge.animate([
+      { transform: `translate(${cx}px, ${top}px) translate(-50%, 4px) scale(0.7)`, opacity: 0 },
+      { transform: `translate(${cx}px, ${top - 14}px) translate(-50%, 0) scale(1.06)`, opacity: 1, offset: 0.25 },
+      { transform: `translate(${cx}px, ${top - 30}px) translate(-50%, 0) scale(1)`, opacity: 1, offset: 0.65 },
+      { transform: `translate(${cx}px, ${top - 42}px) translate(-50%, 0) scale(0.92)`, opacity: 0 },
+    ], { duration: 780, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+    anim.finished.catch(() => {}).finally(() => badge.remove());
   }
 
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2s-7.6-4.5-9.3-9.3C1.5 7.5 3.7 4.3 7.1 4.3c2.1 0 3.7 1.2 4.9 3 1.2-1.8 2.8-3 4.9-3 3.4 0 5.6 3.2 4.4 6.6-1.7 4.8-9.3 9.3-9.3 9.3z"/></svg>';
@@ -105,11 +150,13 @@
     return animation.finished.catch(() => {}).finally(() => dot.remove());
   }
 
-  function markButtonAdded(button, sections, version, productVariantId) {
+  function markButtonAdded(button, sections, version, productVariantId, addedQty = 1) {
     if (!button) return;
     clearTimeout(button.yxTimer);
     button.dataset.state = 'added';
     announce(button.dataset.added);
+    burstSparks(button, 5);
+    floatDelta(button, addedQty);
     const bubble = document.getElementById('cart-icon-bubble');
     renderCart(sections, version);
     fly(button, bubble).then(() => bump(document.getElementById('cart-icon-bubble')));
@@ -214,8 +261,9 @@
     button.setAttribute('aria-busy', 'true');
     const version = ++cartRenderVersion;
     try {
-      const data = await postCartAdd([{ id: Number(button.dataset.cardAdd), quantity: quantityFor(button) }]);
-      markButtonAdded(button, data.sections, version, button.dataset.cardAdd);
+      const qty = quantityFor(button);
+      const data = await postCartAdd([{ id: Number(button.dataset.cardAdd), quantity: qty }]);
+      markButtonAdded(button, data.sections, version, button.dataset.cardAdd, qty);
     } catch (error) {
       markButtonError(button, error.message);
     } finally {
@@ -244,7 +292,8 @@
         properties: kitHandle ? { _kit: kitHandle } : {},
       }));
       const data = await postCartAdd(items);
-      markButtonAdded(button, data.sections, version, kitHandle);
+      const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
+      markButtonAdded(button, data.sections, version, kitHandle, totalQty);
     } catch (error) {
       markButtonError(button, error.message);
     } finally {
@@ -643,10 +692,12 @@
     try {
       let data;
       let eventKey = '';
+      let addedQty = 1;
       if (quickAdd.mode === 'product') {
         const variant = quickAdd.selectedVariant;
         if (!variant || !variant.available) return;
         eventKey = String(variant.id);
+        addedQty = quickAdd.qty;
         data = await postCartAdd([{ id: Number(variant.id), quantity: quickAdd.qty }]);
       } else if (quickAdd.mode === 'kit') {
         const cw = quickAdd.colorways[quickAdd.selectedCwIndex];
@@ -662,11 +713,12 @@
           quantity: Number(item.quantity),
           properties: quickAdd.kitHandle ? { _kit: quickAdd.kitHandle } : {},
         }));
+        addedQty = items.reduce((sum, item) => sum + item.quantity, 0);
         data = await postCartAdd(items);
       }
       const trigger = quickAdd.trigger;
       qaClose();
-      markButtonAdded(trigger, data.sections, version, eventKey);
+      markButtonAdded(trigger, data.sections, version, eventKey, addedQty);
     } catch (error) {
       qaSetError(els, error.message || els.dialog.dataset.cartErrorLabel || '');
     } finally {
@@ -726,9 +778,9 @@
     syncSteppers(input);
   });
 
-  // #175: a saved favorite pops & flies into the header heart; any change makes the header heart bump.
+  // #175: a saved favorite pops with sparks & flies into the header heart; unsave gives a subtle deflate.
   document.addEventListener('yarn:favorite-toggled', (event) => {
-    if (event.detail?.saved) popHeart(event.detail.button);
+    popHeart(event.detail?.button, Boolean(event.detail?.saved));
     const header = Array.from(document.querySelectorAll('[data-favorites-header]')).find((link) => link.getClientRects().length);
     if (!header) return;
     const landing = event.detail?.saved ? fly(event.detail.button, header, 'heart') : Promise.resolve();
