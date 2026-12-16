@@ -258,6 +258,12 @@ if (!customElements.get('product-info')) {
           this.querySelector(`#Quantity-Rules-${this.dataset.section}`)?.classList.remove('hidden');
           this.querySelector(`#Volume-Note-${this.dataset.section}`)?.classList.remove('hidden');
 
+          const submitButton = html.getElementById(`ProductSubmitButton-${this.sectionId}`);
+          this.productForm?.toggleSubmitButton(
+            submitButton?.hasAttribute('disabled') ?? true,
+            submitButton?.querySelector('span')?.textContent?.trim() || window.variantStrings.soldOut
+          );
+
           publish(PUB_SUB_EVENTS.variantChange, {
             data: {
               sectionId: this.sectionId,
@@ -265,11 +271,6 @@ if (!customElements.get('product-info')) {
               variant,
             },
           });
-
-          this.productForm?.toggleSubmitButton(
-            html.getElementById(`ProductSubmitButton-${this.sectionId}`)?.hasAttribute('disabled') ?? true,
-            html.getElementById(`ProductSubmitButton-${this.sectionId}`)?.querySelector('span')?.textContent?.trim() || window.variantStrings.soldOut
-          );
         };
       }
 
@@ -377,7 +378,10 @@ if (!customElements.get('product-info')) {
         // update media modal
         const modalContent = this.productModal?.querySelector(`.product-media-modal__content`);
         const newModalContent = html.querySelector(`product-modal .product-media-modal__content`);
-        if (modalContent && newModalContent) modalContent.innerHTML = newModalContent.innerHTML;
+        if (modalContent && newModalContent) {
+          modalContent.innerHTML = newModalContent.innerHTML;
+          this.productModal?.onMediaUpdated?.(variantFeaturedMediaId);
+        }
       }
 
       setQuantityBoundries() {

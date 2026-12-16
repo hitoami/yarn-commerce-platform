@@ -121,6 +121,16 @@
                 assign p_img_url = p_img | image_url: width: 240
               endif
               assign p_clean = p_single_prod.title | strip
+              assign p_variant_price = p_single_prod.selected_or_first_available_variant.price | default: p_single_prod.price
+              assign p_min_price = p_single_prod.price_min | default: p_single_prod.price | default: p_variant_price
+              if p_variant_price <= 0
+                assign p_price = 'yarn_project.kit_not_on_sale' | t
+              elsif p_single_prod.price_varies and p_min_price > 0
+                assign p_min_money = p_min_price | money | strip_html
+                assign p_price = 'products.product.price.from_price_html' | t: price: p_min_money | strip_html
+              else
+                assign p_price = p_variant_price | money | strip_html
+              endif
               capture p_spec
                 render 'yarn-card-spec', product: p_single_prod
               endcapture
@@ -129,7 +139,7 @@
             {
               "title": {{ p_clean | json }},
               "url": {{ p_single_prod.url | json }},
-              "price": {{ p_single_prod.price | money | strip_html | json }},
+              "price": {{ p_price | json }},
               "imageUrl": {{ p_img_url | json }},
               "spec": {{ p_spec | json }}
             }
@@ -145,6 +155,16 @@
                 assign p_img_url = p_img | image_url: width: 240
               endif
               assign p_clean = prod.title | strip
+              assign p_variant_price = prod.selected_or_first_available_variant.price | default: prod.price
+              assign p_min_price = prod.price_min | default: prod.price | default: p_variant_price
+              if p_variant_price <= 0
+                assign p_price = 'yarn_project.kit_not_on_sale' | t
+              elsif prod.price_varies and p_min_price > 0
+                assign p_min_money = p_min_price | money | strip_html
+                assign p_price = 'products.product.price.from_price_html' | t: price: p_min_money | strip_html
+              else
+                assign p_price = p_variant_price | money | strip_html
+              endif
               capture p_spec
                 render 'yarn-card-spec', product: prod
               endcapture
@@ -154,7 +174,7 @@
             {
               "title": {{ p_clean | json }},
               "url": {{ prod.url | json }},
-              "price": {{ prod.price | money | strip_html | json }},
+              "price": {{ p_price | json }},
               "imageUrl": {{ p_img_url | json }},
               "spec": {{ p_spec | json }}
             }

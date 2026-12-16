@@ -624,6 +624,7 @@ a.product__text {
   height: 100dvh;
   background-color: var(--yarn-bg-page);
   overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .product-media-modal__header {
@@ -891,7 +892,7 @@ a.product__text {
   gap: var(--yarn-space-2);
   max-width: 100%;
   overflow-x: auto;
-  overscroll-behavior-x: contain;
+  overscroll-behavior: contain;
   padding: var(--yarn-space-1);
   scrollbar-width: none;
 }

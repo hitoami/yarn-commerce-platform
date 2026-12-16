@@ -696,6 +696,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   width: 100%;
   height: 100%;
   overflow: auto;
+  overscroll-behavior: contain;
   background: var(--yarn-bg-page);
 }
 
@@ -827,8 +828,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-lightbox__m-circle {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: var(--yarn-touch);
+  height: var(--yarn-touch);
   padding: 0;
   border: 0;
   border-radius: var(--yarn-radius-pill);
@@ -941,7 +942,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   flex: none;
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--yarn-touch);
   padding: 0 14px;
   border-radius: var(--yarn-radius-pill);
   background: var(--yarn-home-action);
@@ -1092,8 +1093,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-lightbox__close {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--yarn-touch);
+  height: var(--yarn-touch);
   padding: 0;
   border: 0;
   border-radius: var(--yarn-radius-pill);
@@ -1314,7 +1315,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: var(--yarn-touch);
   padding: 0 12px;
   border: 1px solid var(--yarn-border-card);
   border-radius: var(--yarn-radius-pill);
