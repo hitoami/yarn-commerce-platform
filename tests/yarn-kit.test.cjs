@@ -178,7 +178,7 @@ test('yarn-kit-buy preflight blocks silent short-adds when existing cart + kit d
   assert.equal(btn.disabled, false);
 });
 
-test('yarn-kit-buy adds all real yarn items with _kit handle property and opens cart drawer', async () => {
+test('yarn-kit-buy adds all real yarn items with _kit handle and visible localized kit property and opens cart drawer', async () => {
   const calls = [];
   let rendered = null;
   const drawer = {
@@ -217,6 +217,8 @@ test('yarn-kit-buy adds all real yarn items with _kit handle property and opens 
   const cartLink = new FakeNode({ hidden: true });
   host.dataset = {
     kitHandle: 'yukichan-fluffy-scarf',
+    kitTitle: '雪宝 | 蓬松渐变围巾材料包',
+    kitPropLabel: '材料包',
     cartUrl: '/cart',
     addUrl: '/cart/add',
     pending: '正在加入…',
@@ -230,8 +232,8 @@ test('yarn-kit-buy adds all real yarn items with _kit handle property and opens 
   assert.equal(calls.length, 2);
   assert.equal(calls[1].url, '/cart/add.js');
   assert.deepEqual(calls[1].body.items, [
-    { id: 58, quantity: 2, properties: { _kit: 'yukichan-fluffy-scarf' } },
-    { id: 63, quantity: 2, properties: { _kit: 'yukichan-fluffy-scarf' } },
+    { id: 58, quantity: 2, properties: { _kit: 'yukichan-fluffy-scarf', 材料包: '雪宝 | 蓬松渐变围巾材料包' } },
+    { id: 63, quantity: 2, properties: { _kit: 'yukichan-fluffy-scarf', 材料包: '雪宝 | 蓬松渐变围巾材料包' } },
   ]);
   assert.ok(rendered?.sections?.['cart-drawer']);
 });
@@ -307,6 +309,7 @@ test('three primary locales share single-inventory kit and finished badge keys w
     'kit_insufficient_btn',
     'kit_cart_limit_hit',
     'kit_cart_source',
+    'kit_prop_label',
     'kit_total_balls',
     'kit_qty_x',
     'kit_all_colorways_oos',

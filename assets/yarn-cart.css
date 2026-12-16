@@ -1,27 +1,33 @@
-/* 购物车（#177 R3）：免运费进度（snippets/yarn-cart-shipping.liquid）与材料包教程提醒（snippets/yarn-cart-kit-note.liquid）。 */
+/* 购物车（Issue 177 R3 + 购物车与结账一致性）：免运费进度（snippets/yarn-cart-shipping.liquid）、两栏布局、地址智能粘贴卡。 */
 .yarn-cart-ship { display: grid; gap: 10px; margin: 0 0 16px; padding: 14px 16px 16px; border: 1px solid var(--yarn-cta-border); border-radius: 14px; background: var(--yarn-action-subtle-bg); }
 .yarn-cart-ship__title { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--yarn-text-primary); font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.4; }
 .yarn-cart-ship__title .svg-wrapper { flex: none; width: 20px; height: 20px; color: var(--yarn-action); }
 .yarn-cart-ship__bar { overflow: hidden; height: 8px; border-radius: var(--yarn-radius-pill); background: var(--yarn-bg-sunken); }
 .yarn-cart-ship__bar span { display: block; height: 100%; border-radius: inherit; background: var(--yarn-home-action); }
 .yarn-cart-ship__rule { margin: 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.5; }
-.yarn-cart-kit { display: grid; gap: 4px; margin: 16px 0 0; padding: 14px 16px; border-radius: 12px; background: var(--yarn-bg-band); }
-.yarn-cart-kit__title { margin: 0; color: var(--yarn-text-primary); font-size: var(--yarn-fs-14); font-weight: 500; }
-.yarn-cart-kit__text { margin: 0; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-13); line-height: 1.65; }
 @media (prefers-reduced-motion: no-preference) { .yarn-cart-ship__bar span { transition: width .3s ease; } }
 
-/* #183 桌面稿 v1：购物车页两栏——左侧商品表（跨两行），右侧吸顶结算卡（免运费进度、合计、结账）与两行保障。抽屉不受影响。 */
+/* Issue 183 桌面两栏 + 结算卡一致性：左侧商品表（补内边距卡片），右侧结算卡与两行保障之间保持 20px 间距且不产生双线毛刺或遮挡。抽屉不受影响。 */
 .yarn-cart-ship--summary { display: none; }
 @media (min-width: 990px) {
   #MainContent:has(#main-cart-items):has(> .cart__footer-wrapper):not(:has(cart-items.is-empty)) {
-    display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; column-gap: 48px; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr; column-gap: 48px; row-gap: 20px; align-items: start;
     width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); margin-inline: auto;
   }
   #MainContent:not(:has(cart-items.is-empty)) > .shopify-section:first-child { grid-column: 1; grid-row: 1 / span 2; }
-  #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--header-height, 74px) + var(--yarn-space-4)); margin-top: 72px; padding-top: 0; }
+  #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper { grid-column: 2; grid-row: 1; margin-top: 72px; padding-top: 0; }
   #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper + .shopify-section { grid-column: 2; grid-row: 2; }
   #MainContent:has(> .cart__footer-wrapper) .page-width { max-width: none; padding-inline: 0; }
   #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .yarn-cart-ship { display: none; }
+  #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .cart__items {
+    padding: 0 var(--yarn-space-5);
+    border: 1px solid var(--yarn-border-subtle);
+    border-radius: var(--yarn-radius-panel);
+    background: var(--yarn-bg-surface);
+  }
+  #MainContent:not(:has(cart-items.is-empty)) #main-cart-items .cart-items {
+    background: transparent;
+  }
   #MainContent:not(:has(cart-items.is-empty)) .yarn-cart-ship--summary { display: grid; margin-bottom: 20px; }
   #MainContent:not(:has(cart-items.is-empty)) .cart__footer { display: block; padding: 24px; border: 1px solid var(--yarn-border-card); border-radius: 16px; background: var(--yarn-bg-surface); }
   #MainContent:not(:has(cart-items.is-empty)) .cart__footer .cart__blocks { width: 100%; }
@@ -29,7 +35,8 @@
   #MainContent:not(:has(cart-items.is-empty)) .cart__footer .tax-note { text-align: left; }
   #MainContent:not(:has(cart-items.is-empty)) .cart__ctas, #MainContent:not(:has(cart-items.is-empty)) .cart__checkout-button { max-width: none; width: 100%; }
   #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper + .shopify-section .yarn-cart-assurance__list { grid-template-columns: minmax(0, 1fr); }
-  #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper + .shopify-section .yarn-cart-assurance__list li:last-child { border-bottom: 1px solid var(--yarn-border-subtle); }
+  #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper + .shopify-section .yarn-cart-assurance__list li:first-child { border-top: 0; padding-top: var(--yarn-space-1); }
+  #MainContent:not(:has(cart-items.is-empty)) > .cart__footer-wrapper + .shopify-section .yarn-cart-assurance__list li:last-child { border-bottom: 0; }
 }
 
 /* Issue 182 v2：里程碑终点插画、同款多备 1 团、凑满免运费、教程提醒插画、结账锁与保障行。 */
@@ -60,11 +67,11 @@
 .yarn-cart-addon__add svg { width: 14px; height: 14px; }
 .yarn-cart-spare__add:disabled, .yarn-cart-addon__add:disabled { opacity: .55; cursor: progress; }
 .yarn-cart-spare__add:focus-visible, .yarn-cart-addon__add:focus-visible, .yarn-cart-addon a:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
-.yarn-cart-kit { grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; }
-.yarn-cart-kit > div { display: grid; gap: 4px; }
 /* Issue 297：抽屉只上下滚动；矮屏时滚动换到 .drawer__inner，一并裁掉横向。 */
 .cart-drawer cart-drawer-items, .cart-drawer .drawer__inner { overflow-x: clip; }
-.cart-drawer .cart__checkout-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.cart-drawer .cart-item__name { word-break: normal; overflow-wrap: break-word; line-break: strict; }
+.cart-drawer .cart__checkout-button,
+#main-cart-footer .cart__checkout-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .yarn-cart-lock { display: inline-flex; width: 14px; height: 18px; }
 .yarn-cart-lock svg { width: 14px; height: 18px; }
 .cart-drawer .cart__ctas:has(.yarn-cart-trust) { flex-wrap: wrap; }
@@ -154,6 +161,21 @@
   justify-content: space-between;
   gap: var(--yarn-space-1) var(--yarn-space-2);
 }
+.yarn-addr-card__paste-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--yarn-space-2);
+}
+.yarn-addr-card__expand {
+  gap: 4px;
+  white-space: nowrap;
+}
+.yarn-addr-card__caret {
+  display: inline-flex;
+  width: 10px;
+  height: 6px;
+}
+.yarn-addr-card__caret svg { width: 10px; height: 6px; }
 .yarn-addr-card__link,
 .yarn-addr-card__muted-link {
   display: inline-flex;

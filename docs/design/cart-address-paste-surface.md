@@ -41,10 +41,14 @@
 
 ## 4. 已拍板方案：方案 C（挪进内容区「寄送」暖纸卡，2026-12-15 确认）
 
-- **Figma 定稿**：[hitoami · 购物车日本地址智能粘贴重设计 (PR #469)](https://www.figma.com/design/eQ9vixeYvVaRx7jr8EeI2C)（第 1 页手机 390 四态、第 2 页桌面 1440、第 3 页组件与 44px / 56px 对照）。
+- **Figma 定稿**：[hitoami · 购物车与结账一致性 & 分人群 UX Flow](https://www.figma.com/design/aZm3wbVWNioVnpxm3relqN)（4 页：分人群 UX Flow、手机 390 四态、桌面 `/cart` 1440 修复稿、结账页落地对比；历史 PR #469 稿见 `eQ9vixeYvVaRx7jr8EeI2C`）。
 - **位置**：
-  - 手机抽屉：放入 `cart-drawer-items` 滚动区内（`yarn-cart-kit-note` 之后），恢复 `.drawer__footer` 常驻底部，删除 `yarn-cart.css` 中的整屉滚动补丁。
-  - 桌面 `/cart`：放入左栏 `main-cart-items` 商品表与材料包提醒下方，右侧 400px 吸顶结算卡保持纯净。
+  - 手机抽屉：放入 `cart-drawer-items` 滚动区内（`yarn-cart-addons` 之后），恢复 `.drawer__footer` 常驻底部，删除 `yarn-cart.css` 中的整屉滚动补丁。
+  - 桌面 `/cart`：放入左栏 `main-cart-items` 商品表卡片下方，右侧 400px 结算卡保持纯净（移除额外快捷支付按钮，补锁图标与底部信任行）。
+- **默认单行收起与 Shop Pay 分流（2026-12-16 确认）**：
+  - **未登录 / 无默认地址时也默认收起为单行暖纸轻入口**（`collapsed` 态，带 40px 配送小车插画 +「展开」按钮），避免打扰 Shop Pay 熟客，也避免抽屉首屏被截断半行。
+  - **未粘贴地址**：点「结账」走正常 `/checkout`，Shop Pay 熟客继续无缝一键付款。
+  - **主动粘贴有效日本地址**：点「结账」自动附带 `skip_shop_pay=true` + `checkout[shipping_address][...]`，绕过 Shop Pay 旧地址（含海外地址）拦截，直接落入暖纸品牌标准结账页并自动填好 8 字段。
 - **视觉与形态**：
   - 沿用 `yarn-cart-kit` 同款卡片语言（`--yarn-bg-band` 淡陶土底、无外边线、左侧 40px 奶油圆底 `hitoami-spot-delivery.webp` 插画）。
   - 去掉「智能识别」按钮，保留轻文字链「从剪贴板粘贴」；粘贴或失焦即自动解析。

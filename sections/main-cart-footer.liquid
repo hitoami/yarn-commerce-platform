@@ -63,8 +63,14 @@
                 {%- comment -%}#183 桌面：免运费进度放进右侧结算卡；手机仍在商品上方（main-cart-items），两处按断点只显示一处。{%- endcomment -%}
                 {%- render 'yarn-cart-shipping', placement: 'summary' -%}
                 <div class="totals">
-                  <h2 class="totals__total">{{ 'sections.cart.estimated_total' | t }}</h2>
-                  <p class="totals__total-value">{{ cart.total_price | money }}</p>
+                  <h2 class="totals__total">{{ 'yarn_cart.estimated_total_with_count' | t: count: cart.item_count }}</h2>
+                  <p class="totals__total-value">
+                    {%- if settings.currency_code_enabled -%}
+                      {{- cart.total_price | money_with_currency -}}
+                    {%- else -%}
+                      {{- cart.total_price | money -}}
+                    {%- endif -%}
+                  </p>
                 </div>
 
                 <small class="tax-note caption-large rte">
@@ -119,6 +125,7 @@
                   {% endif %}
                   form="cart"
                 >
+                  <span class="svg-wrapper yarn-cart-lock" aria-hidden="true">{{- 'icon-padlock.svg' | inline_asset_content -}}</span>
                   {{ 'sections.cart.checkout' | t }}
                 </button>
               </div>
@@ -134,12 +141,7 @@
                   <span data-addr-linkage-text></span>
                 </button>
               {%- endif -%}
-
-              {%- if additional_checkout_buttons -%}
-                <div class="cart__dynamic-checkout-buttons additional-checkout-buttons">
-                  {{ content_for_additional_checkout_buttons }}
-                </div>
-              {%- endif -%}
+              <p class="yarn-cart-trust">{{ 'yarn_cart.footer_trust' | t }}</p>
           {%- endcase -%}
         {% endfor %}
 

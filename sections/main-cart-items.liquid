@@ -158,9 +158,19 @@
                             {%- endfor -%}
                           {%- endif -%}
 
+                          {%- assign has_kit_handle = false -%}
+                          {%- if item.properties['_kit'] != blank -%}
+                            {%- assign has_kit_handle = true -%}
+                          {%- endif -%}
                           {%- for property in item.properties -%}
                             {%- assign property_first_char = property.first | slice: 0 -%}
-                            {%- if property.last != blank and property_first_char != '_' -%}
+                            {%- assign is_dup_kit_prop = false -%}
+                            {%- if has_kit_handle -%}
+                              {%- if property.first == '材料包' or property.first == 'キット' or property.first == 'Kit' -%}
+                                {%- assign is_dup_kit_prop = true -%}
+                              {%- endif -%}
+                            {%- endif -%}
+                            {%- if property.last != blank and property_first_char != '_' and is_dup_kit_prop == false -%}
                               <div class="product-option">
                                 <dt>{% case property.first %}{% when 'Project' %}{{ 'yarn_project.project_label' | t }}{% when 'Component' %}{{ 'yarn_project.item_label' | t }}{% else %}{{ property.first | escape }}{% endcase %}:</dt>
                                 <dd>
@@ -456,7 +466,6 @@
                 {%- endfor -%}
               </tbody>
             </table>
-            {%- render 'yarn-cart-kit-note' -%}
             {%- render 'yarn-cart-address-paste', placement: 'page' -%}
           {%- endif -%}
         </div>
