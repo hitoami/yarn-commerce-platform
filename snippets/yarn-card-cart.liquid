@@ -1,10 +1,10 @@
 {% comment %}
   商品卡一键加购按钮（全站毛线 / 成品 / 工具通用）。行为由 assets/yarn-card-actions.js 负责。
-  - 单款式商品：点击直接 POST /cart/add.js（1 件），按钮变陶土「已加入」胶囊并飞入页头购物车。
+  - 单款式商品：点击直接 POST /cart/add.js（1 件），原位切换为同尺寸陶土实心圆钮 + 白色勾（不横向展开遮图）并飞入页头购物车。
   - 多款式商品（如多色毛线）：无 JS 时跳转详情页；有 JS 时打开页内轻量快速加购面板（选色/款式 + 数量），不代选色号。
   - placement: 'media' 时浮在照片右下角（与右上收藏爱心成对）；售罄或未定价时不显示在照片上以保持画面干净。
   - 默认（内联，如 Rise card-product）：保留在价格旁，售罄显示禁用按钮。
-  - 图标与页头购物车共用 icon-cart-empty.svg，叠加细线 + 徽章明确表达「一键加购」。
+  - 图标与页头购物车共用 icon-cart-empty.svg，并在袋身居中内嵌细线 `+` 表达「一键加购」。
   参数：cart_product (Product), cart_url (可选), target_variant (可选), placement ('media' | blank)。
 {% endcomment %}
 {%- liquid
@@ -32,7 +32,7 @@
   endif
 -%}
 {%- if eff_price > 0 -%}
-  {%- capture cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}</span><span class="yx-card-cart__plus" aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg></span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
+  {%- capture cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}<svg class="yx-card-cart__plus" viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg></span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
   {%- if eff_available == false -%}
     {%- unless placement == 'media' -%}
       <button class="{{ cart_classes }}" type="button" disabled aria-label="{{ 'yarn_project.card_sold_out' | t }}">{{ cart_icon }}</button>

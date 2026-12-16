@@ -88,12 +88,12 @@
 .yd-search__kits .yarn-favorite.yx-card-fav { top: 4px; right: 4px; width: 32px; height: 32px; }
 .yd-search__kits .yarn-favorite.yx-card-fav::before { content: ''; position: absolute; inset: -6px; }
 .yd-search__kits .yarn-favorite.yx-card-fav svg { width: 17px; height: 17px; }
-.yd-search__kits .yx-card-cart--media { right: 4px; bottom: 4px; min-width: 32px; height: 32px; padding: 0 7px; }
+.yd-search__kits .yx-card-cart--media { right: 4px; bottom: 4px; width: 32px; min-width: 32px; height: 32px; padding: 0; }
 .yd-search__kits .yx-card-cart--media::before { content: ''; position: absolute; inset: -6px; }
-.yd-search__kits .yx-card-cart--media .yx-card-cart__bag svg { width: 17px; height: 17px; }
-.yd-search__kits .yx-card-cart--media .yx-card-cart__plus { width: 13px; height: 13px; }
-.yd-search__kits .yx-card-cart--media[data-state='added'] { padding-inline: 7px; }
-.yd-search__kits .yx-card-cart--media[data-state='added'] .yx-card-cart__text { display: none; }
+.yd-search__kits .yx-card-cart--media .yx-card-cart__bag { width: 17px; height: 17px; }
+.yd-search__kits .yx-card-cart--media .yx-card-cart__bag > svg:first-child { width: 17px; height: 17px; }
+.yd-search__kits .yx-card-cart--media .yx-card-cart__plus { width: 7px; height: 7px; }
+.yd-search__kits .yx-card-cart--media .yx-card-cart__check { width: 16px; height: 16px; }
 
 .yd-search__note { margin: 0; padding: var(--yarn-space-3) 14px; border-radius: var(--yarn-card-radius); background: var(--yarn-bg-warm); color: var(--yarn-text-secondary); font-size: var(--yarn-fs-13); line-height: 1.6; }
 
@@ -164,7 +164,7 @@
   .yd-search__kits .yx-project-pick__title { font-size: var(--yarn-fs-18); }
   .yd-search__kits .yarn-favorite.yx-card-fav { top: 6px; right: 6px; width: 36px; height: 36px; }
   .yd-search__kits .yarn-favorite.yx-card-fav::before { inset: -4px; }
-  .yd-search__kits .yx-card-cart--media { right: 6px; bottom: 6px; min-width: 36px; height: 36px; padding: 0 8px; }
+  .yd-search__kits .yx-card-cart--media { right: 6px; bottom: 6px; width: 36px; min-width: 36px; height: 36px; padding: 0; }
   .yd-search__kits .yx-card-cart--media::before { inset: -4px; }
   .yd-search__note { padding: var(--yarn-space-4) 20px; font-size: var(--yarn-fs-14); }
   .yd-search__empty h2, .yd-search__error h2 { font-size: var(--yarn-fs-24); }

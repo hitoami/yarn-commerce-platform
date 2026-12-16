@@ -115,7 +115,7 @@
     endif
   -%}
   {%- if cw_ready_count > 0 -%}
-    {%- capture kit_cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}</span><span class="yx-card-cart__plus" aria-hidden="true"><svg viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg></span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
+    {%- capture kit_cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}<svg class="yx-card-cart__plus" viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg></span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
     {%- if cw_total == 1 -%}
       <button
         class="yx-card-cart yx-card-cart--media"

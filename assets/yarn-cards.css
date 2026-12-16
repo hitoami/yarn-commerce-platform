@@ -247,13 +247,14 @@
 
 .yarn-favorite.yx-card-fav {
   top: 8px; right: 8px; z-index: 2;
-  width: var(--yarn-touch); height: var(--yarn-touch); padding: 0;
+  width: 40px; height: 40px; padding: 0;
   border: 1px solid var(--yarn-border-subtle);
   background: var(--yarn-bg-surface); color: var(--yarn-text-primary);
   box-shadow: 0 2px 8px var(--yarn-shadow-soft);
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms ease, color 200ms ease, border-color 200ms ease;
 }
-.yarn-favorite.yx-card-fav svg { width: 20px; height: 20px; overflow: visible; fill: transparent; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; transition: fill 220ms ease, stroke 220ms ease; }
+.yarn-favorite.yx-card-fav::before { content: ''; position: absolute; inset: -2px; }
+.yarn-favorite.yx-card-fav svg { width: 19px; height: 19px; overflow: visible; fill: transparent; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; transition: fill 220ms ease, stroke 220ms ease; }
 .yarn-favorite.yx-card-fav::after {
   content: ''; position: absolute; inset: 0; border-radius: inherit;
   border: 2px solid var(--yarn-accent); opacity: 0; transform: scale(0.6); pointer-events: none;
@@ -267,27 +268,25 @@
 .yx-card-cart {
   position: relative; z-index: 2; flex: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-width: var(--yarn-touch); height: var(--yarn-touch); padding: 0 11px;
+  min-width: 40px; height: 40px; padding: 0 10px;
   border: 1px solid var(--yarn-cta-border); border-radius: var(--yarn-radius-pill);
   background: var(--yarn-cta-bg); color: var(--yarn-text-on-cta);
   font: inherit; font-size: var(--yarn-fs-14); font-weight: 500; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer;
   transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 260ms ease;
 }
+.yx-card-cart::before { content: ''; position: absolute; inset: -2px; }
 .yx-card-cart--media {
   position: absolute; right: 8px; bottom: 8px; z-index: 2;
-  box-shadow: 0 3px 10px var(--yarn-shadow-soft);
+  width: 40px; min-width: 40px; height: 40px; padding: 0;
+  box-shadow: 0 2px 8px var(--yarn-shadow-soft);
 }
-.yx-card-cart svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.yx-card-cart__bag { display: inline-flex; }
-.yx-card-cart__bag svg { width: 21px; height: 21px; }
-.yx-card-cart__plus {
-  position: absolute; top: -2px; right: -2px;
-  display: grid; place-items: center; width: 16px; height: 16px;
-  border: 1.5px solid var(--yarn-bg-surface); border-radius: 50%;
-  background: var(--yarn-accent); color: var(--yarn-text-on-action);
-  pointer-events: none; transition: transform 200ms ease, opacity 180ms ease;
+.yx-card-cart svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.yx-card-cart__bag { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; }
+.yx-card-cart__bag > svg:first-child { width: 21px; height: 21px; }
+.yx-card-cart .yx-card-cart__plus {
+  position: absolute; left: 50%; top: 60%; transform: translate(-50%, -50%);
+  width: 8px; height: 8px; stroke-width: 2.2; pointer-events: none;
 }
-.yx-card-cart__plus svg { width: 9px; height: 9px; stroke-width: 2.4; }
 .yx-card-cart__check { display: none; }
 .yx-card-cart__text { display: none; }
 .yx-card-cart:active:not(:disabled) { transform: scale(0.92); }
@@ -297,10 +296,11 @@
 .yx-card-cart[data-state='loading'] { cursor: progress; }
 .yx-card-cart[data-state='loading'] .yx-card-cart__bag { animation: yx-bag-bob 700ms ease-in-out infinite; }
 .yx-card-cart[data-state='added'] { border-color: var(--yarn-accent); background: var(--yarn-accent); color: var(--yarn-text-on-action); padding-inline: 12px 14px; }
-.yx-card-cart[data-state='added'] .yx-card-cart__bag,
-.yx-card-cart[data-state='added'] .yx-card-cart__plus { display: none; }
-.yx-card-cart[data-state='added'] .yx-card-cart__check { display: block; stroke-width: 2.2; stroke-dasharray: 20; animation: yx-check-draw 420ms 80ms cubic-bezier(0.16, 1, 0.3, 1) both; }
-.yx-card-cart[data-state='added'] .yx-card-cart__text { display: inline; animation: yx-fade-in 300ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.yx-card-cart--media[data-state='added'] { padding: 0; animation: yx-added-pop 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+.yx-card-cart--media[data-state='added'] .yx-card-cart__text { display: none; }
+.yx-card-cart[data-state='added'] .yx-card-cart__bag { display: none; }
+.yx-card-cart[data-state='added'] .yx-card-cart__check { display: block; stroke-width: 2.3; stroke-dasharray: 20; animation: yx-check-draw 380ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.yx-card-cart:not(.yx-card-cart--media)[data-state='added'] .yx-card-cart__text { display: inline; animation: yx-fade-in 300ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .yx-card-cart[data-state='error'] { animation: yx-shake 380ms ease; }
 
 .yx-cart-dot {
@@ -323,12 +323,12 @@
 .yx-product-card--row .yarn-favorite.yx-card-fav { top: 4px; right: 4px; width: 32px; height: 32px; }
 .yx-product-card--row .yarn-favorite.yx-card-fav::before { content: ''; position: absolute; inset: -6px; }
 .yx-product-card--row .yarn-favorite.yx-card-fav svg { width: 17px; height: 17px; }
-.yx-product-card--row .yx-card-cart--media { right: 4px; bottom: 4px; min-width: 32px; height: 32px; padding: 0 7px; }
+.yx-product-card--row .yx-card-cart--media { right: 4px; bottom: 4px; width: 32px; min-width: 32px; height: 32px; padding: 0; }
 .yx-product-card--row .yx-card-cart--media::before { content: ''; position: absolute; inset: -6px; }
-.yx-product-card--row .yx-card-cart--media .yx-card-cart__bag svg { width: 17px; height: 17px; }
-.yx-product-card--row .yx-card-cart--media .yx-card-cart__plus { width: 13px; height: 13px; }
-.yx-product-card--row .yx-card-cart--media[data-state='added'] { padding-inline: 7px; }
-.yx-product-card--row .yx-card-cart--media[data-state='added'] .yx-card-cart__text { display: none; }
+.yx-product-card--row .yx-card-cart--media .yx-card-cart__bag { width: 17px; height: 17px; }
+.yx-product-card--row .yx-card-cart--media .yx-card-cart__bag > svg:first-child { width: 17px; height: 17px; }
+.yx-product-card--row .yx-card-cart--media .yx-card-cart__plus { width: 7px; height: 7px; }
+.yx-product-card--row .yx-card-cart--media .yx-card-cart__check { width: 16px; height: 16px; }
 /* #161 The same actions on every product card: Rise's native card (related products, collection grid,
    complementary products) puts the cart beside the price; the discovery card floats it at the bottom right,
    outside its card-wide link. */
@@ -365,6 +365,7 @@
   .yx-card-cart[data-state='added'] .yx-card-cart__text { display: none; }
 }
 @keyframes yx-heart-pop { 0% { transform: scale(1); } 25% { transform: scale(0.72); } 60% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes yx-added-pop { 0% { transform: scale(0.86); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes yx-ring { 0% { opacity: 0.55; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.55); } }
 @keyframes yx-bag-tilt { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(-12deg); } 70% { transform: rotate(6deg); } }
 @keyframes yx-bag-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
@@ -377,19 +378,20 @@
   .yx-product-card:hover .yx-product-card__media img,
   .yx-project-pick:hover .yx-project-pick__media img { transform: none; }
   .yarn-favorite.yx-card-fav.is-popping svg, .yarn-favorite.yx-card-fav.is-popping::after,
-  .yx-card-cart *, .yx-card-cart[data-state='error'], #cart-icon-bubble.is-bumping *, [data-favorites-header].is-bumping * { animation: none !important; }
+  .yx-card-cart *, .yx-card-cart[data-state='added'], .yx-card-cart[data-state='error'], #cart-icon-bubble.is-bumping *, [data-favorites-header].is-bumping * { animation: none !important; }
 }
 @media (max-width: 749px) {
-  /* 手机 2 列卡片：右上收藏与右下加购视觉成对（38px 圆钮），通过 ::before 外扩保持 44px 触控面积。 */
-  .yarn-favorite.yx-card-fav { top: 6px; right: 6px; width: 38px; height: 38px; }
-  .yarn-favorite.yx-card-fav::before { content: ''; position: absolute; inset: -3px; }
-  .yarn-favorite.yx-card-fav svg { width: 18px; height: 18px; }
-  .yx-card-cart { min-width: 38px; height: 38px; padding-inline: 8px; font-size: var(--yarn-fs-13); }
-  .yx-card-cart--media { right: 6px; bottom: 6px; }
-  .yx-card-cart::before { content: ''; position: absolute; inset: -3px; }
-  .yx-card-cart__bag svg { width: 19px; height: 19px; }
-  .yx-card-cart__plus { width: 14px; height: 14px; }
-  .yx-card-cart__plus svg { width: 8px; height: 8px; }
+  /* 手机 2 列卡片：右上收藏与右下加购视觉成对（36px 精致圆钮），通过 ::before 外扩保持 44px 触控面积。 */
+  .yarn-favorite.yx-card-fav { top: 6px; right: 6px; width: 36px; height: 36px; }
+  .yarn-favorite.yx-card-fav::before { inset: -4px; }
+  .yarn-favorite.yx-card-fav svg { width: 17px; height: 17px; }
+  .yx-card-cart { min-width: 36px; height: 36px; padding-inline: 8px; font-size: var(--yarn-fs-13); }
+  .yx-card-cart::before { inset: -4px; }
+  .yx-card-cart--media { right: 6px; bottom: 6px; width: 36px; min-width: 36px; height: 36px; padding: 0; }
+  .yx-card-cart__bag { width: 19px; height: 19px; }
+  .yx-card-cart__bag > svg:first-child { width: 19px; height: 19px; }
+  .yx-card-cart .yx-card-cart__plus { width: 7px; height: 7px; }
+  .yx-card-cart .yx-card-cart__check { width: 17px; height: 17px; }
 }
 
 /* 全站卡片快速加购弹层（多款式毛线 / 多配色材料包）：手机底部抽屉，桌面居中暖纸卡。 */
