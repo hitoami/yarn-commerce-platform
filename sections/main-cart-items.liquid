@@ -84,9 +84,16 @@
 
               <tbody>
                 {%- for item in cart.items -%}
+                  {%- capture localized_cart_title -%}{%- render 'yarn-product-title', product: item.product -%}{%- endcapture -%}
                   <tr
                     class="cart-item {% if item.parent_relationship.parent != null %}cart-item__nested-line{% endif %}"
                     id="CartItem-{{ item.index | plus: 1 }}"
+                    data-item-variant-id="{{ item.variant_id }}"
+                    data-item-quantity="{{ item.quantity }}"
+                    data-item-title="{{ localized_cart_title | strip | escape }}"
+                    {% if item.properties.size > 0 %}
+                      data-item-properties="{{ item.properties | json | escape }}"
+                    {% endif %}
                     {% if item.parent_relationship.parent != null %}
                       aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
                     {% endif %}
@@ -114,7 +121,6 @@
                         <p class="caption-with-letter-spacing">{{ item.product.vendor }}</p>
                       {%- endif -%}
 
-                      {%- capture localized_cart_title -%}{%- render 'yarn-product-title', product: item.product -%}{%- endcapture -%}
                       <div class="cart-item__title">
                         <a href="{{ item.url }}" class="cart-item__name h4 break">{{ localized_cart_title | strip | escape }}</a>
                         {%- assign cart_disclosure_modal_id = 'CartDisclosureModal-cart-' | append: item.key | replace: ':', '-' -%}
@@ -485,6 +491,13 @@
     </form>
   </div>
 </cart-items>
+<div class="yarn-cart-undo yarn-cart-undo--page" data-yarn-cart-undo="page" hidden>
+  <span class="yarn-cart-undo__text" data-yarn-cart-undo-text tabindex="-1"></span>
+  <button type="button" class="yarn-cart-undo__btn" data-yarn-cart-undo-btn>{{ 'yarn_cart.undo_remove' | t }}</button>
+</div>
+<span class="visually-hidden" role="status" aria-live="polite" data-yarn-cart-undo-live="page"></span>
+<span hidden data-yarn-cart-undo-tpl="page">{{ 'yarn_cart.removed_notice' | t: title: '__TITLE__' }}</span>
+<span hidden data-yarn-cart-undo-err="page">{{ 'yarn_cart.undo_error' | t }}</span>
 
 {% schema %}
 {

@@ -88,6 +88,21 @@ test('mobile cart drawer only scrolls vertically (Issue 297)', () => {
   assert.match(yarnCartCss, /\.cart-drawer cart-drawer-items, \.cart-drawer \.drawer__inner\s*\{\s*overflow-x:\s*clip/);
 });
 
+test('removed cart items mount undo toast inside #CartDrawer modal dialog with permanent live region and focus scroll margin', () => {
+  const mainCartItems = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  const cartJs = fs.readFileSync('assets/cart.js', 'utf8');
+  assert.match(drawerLiquid, /id="CartDrawer"[\s\S]*?role="dialog"[\s\S]*?aria-modal="true"/);
+  assert.match(drawerLiquid, /data-item-variant-id="\{\{ item\.variant_id \}\}"[\s\S]*data-item-properties="\{\{ item\.properties \| json \| escape \}\}"/);
+  assert.match(drawerLiquid, /data-yarn-cart-undo="drawer"[\s\S]*data-yarn-cart-undo-btn[\s\S]*data-yarn-cart-undo-live="drawer"/);
+  assert.match(mainCartItems, /data-yarn-cart-undo="page"[\s\S]*data-yarn-cart-undo-btn[\s\S]*data-yarn-cart-undo-live="page"/);
+  assert.ok(mainCartItems.indexOf('data-yarn-cart-undo="page"') > mainCartItems.indexOf('</cart-items>'), '/cart undo toast must sit outside <cart-items class="... isolate"> so footer never covers it');
+  assert.ok(cartJs.indexOf('if (undoBtn)') < cartJs.indexOf('else if (focusTarget)'), 'undo focus must take priority over focusTarget on 1->0 minus removal');
+  assert.match(yarnCartCss, /\.cart-drawer \.cart-item__name\s*\{[^}]*scroll-margin-top:\s*88px;/);
+  assert.match(yarnCartCss, /#main-cart-items \.cart-item__name\s*\{\s*scroll-margin-top:\s*96px;\s*\}/);
+  assert.match(yarnCartCss, /\.yarn-cart-undo--page\s*\{[^}]*position:\s*fixed;/);
+});
+
 test('mobile /cart renders sticky checkout bar outside isolate footer and hides on desktop/empty', () => {
   const footerLiquid = fs.readFileSync('sections/main-cart-footer.liquid', 'utf8');
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
