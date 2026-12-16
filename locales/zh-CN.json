@@ -621,7 +621,7 @@
       "other": "预计总额 · {{ count }} 件商品"
     },
     "addr_collapsed_title": "粘贴整段日本地址自动填表",
-    "addr_collapsed_sub": "首次下单或需寄到新的日本地址时展开",
+    "addr_collapsed_sub": "首次下单或寄新日本地址时展开",
     "addr_expand_btn": "展开",
     "addr_collapse_btn": "收起"
   },

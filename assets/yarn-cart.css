@@ -107,6 +107,7 @@
   background: var(--yarn-bg-band);
   text-align: left;
 }
+.yarn-addr-card--drawer { margin-bottom: var(--yarn-space-4); }
 .yarn-addr-card [hidden] { display: none; }
 .yarn-addr-card__saved {
   display: grid;
