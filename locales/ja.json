@@ -329,7 +329,7 @@
       "update": "アップデート",
       "login": {
         "title": "アカウントをお持ちですか?",
-        "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">ログイン</a>することで、チェックアウトがスピーディーに行えます。"
+        "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">ログイン</a>することで、チェックアウトが<span class=\"nowrap\">スピーディーに</span>行えます。"
       },
       "estimated_total": "見積もり合計",
       "new_estimated_total": "新たな推定総額",

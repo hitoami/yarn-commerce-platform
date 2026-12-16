@@ -113,6 +113,25 @@ test('mobile /cart renders sticky checkout bar outside isolate footer and hides 
   assert.match(yarnCartCss, /@media \(min-width: 750px\) \{\s*\.yarn-cart-sticky\s*\{\s*display:\s*none;\s*\}\s*\}/);
 });
 
+test('cart polish enforces 44px link touch targets, Japanese phrase wrapping, palt kerning, old-price muted color, and unified zh shipping copy', () => {
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  const cartMobileBlock = yarnCartCss.match(/@media \(max-width: 749px\) \{([\s\S]*?)\n\}/)?.[1] || '';
+  const zhLocale = fs.readFileSync('locales/zh-CN.json', 'utf8');
+  const jaLocale = fs.readFileSync('locales/ja.json', 'utf8');
+  const headerGroup = fs.readFileSync('sections/header-group.json', 'utf8');
+  assert.match(yarnCartCss, /cart-items \.title-wrapper-with-link a\s*\{[^}]*min-height:\s*var\(--yarn-touch\);/);
+  assert.match(yarnCartCss, /\.cart__login-paragraph\s*\{[^}]*line-break:\s*strict;[^}]*word-break:\s*auto-phrase;/);
+  assert.match(yarnCartCss, /\.cart__login-paragraph \.nowrap\s*\{\s*white-space:\s*nowrap;\s*\}/);
+  assert.match(jaLocale, /<span class=\\"nowrap\\">スピーディーに<\/span>/);
+  assert.match(yarnCartCss, /\.cart-drawer \.totals__total,\s*#main-cart-footer \.totals__total,\s*\.yarn-cart-sticky__label\s*\{\s*font-feature-settings:\s*'palt' 1;\s*\}/);
+  assert.match(yarnCartCss, /\.cart-item__totals \.cart-item__old-price\s*\{\s*color:\s*var\(--yarn-text-muted\);\s*opacity:\s*1;\s*\}/);
+  assert.match(cartMobileBlock, /#main-cart-footer \.totals\s*\{\s*justify-content:\s*space-between;\s*\}/);
+  assert.match(cartMobileBlock, /#main-cart-footer \.tax-note\s*\{[^}]*text-align:\s*left;[^}]*line-break:\s*strict;/);
+  assert.match(cartMobileBlock, /#MainContent:has\(cart-items\.is-empty\) \.yarn-cart-undo--page\s*\{/);
+  assert.doesNotMatch(zhLocale, /免邮/);
+  assert.doesNotMatch(headerGroup, /免邮/);
+});
+
 test('desktop /cart wraps the item table (not #main-cart-items itself) in the padded white card', () => {
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   const itemsSection = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
