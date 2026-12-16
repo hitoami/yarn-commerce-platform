@@ -1,8 +1,8 @@
 {% comment %}
   商品卡(卡片家族):无框卡片,照片即卡片。图片优先读 metafield yarn.card_image(运营上传的场景图),无则用主图;
   信息行显示品类与真实颜色数;规格行由 yarn.ball_weight_g / ball_length_m 按三语自动拼装;
-  原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏按钮浮在照片右上角(#153)。
-  卡片主体不再挂底部圆形购物袋按钮（2026-12-15 方案 A：手工成品卡与毛线卡结构完全统一，进详情查看尺寸与实拍后再加购；收藏页仍由 yarn-card-buy 提供数量与加购行）。
+  原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏爱心浮在照片右上角、一键加购按钮浮在照片右下角(单款式直接加购,多款式打开页内快速选色加购面板;售罄/未定价不显示加购按钮)。
+  收藏页仍由 yarn-card-buy 在卡片下方提供数量步进器与加购行。
   show_discount:在图片左上角显示真实折扣比例(只在有划线价时)。
   target_variant(可选,#428):指定展示与跳转的具体款式(如单色号打折);传入时优先使用该款式的图片、价格、划线原价、库存状态与直达链接(?variant=)。
   beginner:由调用方按 beginner-picks 集合传入 true 时显示「新手友好」小徽章,正文仍显示正常规格行。
@@ -98,6 +98,7 @@
       </div>
     {%- endif -%}
     {%- render 'yarn-favorite-button', entity_type: 'product', entity_id: card_product.id, entity_title: card_product.title, modifier: 'yx-card-fav' -%}
+    {%- render 'yarn-card-cart', cart_product: card_product, cart_url: card_url, target_variant: target_variant, placement: 'media' -%}
   </div>
   <div class="yx-product-card__body">
     <div class="yx-product-card__head">
