@@ -94,3 +94,98 @@
     } finally { clearTimeout(timeout); }
   });
 })();
+
+/* Mobile /cart sticky checkout bar: mirrors live #main-cart-footer totals,
+ * shows only while the native .cart__ctas block is still below the viewport
+ * (never flashing on short carts, never covering footer after scrolling past,
+ * and hiding while typing in inputs), and forwards clicks to #checkout. */
+(() => {
+  if (window.yarnCartStickyBar) return;
+  const sticky = document.querySelector?.('[data-yarn-cart-sticky]');
+  const footer = document.getElementById?.('main-cart-footer');
+  if (!sticky || !footer) return;
+  window.yarnCartStickyBar = true;
+
+  const mql = typeof window.matchMedia === 'function' ? window.matchMedia('(max-width: 749px)') : null;
+  let ctaBelow = null;
+  let fieldFocused = false;
+  const isField = (el) => Boolean(el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || ''));
+
+  const sync = () => {
+    const liveSticky = footer.querySelector('[data-yarn-cart-sticky]') || sticky;
+    const labelEl = liveSticky.querySelector('[data-yarn-cart-sticky-label]');
+    const totalEl = liveSticky.querySelector('[data-yarn-cart-sticky-total]');
+    const stickyBtn = liveSticky.querySelector('[data-yarn-cart-sticky-checkout]');
+    const isEmpty = footer.classList.contains('is-empty');
+    const isMobile = mql ? mql.matches : true;
+    const srcLabel = footer.querySelector('.totals__total');
+    const srcTotal = footer.querySelector('.totals__total-value');
+    const nativeBtn = document.getElementById('checkout');
+    const nextLabel = srcLabel ? srcLabel.textContent.trim() : '';
+    const nextTotal = srcTotal ? srcTotal.textContent.trim() : '';
+    if (labelEl && srcLabel && labelEl.textContent !== nextLabel) labelEl.textContent = nextLabel;
+    if (totalEl && srcTotal && totalEl.textContent !== nextTotal) totalEl.textContent = nextTotal;
+    if (stickyBtn) {
+      stickyBtn.disabled = Boolean(isEmpty || nativeBtn?.disabled);
+    }
+    const shouldShow = isMobile && !isEmpty && !fieldFocused && ctaBelow === true;
+    liveSticky.hidden = isEmpty || !isMobile;
+    liveSticky.dataset.visible = shouldShow ? 'true' : 'false';
+  };
+
+  footer.addEventListener?.('click', (event) => {
+    if (!event.target?.closest?.('[data-yarn-cart-sticky-checkout]')) return;
+    const nativeBtn = document.getElementById('checkout');
+    if (nativeBtn && !nativeBtn.disabled) nativeBtn.click();
+  });
+
+  document.addEventListener('focusin', (event) => {
+    const next = isField(event.target);
+    if (next !== fieldFocused) {
+      fieldFocused = next;
+      sync();
+    }
+  });
+  document.addEventListener('focusout', () => {
+    if (!fieldFocused) return;
+    setTimeout(() => {
+      const next = isField(document.activeElement);
+      if (next !== fieldFocused) {
+        fieldFocused = next;
+        sync();
+      }
+    }, 0);
+  });
+
+  if (typeof IntersectionObserver === 'function') {
+    const ctaTarget = footer.querySelector('.cart__ctas');
+    if (ctaTarget) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          ctaBelow = !entry.isIntersecting && (entry.boundingClientRect?.top ?? 1) > 0;
+          sync();
+        },
+        { threshold: 0.1 }
+      );
+      io.observe(ctaTarget);
+    }
+  }
+
+  if (typeof MutationObserver === 'function') {
+    const mo = new MutationObserver(sync);
+    mo.observe(footer, { attributes: true, attributeFilter: ['class'] });
+    const liveSummary = footer.querySelector('.js-contents');
+    if (liveSummary) mo.observe(liveSummary, { childList: true, subtree: true });
+    const nativeBtn = document.getElementById('checkout');
+    if (nativeBtn) mo.observe(nativeBtn, { attributes: true, attributeFilter: ['disabled'] });
+  }
+
+  if (mql) {
+    if (typeof mql.addEventListener === 'function') mql.addEventListener('change', sync);
+    else if (typeof mql.addListener === 'function') mql.addListener(sync);
+  }
+
+  sync();
+})();

@@ -88,6 +88,16 @@ test('mobile cart drawer only scrolls vertically (Issue 297)', () => {
   assert.match(yarnCartCss, /\.cart-drawer cart-drawer-items, \.cart-drawer \.drawer__inner\s*\{\s*overflow-x:\s*clip/);
 });
 
+test('mobile /cart renders sticky checkout bar outside isolate footer and hides on desktop/empty', () => {
+  const footerLiquid = fs.readFileSync('sections/main-cart-footer.liquid', 'utf8');
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  assert.match(footerLiquid, /yarn-cart\.js/);
+  assert.match(footerLiquid, /data-yarn-cart-sticky[\s\S]*data-yarn-cart-sticky-checkout/);
+  assert.ok(footerLiquid.indexOf('data-yarn-cart-sticky') > footerLiquid.indexOf('id="cart-errors"'), 'sticky bar sits outside .cart__footer.isolate');
+  assert.match(yarnCartCss, /\.yarn-cart-sticky\[hidden\],\s*#main-cart-footer\.is-empty \.yarn-cart-sticky\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(yarnCartCss, /@media \(min-width: 750px\) \{\s*\.yarn-cart-sticky\s*\{\s*display:\s*none;\s*\}\s*\}/);
+});
+
 test('desktop /cart wraps the item table (not #main-cart-items itself) in the padded white card', () => {
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   const itemsSection = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
