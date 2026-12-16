@@ -95,3 +95,62 @@ test('Instagram and LINE buttons use official color brand icons and IG yarn card
     assert.doesNotMatch(read(file), /yarn-ig-short-title/, `${file} uses full product.title`);
   }
 });
+
+test('IG LCP optimization: grid top-4 eager (index 0 high), reel stays lazy, hub merges loops, showcase CSS is async', async () => {
+  const { Liquid } = require('liquidjs');
+  const engine = new Liquid({
+    globals: {
+      settings: { social_instagram_link: 'https://www.instagram.com/hitoami_official/' },
+    },
+  });
+  engine.registerFilter('t', (key) => key);
+  engine.registerFilter('money', (v) => `¥${Math.round(Number(v) / 100)}`);
+  engine.registerFilter('strip_html', (v) => String(v || '').replace(/<[^>]*>/g, ''));
+  engine.registerFilter('inline_asset_content', () => '<svg></svg>');
+  engine.registerFilter('image_url', (img) => (typeof img === 'string' ? img : (img && img.src) || ''));
+  engine.registerFilter('image_tag', (url, ...args) => {
+    const attrs = args
+      .filter((a) => Array.isArray(a))
+      .map(([k, v]) => `${k}="${v}"`)
+      .join(' ');
+    return `<img src="${url}" ${attrs}>`;
+  });
+
+  const item = {
+    caption: { value: 'Test caption' },
+    ig_url: { value: 'https://www.instagram.com/p/abc/' },
+    cover: { value: { src: '/img/ig.jpg' } },
+    video: { value: null },
+    note: { value: '' },
+    products: { value: [] },
+  };
+  const cardTpl = read('snippets/yarn-ig-card.liquid');
+
+  const grid0 = await engine.parseAndRender(cardTpl, { item, source_type: 'metaobject', index: 0, variant: 'grid' });
+  assert.match(grid0, /loading="eager"/);
+  assert.match(grid0, /fetchpriority="high"/);
+
+  const grid3 = await engine.parseAndRender(cardTpl, { item, source_type: 'metaobject', index: 3, variant: 'grid' });
+  assert.match(grid3, /loading="eager"/);
+  assert.doesNotMatch(grid3, /fetchpriority="high"/);
+
+  const grid4 = await engine.parseAndRender(cardTpl, { item, source_type: 'metaobject', index: 4, variant: 'grid' });
+  assert.match(grid4, /loading="lazy"/);
+  assert.doesNotMatch(grid4, /fetchpriority="high"/);
+
+  const reel0 = await engine.parseAndRender(cardTpl, { item, source_type: 'metaobject', index: 0, variant: 'reel' });
+  assert.match(reel0, /loading="lazy"/);
+  assert.doesNotMatch(reel0, /fetchpriority="high"/);
+
+  const hub = read('sections/yarn-ig-hub.liquid');
+  assert.equal((hub.match(/for item in raw_items/g) || []).length, 2, 'single pass per source_type branch (metaobject + block fallback)');
+  assert.match(hub, /capture grid_cards_html/);
+  assert.match(hub, /\{\{\s*grid_cards_html\s*\}\}/);
+
+  const showcase = read('sections/yarn-ig-showcase.liquid');
+  assert.match(showcase, /href="\{\{\s*'yarn-ig\.css'\s*\|\s*asset_url\s*\}\}"\s+media="print"\s+onload="this\.media='all'"/);
+  assert.match(showcase, /<noscript>\{\{\s*'yarn-ig\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}<\/noscript>/);
+
+  const pdpIg = read('snippets/yarn-pdp-ig.liquid');
+  assert.match(pdpIg, /\{\{\s*'yarn-ig\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
+});
