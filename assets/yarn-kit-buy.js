@@ -191,10 +191,19 @@ class YarnKitPage extends HTMLElement {
       }
 
       const kitHandle = this.dataset.kitHandle || '';
+      const kitTitle = (this.dataset.kitTitle || '').trim();
+      const kitPropLabel = (this.dataset.kitPropLabel || '').trim();
+      const itemProperties = {};
+      if (kitHandle) {
+        itemProperties._kit = kitHandle;
+        if (kitPropLabel && kitTitle) {
+          itemProperties[kitPropLabel] = kitTitle;
+        }
+      }
       const payloadItems = rawItems.map((item) => ({
         id: Number(item.id),
         quantity: Number(item.quantity),
-        properties: kitHandle ? { _kit: kitHandle } : {},
+        properties: itemProperties,
       }));
       const body = { items: payloadItems };
       if (drawer && typeof drawer.getSectionsToRender === 'function') {

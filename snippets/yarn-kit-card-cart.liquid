@@ -122,6 +122,8 @@
         type="button"
         data-kit-card-add
         data-kit-handle="{{ kit_handle | escape }}"
+        data-kit-title="{{ kit_title | escape }}"
+        data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
         data-kit-items="{{ single_items_json | escape }}"
         data-state="idle"
         aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: kit_title | escape }}"
@@ -134,6 +136,7 @@
         href="{{ kit.system.url }}"
         data-kit-quick-add
         data-kit-handle="{{ kit_handle | escape }}"
+        data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
         data-quick-title="{{ kit_title | escape }}"
         data-quick-url="{{ kit.system.url | escape }}"
         {%- if cover_thumb != blank %} data-quick-image="{{ cover_thumb | escape }}"{% endif -%}

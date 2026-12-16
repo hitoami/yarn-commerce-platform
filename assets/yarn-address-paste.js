@@ -543,6 +543,8 @@
     const base = getCheckoutPath(cartUrl);
     if (!addr || !isValidJapaneseAddress(addr)) return base;
     const params = new URLSearchParams();
+    // Bypass Shop Pay automatic redirect when the customer explicitly entered a Japanese shipping address.
+    params.set('skip_shop_pay', 'true');
     params.set('checkout[shipping_address][country]', 'JP');
     const map = [
       ['last_name', addr.last_name],
@@ -679,6 +681,10 @@
     return widget.__addrSeqGuard;
   }
 
+  function defaultCollapsedState(widget) {
+    return widget.dataset.hasSavedAddr === '1' ? 'saved' : 'collapsed';
+  }
+
   function applyWidgetState(widget, state, addr) {
     const valid = isValidJapaneseAddress(addr);
     widget.dataset.addrState = state;
@@ -686,8 +692,14 @@
     const savedView = widget.querySelector('[data-addr-saved-view]');
     if (savedView) savedView.hidden = state !== 'saved';
 
+    const collapsedView = widget.querySelector('[data-addr-collapsed-view]');
+    if (collapsedView) collapsedView.hidden = state !== 'collapsed';
+
+    const expandBtn = widget.querySelector('[data-addr-expand]');
+    if (expandBtn) expandBtn.setAttribute('aria-expanded', state === 'collapsed' ? 'false' : 'true');
+
     const mainView = widget.querySelector('[data-addr-main-view]');
-    if (mainView) mainView.hidden = state === 'saved';
+    if (mainView) mainView.hidden = state === 'saved' || state === 'collapsed';
 
     const isReadyOrEdit = state === 'ready' || state === 'edit';
     const titleEmpty = widget.querySelector('[data-addr-title-empty]');
@@ -760,7 +772,7 @@
         }
       }
 
-      const currentState = widget.dataset.addrState || (widget.dataset.hasSavedAddr === '1' ? 'saved' : 'empty');
+      const currentState = widget.dataset.addrState || defaultCollapsedState(widget);
       let nextState = currentState;
       if (widget === sourceWidget && options.nextState) {
         nextState = options.nextState;
@@ -769,7 +781,7 @@
       } else if (widget === sourceWidget && currentState === 'edit') {
         nextState = 'edit';
       } else {
-        nextState = widget.dataset.hasSavedAddr === '1' ? 'saved' : 'empty';
+        nextState = defaultCollapsedState(widget);
       }
 
       applyWidgetState(widget, nextState, valid ? addr : null);
@@ -850,8 +862,7 @@
     if (!hasRawStoredEntry()) {
       updateLinkages(null);
       widgets.forEach((w) => {
-        const defaultState = w.dataset.hasSavedAddr === '1' ? 'saved' : 'empty';
-        applyWidgetState(w, defaultState, null);
+        applyWidgetState(w, defaultCollapsedState(w), null);
       });
       return;
     }
@@ -865,8 +876,7 @@
     if (!stored) {
       updateLinkages(null);
       widgets.forEach((w) => {
-        const defaultState = w.dataset.hasSavedAddr === '1' ? 'saved' : 'empty';
-        applyWidgetState(w, defaultState, null);
+        applyWidgetState(w, defaultCollapsedState(w), null);
       });
       return;
     }
@@ -929,7 +939,7 @@
       if (!input) return;
       const widget = input.closest('[data-yarn-addr-paste]');
       if (!widget || widget.dataset.addrState !== 'empty') return;
-      if (event.relatedTarget?.closest?.('[data-addr-paste-btn], [data-addr-use-saved], [data-addr-clear]')) return;
+      if (event.relatedTarget?.closest?.('[data-addr-paste-btn], [data-addr-use-saved], [data-addr-collapse], [data-addr-clear]')) return;
       if (input.value.trim()) {
         runParse(widget);
       }
@@ -986,6 +996,29 @@
         if (widget && typeof widget.scrollIntoView === 'function') {
           widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
+        return;
+      }
+
+      const expandBtn = event.target.closest?.('[data-addr-expand]');
+      if (expandBtn) {
+        const widget = expandBtn.closest('[data-yarn-addr-paste]');
+        if (!widget) return;
+        setStatus(widget, '');
+        applyWidgetState(widget, 'empty', null);
+        const input = widget.querySelector('[data-addr-input]');
+        if (input) input.focus();
+        return;
+      }
+
+      const collapseBtn = event.target.closest?.('[data-addr-collapse]');
+      if (collapseBtn) {
+        const widget = collapseBtn.closest('[data-yarn-addr-paste]');
+        if (!widget) return;
+        getWidgetGuard(widget).invalidate();
+        const input = widget.querySelector('[data-addr-input]');
+        if (input) input.value = '';
+        setStatus(widget, '');
+        syncAllWidgets({}, widget, cachedCartToken, { nextState: defaultCollapsedState(widget) });
         return;
       }
 
@@ -1075,10 +1108,10 @@
       // Intercept main Checkout button ONLY when a valid, cart-token-matched JP address is ready
       const checkoutBtn = event.target.closest?.('#checkout, #CartDrawer-Checkout');
       if (!checkoutBtn || checkoutBtn.disabled) return;
-      if (!cachedCartToken) return;
+      if (!cachedCartToken && !hasRawStoredEntry()) return;
       const container = checkoutBtn.closest('cart-drawer, #main-cart-footer') || document;
-      const stored = readStoredAddress(cachedCartToken);
-      if (!stored) return;
+      let stored = cachedCartToken ? readStoredAddress(cachedCartToken) : null;
+      if (!stored && !hasRawStoredEntry()) return;
 
       event.preventDefault();
       event.stopPropagation();
@@ -1087,6 +1120,13 @@
       checkoutBtn.setAttribute('aria-busy', 'true');
 
       try {
+        if (!stored) {
+          const token = await resolveCartToken(false);
+          stored = readStoredAddress(token);
+          if (!stored) {
+            throw new Error('no-valid-stored-address');
+          }
+        }
         // Flush pending debounced quantity updates (keyed by line key to avoid row shift) and cart note before redirect
         const form = checkoutBtn.form;
         const payload = {};
