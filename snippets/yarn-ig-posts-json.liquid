@@ -127,7 +127,7 @@
                 assign p_price = 'yarn_project.kit_not_on_sale' | t
               elsif p_single_prod.price_varies and p_min_price > 0
                 assign p_min_money = p_min_price | money | strip_html
-                assign p_price = 'products.product.price.from_price_html' | t: price: p_min_money | strip_html
+                assign p_price = 'yarn_project.kit_price_from' | t: price: p_min_money
               else
                 assign p_price = p_variant_price | money | strip_html
               endif
@@ -161,7 +161,7 @@
                 assign p_price = 'yarn_project.kit_not_on_sale' | t
               elsif prod.price_varies and p_min_price > 0
                 assign p_min_money = p_min_price | money | strip_html
-                assign p_price = 'products.product.price.from_price_html' | t: price: p_min_money | strip_html
+                assign p_price = 'yarn_project.kit_price_from' | t: price: p_min_money
               else
                 assign p_price = p_variant_price | money | strip_html
               endif

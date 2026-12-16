@@ -442,13 +442,16 @@ test('[PDP-4] yarn PDP restores muted smaller strikethrough compare-at price hie
   assert.match(saleRuleMatch[1], /color:\s*var\(--yarn-text-muted\)/);
 });
 
-test('[PDP-5] yarn-ig-posts-json renders variant-consistent and from_price_html prices across metaobject and block modes', async () => {
+test('[PDP-5] yarn-ig-posts-json renders variant-consistent and yarn_project.kit_price_from prices across metaobject and block modes', async () => {
   const template = read('snippets/yarn-ig-posts-json.liquid');
+  assert.doesNotMatch(template, /from_price_html/, 'must use yarn_project.kit_price_from rather than machine-translated from_price_html');
+  assert.equal([...template.matchAll(/'yarn_project\.kit_price_from'\s*\|\s*t:\s*price:\s*p_min_money/g)].length, 2);
+
   const engine = new Liquid({ root: ['snippets'], extname: '.liquid' });
   engine.registerFilter('t', (key, ...args) => {
     const params = Object.fromEntries(args.filter((a) => Array.isArray(a)));
-    if (key === 'products.product.price.from_price_html') return `${params.price}から`;
-    if (key === 'yarn_project.kit_not_on_sale') return '準備中';
+    if (key === 'yarn_project.kit_price_from') return `${params.price} 起`;
+    if (key === 'yarn_project.kit_not_on_sale') return '暂未开售';
     return key;
   });
   engine.registerFilter('money', (cents) => `¥${Math.round(Number(cents) / 100).toLocaleString('en-US')}`);
@@ -517,8 +520,8 @@ test('[PDP-5] yarn-ig-posts-json renders variant-consistent and from_price_html 
     ],
   });
   assert.equal(metaItems[0].products[0].price, '¥1,200');
-  assert.equal(metaItems[0].products[1].price, '¥680から');
-  assert.equal(metaItems[0].products[2].price, '準備中');
+  assert.equal(metaItems[0].products[1].price, '¥680 起');
+  assert.equal(metaItems[0].products[2].price, '暂未开售');
 
   // Block mode matches metaobject mode
   const blockItems = await renderJson({
@@ -548,7 +551,7 @@ test('[PDP-5] yarn-ig-posts-json renders variant-consistent and from_price_html 
       },
     ],
   });
-  assert.equal(blockItems[0].products[0].price, '¥700から');
+  assert.equal(blockItems[0].products[0].price, '¥700 起');
 });
 
 test('[PDP-6] sticky bar markup uses button chip, 96px swatch width, sunken fallback, and SSR OOS disabled steppers', () => {
@@ -588,6 +591,10 @@ test('[PDP-7] tablet stacks quantity/CTA full-width below 990px, and desktop kee
   assert.match(
     ctxCss,
     /product-info\.yarn-product-page \.product__media-wrapper\.product__media-wrapper--sticky\s*\{[^}]*position:\s*sticky;[^}]*top:\s*calc\(var\(--header-height,\s*84px\)\s*\+\s*16px\);/
+  );
+  assert.match(
+    ctxCss,
+    /body:has\(\.section-header\.shopify-section-header-hidden\) product-info\.yarn-product-page \.product__media-wrapper\.product__media-wrapper--sticky/
   );
 });
 
