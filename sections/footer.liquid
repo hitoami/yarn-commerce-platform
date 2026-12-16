@@ -300,6 +300,8 @@
                   {%- if block.settings.menu != blank -%}
                     <ul class="yarn-footer__list list-unstyled" role="list">
                       {%- for link in block.settings.menu.links -%}
+                        {%- if link.type == 'page_link' and link.object.handle == 'season' -%}{%- continue -%}{%- endif -%}
+                        {%- if link.url contains '/pages/season' -%}{%- continue -%}{%- endif -%}
                         <li>
                           <a
                             href="{{ link.url }}"

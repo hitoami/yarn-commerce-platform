@@ -67,6 +67,8 @@
             <p class="yarn-drawer-heading">{{ 'sections.header.drawer_shop' | t }}</p>
             <ul class="menu-drawer__menu has-submenu list-menu" role="list">
               {%- for link in navigation_menu.links -%}
+                {%- if link.type == 'page_link' and link.object.handle == 'season' -%}{%- continue -%}{%- endif -%}
+                {%- if link.url contains '/pages/season' -%}{%- continue -%}{%- endif -%}
                 <li>
                   {%- if link.links != blank -%}
                     <details id="Details-yarn-menu-drawer-item-{{ forloop.index }}">

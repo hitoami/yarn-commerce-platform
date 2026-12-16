@@ -1,11 +1,16 @@
 {% comment %}
-  材料包列表页（page.kits，单一库存 knit_kit Metaobject）：默认读全部已发布 knit_kit（可在右侧手动选排顺序），复用首页同一张卡。
+  材料包列表页（page.kits，单一库存 knit_kit Metaobject）：
+  与毛线分类、想织什么、手织成品共享同一套暖色波浪页头、居中面包屑与标题、1:1 商品卡栅格与收藏按钮，
+  顶部 3 条核心说明在桌面与手机统一以轻一行横向胶囊带展示。
   三语文案经 yarn-setting-text 取：纯键名为日文默认，_zh/_en 为中英设置。
 {% endcomment %}
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
+{{ 'yarn-filter-bar.css' | asset_url | stylesheet_tag }}
+{{ 'yarn-collection-browse.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-kit.css' | asset_url | stylesheet_tag }}
 {%- capture kl_heading -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'heading' -%}{%- endcapture -%}
 {%- capture kl_note -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'note' -%}{%- endcapture -%}
+{%- assign kl_title = kl_heading | strip | default: page.title -%}
 {%- assign kl_kits = section.settings.kits -%}
 {%- if kl_kits == blank or kl_kits.count == 0 -%}
   {%- assign kl_kits = shop.metaobjects.knit_kit.values -%}
@@ -20,25 +25,54 @@
     {%- if kit.video_url.value == blank -%}{%- assign kl_video_all = false -%}{%- endif -%}
     {%- assign kl_eager = false -%}{%- if kl_shown <= 4 -%}{%- assign kl_eager = true -%}{%- endif -%}
     {%- assign kl_priority = false -%}{%- if kl_shown <= 2 -%}{%- assign kl_priority = true -%}{%- endif -%}
-    {%- render 'yarn-project-pick-card', kit: kit, eager: kl_eager, priority: kl_priority -%}
+    {%- assign kl_kit_title = kit.title.value | append: '' | strip -%}
+    <div class="yk-list__card">
+      {%- render 'yarn-project-pick-card', kit: kit, eager: kl_eager, priority: kl_priority -%}
+      {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit.system.id, entity_title: kl_kit_title, modifier: 'yx-card-fav' -%}
+    </div>
   {%- endfor -%}
   {%- if kl_shown == 0 -%}{%- assign kl_video_all = false -%}{%- endif -%}
 {%- endcapture -%}
 <section class="yk-list{% if kl_video_all %} yk-list--tutorial-all{% endif %}">
-  <header class="yk-list__head">
-    <h1 class="yk-title">{{ kl_heading | default: page.title | escape }}</h1>
-    {%- if kl_note != blank -%}<p class="yk-summary">{{ kl_note | escape }}</p>{%- endif -%}
-    <ul class="yk-check yk-list__checks">
-      <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_list_check_balls' | t }}</span></li>
-      {%- if kl_video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
-      <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
-    </ul>
-  </header>
-  {%- if kl_cards contains 'yx-project-pick' -%}
-    <div class="yx-project-picks yk-list__grid">{{ kl_cards }}</div>
-  {%- else -%}
-    <p class="yk-note">{{ 'yarn_project.kit_list_empty' | t }}</p>
-  {%- endif -%}
+  <div class="yfb-wave-head">
+    <div class="yfb-wave-head__inner">
+      <nav class="ycb-crumbs" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
+        <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ kl_title | escape }}</span>
+      </nav>
+      <header class="ycb-head yk-list__head">
+        <h1 class="ycb-head__title">{{ kl_title | escape }}</h1>
+        {%- if kl_note != blank -%}<p class="ycb-head__intro">{{ kl_note | escape }}</p>{%- endif -%}
+        <ul class="yk-check yk-list__checks" role="list">
+          <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_list_check_balls' | t }}</span></li>
+          {%- if kl_video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
+          <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
+        </ul>
+      </header>
+      {%- if kl_shown > 0 -%}
+        <div class="yfb ycb-bar">
+          <div class="yfb__bar yfb__bar--no-filters">
+            <div class="yfb__meta">
+              <p class="yfb__count" role="status">{{ 'yarn_collection.count_all' | t: n: kl_shown }} · {{ 'yarn_collection.tax_included' | t }}</p>
+            </div>
+          </div>
+        </div>
+      {%- endif -%}
+    </div>
+    <svg class="yfb-wave-head__edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V16C1220 40 980 40 720 20C460 0 220 0 0 24V0Z" fill="currentColor"/></svg>
+  </div>
+
+  <div class="ycb__body">
+    {%- if kl_cards contains 'yx-project-pick' -%}
+      <div class="yx-project-picks yk-list__grid">{{ kl_cards }}</div>
+      <div class="ycb-more">
+        <p class="ycb-more__status">{{ 'yarn_collection.shown' | t: shown: kl_shown, total: kl_shown }}</p>
+      </div>
+    {%- else -%}
+      <p class="yk-note yk-list__empty">{{ 'yarn_project.kit_list_empty' | t }}</p>
+    {%- endif -%}
+  </div>
 </section>
 
 {% schema %}

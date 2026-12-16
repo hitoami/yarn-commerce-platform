@@ -1209,7 +1209,8 @@
     "directory_kits_desc": "必要な毛糸とLINEチュートリアル付きで、写真と同じ作品を編めます。",
     "directory_finished_desc": "最初の手編みマフラーや小物を制作・撮影中です。公開までお待ちください。",
     "load_error": "すべての商品を読み込めませんでした。表示中の商品は一部です。再試行してください。",
-    "filter_label": "絞り込み："
+    "filter_label": "絞り込み：",
+    "nav_finished": "手編み完成品"
   },
   "yarn_ig": {
     "follow_ig": "Instagram をフォロー",
