@@ -28,6 +28,12 @@ test('keeps the selected variant and redesigned #394 catalog/search facet state 
   for (const retired of ['ycb_view', 'ycb_weight', 'ycb_grams', 'ycb_feature']) assert.equal(next.searchParams.has(retired), false);
 });
 
+test('keeps the alternate template view parameter when switching languages (A22)', () => {
+  const next = new URL(languageUrl('/en/pages/season', 'https://hitoami.com/zh/pages/season?view=season'));
+  assert.equal(next.pathname, '/en/pages/season');
+  assert.equal(next.searchParams.get('view'), 'season');
+});
+
 test('never copies state to a cross-origin destination', () => {
   assert.equal(languageUrl('https://evil.test', 'https://hitoami.com/?q=private'), 'https://evil.test');
 });
