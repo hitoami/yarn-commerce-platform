@@ -690,7 +690,7 @@
     "kits_heading": "Matching kits",
     "care_heading": "Care",
     "sticky_label": "Quick buy",
-    "sticky_add": "Add · {{ price }}",
+    "sticky_add": "Add to cart · {{ price }}",
     "sticky_selected": "Selected: {{ value }}",
     "about_read_more": "Read more",
     "about_show_less": "Show less",

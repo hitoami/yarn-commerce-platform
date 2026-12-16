@@ -224,30 +224,39 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-yarn-care svg { width: 18px; height: 18px; }
 
 /* 手机常驻购买栏：原加购区滚出视口时滑入；750px 及以上不显示 */
-.yp-sticky { position: fixed; inset: auto 0 0; z-index: 3; display: block; transform: translateY(100%); transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1); }
-.yp-sticky[data-visible='true'] { transform: none; }
+.yp-sticky { position: fixed; inset: auto 0 0; z-index: 3; display: block; transform: translateY(100%); transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease; }
+.yp-sticky[data-visible='true'] { transform: none; box-shadow: 0 -10px 26px -6px var(--yarn-shadow-soft), 0 -1px 4px var(--yarn-shadow-soft); }
 .yp-sticky__error { margin: 0; padding: var(--yarn-space-2) var(--yarn-space-4); border-top: 1px solid var(--yarn-border-subtle); background: var(--yarn-bg-surface); color: var(--yarn-action); font-size: var(--yarn-fs-13); line-height: 1.5; }
 .yp-sticky__error[hidden] { display: none; }
 .yp-sticky__bar {
-  display: flex; align-items: center; gap: 10px;
-  padding: var(--yarn-space-3) var(--yarn-space-4) calc(var(--yarn-space-4) + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column;
   border-top: 1px solid var(--yarn-border-subtle); background: var(--yarn-bg-surface);
 }
-.yp-sticky__chip { flex: none; display: grid; place-items: center; min-width: var(--yarn-touch); min-height: var(--yarn-touch); padding: 0; border: 0; border-radius: var(--yarn-radius-pill); background: transparent; cursor: pointer; }
-.yp-sticky__swatch { display: block; width: var(--yarn-touch); height: var(--yarn-touch); border-radius: var(--yarn-radius-pill); background-color: var(--yarn-bg-sunken); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px var(--yarn-border-card); }
-.yp-sticky__value {
-  display: grid; place-items: center; min-width: var(--yarn-touch); max-width: 72px; height: var(--yarn-touch); padding: 0 8px;
-  overflow: hidden; border: 2px solid var(--yarn-home-action); border-radius: var(--yarn-radius-pill);
-  color: var(--yarn-text-primary); font-size: var(--yarn-fs-13); font-weight: 500; white-space: nowrap; text-overflow: ellipsis;
+.yp-sticky__chip {
+  display: flex; align-items: center; gap: var(--yarn-space-2);
+  width: 100%; min-height: 40px; padding: 6px var(--yarn-space-4);
+  border: 0; border-bottom: 1px solid var(--yarn-border-subtle); border-radius: 0;
+  background: var(--yarn-bg-page); color: var(--yarn-text-primary); text-align: left; cursor: pointer;
 }
-.yp-sticky__qty { flex: none; display: inline-flex; align-items: center; border: 1px solid var(--yarn-border-control); border-radius: var(--yarn-radius-pill); background: var(--yarn-bg-surface); }
+.yp-sticky__swatch { flex: none; display: block; width: 24px; height: 24px; border-radius: var(--yarn-radius-pill); background-color: var(--yarn-bg-sunken); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px var(--yarn-border-card); }
+.yp-sticky__selected {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--yarn-text-secondary); font-family: var(--yarn-body); font-size: var(--yarn-fs-13); font-weight: 500; line-height: 1.4;
+}
+.yp-sticky__chevron { flex: none; display: inline-flex; width: 12px; height: 12px; color: var(--yarn-text-muted); transform: rotate(-90deg); }
+.yp-sticky__chevron .icon-caret { position: static; width: 12px; height: 12px; transform: none; }
+.yp-sticky__actions {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px var(--yarn-space-4) calc(12px + env(safe-area-inset-bottom));
+}
+.yp-sticky__qty { flex: none; display: inline-flex; align-items: center; border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-pill); background: var(--yarn-bg-surface); }
 .yp-sticky__qty[hidden] { display: none; }
-.yp-sticky__qty button { display: grid; place-items: center; width: var(--yarn-touch); height: var(--yarn-touch); padding: 0; border: 0; border-radius: var(--yarn-radius-pill); background: transparent; color: var(--yarn-text-primary); cursor: pointer; }
+.yp-sticky__qty button { display: grid; place-items: center; width: 40px; height: var(--yarn-touch); padding: 0; border: 0; border-radius: var(--yarn-radius-pill); background: transparent; color: var(--yarn-text-primary); cursor: pointer; }
 .yp-sticky__qty button[disabled] { color: var(--yarn-text-disabled); cursor: not-allowed; }
 .yp-sticky__qty .svg-wrapper, .yp-sticky__qty svg { width: 12px; height: 12px; }
-.yp-sticky__qty-value { min-width: 28px; font-size: var(--yarn-fs-16); text-align: center; font-variant-numeric: tabular-nums; }
+.yp-sticky__qty-value { min-width: 28px; font-size: var(--yarn-fs-15); font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
 .yp-sticky__add {
-  flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 var(--yarn-space-4); border: 0; border-radius: var(--yarn-radius-pill);
+  flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 var(--yarn-space-4); border: 0; border-radius: var(--yarn-radius-pill);
   background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-family: var(--yarn-body); font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-variant-numeric: tabular-nums;
 }
@@ -258,7 +267,7 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 @media (prefers-reduced-motion: reduce) { .yp-sticky { transition: none; } }
 
 @media (max-width: 749px) {
-  body:has(product-info.yarn-product-page--yarn) { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body:has(product-info.yarn-product-page--yarn) { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
   product-info.yarn-product-page--yarn { padding-top: var(--yarn-space-2); }
   /* #122：手机只保留底部常驻栏作为购买入口（视觉稿 1a）。原生表单与加购按钮仍在 DOM 中，由常驻栏驱动。 */
   product-info.yarn-product-page--yarn .product-form__quantity,
@@ -327,6 +336,56 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-acc__item--about .yp-acc__text { font-size: var(--yarn-fs-15); line-height: 1.85; }
 .yp-acc .yp-usage { margin-top: 0; padding: 16px; border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { .yp-acc__caret { transition: none; } }
+
+/* 手机与平板（990px 以下）：统一「关于 / 规格 / 怎么洗」与「购买须知」两组折叠行的图标、对齐线、行高与细线分隔，桌面 990px 及以上保留方案 1A 编辑体。 */
+@media (max-width: 989px) {
+  product-info.yarn-product-page--yarn .yp-yarn-details {
+    gap: 0;
+    padding-top: 0;
+  }
+  product-info.yarn-product-page--yarn .yp-yarn-details__about,
+  product-info.yarn-product-page--yarn .yp-yarn-details__side {
+    gap: 0;
+  }
+  product-info.yarn-product-page--yarn .yp-yarn-details .yp-acc {
+    border-top: 0;
+  }
+  product-info.yarn-product-page--yarn .yp-acc--editorial .yp-acc__item {
+    border-bottom: 1px solid var(--yarn-border-subtle);
+  }
+  product-info.yarn-product-page--yarn .yp-acc--editorial .yp-acc__summary {
+    min-height: 58px;
+    padding: 10px 0;
+  }
+  product-info.yarn-product-page--yarn .yp-yarn-details .yp-acc__summary .yarn-spot {
+    width: 36px;
+    height: 36px;
+  }
+  product-info.yarn-product-page--yarn .yp-acc__title--editorial {
+    color: var(--yarn-text-primary);
+    font-family: var(--yarn-body);
+    font-size: var(--yarn-fs-15);
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+  :root:lang(ja) product-info.yarn-product-page--yarn .yp-acc__title--editorial {
+    letter-spacing: 0;
+  }
+  product-info.yarn-product-page--yarn .yp-acc--editorial .yp-acc__item > :not(summary) {
+    padding: 4px 0 var(--yarn-space-4);
+  }
+  product-info.yarn-product-page--yarn .yp-yarn-spec__row:last-child,
+  product-info.yarn-product-page--yarn .yp-yarn-care li:last-child {
+    border-bottom: 0;
+  }
+  product-info.yarn-product-page--yarn .yp-acc--policies .yp-acc__item > :not(summary) {
+    margin: 0 0 16px calc(36px + var(--yarn-space-3));
+  }
+  product-info.yarn-product-page--yarn .yp-yarn-works {
+    margin-top: var(--yarn-space-6);
+  }
+}
 
 .yp-acc__text p { margin: 0 0 12px; }
 .yp-acc__text p:last-child { margin-bottom: 0; }
