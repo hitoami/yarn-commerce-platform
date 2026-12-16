@@ -64,7 +64,8 @@
       "next_slide": "向右滑动",
       "previous_slide": "向左滑动",
       "name": "滑块"
-    }
+    },
+    "meta": {"tags":"标签「{{ tags }}」"}
   },
   "newsletter": {
     "label": "电子邮件",
@@ -1014,7 +1015,8 @@
     "card_quick_add_load_error": "暂时无法加载款式，可前往详情页选购。",
     "card_quick_add_kit_note": "按毛线原价结算，一键加入本配色全部毛线",
     "kit_prop_label": "材料包",
-    "card_option_colon": "："
+    "card_option_colon": "：",
+    "blog_empty": "文章正在准备中，发布前可以先浏览毛线。"
   },
   "yarn_discovery": {
     "search": "搜索",
@@ -1247,7 +1249,10 @@
     "all_kit_guide_body": "不用自己算团数、不用找图解。选好喜欢的配色，一键加入所需毛线，跟着页内视频一步步就能织完同款。",
     "all_badge_finished": "手织成品",
     "all_help_heading": "不确定先买毛线、材料包，还是直接选成品？",
-    "all_help_text": "告诉我们你的想法或编织经验，店员会在 LINE 上帮你挑好最合适的方式。"
+    "all_help_text": "告诉我们你的想法或编织经验，店员会在 LINE 上帮你挑好最合适的方式。",
+    "price_band_low": "不足¥500",
+    "price_band_mid": "¥500–1499",
+    "price_band_high": "¥1500以上"
   },
   "yarn_ig": {
     "follow_ig": "关注 Instagram",
@@ -1286,6 +1291,9 @@
     "play_pause": "播放或暂停",
     "dialog_label": "Instagram 作品详情",
     "open_post": "查看作品短片",
-    "empty_note": "最新编织日常与教学短片可在 @hitoami_official 查看。"
+    "empty_note": "最新编织日常与教学短片可在 @hitoami_official 查看。",
+    "ask_contact": "联系我们咨询",
+    "ask_contact_short": "联系我们",
+    "fallback_body_contact": "可以先逛逛新手友好毛线，或通过联系表单向店员咨询配线建议。"
   }
 }

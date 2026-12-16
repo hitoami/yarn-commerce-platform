@@ -16,7 +16,7 @@ async function quickAdd(page, selector) {
   const before = await cartItems(page);
   const quantity = before.find(item => item.variant_id === id)?.quantity || 0;
   const [response] = await Promise.all([
-    page.waitForResponse(response => response.request().method() === 'POST' && /\/cart\/add(?:\.js)?(?:\?|$)/.test(response.url())),
+    page.waitForResponse(response => response.request().method() === 'POST' && /\/cart\/(?:add|change)(?:\.js)?(?:\?|$)/.test(response.url())),
     button.click(),
   ]);
   assert.ok(response.ok(), `快捷加购响应 ${response.status()}`);

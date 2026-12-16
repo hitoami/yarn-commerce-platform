@@ -15,7 +15,8 @@
   .yarn-home-catalog__grid .yx-product-card__media img { object-fit: cover; }
   .yarn-home-catalog__grid .yx-card-meta { display: none; }
   .yarn-home-catalog__grid .yx-product-card__spec-colors { display: inline; }
-  .yarn-home-catalog__more { display: flex; align-items: center; justify-content: center; gap: 0.3em; min-height: var(--yarn-touch); margin-top: 20px; border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-pill); color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; text-decoration: none; }
+  .yarn-home-catalog__more { display: flex; align-items: center; justify-content: center; gap: 0.3em; min-height: var(--yarn-touch); margin-top: 20px; border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-pill); color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; text-decoration: none; transition: border-color 0.2s ease, background-color 0.2s ease; }
+  .yarn-home-catalog__more:hover { border-color: var(--yarn-action); background: var(--yarn-action-subtle-bg); }
 }
 .yarn-home-catalog__empty { padding: 24px 0; border-top: 1px solid var(--yarn-border-subtle); }
 .yarn-home-guide__intro > * { margin-top: 0; }
@@ -34,6 +35,7 @@
 .yarn-home-guide summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 6px; border-right: 1.5px solid var(--yarn-text-muted); border-bottom: 1.5px solid var(--yarn-text-muted); transform: rotate(45deg) translate(-2px, -2px); transition: transform 0.2s ease; }
 .yarn-home-guide details[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
 .yarn-home-guide summary:focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 4px; }
+.yarn-home-guide summary:hover .yarn-home-guide__question { color: var(--yarn-action); }
 .yarn-home-guide__q { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--yarn-action); color: var(--yarn-text-inverse); font: 500 var(--yarn-fs-13)/1 var(--yarn-body); }
 .yarn-home-guide__question { flex: 1; min-width: 0; color: var(--yarn-text-heading); font-weight: 500; line-height: 1.5; }
 .yarn-home-guide details > p { margin: 0; padding: 0 22px 16px 34px; }
@@ -49,12 +51,10 @@
 .yarn-home-guide__help-icon { display: block; flex: none; width: 20px; height: 20px; border-radius: 5px; }
 .yarn-home-guide :is(a):focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 4px; }
 @media (max-width: 749px) {
-  body:has(.hitoami-hero--catalog) .hitoami-story { width: auto; margin: 0; padding: 34px 24px 32px; }
-  body:has(.hitoami-hero--catalog) .hitoami-story h2 { font-weight: 400; }
-  body:has(.hitoami-hero--catalog) .hitoami-story .rte { font-size: var(--yarn-fs-12); line-height: 1.9; }
+  body:has(.hitoami-hero--catalog) .hitoami-story { width: auto; margin: 0; padding-inline: 24px; }
   body:has(.hitoami-hero--catalog) .hitoami-story__line { display: block; margin-top: 10px; padding: 0; border: 0; background: none; }
   body:has(.hitoami-hero--catalog) .hitoami-story__line-copy { display: none; }
-  body:has(.hitoami-hero--catalog) .hitoami-story__line-cta { justify-content: start; padding: 0; background: none; color: var(--yarn-action); font-size: var(--yarn-fs-12); }
+  body:has(.hitoami-hero--catalog) .hitoami-story__line-cta { justify-content: start; padding: 0; background: none; color: var(--yarn-action); font-size: var(--yarn-fs-14); }
   body:has(.hitoami-hero--catalog) .yarn-entries { padding: 26px 0 22px; }
   body:has(.hitoami-hero--catalog) .yarn-entries__inner { width: calc(100% - 48px); }
   body:has(.hitoami-hero--catalog) .yarn-entries__head { text-align: left; }
@@ -65,7 +65,7 @@
   body:has(.hitoami-hero--catalog) .yarn-entries__name { font-size: var(--yarn-fs-12); text-align: center; font-weight: 400; }
   body:has(.hitoami-hero--catalog) .yarn-entries__all { background: none; font-size: var(--yarn-fs-12); min-height: 44px; margin-top: 12px; }
   .yarn-home-catalog, .yarn-home-guide { padding-inline: 24px; }
-  body:has(.hitoami-hero--catalog) .yx-season { margin: 0; width: auto; padding: 12px 24px 36px; gap: 23px; background: none; }
+  body:has(.hitoami-hero--catalog) .yx-season { margin: 0; width: auto; padding-inline: 24px; gap: 23px; }
 }
 
 /* The supplied desktop reference uses compact circles and a shared content axis. */
@@ -137,7 +137,7 @@ body:has(.hitoami-hero--catalog) .yarn-entries__flourish { display: none; } /* n
   .yarn-home-guide--steps li { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .yarn-home-guide summary::after, .yarn-home-guide__help-cta { transition: none; }
+  .yarn-home-guide summary::after, .yarn-home-guide__help-cta, .yarn-home-catalog__more { transition: none; }
 }
 
 /* Issue 265（用户 2026-10-30 准奏）：首页分区节奏——每块上下留白统一（手机 48、桌面 80），标题统一为「陶土小眉题 + 衬线标题」。 */

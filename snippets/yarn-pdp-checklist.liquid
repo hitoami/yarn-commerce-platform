@@ -5,7 +5,19 @@
   参数：product
 {%- endcomment -%}
 {%- liquid
-  assign ck_line = settings.yarn_line_url | default: 'https://lin.ee/p5xrDGo'
+  assign ck_has_line = false
+  assign ck_line = settings.yarn_line_url
+  if ck_line != blank
+    assign ck_has_line = true
+  else
+    assign ck_line = pages.contact.url
+    if ck_line == blank
+      capture ck_line
+        render 'yarn-local-url', url: '/pages/contact'
+      endcapture
+      assign ck_line = ck_line | strip
+    endif
+  endif
   assign ck_colour = false
   if product.price > 0 and product.available and product.has_only_default_variant
     assign ck_colour = true
@@ -17,8 +29,12 @@
       <span class="svg-wrapper" aria-hidden="true">{{ 'icon-info.svg' | inline_asset_content }}</span>
       <span>
         {{- 'yarn_pdp.colour_pending' | t }} ·
-        <a href="{{ ck_line | escape }}" target="_blank" rel="noopener noreferrer">
-          {{- 'yarn_pdp.colour_ask_line' | t -}}
+        <a href="{{ ck_line | escape }}"{% if ck_has_line %} target="_blank" rel="noopener noreferrer"{% endif %}>
+          {%- if ck_has_line -%}
+            {{- 'yarn_pdp.colour_ask_line' | t -}}
+          {%- else -%}
+            {{- 'yarn_pdp.colour_ask_contact' | t -}}
+          {%- endif -%}
         </a>
       </span>
     </li>

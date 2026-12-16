@@ -80,16 +80,31 @@ test('hero has no capsule tabs, autoplays and still swipes on phones (2026-11-14
   assert.match(js, /const status = auto \? null :/);
 });
 
-test('home frosted header keeps the phone language sheet on screen (Issue 290)', () => {
+test('home frosted header lives in head-blocking yarn-header.css and keeps the phone language sheet on screen (Issue 290, A03)', () => {
   // backdrop-filter / transform / filter on the header wrapper make it the containing block for position: fixed,
   // which pinned the bottom language sheet above the screen on the home page. The blur lives on ::before instead.
-  const css = fs.readFileSync('assets/hitoami-hero.css', 'utf8');
-  for (const rule of css.match(/[^{}]*\.header-wrapper[^{}]*\{[^}]*\}/g) || []) {
-    const [selector, body] = rule.split('{');
-    if (/::before\s*$/.test(selector.trim())) continue;
-    assert.doesNotMatch(body, /backdrop-filter|transform|(^|[^-])filter:|contain:|will-change/, selector.trim());
+  // Homepage header overlap & announcement-bar hiding live in yarn-header.css (loaded in <head>) to prevent hero CLS.
+  const headerCss = fs.readFileSync('assets/yarn-header.css', 'utf8');
+  const heroCss = fs.readFileSync('assets/hitoami-hero.css', 'utf8');
+  for (const [name, css] of [['yarn-header.css', headerCss], ['hitoami-hero.css', heroCss]]) {
+    for (const rule of css.match(/[^{}]*\.header-wrapper[^{}]*\{[^}]*\}/g) || []) {
+      const [selector, body] = rule.split('{');
+      const targetsWrapper = selector.split(',').some((s) => /\.header-wrapper(?::[a-z-]+(?:\([^)]*\))?)*\s*$/i.test(s.trim()));
+      if (!targetsWrapper) continue;
+      if (/::before\s*$/.test(selector.trim())) continue;
+      assert.doesNotMatch(body, /backdrop-filter|(^|[^-])transform:|(^|[^-])filter:|contain:|will-change/, `${name}: ${selector.trim()}`);
+    }
   }
-  assert.match(css, /\.header-wrapper:not\(\.scrolled-past-header \.header-wrapper\)::before \{[^}]*backdrop-filter: blur/);
+  const layout = fs.readFileSync('layout/theme.liquid', 'utf8');
+  assert.match(layout, /<body class="[^"]*\{% if request\.page_type == 'index' %\} yarn-home-page\{% endif %\}/, 'index body carries yarn-home-page for first-paint hero rules');
+  const earlyHome = /body\.yarn-home-page:not\(:has\(#MainContent > \.shopify-section:first-child:not\(\.hitoami-hero-section\)\)\)/;
+  assert.match(headerCss, new RegExp(`${earlyHome.source} \\.announcement-bar-section,`), 'early first-paint rule hides announcement bar on homepage');
+  assert.match(headerCss, new RegExp(`${earlyHome.source} \\.section-header,[\\s\\S]*?margin-bottom: -78px;`));
+  assert.match(headerCss, new RegExp(`${earlyHome.source} \\.header-wrapper:not\\(\\.scrolled-past-header \\.header-wrapper\\)::before,`));
+  assert.match(headerCss, /\.header-wrapper:not\(\.scrolled-past-header \.header-wrapper\)::before \{[^}]*backdrop-filter: blur/);
+  assert.match(headerCss, /color-mix\(in srgb, var\(--yarn-bg-surface\) 92%, transparent\)/, 'keeps main 92% sticky frosted header on homepage');
+  assert.match(headerCss, /body:has\(#MainContent > \.shopify-section:first-child hitoami-hero\) \.announcement-bar-section \{ display: none; \}/);
+  assert.doesNotMatch(heroCss, /body:has\(#MainContent > \.shopify-section:first-child hitoami-hero\)/);
 });
 
 test('home FAQ section keeps standard vertical padding and participates in band alternation', () => {

@@ -306,9 +306,9 @@
               {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}
               {%- if forloop.index <= 2 -%}{%- assign cb_priority = true -%}{%- endif -%}
               {%- if cb_handmade -%}
-                {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image -%}
+                {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}
               {%- else -%}
-                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true, priority: cb_priority, preloaded_image: cb_item_image -%}
+                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}
               {%- endif -%}
             </li>
           {%- endfor -%}

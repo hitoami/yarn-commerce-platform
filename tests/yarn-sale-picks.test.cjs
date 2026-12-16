@@ -320,3 +320,75 @@ test('homepage reviews section hides completely when no app blocks are attached 
   assert.equal(template.sections['sale-picks'].settings.hide_sold_out_sale, true);
   assert.equal(template.sections.reviews.settings.show_empty, false);
 });
+
+test('yarn-pick-card matches compare_at_price from the same lowest-price variant when target_variant is omitted', async () => {
+  const engine = createEngine({ request: { locale: { iso_code: 'zh-CN' }, page_type: 'collection' } });
+  const renderCard = (product) => engine.renderFile('yarn-pick-card', {
+    card_product: product,
+    show_discount: true,
+  });
+
+  // 色 A 售价 ¥500 划线 ¥2000、色 B 售价 ¥800 划线 ¥900：商品级 compare_at_price=¥900，卡片须用色 A 自身的 ¥2000 与 -75%。
+  const mixedCompare = {
+    ...makeProduct({
+      id: 21,
+      handle: 'yarn-mixed-compare',
+      title: '多价差折扣线',
+      price: 50000,
+      compareAtPrice: 90000,
+      available: true,
+      variants: [
+        { id: 2101, title: 'A', price: 50000, compare_at_price: 200000, available: true },
+        { id: 2102, title: 'B', price: 80000, compare_at_price: 90000, available: true },
+      ],
+    }),
+    price_varies: true,
+    compare_at_price_varies: true,
+  };
+  const mixedHtml = await renderCard(mixedCompare);
+  assert.match(mixedHtml, /<span class="yx-product-card__off">-75%<\/span>/);
+  assert.match(mixedHtml, /<s class="yx-product-card__was">¥2000<\/s>/);
+  assert.doesNotMatch(mixedHtml, /-44%|<s class="yx-product-card__was">¥900<\/s>/);
+
+  // 最低价变体无划线价，其它更贵变体有划线价：卡片不得拼凑显示划线价与折扣角标。
+  const lowestNoCompare = {
+    ...makeProduct({
+      id: 22,
+      handle: 'yarn-lowest-no-compare',
+      title: '最低价无折扣线',
+      price: 50000,
+      compareAtPrice: 90000,
+      available: true,
+      variants: [
+        { id: 2201, title: 'A', price: 50000, compare_at_price: null, available: true },
+        { id: 2202, title: 'B', price: 80000, compare_at_price: 90000, available: true },
+      ],
+    }),
+    price_varies: true,
+    compare_at_price_varies: false,
+  };
+  const noCompareHtml = await renderCard(lowestNoCompare);
+  assert.doesNotMatch(noCompareHtml, /yx-product-card__off/);
+  assert.doesNotMatch(noCompareHtml, /yx-product-card__was/);
+
+  // 同最低价有缺货与有货两个变体时，优先取有货变体的划线价。
+  const preferAvail = {
+    ...makeProduct({
+      id: 23,
+      handle: 'yarn-prefer-avail',
+      title: '同价优先有货线',
+      price: 50000,
+      compareAtPrice: 100000,
+      available: true,
+      variants: [
+        { id: 2301, title: 'A-售罄', price: 50000, compare_at_price: 100000, available: false },
+        { id: 2302, title: 'B-有货', price: 50000, compare_at_price: 200000, available: true },
+      ],
+    }),
+    price_varies: false,
+    compare_at_price_varies: true,
+  };
+  const preferAvailHtml = await renderCard(preferAvail);
+  assert.match(preferAvailHtml, /<span class="yx-product-card__off">-75%<\/span>/);
+  assert.match(preferAvailHtml, /<s class="yx-product-card__was">¥2000<\/s>/);
+});

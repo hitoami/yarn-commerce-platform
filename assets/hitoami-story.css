@@ -14,8 +14,8 @@
 .hitoami-story__qr { display: none; }
 .hitoami-story__line-title { margin: 0 0 var(--yarn-space-1); color: var(--yarn-text-heading); font-size: var(--yarn-fs-16); font-weight: 500; }
 .hitoami-story__line-text { margin: 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.6; }
-.hitoami-story__line-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 24px; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; }
-.hitoami-story__line-cta:hover { background: var(--yarn-text-warm); }
+.hitoami-story__line-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 10px 24px; border-radius: var(--yarn-radius-pill); background: var(--yarn-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; transition: background-color 0.2s ease; }
+.hitoami-story__line-cta:hover { background: var(--yarn-action-strong); color: var(--yarn-text-on-action); }
 
 /* Issue 292: one LINE row on every width (option A, no arrow). Desktop shows the QR beside the row; mobile folds it into details. */
 .hitoami-story__line-row {
@@ -79,7 +79,7 @@
   .hitoami-story__line-title { margin-bottom: 6px; font-size: var(--yarn-fs-15); line-height: 1.3; }
   .hitoami-story__line-text { line-height: 1.5; }
   .hitoami-story__line-cta { min-height: var(--yarn-touch); padding: 0 24px; background: var(--yarn-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-14); font-weight: 500; white-space: nowrap; transition: background-color 0.2s ease; }
-  .hitoami-story__line-cta:hover { background: var(--yarn-text-warm); color: var(--yarn-text-on-action); }
+  .hitoami-story__line-cta:hover { background: var(--yarn-action-strong); color: var(--yarn-text-on-action); }
 }
 @media (min-width: 750px) {
   .hitoami-story__line-row { grid-template-columns: minmax(0, 1fr) auto; margin-top: var(--yarn-space-2); padding-top: var(--yarn-space-5); }
@@ -107,4 +107,7 @@
 }
 @media (min-width: 990px) {
   .hitoami-story.hitoami-story--video { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hitoami-story__line-cta { transition: none; }
 }

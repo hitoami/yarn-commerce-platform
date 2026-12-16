@@ -9,6 +9,7 @@
   const THREAD_Y = 14; // thread height inside the 20px-tall svg, measured from its top
   // Frames: 0 sleep, 1 lying awake, 2 stand, 3-7 walk cycle, 8 stand.
   const STRIDE = 9; // px walked per walk frame
+  const SHOW_AT = 80; // scrollY threshold (px) before the cat fades in, keeping the hero fold clear
   const desktop = window.matchMedia('(min-width: 990px)');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -98,7 +99,7 @@
       const dt = Math.min(48, now - this.last);
       this.last = now;
       const target = this.target();
-      this.classList.toggle('is-ready', this.scrollable);
+      this.classList.toggle('is-ready', this.scrollable && window.scrollY >= SHOW_AT);
       let moving = false;
       if (this.x === null) {
         this.x = target; // first paint: already asleep at the current progress

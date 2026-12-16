@@ -3,11 +3,11 @@
    under the copy sits the homepage product card as a row (yarn-pick-card), so the season page and homepage share one card.
    #181 phones: full-bleed cover, a vertical contents list, and an edge-to-edge 260px gallery (big photo ~60%, sides alternate);
    every photo is a button that opens the full-screen viewer (yarn-season-lightbox). */
-.yx-season-page { width: min(var(--yarn-commerce-max), 100%); margin: 0 auto 64px; color: var(--yarn-text-primary); }
+.yx-season-page { width: 100%; margin: 0 auto 64px; color: var(--yarn-text-primary); }
 .yx-season-page a:focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 3px; }
 
 /* Cover */
-.yx-season-page__cover { display: grid; grid-template-columns: minmax(0, 1fr); }
+.yx-season-page__cover { display: grid; grid-template-columns: minmax(0, 1fr); width: min(var(--yarn-commerce-max), 100%); margin-inline: auto; }
 .yx-season-page__art, .yx-season-page__art:empty { display: grid; overflow: hidden; min-height: 240px; aspect-ratio: 390 / 300; background: var(--yarn-bg-sunken); }
 .yx-season-page__art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .yx-season-page__art--mosaic { grid-template-columns: 2fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 3px; aspect-ratio: 390 / 330; background: var(--yarn-bg-page); }
@@ -29,7 +29,7 @@
 .yx-season-page__toc a:hover .yx-season-page__toc-thumb img { transform: scale(1.06); }
 .yx-season-page__toc a:hover .yx-season-page__toc-name { color: var(--yarn-action); }
 .yx-season-page__toc-num { color: var(--yarn-action); font: 500 var(--yarn-fs-14)/1 var(--yarn-display); font-variant-numeric: tabular-nums; }
-.yx-season-page__toc-name { font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.4; }
+.yx-season-page__toc-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.4; }
 .yx-season-page__toc-arrow { width: 16px; height: 16px; color: var(--yarn-text-muted); }
 
 /* Yarn spreads. Phones: the gallery runs edge to edge, copy keeps the gutter; even spreads sit on the warm band. */
@@ -59,7 +59,10 @@
 
 /* Product card: the homepage card family laid out as a row (yarn-pick-card, layout: 'row'), under the copy */
 .yx-season-page__card { margin-top: var(--yarn-space-2); }
-.yx-season-page__empty { padding: 0 var(--yarn-gutter); }
+.yx-season-page__empty { display: grid; justify-items: start; gap: var(--yarn-space-4); width: min(var(--yarn-commerce-max), 100%); margin: var(--yarn-space-6) auto 0; padding: 0 var(--yarn-gutter); }
+.yx-season-page__empty p { margin: 0; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-15); line-height: var(--yarn-lh-body); }
+.yx-season-page__empty-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--yarn-touch); padding: 0 24px; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; }
+.yx-season-page__empty-link:hover { background: var(--yarn-action-strong); }
 
 @media (min-width: 750px) {
   .yx-season-page { margin-bottom: 112px; }
@@ -71,8 +74,8 @@
   .yx-season-page__heading { font-size: var(--yarn-fs-display); line-height: 1.2; }
   .yx-season-page__text { font-size: var(--yarn-fs-16); }
   .yx-season-page__toc { grid-column: 1 / -1; order: 3; margin: 48px 0 0; padding-top: 32px; border-top: 1px solid var(--yarn-border-subtle); }
-  .yx-season-page__toc ol { display: flex; justify-content: space-between; gap: var(--yarn-space-2); }
-  .yx-season-page__toc li, .yx-season-page__toc li:last-child { flex: 1 1 0; max-width: 140px; border: 0; }
+  .yx-season-page__toc ol { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--yarn-space-4); }
+  .yx-season-page__toc li, .yx-season-page__toc li:last-child { flex: 0 1 140px; max-width: 140px; border: 0; }
   .yx-season-page__toc a { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; min-height: 0; padding: 0; text-align: center; }
   .yx-season-page__toc-thumb { width: min(96px, 100%); }
   .yx-season-page__toc-num { font: 500 var(--yarn-fs-13)/1 var(--yarn-body); }
@@ -80,9 +83,7 @@
   .yx-season-page__toc-arrow { display: none; }
 
   .yx-season-page__list { margin-top: 56px; }
-  .yx-season-page__yarn { grid-template-columns: minmax(0, 680fr) minmax(0, 456fr); align-items: center; gap: 64px; padding: 64px var(--yarn-gutter); }
-  .yx-season-page__yarn:nth-child(even) { background: none; }
-  .yx-season-page__yarn:nth-child(odd) { background: var(--yarn-bg-sunken); }
+  .yx-season-page__yarn { grid-template-columns: minmax(0, 680fr) minmax(0, 456fr); align-items: center; gap: 64px; padding: 64px max(var(--yarn-gutter), calc((100% - var(--yarn-commerce-max)) / 2 + var(--yarn-gutter))); }
   .yx-season-page__yarn--flip { grid-template-columns: minmax(0, 456fr) minmax(0, 680fr); }
   .yx-season-page__yarn--flip .yx-season-page__figure { order: 2; }
   .yx-season-page__media { gap: 6px; height: auto; aspect-ratio: 680 / 520; }
@@ -103,13 +104,15 @@
 .yx-lightbox button:focus-visible { outline: 2px solid var(--yarn-text-inverse); outline-offset: 2px; }
 .yx-lightbox__bar { position: relative; display: flex; align-items: center; justify-content: center; min-height: 56px; padding: env(safe-area-inset-top) var(--yarn-gutter) 0; }
 .yx-lightbox__count { font-size: var(--yarn-fs-14); font-variant-numeric: tabular-nums; opacity: 0.85; }
-.yx-lightbox__close { position: absolute; right: 8px; bottom: 6px; width: var(--yarn-touch); height: var(--yarn-touch); }
+.yx-lightbox__close { position: absolute; right: 8px; bottom: 6px; width: var(--yarn-touch); height: var(--yarn-touch); border-radius: 50%; transition: background-color 160ms ease-out; }
+.yx-lightbox__close:hover { background: color-mix(in srgb, var(--yarn-text-inverse) 16%, transparent); }
 .yx-lightbox__close svg { width: 24px; height: 24px; }
 .yx-lightbox__track { display: flex; min-height: 0; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: none; }
 .yx-lightbox__track::-webkit-scrollbar { display: none; }
 .yx-lightbox__slide { display: grid; place-items: center; flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; }
 .yx-lightbox__slide img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
-.yx-lightbox .yx-lightbox__step { position: absolute; top: 50%; width: var(--yarn-touch); height: var(--yarn-touch); border-radius: 50%; background: color-mix(in srgb, var(--yarn-text-heading) 50%, transparent); transform: translateY(-50%); }
+.yx-lightbox .yx-lightbox__step { position: absolute; top: 50%; width: var(--yarn-touch); height: var(--yarn-touch); border-radius: 50%; background: color-mix(in srgb, var(--yarn-text-heading) 50%, transparent); transform: translateY(-50%); transition: background-color 160ms ease-out; }
+.yx-lightbox .yx-lightbox__step:not(:disabled):hover { background: color-mix(in srgb, var(--yarn-text-inverse) 22%, var(--yarn-text-heading)); }
 .yx-lightbox__step--prev { left: 8px; }
 .yx-lightbox__step--next { right: 8px; }
 .yx-lightbox__step svg { width: 24px; height: 24px; }
@@ -124,6 +127,6 @@ yarn-season-lightbox[data-single] .yx-lightbox__step, yarn-season-lightbox[data-
 @media (hover: none) { .yx-lightbox .yx-lightbox__step { display: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .yx-season-page__toc-thumb img, .yx-season-page__shot img { transition: none; }
+  .yx-season-page__toc-thumb img, .yx-season-page__shot img, .yx-lightbox__close, .yx-lightbox .yx-lightbox__step { transition: none; }
   .yx-season-page__toc a:hover .yx-season-page__toc-thumb img, .yx-season-page__shot:hover img { transform: none; }
 }

@@ -9,6 +9,12 @@
   assign sticky_min = sticky_variant.quantity_rule.min | default: 1
   assign sticky_total = sticky_variant.price | times: sticky_min | money
   assign sticky_option = product.options_with_values.first
+  for opt in product.options_with_values
+    if opt.values.size > 1
+      assign sticky_option = opt
+      break
+    endif
+  endfor
   assign sticky_swatch = sticky_option.selected_value.swatch
   assign sticky_disabled = false
   unless sticky_variant.available and sticky_variant.price > 0

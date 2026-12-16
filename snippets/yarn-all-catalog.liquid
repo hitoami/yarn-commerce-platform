@@ -249,7 +249,7 @@
                   {%- assign yac_eager = false -%}{%- if forloop.index <= 2 -%}{%- assign yac_eager = true -%}{%- endif -%}
                   {%- assign yac_priority = false -%}{%- if forloop.index == 1 -%}{%- assign yac_priority = true -%}{%- endif -%}
                   <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-yarn-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-facets="{%- render 'yarn-facets', product: product, beginner_handles: yac_beginner_handles -%}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-available="{{ product.available }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
-                    {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img -%}
+                    {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img, show_discount: true -%}
                   </li>
                 {%- endfor -%}
               </ul>
@@ -264,7 +264,7 @@
                 {%- assign yac_eager = false -%}{%- if forloop.index <= 2 -%}{%- assign yac_eager = true -%}{%- endif -%}
                 {%- assign yac_priority = false -%}{%- if forloop.index == 1 -%}{%- assign yac_priority = true -%}{%- endif -%}
                 <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-yarn-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-facets="{%- render 'yarn-facets', product: product, beginner_handles: yac_beginner_handles -%}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-available="{{ product.available }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
-                  {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img -%}
+                  {%- render 'yarn-pick-card', card_product: product, beginner: yac_is_beginner, eager: yac_eager, card_line: true, priority: yac_priority, preloaded_image: yac_img, show_discount: true -%}
                 </li>
               {%- endfor -%}
             </ul>
@@ -369,7 +369,7 @@
               {%- for product in yac_finished_col.products -%}
                 {%- assign yac_fin_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
                 <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-finished-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
-                  {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img -%}
+                  {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img, show_discount: true -%}
                 </li>
               {%- endfor -%}
             </ul>
@@ -380,7 +380,7 @@
             {%- for product in yac_finished_col.products -%}
               {%- assign yac_fin_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
               <li class="ycb-grid__item{% if forloop.index > 8 %} yac-overview-extra{% endif %}" data-yac-finished-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
-                {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img -%}
+                {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img, show_discount: true -%}
               </li>
             {%- endfor -%}
           </ul>

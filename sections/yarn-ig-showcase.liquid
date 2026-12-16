@@ -3,8 +3,16 @@
 {%- liquid
   assign ig_limit = section.settings.limit | default: 8
   assign ig_url = settings.social_instagram_link | default: 'https://www.instagram.com/hitoami_official/'
-  assign hub_href = section.settings.hub_url | default: '/pages/ig'
-  assign yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+  assign raw_hub_href = section.settings.hub_url | default: '/pages/ig'
+  capture hub_href
+    render 'yarn-local-url', url: raw_hub_href
+  endcapture
+  assign hub_href = hub_href | strip
+  assign raw_yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
+  capture yarn_col_url
+    render 'yarn-local-url', url: raw_yarn_col_url
+  endcapture
+  assign yarn_col_url = yarn_col_url | strip
   assign avatar_src = 'hitoami-logo-400.webp' | asset_url
   if section.settings.avatar != blank
     assign avatar_src = section.settings.avatar | image_url: width: 160
@@ -130,7 +138,7 @@
 
     {%- if valid_count > 0 -%}
       {%- render 'yarn-ig-posts-json', items: raw_items, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
-      {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar -%}
+      {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar, fallback_url: yarn_col_url -%}
     {%- endif -%}
   </yarn-ig-gallery>
 </section>
