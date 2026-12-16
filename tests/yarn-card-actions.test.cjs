@@ -220,6 +220,12 @@ test('layout mounts shared Quick-Add dialog once and yarn-card-actions supports 
   assert.match(cardsCss, /@keyframes yx-added-pop\b/);
   assert.match(cardsCss, /@keyframes yx-unpop\b/);
 
+  // Regression guard: media wrappers must never create a stacking context (e.g. isolation: isolate) that traps heart/cart buttons beneath .yx-product-card__link::after (z-index: 1).
+  const prodMedia = cardsCss.match(/\.yx-product-card__media\s*\{([^}]*)\}/)?.[1] || '';
+  const kitMedia = cardsCss.match(/\.yx-project-pick__media\s*\{([^}]*)\}/)?.[1] || '';
+  assert.doesNotMatch(prodMedia, /isolation\s*:\s*isolate|z-index\s*:\s*0\b/);
+  assert.doesNotMatch(kitMedia, /isolation\s*:\s*isolate|z-index\s*:\s*0\b/);
+
   const buy = read('snippets/yarn-card-buy.liquid');
   assert.match(buy, /<label><span class="visually-hidden">[^<]*<\/span><input type="number" inputmode="numeric" min="1" max="99" value="1" data-card-qty><\/label>/);
   assert.match(buy, /data-qty-step="-1"[\s\S]*data-qty-step="1"[\s\S]*data-card-add=/);
