@@ -147,6 +147,7 @@
     const title = section.querySelector('[data-ycb-title]');
     const lead = section.querySelector('[data-ycb-lead]');
     const crumb = section.querySelector('[data-ycb-crumb-entry]');
+    const crumbParent = section.querySelector('[data-ycb-crumb-parent]');
     const step = Number(grid?.dataset.ycbStep) || 12;
     const labelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-ycb-facet]'), (node) => [node.dataset.ycbFacet, node.textContent.trim()]));
     const groupLabelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-ycb-group-label]'), (node) => [node.dataset.ycbGroupLabel, node.textContent.trim()]));
@@ -259,6 +260,26 @@
     }
 
     const entryGroup = () => (state.entry || '').split(':')[0];
+    const isWorksEntry = () => {
+      const grp = entryGroup();
+      return grp === 'works' || grp === 'beginner';
+    };
+
+    function syncHeaderActive() {
+      const worksOn = isWorksEntry();
+      const yarnNav = document.querySelector('.yarn-mega > .header__menu-item');
+      const worksNav = document.getElementById('YarnHeaderMenu-works');
+      if (yarnNav && worksNav) {
+        yarnNav.classList.toggle('header__active-menu-item', !worksOn);
+        worksNav.classList.toggle('header__active-menu-item', worksOn);
+      }
+      const yarnDrawer = document.querySelector('#Details-yarn-menu-drawer-yarn > summary');
+      const worksDrawer = document.getElementById('YarnHeaderDrawer-works');
+      if (yarnDrawer && worksDrawer) {
+        yarnDrawer.classList.toggle('menu-drawer__menu-item--active', !worksOn);
+        worksDrawer.classList.toggle('menu-drawer__menu-item--active', worksOn);
+      }
+    }
 
     function renderHead() {
       const node = entries[state.entry];
@@ -266,12 +287,16 @@
       if (title) title.textContent = node?.dataset.title || entryLabel || defaults.title;
       if (lead) lead.innerHTML = node ? node.innerHTML : (state.entry ? '' : defaults.lead);
       if (lead) lead.hidden = !lead.textContent.trim();
+      if (crumbParent) {
+        crumbParent.textContent = isWorksEntry() && crumbParent.dataset.works ? crumbParent.dataset.works : (crumbParent.dataset.default || crumbParent.textContent);
+      }
       if (crumb) { crumb.hidden = !state.entry; crumb.querySelector('[data-ycb-crumb-label]').textContent = entryLabel; }
+      syncHeaderActive();
       document.title = `${title?.textContent || ''} – ${document.title.split(' – ').pop()}`;
     }
 
     function renderCircles(baseCounts) {
-      if (state.entry) section.setAttribute('data-ycb-group', entryGroup()); else section.removeAttribute('data-ycb-group');
+      if (state.entry) section.setAttribute('data-ycb-group', isWorksEntry() ? 'works' : entryGroup()); else section.removeAttribute('data-ycb-group');
       section.querySelectorAll('[data-ycb-circle]').forEach((link) => {
         const token = link.dataset.ycbCircle;
         const on = token === 'all' ? !state.entry : token === state.entry;
@@ -279,11 +304,6 @@
         if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
         const n = token === 'all' ? items.length : baseCounts[token] || 0;
         if (link.parentElement) link.parentElement.hidden = token !== 'all' && n === 0 && !on;
-        const photo = link.querySelector('.ycb-circle__photo');
-        if (token !== 'all' && photo && !photo.querySelector('img') && n > 0) {
-          const match = items.find((item) => hasToken(item.tokens, token) && item.li.dataset.ycbImg);
-          if (match) photo.append(Object.assign(document.createElement('img'), { src: match.li.dataset.ycbImg, alt: '', loading: 'lazy' }));
-        }
         const counter = link.querySelector('[data-ycb-circle-count]');
         if (counter) counter.textContent = fill(counter.dataset.t, { N: n });
       });
@@ -492,13 +512,17 @@
       const token = link.dataset.ycbCircle;
       const facets = noFacets();
       let entry = '';
-      if (token !== 'all') {
+      let beginner = false;
+      if (token === 'beginner:yes') {
+        beginner = true;
+        entry = token;
+      } else if (token !== 'all') {
         const [group, value] = token.split(':');
         facets[group] = [value];
         entry = token;
       }
       filterBar ? filterBar.closeAll() : menus.forEach((m) => { m.open = false; });
-      update({ facets, beginner: false, entry, inStock: false, priceBand: '' }, { push: true });
+      update({ facets, beginner, entry, inStock: false, priceBand: '' }, { push: true });
     }));
 
     section.querySelectorAll('[data-ycb-opt]').forEach((button) => button.addEventListener('click', () => {

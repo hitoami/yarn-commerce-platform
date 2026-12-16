@@ -10,6 +10,8 @@
   </svg>
   <ul class="list-menu list-menu--inline yarn-main-menu" role="list">
     {%- for link in navigation_menu.links -%}
+      {%- if link.type == 'page_link' and link.object.handle == 'season' -%}{%- continue -%}{%- endif -%}
+      {%- if link.url contains '/pages/season' -%}{%- continue -%}{%- endif -%}
       <li>
         {%- if link.links != blank -%}
           <header-menu>

@@ -321,3 +321,27 @@ test('three primary locales share single-inventory kit and finished badge keys w
     assert.doesNotMatch(loc.yarn_project.kit_tutorial_line, /LINE/);
   }
 });
+
+test('2026-12-16: kit catalog page unifies wave header, desktop+mobile value strip, 1:1 cover cards with favorite button, and kit LINE help', () => {
+  const listLiquid = read('sections/yarn-kit-list.liquid');
+  const kitCss = read('assets/yarn-kit.css');
+  const kitsTpl = JSON.parse(read('templates/page.kits.json').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
+
+  assert.match(listLiquid, /yfb-wave-head/);
+  assert.match(listLiquid, /ycb-crumbs/);
+  assert.match(listLiquid, /yk-list__checks/);
+  assert.match(listLiquid, /render 'yarn-favorite-button'[\s\S]*modifier: 'yx-card-fav'/);
+  assert.match(listLiquid, /'yarn_collection\.count_all' \| t: n: kl_shown/);
+  assert.match(listLiquid, /'yarn_collection\.shown' \| t: shown: kl_shown, total: kl_shown/);
+
+  assert.doesNotMatch(kitCss, /aspect-ratio:\s*282\s*\/\s*352/);
+  assert.doesNotMatch(kitCss, /\.yk-list \.yk-list__checks \{\s*display:\s*none;/);
+  assert.match(kitCss, /\.yk-list__card \.yx-project-pick__media \{\s*aspect-ratio:\s*1;\s*\}/);
+  assert.match(kitCss, /\.yk-list__card \.yx-project-pick__media img \{\s*object-fit:\s*cover;\s*\}/);
+
+  assert.deepEqual(kitsTpl.order, ['main', 'line-help']);
+  assert.equal(kitsTpl.sections['line-help'].type, 'yarn-line-contact');
+  assert.equal(kitsTpl.sections['line-help'].settings.compact_layout, true);
+  assert.ok(kitsTpl.sections['line-help'].settings.compact_heading_zh);
+  assert.ok(kitsTpl.sections['line-help'].settings.compact_heading_en);
+});

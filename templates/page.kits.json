@@ -1,4 +1,30 @@
 {
-  "sections": { "main": { "type": "yarn-kit-list", "settings": {} } },
-  "order": ["main"]
+  "sections": {
+    "main": {
+      "type": "yarn-kit-list",
+      "settings": {}
+    },
+    "line-help": {
+      "type": "yarn-line-contact",
+      "settings": {
+        "compact_layout": true,
+        "compact_heading": "色選びや必要な道具で迷ったら",
+        "compact_action": "LINEで相談する",
+        "compact_text": "編みたい作品を教えてください。毛糸の配色や必要なかぎ針・棒針をご案内します。",
+        "compact_heading_zh": "不确定配色或工具怎么准备？",
+        "compact_action_zh": "在 LINE 上咨询",
+        "compact_text_zh": "告诉我们想织的作品，店员会帮你确认用线配色与推荐针号。",
+        "compact_heading_en": "Need help with colours or tools?",
+        "compact_action_en": "Ask on LINE",
+        "compact_text_en": "Tell us which piece you want to knit and we'll help with colourways and needle sizes.",
+        "primary_link": "",
+        "secondary_link": "shopify://pages/contact",
+        "color_scheme": "scheme-3"
+      }
+    }
+  },
+  "order": [
+    "main",
+    "line-help"
+  ]
 }

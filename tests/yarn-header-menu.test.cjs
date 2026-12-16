@@ -209,3 +209,11 @@ test('#450: StickyHeader ResizeObserver falls back to offsetHeight when borderBo
   assert.match(roBlock[1], /this\.header\.offsetHeight/);
   assert.doesNotMatch(roBlock[1], /contentRect\.height/);
 });
+
+test('2026-12-16: retired season feature link is excluded from desktop nav, mobile drawer, and footer menu', () => {
+  const footer = fs.readFileSync('sections/footer.liquid', 'utf8');
+  for (const [name, source] of [['desktop', desktop], ['drawer', drawer], ['footer', footer]]) {
+    assert.match(source, /link\.object\.handle == 'season'/, `${name} filters season page_link`);
+    assert.match(source, /link\.url contains '\/pages\/season'/, `${name} filters /pages/season url`);
+  }
+});
