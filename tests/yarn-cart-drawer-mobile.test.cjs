@@ -70,6 +70,16 @@ test('cart thumbnails eager-load the first four items and lock 1:1 cover framing
   assert.doesNotMatch(yarnCartCss, /^\.cart-item__image-container\s*\{/m, 'nested-line image container must not get full-width sunken background');
 });
 
+test('mobile cart drawer thead spreads left/right even when /cart CSS is loaded, and header provides full-cart exit', () => {
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  const cartMobileBlock = yarnCartCss.match(/@media \(max-width: 749px\) \{([\s\S]*?)\n\}/)?.[1] || '';
+  assert.match(cartMobileBlock, /\.cart-drawer \.cart-items thead\s*\{\s*display:\s*block;\s*width:\s*100%;\s*\}/);
+  assert.match(cartMobileBlock, /\.cart-drawer \.cart-items thead tr\s*\{[^}]*display:\s*flex;[^}]*width:\s*100%;/);
+  assert.match(cartMobileBlock, /\.cart-drawer \.cart-items thead th:nth-child\(2\)\s*\{[^}]*margin-right:\s*auto;/);
+  assert.match(drawerLiquid, /if cart != empty and request\.page_type != 'cart'[\s\S]*class="yarn-cart-drawer__view-link"/);
+  assert.match(yarnCartCss, /^\.yarn-cart-drawer__view-link\s*\{[^}]*min-height:\s*var\(--yarn-touch\);/m);
+});
+
 test('mobile cart drawer only scrolls vertically (Issue 297)', () => {
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   const addonList = yarnCartCss.match(/^\.yarn-cart-addons__list\s*\{([^}]*)\}/m)?.[1] || '';

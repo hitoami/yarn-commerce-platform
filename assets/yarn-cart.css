@@ -75,8 +75,20 @@
 .cart-item:not(.cart-item__nested-line) .cart-item__image-container { border-radius: var(--yarn-radius-media); background: var(--yarn-bg-sunken); }
 .cart-item .cart-item__image { display: block; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--yarn-radius-media); background: var(--yarn-bg-sunken); }
 .cart-item:not(.cart-item__nested-line) .cart-item__image { width: 100%; }
+.cart-drawer .drawer__header { gap: 12px; padding-right: 44px; }
+.cart-drawer .drawer__heading { margin: 0; }
+.cart-drawer .drawer__header .drawer__close { top: 50%; transform: translateY(-50%); }
+.yarn-cart-drawer__view-link { display: inline-flex; flex: none; align-items: center; min-height: var(--yarn-touch); margin-left: auto; color: var(--yarn-action); font-size: var(--yarn-fs-13); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.yarn-cart-drawer__view-link:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; border-radius: 4px; }
 @media (max-width: 749px) {
   #main-cart-items .cart-items thead tr { margin-bottom: 0; }
+  .cart-drawer .cart-items thead { display: block; width: 100%; }
+  .cart-drawer .cart-items thead tr { display: flex; align-items: center; width: 100%; border-bottom: 1px solid var(--yarn-border-subtle); }
+  .cart-drawer .cart-items thead th { width: auto; border-bottom: 0; padding-bottom: 10px; }
+  .cart-drawer .cart-items thead th:first-child,
+  .cart-drawer .cart-items thead th:last-child { flex: none; width: 0; padding: 0; overflow: hidden; }
+  .cart-drawer .cart-items thead th:nth-child(2) { width: auto; margin-right: auto; padding-left: 0; }
+  .cart-drawer .cart-items thead th:nth-child(3) { text-align: right; }
   #main-cart-items .cart-item__name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; word-break: normal; overflow-wrap: break-word; line-break: strict; }
   .yarn-cart-addon { width: 100%; }
   .yarn-cart-addon:not(:only-child) { width: min(84%, 304px); }
