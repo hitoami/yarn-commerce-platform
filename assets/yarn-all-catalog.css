@@ -1,0 +1,389 @@
+/* 全部商品总目录页（/collections/all，Figma Page 4）：
+   顶部 4 态分类切换（全部 / 毛线 / 材料包 / 手织成品）+ 按分类上下文筛选/排序条 + 三类分组卡片与材料包伴随导购卡。
+   所有色值与字号均引用 yarn-design-tokens.css 变量；与 yarn-collection-browse.css / yarn-filter-bar.css / yarn-cards.css 共用基础样式。 */
+
+.yac-head { margin-bottom: var(--yarn-space-4); }
+
+/* 4 态分类切换胶囊 */
+.yac-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0 auto var(--yarn-space-3);
+  padding: 4px;
+  border: 1px solid var(--yarn-border-card);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  box-shadow: 0 6px 18px -12px var(--yarn-shadow-soft);
+}
+.yac-tabs::-webkit-scrollbar { display: none; }
+.yac .yfb-wave-head__inner { text-align: center; }
+.yac .yfb-wave-head__inner .yfb,
+.yac .yfb-wave-head__inner .yac-subbar { text-align: left; }
+
+.yac-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--yarn-radius-pill);
+  background: transparent;
+  color: var(--yarn-text-heading);
+  font: inherit;
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.yac-tab__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background-color 180ms ease;
+}
+.yac-tab__icon .yfi { width: 22px; height: 19px; }
+.yac-tab__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-band);
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  line-height: 1;
+}
+@media (hover: hover) {
+  .yac-tab[aria-selected='false']:hover { background: var(--yarn-action-subtle-bg); color: var(--yarn-action); }
+}
+.yac-tab[aria-selected='true'] {
+  background: var(--yarn-home-action);
+  color: var(--yarn-text-on-action);
+}
+.yac-tab[aria-selected='true'] .yac-tab__icon {
+  background: var(--yarn-bg-surface);
+}
+.yac-tab[aria-selected='true'] .yac-tab__count {
+  background: color-mix(in srgb, var(--yarn-bg-surface) 22%, transparent);
+  color: var(--yarn-text-on-action);
+}
+
+/* 上下文子栏：仅对应分类激活时露出 */
+.yac-subbar { display: none; }
+.yac[data-yac-tab='yarn'] [data-yac-subbar='yarn'] { display: grid; }
+.yac[data-yac-tab='kit'] [data-yac-subbar='kit'] { display: grid; gap: var(--yarn-space-2); }
+.yac[data-yac-tab='finished'] [data-yac-subbar='finished'] { display: grid; }
+
+.yac-kit-checks-wrap { display: flex; justify-content: center; }
+.yac-kit-checks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 18px;
+  max-width: 100%;
+  margin: 0;
+  padding: 9px 18px;
+  border: 1px solid var(--yarn-border-subtle);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+}
+.yac-kit-checks .yk-check__row { align-items: center; gap: 6px; font-size: var(--yarn-fs-13); }
+.yac-kit-checks .yk-check__row .svg-wrapper,
+.yac-kit-checks .yk-check__row .svg-wrapper svg { width: 15px; height: 15px; margin-top: 0; }
+
+/* 视图状态切换：默认「全部」展示三类分组摘要，单类页签展示该类完整列表 */
+.yac[data-yac-tab='all'] .yac-overview-extra { display: none; }
+.yac[data-yac-tab='all'] .yac-tab-only { display: none; }
+.yac:not([data-yac-tab='all']) .yac-group { display: none; margin-top: 0; padding-top: 0; border-top: 0; }
+.yac[data-yac-tab='yarn'] [data-yac-group='yarn'],
+.yac[data-yac-tab='kit'] [data-yac-group='kit'],
+.yac[data-yac-tab='finished'] [data-yac-group='finished'] { display: block; }
+.yac:not([data-yac-tab='all']) :is(.yac-group__head, .yac-shortcuts, .yac-group__foot, .yac-kit-guide) { display: none; }
+
+/* 分组头部与分隔线 */
+.yac__body { padding-top: var(--yarn-space-3); }
+.yac-group--divided {
+  margin-top: var(--yarn-space-7);
+  padding-top: var(--yarn-space-6);
+  border-top: 1px solid var(--yarn-border-subtle);
+}
+.yac-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: var(--yarn-space-4);
+}
+.yac-group__ident {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+.yac-group__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--yarn-border-subtle);
+}
+.yac-group__icon--yarn { background: var(--yarn-tint-blush); }
+.yac-group__icon--kit { background: var(--yarn-action-subtle-bg); border-color: var(--yarn-cta-border); }
+.yac-group__icon--finished { background: var(--yarn-tint-sage); }
+.yac-group__icon .yfi { width: 30px; height: 26px; }
+.yac-group__titles { display: grid; gap: 3px; min-width: 0; }
+.yac-group__title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.yac-group__title {
+  margin: 0;
+  color: var(--yarn-text-heading);
+  font-family: var(--yarn-display);
+  font-size: var(--yarn-fs-32);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.yac-group__pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-band);
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.yac-group__subtitle {
+  margin: 0;
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-14);
+  line-height: 1.55;
+}
+.yac-group__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--yarn-touch);
+  color: var(--yarn-action);
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .yac-group__all:hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+
+/* 毛线快捷入口胶囊条 */
+.yac-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: var(--yarn-space-3);
+}
+.yac-shortcuts__label {
+  flex: none;
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-13);
+  white-space: nowrap;
+}
+.yac-shortcuts__list {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.yac-shortcuts__list::-webkit-scrollbar { display: none; }
+.yac-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 13px 0 10px;
+  border: 1px solid var(--yarn-border-card);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-13);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.yac-chip .yfi { width: 22px; height: 19px; }
+@media (hover: hover) {
+  .yac-chip:hover {
+    border-color: var(--yarn-action);
+    background: var(--yarn-action-subtle-bg);
+    color: var(--yarn-action);
+  }
+}
+
+/* 总览下方的居中筛选毛线主按钮 */
+.yac-group__foot {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--yarn-space-5);
+}
+.yac-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--yarn-touch);
+  padding: 0 24px;
+  border: 1px solid var(--yarn-border-control);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-text-heading);
+  font: inherit;
+  font-size: var(--yarn-fs-15);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+@media (hover: hover) {
+  .yac-pill-btn:hover { background: var(--yarn-action-subtle-hover); border-color: var(--yarn-action); color: var(--yarn-action); }
+}
+
+/* 材料包网格与伴随导购卡 */
+.yac-kit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px var(--yarn-space-4);
+  padding-top: var(--yarn-space-2);
+}
+.yac-kit-card { position: relative; min-width: 0; }
+.yac-kit-card .yx-project-pick { height: 100%; }
+.yac-kit-card .yx-project-pick__media { aspect-ratio: 1; }
+.yac-kit-card .yx-project-pick__media img { object-fit: cover; }
+.yac-kit-card .yx-project-pick__head { flex-wrap: nowrap; align-items: baseline; }
+.yac-kit-card .yx-project-pick__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.yac-kit-guide {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
+  padding: var(--yarn-space-5);
+  border: 1px solid var(--yarn-border-subtle);
+  border-radius: var(--yarn-radius-panel);
+  background: var(--yarn-bg-band);
+}
+.yac-kit-guide__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-tint-butter);
+  color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+}
+.yac-kit-guide__title {
+  margin: 0;
+  color: var(--yarn-text-heading);
+  font-family: var(--yarn-display);
+  font-size: var(--yarn-fs-24);
+  font-weight: 500;
+  line-height: 1.35;
+}
+.yac-kit-guide__body {
+  margin: 0;
+  max-width: 44em;
+  color: var(--yarn-text-secondary);
+  font-size: var(--yarn-fs-14);
+  line-height: 1.7;
+}
+.yac-kit-guide__checks { margin-top: 2px; }
+.yac-kit-guide__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--yarn-touch);
+  margin-top: 4px;
+  padding: 0 20px;
+  border: 1px solid var(--yarn-cta-border);
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-bg-surface);
+  color: var(--yarn-action);
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .yac-kit-guide__link:hover { background: var(--yarn-action-subtle-bg); border-color: var(--yarn-action); }
+}
+
+.yac-grid { padding-top: var(--yarn-space-2); }
+
+@media (max-width: 749px) {
+  .yac-tabs {
+    display: flex;
+    justify-content: flex-start;
+    width: fit-content;
+    margin-bottom: var(--yarn-space-2);
+  }
+  .yac-tab { min-height: var(--yarn-touch); padding: 0 12px; gap: 5px; font-size: var(--yarn-fs-13); }
+  .yac-tab__icon { width: 20px; height: 20px; }
+  .yac-tab__icon .yfi { width: 18px; height: 16px; }
+  .yac-kit-checks { gap: 6px 12px; padding: 9px 14px; border-radius: var(--yarn-radius-panel); }
+  .yac-kit-checks .yk-check__row { font-size: var(--yarn-fs-12); }
+  .yac-group--divided { margin-top: var(--yarn-space-6); padding-top: var(--yarn-space-5); }
+  .yac-group__head { gap: 8px 12px; margin-bottom: var(--yarn-space-3); }
+  .yac-group__icon { width: 40px; height: 40px; }
+  .yac-group__icon .yfi { width: 24px; height: 21px; }
+  .yac-group__title { font-size: var(--yarn-fs-24); }
+  .yac-group__subtitle { font-size: var(--yarn-fs-13); }
+  .yac-group__all { min-height: 36px; font-size: var(--yarn-fs-13); }
+  .yac-shortcuts__label { display: none; }
+  .yac-shortcuts { margin-inline: calc(-1 * var(--yarn-gutter)); padding-inline: var(--yarn-gutter); }
+  .yac-kit-guide { padding: var(--yarn-space-4); }
+  .yac-kit-guide__title { font-size: var(--yarn-fs-20); }
+  .yac-pill-btn { width: 100%; }
+}
+
+@media (min-width: 750px) {
+  .yac-kit-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--yarn-space-6) var(--yarn-space-5); }
+  .yac-kit-grid--one .yac-kit-guide { grid-column: span 2; }
+  .yac-kit-grid--two .yac-kit-guide { grid-column: 1 / -1; }
+}
+
+@media (min-width: 990px) {
+  .yac-kit-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px var(--yarn-space-5); }
+  .yac-kit-grid--one .yac-kit-guide { grid-column: span 3; padding: var(--yarn-space-6) 40px; }
+  .yac-kit-grid--two .yac-kit-guide { grid-column: span 2; padding: var(--yarn-space-6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yac-tab, .yac-tab__icon, .yac-chip, .yac-pill-btn { transition: none; }
+}
