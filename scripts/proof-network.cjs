@@ -42,7 +42,8 @@ async function cartRecovery(page) {
     if (uncertain) await route.abort('failed');
     else await route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ description: '' }) });
   };
-  await page.route('**/cart/add*', reject);
+  const cartWritePattern = /\/cart\/(?:add|change)(?:\.js)?(?:\?|$)/;
+  await page.route(cartWritePattern, reject);
   await button.click();
   await page.locator('[data-cart-quick-status]:visible').waitFor();
   assert.equal(await button.isEnabled(), true, '明确拒绝后应允许重试');
@@ -53,6 +54,6 @@ async function cartRecovery(page) {
   assert.equal(await button.isDisabled(), true, '结果不明时不得重复加购');
   await button.evaluate(element => element.click());
   assert.equal(attempts, 2);
-  await page.unroute('**/cart/add*', reject);
+  await page.unroute(cartWritePattern, reject);
 }
 module.exports = { collectionRecovery, cartRecovery };
