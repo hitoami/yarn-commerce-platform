@@ -64,7 +64,8 @@
       "next_slide": "Slide right",
       "previous_slide": "Slide left",
       "name": "Slider"
-    }
+    },
+    "meta": {"tags":"tagged \"{{ tags }}\""}
   },
   "newsletter": {
     "label": "Email",
@@ -662,8 +663,8 @@
     "spec_weight_length": "Weight / length",
     "spec_weight": "Weight",
     "spec_length": "Length",
-    "spec_weight_value": "{{ weight }} g",
-    "spec_length_value": "approx. {{ length }} m",
+    "spec_weight_value": "{{ weight }}\u00a0g",
+    "spec_length_value": "approx. {{ length }}\u00a0m",
     "spec_thickness": "Thickness",
     "spec_needle": "Recommended needle",
     "spec_gauge": "Gauge (10 cm)",
@@ -1014,7 +1015,8 @@
     "card_quick_add_load_error": "Couldn't load options. You can still choose on the product page.",
     "card_quick_add_kit_note": "Adds all yarn balls for this colourway at regular yarn price",
     "kit_prop_label": "Kit",
-    "card_option_colon": ": "
+    "card_option_colon": ": ",
+    "blog_empty": "Articles are on the way. In the meantime, have a look at our yarn."
   },
   "yarn_discovery": {
     "search": "Search",
@@ -1247,7 +1249,10 @@
     "all_kit_guide_body": "No need to calculate yarn quantities or hunt for patterns. Pick a colourway, add all yarns in one tap, and follow the built-in video.",
     "all_badge_finished": "Handmade",
     "all_help_heading": "Not sure whether to pick yarn, a kit, or a finished piece?",
-    "all_help_text": "Tell us what you have in mind and we'll help you choose on LINE."
+    "all_help_text": "Tell us what you have in mind and we'll help you choose on LINE.",
+    "price_band_low": "Under ¥500",
+    "price_band_mid": "¥500–1,499",
+    "price_band_high": "¥1,500 and up"
   },
   "yarn_ig": {
     "follow_ig": "Follow on Instagram",
@@ -1286,6 +1291,9 @@
     "play_pause": "Play or pause",
     "dialog_label": "Instagram post details",
     "open_post": "Open post",
-    "empty_note": "Follow @hitoami_official for our latest knitting reels and yarn swatches."
+    "empty_note": "Follow @hitoami_official for our latest knitting reels and yarn swatches.",
+    "ask_contact": "Contact us",
+    "ask_contact_short": "Contact us",
+    "fallback_body_contact": "Browse our beginner-friendly yarns first, or reach out via our contact form for yarn pairing help."
   }
 }

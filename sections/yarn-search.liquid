@@ -112,7 +112,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -128,7 +128,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -143,7 +143,7 @@
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -184,7 +184,8 @@
   data-group-grams="{{ 'yarn_collection.facet_group_grams' | t | escape }}"
   data-group-feature="{{ 'yarn_collection.facet_group_feature' | t | escape }}"
   data-label-stock="{{ 'yarn_collection.in_stock_only' | t | escape }}"
-  data-label-price="{{ 'yarn_collection.price' | t | escape }}">
+  data-label-price="{{ 'yarn_collection.price' | t | escape }}"
+  data-label-remove="{{ 'accessibility.close' | t }}">
   <div class="yd-search__hero">
     <div class="yd-search__top">
       <header class="yd-search__bar">

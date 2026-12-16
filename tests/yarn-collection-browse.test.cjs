@@ -202,3 +202,12 @@ test('2026-12-16: all catalog switcher circles use unified hand-drawn yarn-facet
   assert.ok(template.sections['line-help'].settings.finished_heading_en);
   assert.ok(template.sections['line-help'].settings.finished_heading);
 });
+
+test('collection browse avoids hardcoded Chinese fallback and top wave gap, and shows discount badges alongside color count', () => {
+  const js = fs.readFileSync('assets/yarn-collection-browse.js', 'utf8');
+  assert.doesNotMatch(js, /'仅看现货'/);
+  const css = fs.readFileSync('assets/yarn-collection-browse.css', 'utf8');
+  assert.doesNotMatch(css, /@media\s*\(min-width:\s*750px\)\s*\{[^}]*\.ycb\s*\{\s*padding-top:/);
+  const card = fs.readFileSync('snippets/yarn-pick-card.liquid', 'utf8');
+  assert.doesNotMatch(card, /unless card_has_was[\s\S]*yarn-card-color-count/);
+});
