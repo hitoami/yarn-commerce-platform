@@ -6,7 +6,9 @@
   场景图可在每张幻灯片上传(桌面 / 手机),未上传时用内置氛围图;#274 起毛线、作品用线、本季主推三张换成同一个窗边角落的系列照(来源见同名 .source.json 与 docs/design/approved/274-hero-window.source.md)。
   三语文案经 yarn-setting-text 取:纯键名为日文默认,_zh/_en 为中英设置。
 {% endcomment %}
-{{ 'hitoami-hero.css' | asset_url | stylesheet_tag }}
+{%- unless template.name == 'index' -%}
+  {{ 'hitoami-hero.css' | asset_url | stylesheet_tag }}
+{%- endunless -%}
 {%- if section.blocks.size > 1 or request.design_mode -%}
   <script src="{{ 'hitoami-hero.js' | asset_url }}" defer="defer"></script>
 {%- endif -%}

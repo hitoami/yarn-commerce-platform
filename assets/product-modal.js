@@ -101,7 +101,8 @@ if (!customElements.get('product-modal')) {
                   return;
                 }
               }
-              if (clamped !== this.currentIndex) window.pauseAllMedia?.();
+              if (clamped === this.currentIndex) return;
+              window.pauseAllMedia?.();
               this.syncUI(items, clamped);
             });
           },
@@ -258,11 +259,15 @@ if (!customElements.get('product-modal')) {
         );
       }
 
-      getVisibleMedia() {
+      getVisibleMedia(forceRefresh = false) {
         if (!this.content) return [];
-        return [...this.content.children].filter(
+        if (!forceRefresh && Array.isArray(this._visibleMediaCache) && this._visibleMediaCache.length) {
+          return this._visibleMediaCache;
+        }
+        this._visibleMediaCache = [...this.content.children].filter(
           (el) => el.hasAttribute('data-media-id') && window.getComputedStyle(el).display !== 'none'
         );
+        return this._visibleMediaCache;
       }
 
       getMediaType(el) {
@@ -456,7 +461,7 @@ if (!customElements.get('product-modal')) {
       }
 
       showActiveMedia() {
-        const items = this.getVisibleMedia();
+        const items = this.getVisibleMedia(true);
         if (!items.length) return;
         const requestedId = this.openedBy?.getAttribute('data-media-id');
         let activeMedia = requestedId ? items.find((el) => el.getAttribute('data-media-id') === requestedId) : null;

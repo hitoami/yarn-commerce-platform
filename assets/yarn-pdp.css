@@ -407,7 +407,10 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
   product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-24); }
   /* 数量与加入同一行；保障条排在购买按钮之后。 */
   product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity { grid-column: 1; margin: 16px 0 0; }
-  product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity .form__label { display: none; }
+  product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity .form__label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip-path: inset(50%); border: 0; white-space: nowrap;
+  }
   product-info.yarn-product-page--yarn .product__info-container > div:has(> product-form) { grid-column: 2 / -1; margin: 16px 0 0; }
   product-info.yarn-product-page--yarn .product__info-container > .yp-trust { order: 2; }
   product-info.yarn-product-page--yarn .product__info-container > :is(.product__text, .product__inventory, .product__view-details) { display: none; }

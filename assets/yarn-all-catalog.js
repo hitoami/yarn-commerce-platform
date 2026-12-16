@@ -295,14 +295,20 @@
       return count;
     }
 
+    let lastYarnSortApplied = 'manual';
+    let lastFinishedSortApplied = 'manual';
+
     function renderYarnList(picked) {
       if (!yarnGrid) return;
       if (currentTab === 'all') {
         const ordered = sortItems(yarnItems, 'manual');
+        if (lastYarnSortApplied !== 'manual') {
+          yarnGrid.append(...ordered.map((item) => item.li));
+          lastYarnSortApplied = 'manual';
+        }
         ordered.forEach((item, idx) => {
-          item.li.hidden = false;
+          if (item.li.hidden) item.li.hidden = false;
           item.li.classList.toggle('yac-overview-extra', idx >= 8);
-          yarnGrid.append(item.li);
         });
         if (yarnNoneEl) yarnNoneEl.hidden = true;
         if (yarnNearEl) yarnNearEl.hidden = true;
@@ -310,14 +316,20 @@
       }
 
       const sorted = sortItems(yarnItems, yarnSort);
+      if (lastYarnSortApplied !== yarnSort) {
+        yarnGrid.append(...sorted.map((item) => item.li));
+        lastYarnSortApplied = yarnSort;
+      }
       sorted.forEach((item) => {
         item.li.classList.remove('yac-overview-extra');
-        yarnGrid.append(item.li);
       });
 
       const matched = sorted.filter((item) => matchesItem(item, yarnState));
       const visibleSet = new Set(matched.slice(0, yarnLimit));
-      sorted.forEach((item) => { item.li.hidden = !visibleSet.has(item); });
+      sorted.forEach((item) => {
+        const nextHidden = !visibleSet.has(item);
+        if (item.li.hidden !== nextHidden) item.li.hidden = nextHidden;
+      });
 
       const shown = Math.min(yarnLimit, matched.length);
       if (yarnNoneEl) yarnNoneEl.hidden = matched.length > 0;
@@ -353,10 +365,13 @@
       if (!finishedGrid) return;
       const key = currentTab === 'finished' ? finishedSort : 'manual';
       const sorted = sortItems(finishedItems, key);
+      if (lastFinishedSortApplied !== key) {
+        finishedGrid.append(...sorted.map((item) => item.li));
+        lastFinishedSortApplied = key;
+      }
       sorted.forEach((item, idx) => {
-        item.li.hidden = false;
+        if (item.li.hidden) item.li.hidden = false;
         item.li.classList.toggle('yac-overview-extra', currentTab === 'all' && idx >= 8);
-        finishedGrid.append(item.li);
       });
     }
 
@@ -383,11 +398,15 @@
 
     function render({ sync = true, push = false } = {}) {
       renderTabs();
-      const counts = isYarnFiltered() ? countOptions(yarnItems, yarnState) : baseCounts;
-      renderYarnMenus(counts);
-      const picked = renderYarnActive();
-      renderYarnList(picked);
-      renderFinishedList();
+      if (currentTab === 'all' || currentTab === 'yarn') {
+        const counts = isYarnFiltered() ? countOptions(yarnItems, yarnState) : baseCounts;
+        renderYarnMenus(counts);
+        const picked = renderYarnActive();
+        renderYarnList(picked);
+      }
+      if (currentTab === 'all' || currentTab === 'finished') {
+        renderFinishedList();
+      }
       if (sync) syncUrl({ push });
     }
 
@@ -404,7 +423,10 @@
       yarnLimit = yarnStep;
       filterBar?.closeAll();
       render({ push: true });
-      if (scrollTop) section.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      if (scrollTop) {
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        section.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
     }
 
     tabBtns.forEach((btn) => {

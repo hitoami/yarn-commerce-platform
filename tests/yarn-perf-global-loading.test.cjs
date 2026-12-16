@@ -22,12 +22,12 @@ test('theme.liquid does not emit unused Shopify Murecho font_face declarations',
   assert.doesNotMatch(layout, /\|\s*font_modify\b/);
 });
 
-test('off-screen cart drawer, localization form, and legacy discovery stylesheets are non-blocking', () => {
+test('off-screen cart drawer and localization form stylesheets are non-blocking and dead yarn-discovery.css is removed', () => {
   assert.doesNotMatch(layout, /component-localization-form\.css[^}\n]*preload:\s*true/);
+  assert.doesNotMatch(layout, /yarn-discovery\.css/);
   for (const sheet of [
     'component-cart-drawer.css',
     'component-localization-form.css',
-    'yarn-discovery.css',
   ]) {
     assert.match(layout, new RegExp(`href="\\{\\{\\s*'${sheet.replace('.', '\\.')}'\\s*\\|\\s*asset_url\\s*\\}\\}"\\s+media="print"\\s+onload="this\\.media='all'"`));
   }

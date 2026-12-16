@@ -5,7 +5,7 @@
   top: 0;
   width: 100%;
   height: 100%;
-  height: 100dvh;
+  height: var(--vvh, 100dvh);
   display: flex;
   justify-content: flex-end;
   background-color: transparent;
@@ -21,7 +21,7 @@
   position: relative;
   z-index: 1;
   height: 100%;
-  height: 100dvh;
+  height: var(--vvh, 100dvh);
   width: 40rem;
   max-width: calc(100% - 3rem);
   padding: 0 1.5rem;

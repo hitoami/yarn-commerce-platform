@@ -125,7 +125,7 @@ def build_two_tier(ttf_path, out_root, lang, family, prefix, hot_pool, allowed_p
         "--css.fontFamily", family, "--css.fontWeight", "500", "--css.fontDisplay", "swap",
         "--css.compress", "true", "--css.commentBase", "false", "--css.commentNameTable", "false", "--css.commentUnicodes", "false",
         "--css.fileName", "tail.css",
-        "--chunkSize", "180000", "--languageAreas", "true", "--fontFeature", "true", "--reduceMins", "true", "--testHtml", "false", "--reporter", "false",
+        "--chunkSize", "40000", "--languageAreas", "true", "--fontFeature", "true", "--reduceMins", "true", "--testHtml", "false", "--reporter", "false",
         "--renameOutputFont", f"{prefix}-t[index]-[hash].[ext]",
     ], check=True, stdout=subprocess.DEVNULL)
 

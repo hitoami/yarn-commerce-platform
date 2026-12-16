@@ -6,8 +6,38 @@ class CartDrawer extends HTMLElement {
     this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
     this.setHeaderCartIconAccessibility();
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted && this.classList.contains('active')) this.close();
+      if (!event.persisted) return;
+      if (this.classList.contains('active')) this.close();
+      this.refreshOnBfcache();
     });
+  }
+
+  refreshOnBfcache() {
+    if (typeof fetch !== 'function') return;
+    const base = window.location.pathname || '/';
+    fetch(`${base}?sections=cart-icon-bubble,cart-drawer`, {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((sections) => {
+        if (!sections) return;
+        const bubble = document.getElementById('cart-icon-bubble');
+        const bubbleHtml = sections['cart-icon-bubble'] && this.getSectionInnerHTML(sections['cart-icon-bubble'], '.shopify-section');
+        if (bubble && bubbleHtml !== null) bubble.innerHTML = bubbleHtml;
+        const drawerTarget = document.getElementById('CartDrawer');
+        const parsedDrawer = sections['cart-drawer'] && new DOMParser().parseFromString(sections['cart-drawer'], 'text/html');
+        const nextDrawerEl = parsedDrawer?.querySelector('cart-drawer');
+        const nextInner = parsedDrawer?.querySelector('#CartDrawer')?.innerHTML ?? null;
+        if (drawerTarget && nextInner !== null) {
+          drawerTarget.innerHTML = nextInner;
+          const isEmpty = Boolean(nextDrawerEl?.classList.contains('is-empty'));
+          this.classList.toggle('is-empty', isEmpty);
+          this.querySelector('.drawer__inner')?.classList.toggle('is-empty', isEmpty);
+          this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
+        }
+      })
+      .catch(() => {});
   }
 
   setHeaderCartIconAccessibility() {
@@ -55,9 +85,13 @@ class CartDrawer extends HTMLElement {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inner = this.querySelector('.drawer__inner');
     this._cancelFocusWait?.();
+    window.cancelAnimationFrame(this._openRaf1);
+    window.cancelAnimationFrame(this._openRaf2);
 
-    window.requestAnimationFrame(() => {
-      window.requestAnimationFrame(() => {
+    this._openRaf1 = window.requestAnimationFrame(() => {
+      this._openRaf2 = window.requestAnimationFrame(() => {
+        this._openRaf1 = null;
+        this._openRaf2 = null;
         this.classList.add('animate', 'active');
         if (reducedMotion || !inner) {
           this.trapDrawerFocus();
@@ -87,10 +121,14 @@ class CartDrawer extends HTMLElement {
     // cart-drawer-items is a CartItems subclass that extends createViewEventElement.
     // Its `view-event-trigger="manual"` skips auto-dispatch on connect; we fire
     // it here when the drawer opens, with `context: 'dialog'` from the payload attribute.
-    this.querySelector('cart-drawer-items')?.dispatchViewEvent();
+    this.querySelector('cart-drawer-items')?.dispatchViewEvent?.();
   }
 
   close() {
+    window.cancelAnimationFrame(this._openRaf1);
+    window.cancelAnimationFrame(this._openRaf2);
+    this._openRaf1 = null;
+    this._openRaf2 = null;
     this._cancelFocusWait?.();
     this.classList.remove('active');
     removeTrapFocus(this.activeElement?.isConnected ? this.activeElement : document.getElementById('cart-icon-bubble'));

@@ -53,7 +53,11 @@ function restoreCartUI(root, snap) {
 
 window.YarnCartUI = { snapshot: snapshotCartUI, restore: restoreCartUI };
 
-class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement) {
+const CartItemsBase = window.StandardEvents?.createViewEventElement
+  ? window.StandardEvents.createViewEventElement(HTMLElement)
+  : HTMLElement;
+
+class CartItems extends CartItemsBase {
   constructor() {
     super();
     this.isDrawer = this.tagName === 'CART-DRAWER-ITEMS';
@@ -86,7 +90,7 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     // The factory base class auto-dispatches cart:view from the
     // `view-event-payload` attribute (Liquid filter output). The drawer
     // sets `view-event-trigger="manual"` to skip auto-dispatch.
-    super.connectedCallback();
+    super.connectedCallback?.();
 
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
       if (event.source === 'cart-items') return;

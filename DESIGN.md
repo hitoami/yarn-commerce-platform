@@ -202,7 +202,7 @@ components:
 
 ## 手机重设计 A1 配色（#177，2026-10-17）
 
-用户确认 [A1 手机稿](docs/design/approved/177-mobile-a1.source.md)：主按钮与链接改为陶土（`home-action` = `action` = clay-600），价格用 Logo 同色（`accent` = clay-580），奶油黄继续用于加购圆钮、提示面与材料包标签；全站按钮因此统一为陶土系，不再有灰棕按钮。手机版商品详情、材料包详情、购物车与共享卡片状态按该稿实现。桌面按 [桌面稿 v1](docs/design/approved/183-desktop-a1.source.md)（#183）只保留购物车页两栏（商品介绍折叠、规格与用量并排、材料包教程三格由 [#182 桌面 v2](docs/design/approved/182-mobile-v2.source.md) 取代，见下文「毛线详情 · 桌面 v2」「材料包详情 · 桌面 v2」）：购物车页两栏，左侧商品表与材料包教程提醒，右侧 400px 吸顶结算卡（免运费进度、合计、结账）与两行保障，抽屉不变。
+用户确认 [A1 手机稿](docs/design/approved/177-mobile-a1.source.md)：主按钮、链接与卡片/详情价格统一采用陶土色（`home-action` = `action` = clay-600，确保在暖白 `bg-page` 与交替色带 `bg-band` 上均满足 WCAG AA ≥ 4.5:1），Logo 品牌色与辅助实心强调面保持 `accent`（clay-580），奶油黄继续用于加购圆钮、提示面与材料包标签；全站按钮因此统一为陶土系，不再有灰棕按钮。手机版商品详情、材料包详情、购物车与共享卡片状态按该稿实现。桌面按 [桌面稿 v1](docs/design/approved/183-desktop-a1.source.md)（#183）只保留购物车页两栏（商品介绍折叠、规格与用量并排、材料包教程三格由 [#182 桌面 v2](docs/design/approved/182-mobile-v2.source.md) 取代，见下文「毛线详情 · 桌面 v2」「材料包详情 · 桌面 v2」）：购物车页两栏，左侧商品表与材料包教程提醒，右侧 400px 吸顶结算卡（免运费进度、合计、结账）与两行保障，抽屉不变。
 
 ## 当前首页手机接入（#131，2026-10-15）
 

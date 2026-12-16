@@ -81,7 +81,7 @@
   background: var(--yarn-bg-surface);
 }
 .yac-tab[aria-selected='true'] .yac-tab__count {
-  background: color-mix(in srgb, var(--yarn-bg-surface) 22%, transparent);
+  background: var(--yarn-action-strong);
   color: var(--yarn-text-on-action);
 }
 

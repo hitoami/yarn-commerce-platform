@@ -84,11 +84,13 @@
   }
 
   // Tactile radial micro-sparks around the button so feedback is immediately visible right where the user tapped (mobile & desktop).
-  function burstSparks(from, count = 6) {
-    if (reduceMotion() || !from || !from.getClientRects().length) return;
-    const rect = from.getBoundingClientRect();
+  function burstSparks(from, count = 6, measuredRect = null) {
+    if (reduceMotion() || (!measuredRect && (!from || !from.getClientRects().length))) return;
+    const rect = measuredRect || from.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
+    const frag = document.createDocumentFragment();
+    const specs = [];
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count - Math.PI / 2;
       const dist = 22 + (i % 2) * 7;
@@ -96,20 +98,24 @@
       const dy = Math.sin(angle) * dist;
       const spark = document.createElement('span');
       spark.className = i % 2 === 0 ? 'yx-action-spark' : 'yx-action-spark yx-action-spark--warm';
-      document.body.appendChild(spark);
+      frag.appendChild(spark);
+      specs.push({ spark, dx, dy });
+    }
+    document.body.appendChild(frag);
+    specs.forEach(({ spark, dx, dy }) => {
       const anim = spark.animate([
         { transform: `translate(${cx}px, ${cy}px) scale(0.4)`, opacity: 1 },
         { transform: `translate(${cx + dx * 0.72}px, ${cy + dy * 0.72}px) scale(1.1)`, opacity: 0.95, offset: 0.45 },
         { transform: `translate(${cx + dx}px, ${cy + dy}px) scale(0)`, opacity: 0 },
       ], { duration: 500, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
       anim.finished.catch(() => {}).finally(() => spark.remove());
-    }
+    });
   }
 
   // Rising "+1" / "+N" badge right above the cart button: zero width expansion on the photo, unmistakable confirmation.
-  function floatDelta(from, count = 1) {
-    if (reduceMotion() || !from || !from.getClientRects().length) return;
-    const rect = from.getBoundingClientRect();
+  function floatDelta(from, count = 1, measuredRect = null) {
+    if (reduceMotion() || (!measuredRect && (!from || !from.getClientRects().length))) return;
+    const rect = measuredRect || from.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const top = rect.top - 4;
     const badge = document.createElement('span');
@@ -129,11 +135,12 @@
   const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2s-7.6-4.5-9.3-9.3C1.5 7.5 3.7 4.3 7.1 4.3c2.1 0 3.7 1.2 4.9 3 1.2-1.8 2.8-3 4.9-3 3.4 0 5.6 3.2 4.4 6.6-1.7 4.8-9.3 9.3-9.3 9.3z"/></svg>';
 
   // A yarn-coloured dot drops from the card button into the header cart icon (#175: a heart for favorites).
-  function fly(from, to, kind = 'cart') {
+  function fly(from, to, kind = 'cart', fromRect = null, toRect = null) {
     const target = to?.querySelector('.svg-wrapper') || to;
-    if (reduceMotion() || !from || !target || !target.getClientRects().length) return Promise.resolve();
-    const a = from.getBoundingClientRect();
-    const b = target.getBoundingClientRect();
+    if (reduceMotion()) return Promise.resolve();
+    const a = fromRect || (from && from.getClientRects().length ? from.getBoundingClientRect() : null);
+    const b = toRect || (target && target.getClientRects().length ? target.getBoundingClientRect() : null);
+    if (!a || !b) return Promise.resolve();
     if (b.bottom < 0 || b.top > window.innerHeight) return Promise.resolve();
     const x0 = a.left + a.width / 2; const y0 = a.top + a.height / 2;
     const x1 = b.left + b.width / 2; const y1 = b.top + b.height / 2;
@@ -153,24 +160,41 @@
   function markButtonAdded(button, sections, version, productVariantId, addedQty = 1) {
     if (!button) return;
     clearTimeout(button.yxTimer);
+    // Batch all geometry reads before any DOM mutation to avoid consecutive forced reflows.
+    const bubble = document.getElementById('cart-icon-bubble');
+    const bubbleTarget = bubble?.querySelector('.svg-wrapper') || bubble;
+    const buttonRect = button.getClientRects().length ? button.getBoundingClientRect() : null;
+    const bubbleRect = bubbleTarget && bubbleTarget.getClientRects().length ? bubbleTarget.getBoundingClientRect() : null;
+
     button.dataset.state = 'added';
     announce(button.dataset.added);
-    burstSparks(button, 5);
-    floatDelta(button, addedQty);
-    const bubble = document.getElementById('cart-icon-bubble');
-    renderCart(sections, version);
-    fly(button, bubble).then(() => bump(document.getElementById('cart-icon-bubble')));
-    if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
-      publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-card', productVariantId, sections });
-    }
+    burstSparks(button, 5, buttonRect);
+    floatDelta(button, addedQty, buttonRect);
+    fly(button, bubble, 'cart', buttonRect, bubbleRect).then(() => bump(document.getElementById('cart-icon-bubble')));
+    // Defer drawer innerHTML replacement to the next frame so micro-animations paint cleanly on frame 1.
+    requestAnimationFrame(() => {
+      renderCart(sections, version);
+      if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
+        publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-card', productVariantId, sections });
+      }
+    });
     button.yxTimer = setTimeout(() => { button.dataset.state = 'idle'; }, ADDED_MS);
   }
 
-  function markButtonError(button, message) {
+  function markButtonError(button, message, { uncertain = false } = {}) {
     if (!button) return;
     clearTimeout(button.yxTimer);
+    const displayMsg = message || button.dataset.error || '';
+    if (uncertain) {
+      // Request outcome is unknown (5xx/timeout/network): visually dim & lock button until pageshow/reload to prevent double-add.
+      button.dataset.state = 'uncertain';
+      button.setAttribute('aria-disabled', 'true');
+      if (displayMsg) button.setAttribute('title', displayMsg);
+      announce(displayMsg);
+      return;
+    }
     button.dataset.state = 'error';
-    announce(message || button.dataset.error);
+    announce(displayMsg);
     button.yxTimer = setTimeout(() => { button.dataset.state = 'idle'; }, 600);
   }
 
@@ -196,19 +220,40 @@
     });
   }
 
+  const CART_TIMEOUT_MS = 15000;
+
   async function postCartAdd(items) {
-    const response = await fetch(`${rootBase()}cart/add.js`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({
-        items,
-        sections: 'cart-drawer,cart-icon-bubble',
-        sections_url: window.location.pathname,
-      }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.description || data.message || '');
-    return data;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), CART_TIMEOUT_MS);
+    try {
+      const response = await fetch(`${rootBase()}cart/add.js`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          items,
+          sections: 'cart-drawer,cart-icon-bubble',
+          sections_url: window.location.pathname,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const isServerErr = response.status >= 500;
+        const err = new Error(isServerErr ? '' : (data.description || data.message || ''));
+        err.status = response.status;
+        err.uncertain = isServerErr;
+        throw err;
+      }
+      return data;
+    } catch (error) {
+      if (error && typeof error.uncertain === 'boolean') throw error;
+      // Leave message empty on abort/network error so callers show localized storefront copy, never raw English browser errors.
+      const err = new Error('');
+      err.uncertain = true;
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   // Preflight stock check for knit_kit batch adds (mirrors yarn-kit-buy.js to prevent silent short-adds).
@@ -255,7 +300,7 @@
   }
 
   async function addSingleProduct(button) {
-    if (button.dataset.state === 'loading' || button.dataset.state === 'added') return;
+    if (button.dataset.state === 'loading' || button.dataset.state === 'added' || button.dataset.state === 'uncertain') return;
     clearTimeout(button.yxTimer);
     button.dataset.state = 'loading';
     button.setAttribute('aria-busy', 'true');
@@ -265,14 +310,14 @@
       const data = await postCartAdd([{ id: Number(button.dataset.cardAdd), quantity: qty }]);
       markButtonAdded(button, data.sections, version, button.dataset.cardAdd, qty);
     } catch (error) {
-      markButtonError(button, error.message);
+      markButtonError(button, error.message, { uncertain: Boolean(error?.uncertain) });
     } finally {
       button.removeAttribute('aria-busy');
     }
   }
 
   async function addSingleKit(button) {
-    if (button.dataset.state === 'loading' || button.dataset.state === 'added') return;
+    if (button.dataset.state === 'loading' || button.dataset.state === 'added' || button.dataset.state === 'uncertain') return;
     const rawItems = parseJsonSafe(button.dataset.kitItems);
     if (!rawItems.length) return;
     const dialog = document.getElementById('YarnQuickAddDialog');
@@ -281,7 +326,6 @@
     clearTimeout(button.yxTimer);
     button.dataset.state = 'loading';
     button.setAttribute('aria-busy', 'true');
-    const version = ++cartRenderVersion;
     try {
       const limitErr = await checkKitStock(rawItems, limitTemplate);
       if (limitErr) throw new Error(limitErr);
@@ -298,11 +342,12 @@
         quantity: Number(item.quantity),
         properties: itemProperties,
       }));
+      const version = ++cartRenderVersion;
       const data = await postCartAdd(items);
       const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
       markButtonAdded(button, data.sections, version, kitHandle, totalQty);
     } catch (error) {
-      markButtonError(button, error.message);
+      markButtonError(button, error.message, { uncertain: Boolean(error?.uncertain) });
     } finally {
       button.removeAttribute('aria-busy');
     }
@@ -323,6 +368,11 @@
     colorways: [],
     selectedCwIndex: 0,
     submitting: false,
+    uncertain: false,
+    submitSeq: 0,
+    renderedKey: '',
+    productRefs: null,
+    kitRefs: null,
   };
 
   function qaEls() {
@@ -352,9 +402,15 @@
 
   function qaClose() {
     const els = qaEls();
+    quickAdd.submitSeq += 1;
     quickAdd.controller?.abort();
     quickAdd.controller = null;
     quickAdd.submitting = false;
+    quickAdd.uncertain = false;
+    quickAdd.renderedKey = '';
+    quickAdd.productRefs = null;
+    quickAdd.kitRefs = null;
+    if (els?.body) els.body.inert = false;
     if (els?.dialog.open) els.dialog.close();
   }
 
@@ -380,6 +436,11 @@
   }
 
   function qaOpenDialog(els, { title, url, image }) {
+    quickAdd.uncertain = false;
+    quickAdd.renderedKey = '';
+    quickAdd.productRefs = null;
+    quickAdd.kitRefs = null;
+    if (els.body) els.body.inert = false;
     if (els.title) els.title.textContent = title || '';
     if (els.details) {
       els.details.href = url || '#';
@@ -414,8 +475,104 @@
     });
   }
 
+  function buildQuickAddProductDom(els, product) {
+    els.body.innerHTML = '';
+    const options = Array.isArray(product.options) ? product.options : [];
+    const optionGroups = [];
+    options.forEach((opt, optIdx) => {
+      const optName = typeof opt === 'string' ? opt : opt.name;
+      const values = Array.isArray(opt.values)
+        ? opt.values
+        : [...new Set((product.variants || []).map((v) => v[`option${optIdx + 1}`]).filter(Boolean))];
+      if (values.length <= 1) return;
+
+      const group = document.createElement('div');
+      group.className = 'yx-quick-add__group';
+      const label = document.createElement('p');
+      label.className = 'yx-quick-add__label';
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = `${optName}：`;
+      const valStrong = document.createElement('strong');
+      label.append(nameSpan, valStrong);
+
+      const pills = document.createElement('div');
+      pills.className = 'yx-quick-add__pills';
+      const pillRefs = [];
+      values.forEach((val) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'yx-quick-add__pill';
+        pill.textContent = val;
+        pill.addEventListener('click', () => {
+          if (quickAdd.submitting) return;
+          quickAdd.selectedOptions[optIdx] = val;
+          // If current combo is unavailable, snap later options to the first available match for this choice.
+          const exact = resolveVariant(product, quickAdd.selectedOptions);
+          if (!exact || !exact.available) {
+            const fallback = (product.variants || []).find((v) =>
+              v.available && v[`option${optIdx + 1}`] === val
+            );
+            if (fallback) {
+              quickAdd.selectedOptions = options.map((_, i) => fallback[`option${i + 1}`]);
+            }
+          }
+          qaSetError(els, '');
+          renderQuickAddProduct(els);
+        });
+        pills.appendChild(pill);
+        pillRefs.push({ pill, val });
+      });
+      group.append(label, pills);
+      els.body.appendChild(group);
+      optionGroups.push({ optIdx, valStrong, pillRefs });
+    });
+
+    // Quantity row
+    const qtyRow = document.createElement('div');
+    qtyRow.className = 'yx-quick-add__qty-row';
+    const qtyLabel = document.createElement('span');
+    qtyLabel.className = 'yx-quick-add__label';
+    qtyLabel.textContent = els.dialog.dataset.qtyLabel || '';
+    const stepper = document.createElement('div');
+    stepper.className = 'yx-card-buy__qty';
+    const dec = document.createElement('button');
+    dec.type = 'button';
+    dec.setAttribute('aria-label', els.dialog.dataset.qtyDec || '-');
+    dec.innerHTML = '<svg viewBox="0 0 12 2" aria-hidden="true"><path d="M1 1h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.inputMode = 'numeric';
+    qtyInput.min = '1';
+    qtyInput.max = '99';
+    qtyInput.setAttribute('aria-label', els.dialog.dataset.qtyLabel || '');
+    const inc = document.createElement('button');
+    inc.type = 'button';
+    inc.setAttribute('aria-label', els.dialog.dataset.qtyInc || '+');
+    inc.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+    dec.addEventListener('click', () => {
+      if (quickAdd.submitting) return;
+      quickAdd.qty = Math.max(1, quickAdd.qty - 1);
+      renderQuickAddProduct(els);
+    });
+    inc.addEventListener('click', () => {
+      if (quickAdd.submitting) return;
+      quickAdd.qty = Math.min(99, quickAdd.qty + 1);
+      renderQuickAddProduct(els);
+    });
+    qtyInput.addEventListener('change', () => {
+      if (quickAdd.submitting) return;
+      quickAdd.qty = Math.min(99, Math.max(1, Math.floor(Number(qtyInput.value)) || 1));
+      renderQuickAddProduct(els);
+    });
+    stepper.append(dec, qtyInput, inc);
+    qtyRow.append(qtyLabel, stepper);
+    els.body.appendChild(qtyRow);
+    return { optionGroups, dec, qtyInput, inc };
+  }
+
   function renderQuickAddProduct(els) {
     const product = quickAdd.product;
+    if (!product) return;
     const fmt = els.dialog.dataset.moneyFormat;
     const variant = resolveVariant(product, quickAdd.selectedOptions);
     quickAdd.selectedVariant = variant;
@@ -435,93 +592,28 @@
       }
     }
 
-    els.body.innerHTML = '';
-    const options = Array.isArray(product.options) ? product.options : [];
-    options.forEach((opt, optIdx) => {
-      const optName = typeof opt === 'string' ? opt : opt.name;
-      const values = Array.isArray(opt.values)
-        ? opt.values
-        : [...new Set((product.variants || []).map((v) => v[`option${optIdx + 1}`]).filter(Boolean))];
-      if (values.length <= 1) return;
+    const key = `product:${product.id || product.handle || ''}`;
+    if (quickAdd.renderedKey !== key || !quickAdd.productRefs) {
+      quickAdd.renderedKey = key;
+      quickAdd.kitRefs = null;
+      quickAdd.productRefs = buildQuickAddProductDom(els, product);
+    }
 
-      const group = document.createElement('div');
-      group.className = 'yx-quick-add__group';
-      const label = document.createElement('p');
-      label.className = 'yx-quick-add__label';
-      const nameSpan = document.createElement('span');
-      nameSpan.textContent = `${optName}：`;
-      const valStrong = document.createElement('strong');
+    const { optionGroups, dec, qtyInput, inc } = quickAdd.productRefs;
+    optionGroups.forEach(({ optIdx, valStrong, pillRefs }) => {
       valStrong.textContent = quickAdd.selectedOptions[optIdx] || '';
-      label.append(nameSpan, valStrong);
-
-      const pills = document.createElement('div');
-      pills.className = 'yx-quick-add__pills';
-      values.forEach((val) => {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = 'yx-quick-add__pill';
-        pill.textContent = val;
+      pillRefs.forEach(({ pill, val }) => {
         pill.setAttribute('aria-pressed', String(quickAdd.selectedOptions[optIdx] === val));
-        const avail = isOptionValueAvailable(product, optIdx, val, quickAdd.selectedOptions);
-        if (!avail) pill.disabled = true;
-        pill.addEventListener('click', () => {
-          quickAdd.selectedOptions[optIdx] = val;
-          // If current combo is unavailable, snap later options to the first available match for this choice.
-          const exact = resolveVariant(product, quickAdd.selectedOptions);
-          if (!exact || !exact.available) {
-            const fallback = (product.variants || []).find((v) =>
-              v.available && v[`option${optIdx + 1}`] === val
-            );
-            if (fallback) {
-              quickAdd.selectedOptions = options.map((_, i) => fallback[`option${i + 1}`]);
-            }
-          }
-          qaSetError(els, '');
-          renderQuickAddProduct(els);
-        });
-        pills.appendChild(pill);
+        pill.disabled = !isOptionValueAvailable(product, optIdx, val, quickAdd.selectedOptions);
       });
-      group.append(label, pills);
-      els.body.appendChild(group);
     });
 
-    // Quantity row
-    const qtyRow = document.createElement('div');
-    qtyRow.className = 'yx-quick-add__qty-row';
-    const qtyLabel = document.createElement('span');
-    qtyLabel.className = 'yx-quick-add__label';
-    qtyLabel.textContent = els.dialog.dataset.qtyLabel || '';
-    const stepper = document.createElement('div');
-    stepper.className = 'yx-card-buy__qty';
-    const dec = document.createElement('button');
-    dec.type = 'button';
     dec.disabled = quickAdd.qty <= 1;
-    dec.setAttribute('aria-label', els.dialog.dataset.qtyDec || '-');
-    dec.innerHTML = '<svg viewBox="0 0 12 2" aria-hidden="true"><path d="M1 1h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    const qtyInput = document.createElement('input');
-    qtyInput.type = 'number';
-    qtyInput.inputMode = 'numeric';
-    qtyInput.min = '1';
-    qtyInput.max = '99';
-    qtyInput.value = String(quickAdd.qty);
-    qtyInput.setAttribute('aria-label', els.dialog.dataset.qtyLabel || '');
-    const inc = document.createElement('button');
-    inc.type = 'button';
     inc.disabled = quickAdd.qty >= 99;
-    inc.setAttribute('aria-label', els.dialog.dataset.qtyInc || '+');
-    inc.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    dec.addEventListener('click', () => { quickAdd.qty = Math.max(1, quickAdd.qty - 1); renderQuickAddProduct(els); });
-    inc.addEventListener('click', () => { quickAdd.qty = Math.min(99, quickAdd.qty + 1); renderQuickAddProduct(els); });
-    qtyInput.addEventListener('change', () => {
-      quickAdd.qty = Math.min(99, Math.max(1, Math.floor(Number(qtyInput.value)) || 1));
-      renderQuickAddProduct(els);
-    });
-    stepper.append(dec, qtyInput, inc);
-    qtyRow.append(qtyLabel, stepper);
-    els.body.appendChild(qtyRow);
+    if (qtyInput.value !== String(quickAdd.qty)) qtyInput.value = String(quickAdd.qty);
 
     const canBuy = Boolean(variant && variant.available);
-    els.submit.disabled = !canBuy || quickAdd.submitting;
+    els.submit.disabled = !canBuy || quickAdd.submitting || quickAdd.uncertain;
     if (canBuy) {
       const total = formatMoney(variant.price * quickAdd.qty, fmt);
       els.submitLabel.textContent = `${els.dialog.dataset.addLabel} · ${total}`;
@@ -586,19 +678,7 @@
     }
   }
 
-  function renderQuickAddKit(els) {
-    const cws = quickAdd.colorways;
-    const active = cws[quickAdd.selectedCwIndex] || cws[0];
-    if (!active) return;
-
-    if (active.image) qaSetThumb(els, active.image, els.title.textContent || '');
-    if (els.price) els.price.textContent = active.price || '';
-    if (els.was) els.was.hidden = true;
-    if (els.note) {
-      els.note.textContent = els.dialog.dataset.kitNote || '';
-      els.note.hidden = !els.note.textContent;
-    }
-
+  function buildQuickAddKitDom(els, cws) {
     els.body.innerHTML = '';
     const group = document.createElement('div');
     group.className = 'yx-quick-add__group';
@@ -607,16 +687,15 @@
     const nameSpan = document.createElement('span');
     nameSpan.textContent = `${els.dialog.dataset.kitChooseLabel || ''}：`;
     const valStrong = document.createElement('strong');
-    valStrong.textContent = active.name || '';
     label.append(nameSpan, valStrong);
 
     const list = document.createElement('div');
     list.className = 'yx-quick-add__cw-list';
+    const buttons = [];
     cws.forEach((cw, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'yx-quick-add__cw';
-      btn.setAttribute('aria-pressed', String(idx === quickAdd.selectedCwIndex));
       if (!cw.ready) btn.disabled = true;
 
       const imgWrap = document.createElement('span');
@@ -646,18 +725,47 @@
 
       btn.append(imgWrap, info, price);
       btn.addEventListener('click', () => {
+        if (quickAdd.submitting) return;
         quickAdd.selectedCwIndex = idx;
         qaSetError(els, '');
         renderQuickAddKit(els);
       });
       list.appendChild(btn);
+      buttons.push(btn);
     });
 
     group.append(label, list);
     els.body.appendChild(group);
+    return { valStrong, buttons };
+  }
+
+  function renderQuickAddKit(els) {
+    const cws = quickAdd.colorways;
+    const active = cws[quickAdd.selectedCwIndex] || cws[0];
+    if (!active) return;
+
+    if (active.image) qaSetThumb(els, active.image, els.title.textContent || '');
+    if (els.price) els.price.textContent = active.price || '';
+    if (els.was) els.was.hidden = true;
+    if (els.note) {
+      els.note.textContent = els.dialog.dataset.kitNote || '';
+      els.note.hidden = !els.note.textContent;
+    }
+
+    const key = `kit:${quickAdd.kitHandle}`;
+    if (quickAdd.renderedKey !== key || !quickAdd.kitRefs) {
+      quickAdd.renderedKey = key;
+      quickAdd.productRefs = null;
+      quickAdd.kitRefs = buildQuickAddKitDom(els, cws);
+    }
+
+    quickAdd.kitRefs.valStrong.textContent = active.name || '';
+    quickAdd.kitRefs.buttons.forEach((btn, idx) => {
+      btn.setAttribute('aria-pressed', String(idx === quickAdd.selectedCwIndex));
+    });
 
     const canBuy = Boolean(active.ready && Array.isArray(active.items) && active.items.length);
-    els.submit.disabled = !canBuy || quickAdd.submitting;
+    els.submit.disabled = !canBuy || quickAdd.submitting || quickAdd.uncertain;
     if (canBuy) {
       const base = (els.dialog.dataset.kitAddTemplate || els.dialog.dataset.addLabel || '').replace('__N__', String(active.balls || 0));
       els.submitLabel.textContent = active.price ? `${base} · ${active.price}` : base;
@@ -694,26 +802,32 @@
     const els = qaEls();
     if (!els || quickAdd.submitting) return;
     quickAdd.submitting = true;
+    const seq = ++quickAdd.submitSeq;
+    const triggerSnapshot = quickAdd.trigger;
     els.submit.disabled = true;
+    if (els.body) els.body.inert = true;
     const prevLabel = els.submitLabel.textContent;
     els.submitLabel.textContent = els.dialog.dataset.addingLabel || prevLabel;
     qaSetError(els, '');
 
-    const version = ++cartRenderVersion;
+    let uncertainLocked = false;
     try {
       let data;
       let eventKey = '';
       let addedQty = 1;
+      let version;
       if (quickAdd.mode === 'product') {
         const variant = quickAdd.selectedVariant;
         if (!variant || !variant.available) return;
         eventKey = String(variant.id);
         addedQty = quickAdd.qty;
+        version = ++cartRenderVersion;
         data = await postCartAdd([{ id: Number(variant.id), quantity: quickAdd.qty }]);
       } else if (quickAdd.mode === 'kit') {
         const cw = quickAdd.colorways[quickAdd.selectedCwIndex];
         if (!cw || !cw.ready || !cw.items?.length) return;
         const limitErr = await checkKitStock(cw.items, els.dialog.dataset.kitLimitTemplate);
+        if (seq !== quickAdd.submitSeq) return;
         if (limitErr) {
           qaSetError(els, limitErr);
           return;
@@ -730,18 +844,37 @@
           properties: itemProperties,
         }));
         addedQty = items.reduce((sum, item) => sum + item.quantity, 0);
+        version = ++cartRenderVersion;
         data = await postCartAdd(items);
       }
-      const trigger = quickAdd.trigger;
+      if (!data) return;
+      if (seq !== quickAdd.submitSeq || !els.dialog.open) {
+        // User closed dialog or opened another product while request was in flight: still sync cart header/drawer quietly.
+        renderCart(data.sections, version);
+        return;
+      }
       qaClose();
-      markButtonAdded(trigger, data.sections, version, eventKey, addedQty);
+      markButtonAdded(triggerSnapshot, data.sections, version, eventKey, addedQty);
     } catch (error) {
+      if (seq !== quickAdd.submitSeq) return;
+      uncertainLocked = Boolean(error?.uncertain);
+      if (uncertainLocked) quickAdd.uncertain = true;
       qaSetError(els, error.message || els.dialog.dataset.cartErrorLabel || '');
     } finally {
-      quickAdd.submitting = false;
-      if (els.dialog.open) {
-        els.submit.disabled = false;
-        els.submitLabel.textContent = prevLabel;
+      if (seq === quickAdd.submitSeq) {
+        quickAdd.submitting = false;
+        if (els.body) els.body.inert = false;
+        if (els.dialog.open) {
+          if (uncertainLocked) {
+            // Outcome uncertain (5xx/timeout/network): keep submit disabled across option clicks to prevent duplicate adds.
+            els.submit.disabled = true;
+            els.submitLabel.textContent = prevLabel;
+          } else if (quickAdd.mode === 'product') {
+            renderQuickAddProduct(els);
+          } else if (quickAdd.mode === 'kit') {
+            renderQuickAddKit(els);
+          }
+        }
       }
     }
   }
@@ -757,9 +890,16 @@
     });
     dialog.addEventListener('close', () => {
       window.YarnScrollLock?.unlock('quick-add');
+      quickAdd.submitSeq += 1;
       quickAdd.controller?.abort();
       quickAdd.controller = null;
       quickAdd.submitting = false;
+      quickAdd.uncertain = false;
+      quickAdd.renderedKey = '';
+      quickAdd.productRefs = null;
+      quickAdd.kitRefs = null;
+      const bodyEl = dialog.querySelector('[data-qa-body]');
+      if (bodyEl) bodyEl.inert = false;
       const focusTarget = quickAdd.trigger;
       quickAdd.trigger = null;
       if (focusTarget && document.contains(focusTarget)) {
@@ -781,10 +921,23 @@
     if (addButton) { event.preventDefault(); addSingleProduct(addButton); return; }
     const kitAddButton = event.target.closest?.('[data-kit-card-add]');
     if (kitAddButton) { event.preventDefault(); addSingleKit(kitAddButton); return; }
+    const isModifiedNav = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
     const quickProduct = event.target.closest?.('[data-card-quick-add]');
-    if (quickProduct) { event.preventDefault(); bindDialogEvents(); openProductQuickAdd(quickProduct); return; }
+    if (quickProduct) {
+      if (isModifiedNav) return;
+      event.preventDefault();
+      bindDialogEvents();
+      openProductQuickAdd(quickProduct);
+      return;
+    }
     const quickKit = event.target.closest?.('[data-kit-quick-add]');
-    if (quickKit) { event.preventDefault(); bindDialogEvents(); openKitQuickAdd(quickKit); return; }
+    if (quickKit) {
+      if (isModifiedNav) return;
+      event.preventDefault();
+      bindDialogEvents();
+      openKitQuickAdd(quickKit);
+      return;
+    }
   });
 
   document.addEventListener('change', (event) => {
@@ -810,6 +963,8 @@
       clearTimeout(btn.yxTimer);
       btn.dataset.state = 'idle';
       btn.removeAttribute('aria-busy');
+      btn.removeAttribute('aria-disabled');
+      btn.removeAttribute('title');
     });
   });
 

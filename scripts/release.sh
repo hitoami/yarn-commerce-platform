@@ -100,6 +100,21 @@ echo "已推送：${NEW_ID}（${NAME}）"
 npx shopify theme publish --store "$STORE" --theme "$NEW_ID" --force >/dev/null
 
 NOW_ID="$(npx shopify theme list --store "$STORE" --role live --json | json 'v[0].id')"
-[ "$NOW_ID" = "$NEW_ID" ] || { echo "发布后线上仍是 $NOW_ID" >&2; exit 1; }
-echo "已上线：${NAME}（${NEW_ID}）。回滚：重新发布 ${LIVE_ID}。"
+[ "$NOW_ID" = "$NEW_ID" ] || { echo "发布后线上仍是 ${NOW_ID}" >&2; exit 1; }
+echo "已上线：${NAME}（${NEW_ID}）。回滚：npx shopify theme publish --store \"${STORE}\" --theme \"${LIVE_ID}\" --force"
 echo "版本对照：origin/production=${PROD_SHA} -> ${NAME}（${NEW_ID}）"
+
+if [ -z "${SKIP_POST_RELEASE_PATROL:-}" ] && [ -f "${REPO_ROOT}/scripts/ui-patrol.cjs" ]; then
+  echo "正在执行发布后线上冒烟巡检（home / collection / all / pdp）……"
+  set +e
+  (cd "$REPO_ROOT" && npm run patrol -- --live --pages home,collection,all,pdp)
+  PATROL_RC=$?
+  set -e
+  if [ "$PATROL_RC" -eq 3 ]; then
+    echo "⚠️ 发布后冒烟巡检因限流或挑战页中止（INFRA_WARN），请人工抽检线上页面。"
+  elif [ "$PATROL_RC" -ne 0 ]; then
+    echo "❌ 发布后冒烟巡检失败（退出码 ${PATROL_RC}）！如需立刻回滚请执行：" >&2
+    echo "   npx shopify theme publish --store \"${STORE}\" --theme \"${LIVE_ID}\" --force" >&2
+    exit "$PATROL_RC"
+  fi
+fi

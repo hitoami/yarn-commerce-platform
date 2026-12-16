@@ -32,7 +32,7 @@
 .yx-product-card__spec-colors { display: none; white-space: nowrap; }
 .yx-product-card__title, .yx-catalog-card .card__heading {
   flex: 1 1 7em; min-width: 0;
-  color: var(--yarn-text-heading); font-family: var(--yarn-display);
+  color: var(--yarn-text-heading); font-family: var(--yarn-body);
   font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4;
   margin: 0; min-height: 0; letter-spacing: 0;
 }
@@ -45,13 +45,13 @@
 .yx-product-card__line { display: -webkit-box; margin-top: 6px; overflow: hidden; color: var(--yarn-text-primary); font-size: var(--yarn-fs-13); line-height: 1.6; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .yx-product-card__price, .yx-catalog-card .price {
   flex: none; white-space: nowrap;
-  color: var(--yarn-accent); font-size: var(--yarn-fs-18); font-weight: 500; line-height: 1.3; letter-spacing: 0;
+  color: var(--yarn-action); font-size: var(--yarn-fs-18); font-weight: 500; line-height: 1.3; letter-spacing: 0;
 }
 .yx-product-card__price { padding-top: 0; }
 .yx-product-card__buy { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 4px; }
-.yx-product-card__action { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 36px; color: var(--yarn-accent); font-size: var(--yarn-fs-14); font-weight: 500; }
+.yx-product-card__action { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 36px; color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; }
 .yx-product-card__action svg { width: 17px; height: 17px; }
-.yx-product-card__was { flex: none; white-space: nowrap; margin: 0; color: var(--yarn-text-disabled); font-size: var(--yarn-fs-12); font-weight: 400; line-height: 1.45; }
+.yx-product-card__was { flex: none; white-space: nowrap; margin: 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); font-weight: 400; line-height: 1.45; }
 .yx-product-card__stock { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-sage); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.4; }
 .yx-product-card__stock--last { background: var(--yarn-tint-blush); color: var(--yarn-action); }
 .yx-product-card__stock--out { border: 1px solid var(--yarn-border-control); background: var(--yarn-bg-surface); color: var(--yarn-text-secondary); }
@@ -72,7 +72,7 @@
 .yx-project-pick__sub { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .yx-project-pick__yarn { flex: 1 1 8em; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.45; }
 .yx-project-pick__tutorial { flex: none; white-space: nowrap; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); line-height: 1.45; }
-.yx-project-pick__meta { flex: none; white-space: nowrap; color: var(--yarn-accent); font-size: var(--yarn-fs-18); font-weight: 500; line-height: 1.3; }
+.yx-project-pick__meta { flex: none; white-space: nowrap; color: var(--yarn-action); font-size: var(--yarn-fs-18); font-weight: 500; line-height: 1.3; }
 /* Status sentences take their own line under the title; short prices stay inline. */
 .yx-project-pick__meta--note { flex-basis: 100%; white-space: normal; font-size: var(--yarn-fs-13); }
 .yx-project-pick__meta--muted { color: var(--yarn-text-muted); }
@@ -80,7 +80,7 @@
 .yx-project-pick__stock--partial { border-color: var(--yarn-cta-border); background: var(--yarn-action-subtle-bg); color: var(--yarn-action); }
 .yx-project-pick__media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1); }
 /* 8em basis: when a narrow card can't fit title + price, the price wraps below instead of crushing the title. */
-.yx-project-pick__title { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; font-family: var(--yarn-display); font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4; }
+.yx-project-pick__title { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; font-family: var(--yarn-body); font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4; }
 .yx-project-pick__link { color: inherit; text-decoration: none; }
 .yx-project-pick__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
 .yx-project-pick__link:focus-visible { outline: none; }
@@ -311,6 +311,7 @@
 .yx-card-cart[data-state='added'] .yx-card-cart__check { display: block; stroke-width: 2.3; stroke-dasharray: 24; animation: yx-check-draw 420ms 70ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .yx-card-cart:not(.yx-card-cart--media)[data-state='added'] .yx-card-cart__text { display: inline; animation: yx-fade-in 300ms 60ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .yx-card-cart[data-state='error'] { animation: yx-shake 380ms ease; }
+.yx-card-cart[data-state='uncertain'] { border-color: var(--yarn-border-subtle); background: var(--yarn-bg-surface); color: var(--yarn-text-muted); opacity: 0.55; cursor: not-allowed; }
 .yarn-favorite.yx-card-fav.is-unpopping { animation: yx-unpop 280ms cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* 操作反馈粒子与浮动 +1：让收藏与加购的瞬间动作在桌面和手机端都清晰可见。 */
@@ -423,24 +424,24 @@
 
 /* 全站卡片快速加购弹层（多款式毛线 / 多配色材料包）：手机底部抽屉，桌面居中暖纸卡。 */
 .yx-quick-add {
-  width: min(440px, calc(100vw - 32px)); max-width: none; max-height: min(84vh, 84dvh);
+  width: min(440px, calc(100vw - 32px)); max-width: none; max-height: 84vh; max-height: var(--vvh-sheet, 84dvh);
   margin: auto; padding: 0; overflow: visible;
   border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-panel);
   background: var(--yarn-bg-page); color: var(--yarn-text-primary);
   box-shadow: 0 20px 48px -16px var(--yarn-shadow-soft);
 }
-.yx-quick-add::backdrop { background: var(--yarn-overlay); }
+.yx-quick-add::backdrop { background: var(--yarn-overlay); touch-action: none; }
 .yx-quick-add:not([open]) { display: none; }
-.yx-quick-add__sheet { display: flex; flex-direction: column; gap: var(--yarn-space-4); max-height: min(84vh, 84dvh); overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 22px; }
+.yx-quick-add__sheet { display: flex; flex-direction: column; gap: var(--yarn-space-4); max-height: 84vh; max-height: var(--vvh-sheet, 84dvh); overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px 22px; }
 .yx-quick-add__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: var(--yarn-space-3); }
 .yx-quick-add__head:has(.yx-quick-add__thumb[hidden]) { grid-template-columns: minmax(0, 1fr) auto; }
 .yx-quick-add__thumb { width: 68px; height: 68px; overflow: hidden; border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-card-radius); background: var(--yarn-bg-sunken); }
 .yx-quick-add__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .yx-quick-add__meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.yx-quick-add__title { margin: 0; color: var(--yarn-text-heading); font-family: var(--yarn-display); font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4; }
+.yx-quick-add__title { margin: 0; color: var(--yarn-text-heading); font-family: var(--yarn-body); font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.4; }
 .yx-quick-add__prices { display: flex; align-items: baseline; gap: 8px; }
-.yx-quick-add__price { color: var(--yarn-accent); font-size: var(--yarn-fs-20); font-weight: 500; line-height: 1.3; }
-.yx-quick-add__was { color: var(--yarn-text-disabled); font-size: var(--yarn-fs-13); font-weight: 400; }
+.yx-quick-add__price { color: var(--yarn-action); font-size: var(--yarn-fs-20); font-weight: 500; line-height: 1.3; }
+.yx-quick-add__was { color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); font-weight: 400; }
 .yx-quick-add__close {
   display: grid; place-items: center; width: var(--yarn-touch); height: var(--yarn-touch);
   margin: -8px -8px 0 0; padding: 0; border: 0; border-radius: var(--yarn-radius-pill);
@@ -505,10 +506,10 @@
 .yx-quick-add :is(button, a, input):focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
 @media (max-width: 749px) {
   .yx-quick-add {
-    width: 100%; max-height: min(86vh, 86dvh); margin: auto 0 0;
+    width: 100%; max-height: 86vh; max-height: var(--vvh-sheet, 86dvh); margin: auto 0 0;
     border-width: 1px 0 0; border-radius: var(--yarn-radius-panel) var(--yarn-radius-panel) 0 0;
   }
-  .yx-quick-add__sheet { max-height: min(86vh, 86dvh); padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .yx-quick-add__sheet { max-height: 86vh; max-height: var(--vvh-sheet, 86dvh); padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Issue 311（方案 F）：首页三步是标题下一块平铺色带，不可点；编号只在这里出现，作品卡不再带编号。 */

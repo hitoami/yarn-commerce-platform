@@ -185,7 +185,7 @@
               {%- assign cb_current_sort_key = 'yarn_collection.sort_' | append: cb_sort | replace: '-', '_' -%}
               {%- assign cb_current_sort_name = cb_current_sort_key | t -%}
               <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort">
-                <summary class="yfb__trigger yfb__trigger--sort" aria-label="{{ 'yarn_collection.sort' | t }}">
+                <summary class="yfb__trigger yfb__trigger--sort">
                   <span>{{ 'yarn_collection.sort_option' | t: name: cb_current_sort_name }}</span>
                   <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </summary>
