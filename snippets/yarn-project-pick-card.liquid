@@ -2,6 +2,7 @@
   材料包卡（单一库存 knit_kit Metaobject）：首页「材料包」、/pages/kits 列表页、搜索页与毛线详情页「用这款线能织」共用。
   参数：kit（knit_kit Metaobject 对象，必传）；show_steps、eager、priority、show_cta 可选。
   价格、可用性与毛线概要统一由 snippets/yarn-kit-summary.liquid 从真实毛线变体实时计算。
+  非紧凑互链态（show_cta != true）时：封面右上角自带收藏爱心、右下角自带一键加购按钮（单配色直加 / 多配色开快速选色面板），标题链接铺满整卡。
 {%- endcomment -%}
 {%- liquid
   capture ks_raw
@@ -25,22 +26,11 @@
     assign kit_has_video = true
   endif
 -%}
+{%- if show_cta -%}
 <a class="yx-project-pick" href="{{ kit.system.url }}">
   <span class="yx-project-pick__media">
-    {%- assign kit_img_sizes = '(min-width: 750px) 300px, 45vw' -%}
-    {%- if show_cta -%}
-      {%- assign kit_img_sizes = '96px' -%}
-    {%- endif -%}
     {%- if kit_cover != blank -%}
-      {%- if eager -%}
-        {%- if priority == false -%}
-          {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', decoding: 'async', alt: '' }}
-        {%- else -%}
-          {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', fetchpriority: 'high', alt: '' }}
-        {%- endif -%}
-      {%- else -%}
-        {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
-      {%- endif -%}
+      {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: '96px', loading: 'lazy', decoding: 'async', alt: '' }}
     {%- endif -%}
     <span class="yx-project-pick__badge">{{ 'yarn_project.kit_badge' | t }}</span>
     {%- if kit_state == 'sold_out' -%}<span class="yx-project-pick__stock">{{ 'yarn_project.kit_sold_out' | t }}</span>{%- endif -%}
@@ -60,12 +50,49 @@
       {%- if kit_sub_text != blank -%}
         <span class="yx-project-pick__yarn" data-proof-content>{{ kit_sub_text | escape }}</span>
       {%- endif -%}
+    </span>
+    <span class="yx-project-pick__cta">{{ 'yarn_pdp.works_cta' | t }}</span>
+  </span>
+</a>
+{%- else -%}
+<div class="yx-project-pick">
+  <div class="yx-project-pick__media">
+    {%- assign kit_img_sizes = '(min-width: 750px) 300px, 45vw' -%}
+    {%- if kit_cover != blank -%}
+      {%- if eager -%}
+        {%- if priority == false -%}
+          {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', decoding: 'async', alt: '' }}
+        {%- else -%}
+          {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'eager', fetchpriority: 'high', alt: '' }}
+        {%- endif -%}
+      {%- else -%}
+        {{ kit_cover | image_url: width: 800 | image_tag: widths: '160, 240, 300, 360, 450, 600, 800', sizes: kit_img_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
+      {%- endif -%}
+    {%- endif -%}
+    <span class="yx-project-pick__badge">{{ 'yarn_project.kit_badge' | t }}</span>
+    {%- if kit_state == 'sold_out' -%}<span class="yx-project-pick__stock">{{ 'yarn_project.kit_sold_out' | t }}</span>{%- endif -%}
+    {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit.system.id, entity_title: kit_title, modifier: 'yx-card-fav' -%}
+    {%- render 'yarn-kit-card-cart', kit: kit, kit_state: kit_state, kit_title: kit_title, kit_cover: kit_cover -%}
+  </div>
+  <div class="yx-project-pick__body">
+    <div class="yx-project-pick__head">
+      <a class="yx-project-pick__title yx-project-pick__link" href="{{ kit.system.url }}" data-proof-content>{{ kit_title | escape }}</a>
+      {%- if kit_state == 'sold_out' -%}
+        <span class="yx-project-pick__meta yx-project-pick__meta--note yx-project-pick__meta--muted">{{ 'yarn_project.kit_card_sold_out' | t }}</span>
+      {%- elsif kit_state == 'pending' -%}
+        <span class="yx-project-pick__meta yx-project-pick__meta--note yx-project-pick__meta--muted">{{ 'yarn_project.kit_card_pending' | t }}</span>
+      {%- elsif kit_min_price > 0 -%}
+        <span class="yx-project-pick__meta">{{ kit_price_display }}</span>
+      {%- endif -%}
+    </div>
+    <div class="yx-project-pick__sub">
+      {%- if kit_sub_text != blank -%}
+        <span class="yx-project-pick__yarn" data-proof-content>{{ kit_sub_text | escape }}</span>
+      {%- endif -%}
       {%- if kit_has_video and show_steps != true -%}
         <span class="yx-project-pick__tutorial">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
       {%- endif -%}
-    </span>
-    {%- if show_cta -%}
-      <span class="yx-project-pick__cta">{{ 'yarn_pdp.works_cta' | t }}</span>
-    {%- endif -%}
-  </span>
-</a>
+    </div>
+  </div>
+</div>
+{%- endif -%}

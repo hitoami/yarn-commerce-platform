@@ -997,7 +997,10 @@
     "kit_qty_x": "× {{ count }}",
     "kit_all_colorways_oos": "The yarn for this kit is currently short on stock. Contact us for restock updates.",
     "kit_ask_restock": "Ask about restock on LINE",
-    "card_stock_last_one": "Last 1"
+    "card_stock_last_one": "Last 1",
+    "card_quick_add_loading": "Loading options…",
+    "card_quick_add_load_error": "Couldn't load options. You can still choose on the product page.",
+    "card_quick_add_kit_note": "Adds all yarn balls for this colourway at regular yarn price"
   },
   "yarn_discovery": {
     "search": "Search",
