@@ -34,6 +34,8 @@
     endcapture
   endunless
   assign fallback_plain_text = line_text | strip_html | strip
+  assign line_heading_is_locale_copy = false
+  assign line_text_is_locale_copy = false
   if section.settings.compact_layout
     assign line_finished_handles = section.settings.finished_collections | remove: ' ' | split: ','
     assign line_is_finished = false
@@ -53,8 +55,10 @@
       endif
     elsif collection != blank and collection.handle == 'all'
       assign line_heading = 'yarn_collection.all_help_heading' | t
+      assign line_heading_is_locale_copy = true
       if line_has_primary
         assign line_text = 'yarn_collection.all_help_text' | t
+        assign line_text_is_locale_copy = true
       else
         assign line_text = fallback_plain_text
       endif
@@ -93,8 +97,8 @@
     <div class="yarn-line__inner">
       {% unless section.settings.compact_layout %}<img class="yarn-line__flourish" src="{{ 'impeccable-next-section-flourish.png' | asset_url }}" alt="" width="1024" height="512" loading="lazy">{% endunless %}
       <div class="yarn-line__copy">
-        <h2>{{ line_heading | escape }}</h2>
-        {% if section.settings.compact_layout %}{% if line_text != blank %}<p class="yarn-line__note">{{ line_text | escape }}</p>{% endif %}{% else %}<div class="rte">{{ line_text }}</div>{% endif %}
+        <h2>{% if line_heading_is_locale_copy %}{{ line_heading }}{% else %}{{ line_heading | escape }}{% endif %}</h2>
+        {% if section.settings.compact_layout %}{% if line_text != blank %}<p class="yarn-line__note">{% if line_text_is_locale_copy %}{{ line_text }}{% else %}{{ line_text | escape }}{% endif %}</p>{% endif %}{% else %}<div class="rte">{{ line_text }}</div>{% endif %}
       </div>
       <div class="yarn-line__actions">
         {% if line_has_primary %}

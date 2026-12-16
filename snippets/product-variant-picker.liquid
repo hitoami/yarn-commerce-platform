@@ -238,11 +238,11 @@
           {%- if show_selected_value -%}
             {%- liquid
               # 毛线只有颜色一个选项；后台默认名「选项 / Title」显示为「颜色」。
-              assign selected_option_name = localized_option_name | strip
               if option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
                 assign selected_option_name = 'yarn_pdp.color_label' | t
+              else
+                assign selected_option_name = localized_option_name | strip | escape
               endif
-              assign selected_option_name = selected_option_name | escape
               assign selected_option_value = option.selected_value | escape
             -%}
             <legend class="form__label">{{ 'yarn_pdp.option_selected_html' | t: name: selected_option_name, value: selected_option_value }}</legend>

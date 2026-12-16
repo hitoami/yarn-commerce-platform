@@ -108,7 +108,7 @@ test('P1 font LCP + WCAG contrast + A11y + SEO + JSON-LD guardrails', () => {
 
   const igCard = read('snippets/yarn-ig-card.liquid');
   assert.doesNotMatch(igCard, /<button[\s\S]*?class="yig-card[\s\S]*?aria-label=/);
-  assert.match(igCard, /<span class="visually-hidden"> — \{\{ 'yarn_ig\.open_post' \| t \| escape \}\}<\/span>/);
+  assert.match(igCard, /<span class="visually-hidden"> — \{\{ 'yarn_ig\.open_post' \| t \}\}<\/span>/);
 
   const langSwitch = read('snippets/yarn-language-switch.liquid');
   assert.doesNotMatch(langSwitch, /<summary class="yarn-lang__button[^"]*"[^>]*aria-label=/);

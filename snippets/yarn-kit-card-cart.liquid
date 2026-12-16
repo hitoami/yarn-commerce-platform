@@ -127,12 +127,12 @@
         data-kit-card-add
         data-kit-handle="{{ kit_handle | escape }}"
         data-kit-title="{{ kit_title | escape }}"
-        data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
+        data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t }}"
         data-kit-items="{{ single_items_json | escape }}"
         data-state="idle"
-        aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: kit_title | escape }}"
-        data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title | escape }}"
-        data-error="{{ 'yarn_project.card_cart_error' | t | escape }}"
+        aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: kit_title }}"
+        data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title }}"
+        data-error="{{ 'yarn_project.card_cart_error' | t }}"
       >{{ kit_cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></button>
     {%- else -%}
       <a
@@ -140,16 +140,16 @@
         href="{{ kit.system.url }}"
         data-kit-quick-add
         data-kit-handle="{{ kit_handle | escape }}"
-        data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
+        data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t }}"
         data-quick-title="{{ kit_title | escape }}"
         data-quick-url="{{ kit.system.url | escape }}"
         {%- if cover_thumb != blank %} data-quick-image="{{ cover_thumb | escape }}"{% endif -%}
         {%- if first_ready_price != blank %} data-quick-price="{{ first_ready_price | escape }}"{% endif -%}
         data-kit-colorways="{{ all_cws_json | escape }}"
         data-state="idle"
-        aria-label="{{ 'yarn_project.card_choose_options' | t: title: kit_title | escape }}"
-        data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title | escape }}"
-        data-error="{{ 'yarn_project.card_cart_error' | t | escape }}"
+        aria-label="{{ 'yarn_project.card_choose_options' | t: title: kit_title }}"
+        data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title }}"
+        data-error="{{ 'yarn_project.card_cart_error' | t }}"
       >{{ kit_cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></a>
     {%- endif -%}
   {%- endif -%}

@@ -36,7 +36,7 @@
     </summary>
     <div class="yfb__popover">
       <div class="yfb__pop-head">
-        <span data-yfb-selected data-t="{{ 'yarn_collection.selected_count' | t: n: '__N__' | escape }}">{{ 'yarn_collection.selected_count' | t: n: 0 }}</span>
+        <span data-yfb-selected data-t="{{ 'yarn_collection.selected_count' | t: n: '__N__' }}">{{ 'yarn_collection.selected_count' | t: n: 0 }}</span>
         <div class="yfb__pop-actions">
           <button class="yfb__pop-reset" type="button" data-yfb-reset="{{ grp }}">{{ 'yarn_collection.reset' | t }}</button>
           {%- render 'yarn-close-button', class: 'yfb__pop-close', data_attr: 'data-yfb-close' -%}
@@ -67,7 +67,7 @@
   </summary>
   <div class="yfb__popover">
     <div class="yfb__pop-head">
-      <span data-yfb-selected data-t="{{ 'yarn_collection.selected_count' | t: n: '__N__' | escape }}">{{ 'yarn_collection.selected_count' | t: n: 0 }}</span>
+      <span data-yfb-selected data-t="{{ 'yarn_collection.selected_count' | t: n: '__N__' }}">{{ 'yarn_collection.selected_count' | t: n: 0 }}</span>
       <div class="yfb__pop-actions">
         <button class="yfb__pop-reset" type="button" data-yfb-reset="price_stock">{{ 'yarn_collection.reset' | t }}</button>
         {%- render 'yarn-close-button', class: 'yfb__pop-close', data_attr: 'data-yfb-close' -%}

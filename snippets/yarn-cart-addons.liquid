@@ -46,7 +46,7 @@
       <p class="yarn-cart-spare__note">{{ 'yarn_cart.spare_note' | t }}</p>
       <p class="yarn-cart-spare__price">{{ spare_item.final_price | money }}</p>
     </div>
-    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}"{% if spare_item.key != blank %} data-cart-line-key="{{ spare_item.key | escape }}" data-cart-next-qty="{{ spare_item.quantity | plus: 1 }}"{% endif %} aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title | escape }}">{{ 'yarn_cart.spare_add' | t }}</button>
+    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}"{% if spare_item.key != blank %} data-cart-line-key="{{ spare_item.key | escape }}" data-cart-next-qty="{{ spare_item.quantity | plus: 1 }}"{% endif %} aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title }}">{{ 'yarn_cart.spare_add' | t }}</button>
   </div>
 {%- endif -%}
 {%- if part == 'addons' and addon_threshold > 0 and addon_left > 0 -%}
@@ -103,6 +103,6 @@
   {%- endif -%}
 {%- endif -%}
 {%- if part == 'addons' -%}
-  <p class="yarn-cart-quick-status" role="status" data-cart-quick-status data-error="{{ 'yarn_cart.quick_error' | t | escape }}" data-uncertain="{{ 'yarn_cart.quick_uncertain' | t | escape }}" hidden></p>
+  <p class="yarn-cart-quick-status" role="status" data-cart-quick-status data-error="{{ 'yarn_cart.quick_error' | t }}" data-uncertain="{{ 'yarn_cart.quick_uncertain' | t }}" hidden></p>
   <a class="yarn-cart-quick-review" href="{{ routes.cart_url }}" data-cart-quick-review hidden>{{ 'yarn_cart.quick_view_cart' | t }}</a>
 {%- endif -%}
