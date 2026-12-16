@@ -38,11 +38,15 @@ test('mobile cart drawer gives product identity the full content width and separ
   assert.match(yarnCartCss, /#main-cart-items \.cart-items thead tr\s*\{\s*margin-bottom:\s*0;\s*\}/);
 });
 
-test('mobile title is visually clamped without changing its Shopify link text', () => {
-  assert.match(mobileRule, /\.cart-drawer \.cart-item__name\s*\{[\s\S]*-webkit-line-clamp:\s*3/);
+test('mobile titles are visually clamped to 2 lines without changing Shopify link text, and multi-card addons peek', () => {
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__name\s*\{[^}]*-webkit-line-clamp:\s*2;/);
   const titleLink = drawerLiquid.match(/<a href="\{\{ item\.url \}\}" class="cart-item__name h4 break">[\s\S]*?<\/a>/)?.[0] || '';
   assert.match(titleLink, /localized_cart_title \| strip \| escape/);
   assert.doesNotMatch(titleLink, /truncate|slice:|truncatewords/);
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  assert.match(yarnCartCss, /#main-cart-items \.cart-item__name\s*\{[^}]*-webkit-line-clamp:\s*2;[^}]*line-break:\s*strict;/);
+  assert.match(yarnCartCss, /^\.yarn-cart-addon__text > span\s*\{[^}]*-webkit-line-clamp:\s*2;/m);
+  assert.match(yarnCartCss, /\.yarn-cart-addon:not\(:only-child\)\s*\{\s*width:\s*min\(84%, 304px\);\s*\}/);
 });
 
 test('mobile quantity stepper cannot collapse, keeps safe remove gap, and shares bottom row with line total', () => {
