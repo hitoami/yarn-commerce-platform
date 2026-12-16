@@ -1,0 +1,236 @@
+{%- comment -%}
+  Unified PDP media gallery + lightbox renderer for knit_kit metaobject pages.
+  Shares the exact same <media-gallery>, <slider-component>, <modal-opener>, <product-modal>,
+  yarn-pdp-gallery.css, media-gallery.js, and product-modal.js primitives as product PDPs (yarn & finished).
+
+  Accepts:
+  - kit_id: {String} knit_kit system id for yarn-favorite-button
+  - kit_title: {String} kit display title
+  - kit_cover: {Object} cover image drop
+  - kit_colorways: {Array} colorway metaobjects
+  - kit_gallery: {Array} gallery image drops
+  - initial_hero: {Object} default colorway image (or kit_cover)
+  - initial_hero_src: {String} normalized src string for initial_hero
+  - mode: {String} 'gallery' (default) or 'modal'
+{%- endcomment -%}
+{%- liquid
+  assign render_mode = mode | default: 'gallery'
+
+  assign initial_src = initial_hero_src | default: ''
+  if initial_src == blank and initial_hero != blank
+    assign initial_src = initial_hero.src | default: ''
+    if initial_src == blank
+      assign initial_src = initial_hero | image_url
+    endif
+  endif
+
+  assign initial_cw_name = ''
+  if initial_src != blank
+    for cw in kit_colorways
+      assign cw_img_check = cw.image.value | default: kit_cover
+      if cw_img_check != blank
+        assign cw_src_check = cw_img_check.src | default: ''
+        if cw_src_check == blank
+          assign cw_src_check = cw_img_check | image_url
+        endif
+        if cw_src_check == initial_src
+          assign initial_cw_name = cw.name.value | append: '' | strip
+          break
+        endif
+      endif
+    endfor
+  endif
+  assign initial_alt = kit_title
+  assign initial_modal_alt = kit_title
+  if initial_cw_name != blank
+    assign initial_alt = kit_title | append: ' ' | append: initial_cw_name
+    assign initial_modal_alt = initial_cw_name
+  endif
+
+  # Single dedup pass in display order (initial_hero -> remaining colorways -> remaining gallery)
+  # builds slides + thumbs (or modal slides) together so indices and IDs can never drift.
+  assign seen_urls = ''
+  assign media_count = 0
+  assign kit_slides = ''
+  assign kit_thumbs = ''
+  assign kit_modal_slides = ''
+-%}
+
+{%- if initial_hero != blank -%}
+  {%- assign init_token = '||' | append: initial_src | append: '||' -%}
+  {%- assign seen_urls = seen_urls | append: init_token -%}
+  {%- assign media_count = media_count | plus: 1 -%}
+  {%- if render_mode == 'modal' -%}
+    {%- capture item_html -%}{%- render 'yarn-kit-media-item', part: 'modal', img: initial_hero, img_src: initial_src, item_alt: initial_alt, modal_alt: initial_modal_alt, position: media_count -%}{%- endcapture -%}
+    {%- assign kit_modal_slides = kit_modal_slides | append: item_html -%}
+  {%- else -%}
+    {%- capture slide_html -%}{%- render 'yarn-kit-media-item', part: 'slide', img: initial_hero, img_src: initial_src, item_alt: initial_alt, position: media_count -%}{%- endcapture -%}
+    {%- capture thumb_html -%}{%- render 'yarn-kit-media-item', part: 'thumb', img: initial_hero, img_src: initial_src, item_alt: initial_alt, position: media_count -%}{%- endcapture -%}
+    {%- assign kit_slides = kit_slides | append: slide_html -%}
+    {%- assign kit_thumbs = kit_thumbs | append: thumb_html -%}
+  {%- endif -%}
+{%- endif -%}
+
+{%- for cw in kit_colorways -%}
+  {%- assign cw_img = cw.image.value | default: kit_cover -%}
+  {%- if cw_img != blank -%}
+    {%- assign cw_src = cw_img.src | default: '' -%}
+    {%- if cw_src == blank -%}
+      {%- assign cw_src = cw_img | image_url -%}
+    {%- endif -%}
+    {%- assign cw_token = '||' | append: cw_src | append: '||' -%}
+    {%- unless seen_urls contains cw_token -%}
+      {%- assign seen_urls = seen_urls | append: cw_token -%}
+      {%- assign media_count = media_count | plus: 1 -%}
+      {%- assign cw_name = cw.name.value | append: '' | strip -%}
+      {%- assign cw_alt = kit_title -%}
+      {%- assign cw_modal_alt = kit_title -%}
+      {%- if cw_name != blank -%}
+        {%- assign cw_alt = kit_title | append: ' ' | append: cw_name -%}
+        {%- assign cw_modal_alt = cw_name -%}
+      {%- endif -%}
+      {%- if render_mode == 'modal' -%}
+        {%- capture item_html -%}{%- render 'yarn-kit-media-item', part: 'modal', img: cw_img, img_src: cw_src, item_alt: cw_alt, modal_alt: cw_modal_alt, position: media_count -%}{%- endcapture -%}
+        {%- assign kit_modal_slides = kit_modal_slides | append: item_html -%}
+      {%- else -%}
+        {%- capture slide_html -%}{%- render 'yarn-kit-media-item', part: 'slide', img: cw_img, img_src: cw_src, item_alt: cw_alt, position: media_count -%}{%- endcapture -%}
+        {%- capture thumb_html -%}{%- render 'yarn-kit-media-item', part: 'thumb', img: cw_img, img_src: cw_src, item_alt: cw_alt, position: media_count -%}{%- endcapture -%}
+        {%- assign kit_slides = kit_slides | append: slide_html -%}
+        {%- assign kit_thumbs = kit_thumbs | append: thumb_html -%}
+      {%- endif -%}
+    {%- endunless -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- for g_img in kit_gallery -%}
+  {%- if g_img != blank -%}
+    {%- assign g_src = g_img.src | default: '' -%}
+    {%- if g_src == blank -%}
+      {%- assign g_src = g_img | image_url -%}
+    {%- endif -%}
+    {%- assign g_token = '||' | append: g_src | append: '||' -%}
+    {%- unless seen_urls contains g_token -%}
+      {%- assign seen_urls = seen_urls | append: g_token -%}
+      {%- assign media_count = media_count | plus: 1 -%}
+      {%- if render_mode == 'modal' -%}
+        {%- capture item_html -%}{%- render 'yarn-kit-media-item', part: 'modal', img: g_img, img_src: g_src, item_alt: kit_title, modal_alt: kit_title, position: media_count -%}{%- endcapture -%}
+        {%- assign kit_modal_slides = kit_modal_slides | append: item_html -%}
+      {%- else -%}
+        {%- capture slide_html -%}{%- render 'yarn-kit-media-item', part: 'slide', img: g_img, img_src: g_src, item_alt: kit_title, position: media_count -%}{%- endcapture -%}
+        {%- capture thumb_html -%}{%- render 'yarn-kit-media-item', part: 'thumb', img: g_img, img_src: g_src, item_alt: kit_title, position: media_count -%}{%- endcapture -%}
+        {%- assign kit_slides = kit_slides | append: slide_html -%}
+        {%- assign kit_thumbs = kit_thumbs | append: thumb_html -%}
+      {%- endif -%}
+    {%- endunless -%}
+  {%- endif -%}
+{%- endfor -%}
+
+{%- if render_mode == 'modal' -%}
+  {%- if media_count > 0 -%}
+    {%- render 'product-media-modal', modal_title: kit_title, modal_color_scheme: 'scheme-1', custom_slides: kit_modal_slides -%}
+  {%- endif -%}
+{%- else -%}
+  <div class="product__media-wrapper product__media-wrapper--sticky yarn-pdp-gallery product--thumbnail_slider yk-page__media">
+    {%- if media_count > 0 -%}
+      <media-gallery
+        id="MediaGallery-{{ section.id }}"
+        role="region"
+        class="product__column-sticky"
+        aria-label="{{ 'products.product.media.gallery_viewer' | t }}"
+        data-desktop-layout="thumbnail_slider"
+      >
+        <div id="GalleryStatus-{{ section.id }}" class="visually-hidden" role="status"></div>
+        <slider-component id="GalleryViewer-{{ section.id }}" class="slider-mobile-gutter">
+          <a class="skip-to-content-link button visually-hidden quick-add-hidden" href="#KitInfo-{{ section.id }}">
+            {{ 'accessibility.skip_to_product_info' | t }}
+          </a>
+          <ul
+            id="Slider-Gallery-{{ section.id }}"
+            class="product__media-list contains-media grid grid--peek list-unstyled slider slider--mobile"
+            role="list"
+          >
+            {{ kit_slides }}
+          </ul>
+          <div class="slider-buttons quick-add-hidden small-hide">
+            <button
+              type="button"
+              class="slider-button slider-button--prev"
+              name="previous"
+              aria-label="{{ 'general.slider.previous_slide' | t }}"
+            >
+              <span class="svg-wrapper">
+                {{- 'icon-caret.svg' | inline_asset_content -}}
+              </span>
+            </button>
+            <div class="slider-counter caption">
+              <span class="slider-counter--current">1</span>
+              <span aria-hidden="true"> / </span>
+              <span class="visually-hidden">{{ 'general.slider.of' | t }}</span>
+              <span class="slider-counter--total">{{ media_count }}</span>
+            </div>
+            <button
+              type="button"
+              class="slider-button slider-button--next"
+              name="next"
+              aria-label="{{ 'general.slider.next_slide' | t }}"
+            >
+              <span class="svg-wrapper">
+                {{- 'icon-caret.svg' | inline_asset_content -}}
+              </span>
+            </button>
+          </div>
+          <p class="yk-gallery-ref">{{ 'yarn_project.kit_gallery_reference' | t }}</p>
+        </slider-component>
+
+        {%- if media_count > 1 -%}
+          <slider-component
+            id="GalleryThumbnails-{{ section.id }}"
+            class="thumbnail-slider slider-mobile-gutter quick-add-hidden{% if media_count <= 3 %} thumbnail-slider--no-slide{% endif %}"
+          >
+            <button
+              type="button"
+              class="slider-button slider-button--prev{% if media_count <= 3 %} small-hide{% endif %}{% if media_count <= 4 %} medium-hide large-up-hide{% endif %}"
+              name="previous"
+              aria-label="{{ 'general.slider.previous_slide' | t }}"
+              aria-controls="GalleryThumbnails-{{ section.id }}"
+              data-step="3"
+            >
+              <span class="svg-wrapper">
+                {{- 'icon-caret.svg' | inline_asset_content -}}
+              </span>
+            </button>
+            <ul
+              id="Slider-Thumbnails-{{ section.id }}"
+              class="thumbnail-list list-unstyled slider slider--mobile slider--tablet-up"
+            >
+              {{ kit_thumbs }}
+            </ul>
+            <button
+              type="button"
+              class="slider-button slider-button--next{% if media_count <= 3 %} small-hide{% endif %}{% if media_count <= 4 %} medium-hide large-up-hide{% endif %}"
+              name="next"
+              aria-label="{{ 'general.slider.next_slide' | t }}"
+              aria-controls="GalleryThumbnails-{{ section.id }}"
+              data-step="3"
+            >
+              <span class="svg-wrapper">
+                {{- 'icon-caret.svg' | inline_asset_content -}}
+              </span>
+            </button>
+          </slider-component>
+        {%- endif -%}
+      </media-gallery>
+    {%- else -%}
+      <div class="yk-gallery-empty">
+        <div class="product-media-container media-fit-contain global-media-settings gradient constrain-height" style="--ratio: 1; --preview-ratio: 1;">
+          <div class="product__media media media--transparent"></div>
+        </div>
+        <p class="yk-gallery-ref">{{ 'yarn_project.kit_gallery_reference' | t }}</p>
+      </div>
+    {%- endif -%}
+
+    {%- if kit_id != blank -%}
+      {%- render 'yarn-favorite-button', entity_type: 'project', entity_id: kit_id, entity_title: kit_title -%}
+    {%- endif -%}
+  </div>
+{%- endif -%}

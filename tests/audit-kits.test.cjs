@@ -68,27 +68,20 @@ test('KIT-1: kit list card head allows wrapping so narrow mobile cards and sold-
   assert.match(kitCss, /\.yk-list__card\s+\.yx-project-pick__title\s*\{[^}]*flex:\s*1\s+1\s+8em/);
 });
 
-test('KIT-2: mobile stage is constrained, thumbnails stay single-row horizontal scroll, desktop spacing is tightened, and no new mobile sticky bar is added', () => {
+test('KIT-2: kit PDP uses unified gallery CSS, tablet centers at 520px, desktop spacing is tightened, and no new mobile sticky bar is added', () => {
   const pdpCss = read('assets/yarn-kit-pdp.css');
+  const galleryCss = read('assets/yarn-pdp-gallery.css');
   const pdpLiquid = read('sections/yarn-kit-page.liquid');
 
-  const mobileAndTabletBlock = pdpCss.match(/@media\s*\(max-width:\s*989px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
-  assert.match(mobileAndTabletBlock, /\.yk-page__stage\s*\{[^}]*aspect-ratio:\s*1\s*\/\s*1/);
-  assert.doesNotMatch(mobileAndTabletBlock, /\.yk-page__stage\s*\{[^}]*max-height:/, 'tablet 750-989 stage must not set max-height');
-  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*flex-wrap:\s*nowrap/);
-  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*overflow-x:\s*auto/);
-  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*overscroll-behavior-x:\s*contain/);
-  assert.match(mobileAndTabletBlock, /\.yk-page__thumbs\s*\{[^}]*padding:\s*var\(--yarn-space-1\);/);
-  assert.match(mobileAndTabletBlock, /\.yk-page__thumb\s*\{[^}]*width:\s*60px/);
+  assert.match(pdpLiquid, /'yarn-pdp-gallery\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag/);
+  assert.match(galleryCss, /\.yarn-pdp-gallery\s+\.product-media-container\s*\{[^}]*--aspect-ratio:\s*1;/);
+  assert.match(galleryCss, /\.yarn-pdp-gallery\s+\.thumbnail-slider\s*\{\s*display:\s*none;\s*\}/);
+  assert.match(galleryCss, /\.yarn-pdp-gallery\s+\.product__media-list\.slider\s+\.product__media-item\s*\{[^}]*width:\s*calc\(100%\s*-\s*44px\);/);
 
   const tabletBlock = pdpCss.match(/@media\s*\(min-width:\s*750px\)\s+and\s+\(max-width:\s*989px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
   assert.match(tabletBlock, /\.yk-page__media\s*\{[^}]*width:\s*min\(100%,\s*520px\)/);
   assert.match(tabletBlock, /\.yk-page__media\s*\{[^}]*margin-inline:\s*auto/);
   assert.doesNotMatch(tabletBlock, /max-height:/);
-
-  const phoneBlock = pdpCss.match(/@media\s*\(max-width:\s*749px\)\s*\{([\s\S]*?)\n\}/)?.[1] || '';
-  assert.match(phoneBlock, /\.yk-page__stage\s*\{[^}]*max-height:\s*min\(360px,\s*46vh\)/);
-  assert.match(phoneBlock, /\.yk-page__stage\s*\{[^}]*max-height:\s*min\(360px,\s*46dvh\)/);
 
   // Desktop vertical tightening appears after base rules so it wins the cascade.
   const desktopTightenIdx = pdpCss.lastIndexOf('@media (min-width: 990px)');
@@ -104,26 +97,27 @@ test('KIT-2: mobile stage is constrained, thumbnails stay single-row horizontal 
 });
 
 test('KIT-3: desktop sticky media adapts to floating header height and avoids fixed gap when header hides', () => {
-  const pdpCss = read('assets/yarn-kit-pdp.css');
+  const galleryCss = read('assets/yarn-pdp-gallery.css');
   assert.match(
-    pdpCss,
-    /body:has\(\.section-header\.shopify-section-header-sticky:not\(\.shopify-section-header-hidden\)\)\s+\.yk-page__media\s*\{[^}]*top:\s*calc\(var\(--header-height,\s*74px\)\s*\+\s*var\(--yarn-space-5\)\)/
+    galleryCss,
+    /\.yarn-pdp-gallery\.product__media-wrapper--sticky\s*\{[^}]*position:\s*sticky;[^}]*top:\s*calc\(var\(--header-height,\s*84px\)\s*\+\s*var\(--yarn-space-4\)\)/
   );
   assert.match(
-    pdpCss,
-    /@media\s*\(min-width:\s*1340px\)\s*\{[\s\S]*\.yk-page__media\s*\{[^}]*top:\s*calc\(var\(--header-height,\s*74px\)\s*\+\s*var\(--yarn-space-5\)\)/
+    galleryCss,
+    /body:has\(\.section-header\s*>\s*div\.header-wrapper\)\s+\.yarn-pdp-gallery\.product__media-wrapper--sticky\s*\{[^}]*top:\s*var\(--yarn-space-5\)/
   );
   assert.match(
-    pdpCss,
-    /body:has\(\.section-header\s*>\s*div\.header-wrapper\)\s+\.yk-page__media\s*\{[^}]*top:\s*var\(--yarn-space-6\)/
+    galleryCss,
+    /@media\s+screen\s+and\s+\(min-width:\s*990px\)\s+and\s+\(max-width:\s*1339px\)\s*\{[\s\S]*body:has\(\.section-header\.shopify-section-header-hidden\)\s+\.yarn-pdp-gallery\.product__media-wrapper--sticky\s*\{[^}]*top:\s*var\(--yarn-space-5\)/
   );
-  assert.match(pdpCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*\.yk-page__media[\s\S]*transition:\s*none/);
+  assert.match(galleryCss, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*\.yarn-pdp-gallery\.product__media-wrapper--sticky\s*\{\s*transition:\s*none;\s*\}/);
 });
 
-test('KIT-5: thumbnail strip uses role="group" with aria-label and syncs aria-pressed in yarn-kit-buy.js', () => {
-  const pdpLiquid = read('sections/yarn-kit-page.liquid');
-  assert.doesNotMatch(pdpLiquid, /class="yk-page__thumbs"[^>]*role="list"/);
-  assert.match(pdpLiquid, /<div class="yk-page__thumbs" role="group" aria-label="/);
+test('KIT-5: kit gallery uses unified <media-gallery> and colorway selection syncs active slide and modal pre-warm in yarn-kit-buy.js', () => {
+  const galleryLiquid = read('snippets/yarn-kit-media-gallery.liquid');
+  assert.match(galleryLiquid, /<media-gallery\b/);
+  assert.match(galleryLiquid, /id="GalleryThumbnails-\{\{ section\.id \}\}"/);
+  assert.doesNotMatch(galleryLiquid, /class="yk-page__thumbs"/);
 
   const registry = new Map();
   class FakeNode {
@@ -134,9 +128,6 @@ test('KIT-5: thumbnail strip uses role="group" with aria-label and syncs aria-pr
       this.disabled = Boolean(opts.disabled);
       this.hidden = Boolean(opts.hidden);
       this.textContent = opts.textContent || '';
-      this.src = '';
-      this.srcset = '';
-      this.alt = '';
       this.attrs = { ...(opts.attrs || {}) };
       this._classes = new Set(opts.classes || []);
       this.classList = {
@@ -145,15 +136,21 @@ test('KIT-5: thumbnail strip uses role="group" with aria-label and syncs aria-pr
       };
     }
     setAttribute(k, v) { this.attrs[k] = String(v); }
+    removeAttribute(k) { delete this.attrs[k]; }
     getAttribute(k) { return this.attrs[k]; }
     addEventListener() {}
     querySelector(sel) { return this._one?.[sel] || null; }
     querySelectorAll(sel) { return this._all?.[sel] || []; }
   }
+  const modalCalls = [];
+  const teleportedModal = { onMediaUpdated: (id) => modalCalls.push(id) };
   const sandbox = {
     HTMLElement: FakeNode,
     customElements: { get: (n) => registry.get(n), define: (n, c) => registry.set(n, c) },
-    document: { querySelector: () => null },
+    document: {
+      querySelector: () => null,
+      getElementById: (id) => (id === 'ProductModal-audit-kit' ? teleportedModal : null),
+    },
     window: { location: { pathname: '/pages/kits/test', assign() {} }, routes: { cart_url: '/cart', cart_add_url: '/cart/add' } },
     fetch: async () => ({ ok: true, json: async () => ({}) }),
     AbortController,
@@ -164,32 +161,49 @@ test('KIT-5: thumbnail strip uses role="group" with aria-label and syncs aria-pr
   };
   vm.runInNewContext(read('assets/yarn-kit-buy.js'), sandbox);
   const YarnKitPage = registry.get('yarn-kit-page');
+
+  // Case 1: upgraded <media-gallery> + teleported <product-modal> (moved to document.body by ModalDialog) receive setActiveMedia and onMediaUpdated.
   const host = new YarnKitPage();
-  const hero = new FakeNode();
-  const r1 = new FakeNode({ value: '1', checked: true, dataset: { ready: 'true', addLabel: 'Add 4', imageSrc: '/a.jpg', items: '[]' } });
-  const r2 = new FakeNode({ value: '2', checked: false, dataset: { ready: 'true', addLabel: 'Add 6', imageSrc: '/b.jpg', items: '[]' } });
-  const t1 = new FakeNode({ dataset: { thumbKey: 'cw-1', imageSrc: '/a.jpg' }, classes: ['is-active'], attrs: { 'aria-pressed': 'true' } });
-  const t2 = new FakeNode({ dataset: { thumbKey: 'cw-2', imageSrc: '/b.jpg' }, attrs: { 'aria-pressed': 'false' } });
-  const t3 = new FakeNode({ dataset: { thumbKey: 'gal-1', imageSrc: '/c.jpg' }, attrs: { 'aria-pressed': 'false' } });
+  const galleryCalls = [];
+  const mediaGallery = { setActiveMedia: (id, prepend) => galleryCalls.push({ id, prepend }) };
+  const r1 = new FakeNode({ value: '1', checked: true, dataset: { ready: 'true', addLabel: 'Add 4', mediaSrc: '/a.jpg', imageSrc: '/a.jpg?width=1200', items: '[]' } });
+  const r2 = new FakeNode({ value: '2', checked: false, dataset: { ready: 'true', addLabel: 'Add 6', mediaSrc: '/b.jpg', imageSrc: '/b.jpg?width=1200', items: '[]' } });
+  const s1 = new FakeNode({ dataset: { mediaId: 'audit-kit-kit-1', kitSrc: '/a.jpg', kitModalId: 'kit-1', imageSrc: '/a.jpg?width=1200' }, classes: ['is-active'] });
+  const s2 = new FakeNode({ dataset: { mediaId: 'audit-kit-kit-2', kitSrc: '/b.jpg', kitModalId: 'kit-2', imageSrc: '/b.jpg?width=1200' } });
   const btn = new FakeNode();
-  host.dataset = {};
-  host._one = { '[data-kit-hero-img]': hero, '[data-kit-add]': btn };
-  host._all = { '[data-kit-colorway]': [r1, r2], '[data-kit-panel]': [], '[data-kit-thumb]': [t1, t2, t3] };
+  host.dataset = { section: 'audit-kit' };
+  host._one = { 'media-gallery': mediaGallery, '[data-kit-add]': btn };
+  host._all = { 'media-gallery .product__media-item[data-media-id]': [s1, s2], '[data-kit-colorway]': [r1, r2], '[data-kit-panel]': [] };
   host.connectedCallback();
 
-  // Selecting gallery thumb updates both is-active and aria-pressed.
-  host.selectThumb(t3);
-  assert.equal(t1.getAttribute('aria-pressed'), 'false');
-  assert.equal(t2.getAttribute('aria-pressed'), 'false');
-  assert.equal(t3.getAttribute('aria-pressed'), 'true');
-  assert.equal(t3.classList.contains('is-active'), true);
-
-  // Switching colorway syncs both is-active and aria-pressed to matching colorway thumb.
   host.selectColorway('2');
-  assert.equal(t1.getAttribute('aria-pressed'), 'false');
-  assert.equal(t2.getAttribute('aria-pressed'), 'true');
-  assert.equal(t3.getAttribute('aria-pressed'), 'false');
-  assert.equal(t2.classList.contains('is-active'), true);
+  assert.deepEqual(galleryCalls, [{ id: 'audit-kit-kit-2', prepend: false }]);
+  assert.deepEqual(modalCalls, ['kit-2']);
+
+  // Case 2: fallback when <media-gallery> has not upgraded yet updates .is-active and aria-current directly.
+  const fallbackHost = new YarnKitPage();
+  const t1Btn = new FakeNode({ attrs: { 'aria-current': 'true' } });
+  const t2Btn = new FakeNode();
+  const t1 = new FakeNode({ dataset: { target: 'sec-kit-1' } });
+  t1._one = { button: t1Btn };
+  const t2 = new FakeNode({ dataset: { target: 'sec-kit-2' } });
+  t2._one = { button: t2Btn };
+  const fs1 = new FakeNode({ dataset: { mediaId: 'sec-kit-1', kitSrc: '/a.jpg', kitModalId: 'kit-1' }, classes: ['is-active'] });
+  const fs2 = new FakeNode({ dataset: { mediaId: 'sec-kit-2', kitSrc: '/b.jpg', kitModalId: 'kit-2' } });
+  fallbackHost.dataset = {};
+  fallbackHost._one = { 'media-gallery': {}, '[data-kit-add]': new FakeNode() };
+  fallbackHost._all = {
+    'media-gallery .product__media-item[data-media-id]': [fs1, fs2],
+    'media-gallery [data-target]': [t1, t2],
+    '[data-kit-colorway]': [r1, r2],
+    '[data-kit-panel]': [],
+  };
+  fallbackHost.connectedCallback();
+  fallbackHost.selectColorway('2');
+  assert.equal(fs1.classList.contains('is-active'), false);
+  assert.equal(fs2.classList.contains('is-active'), true);
+  assert.equal(t1Btn.getAttribute('aria-current'), undefined);
+  assert.equal(t2Btn.getAttribute('aria-current'), 'true');
 });
 
 test('KIT-5: yarn-kit-video uses playsinline=1 and keeps poster fallback until iframe load fires', () => {
@@ -338,16 +352,15 @@ test('KIT-9: SSR renders default colorway ball count in CTA and marks deduplicat
   assert.ok(ctaMatchJa, 'missing Japanese SSR CTA button');
   assert.equal(ctaMatchJa[1].trim(), expectedJaCta);
 
-  // 2) Deduplicated thumbnail (/shared.jpg emitted at cw-1) is active & aria-pressed="true" even though default_cw_index === 2.
-  const thumbs = [...html.matchAll(/<button[\s\S]*?data-kit-thumb[\s\S]*?>/g)].map((m) => m[0]);
-  assert.equal(thumbs.length, 3, 'expected 3 deduplicated thumbnails (/shared.jpg, /berry.jpg, /gal-1.jpg)');
-  assert.match(thumbs[0], /data-thumb-key="cw-1"/);
-  assert.match(thumbs[0], /class="yk-page__thumb is-active"/);
-  assert.match(thumbs[0], /aria-pressed="true"/);
-  assert.doesNotMatch(thumbs[1], /is-active/);
-  assert.match(thumbs[1], /aria-pressed="false"/);
-  assert.doesNotMatch(thumbs[2], /is-active/);
-  assert.match(thumbs[2], /aria-pressed="false"/);
+  // 2) Deduplicated thumbnail (/shared.jpg matching initial_hero) is first & aria-current="true" even though default_cw_index === 2.
+  const thumbItems = [...html.matchAll(/<li[\s\S]*?id="Slide-Thumbnails-[\s\S]*?<\/li>/g)].map((m) => m[0]);
+  assert.equal(thumbItems.length, 3, 'expected 3 deduplicated thumbnails (/shared.jpg, /berry.jpg, /gal-1.jpg)');
+  assert.match(thumbItems[0], /data-kit-src="\/shared\.jpg"/);
+  assert.match(thumbItems[0], /aria-current="true"/);
+  assert.match(thumbItems[1], /data-kit-src="\/berry\.jpg"/);
+  assert.doesNotMatch(thumbItems[1], /aria-current="true"/);
+  assert.match(thumbItems[2], /data-kit-src="\/gal-1\.jpg"/);
+  assert.doesNotMatch(thumbItems[2], /aria-current="true"/);
 
   // 3) Dead CSS deletion in assets/yarn-kit.css was SKIPPED per #7 (loaded by yarn-collection-browse.liquid).
   const kitCss = read('assets/yarn-kit.css');
