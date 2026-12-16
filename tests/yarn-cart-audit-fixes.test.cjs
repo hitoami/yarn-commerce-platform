@@ -188,7 +188,9 @@ test('B08, A08/B24, B21: spare title tooltip, localized volume pricing, safe-are
   assert.match(drawerVol, /sections\.quick_order_list\.each/);
   assert.doesNotMatch(mainVol, /\/ea\b|money_with_currency/);
   assert.match(mainVol, /sections\.quick_order_list\.each/);
-  assert.match(cartCss, /\.cart-drawer \.drawer__footer\s*\{[^}]*padding-bottom:\s*max\(1\.5rem,\s*env\(safe-area-inset-bottom\)\)/);
+  const componentDrawerCss = fs.readFileSync('assets/component-cart-drawer.css', 'utf8');
+  assert.match(componentDrawerCss, /\.drawer__footer\s*\{[^}]*padding:\s*1\.5rem 0 calc\(1\.5rem \+ env\(safe-area-inset-bottom,\s*0px\)\)/);
+  assert.doesNotMatch(cartCss, /\.cart-drawer \.drawer__footer\s*\{[^}]*padding-bottom:\s*max\(/);
 
   // B21: hover states on spare/addon buttons
   assert.match(cartCss, /\.yarn-cart-spare__add:not\(:disabled\):hover\s*\{[^}]*background:\s*var\(--yarn-action-strong\)/);

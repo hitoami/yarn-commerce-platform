@@ -264,7 +264,6 @@ cart-items .title-wrapper-with-link a { display: inline-flex; align-items: cente
 .yarn-cart-undo__btn:disabled,
 .yarn-cart-undo__btn[aria-disabled='true'] { opacity: 0.55; cursor: progress; }
 .yarn-cart-undo__btn:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
-.cart-drawer .drawer__footer { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
 .cart-drawer .cart__checkout-button,
 #main-cart-footer .cart__checkout-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .yarn-cart-lock { display: inline-flex; width: 14px; height: 18px; }

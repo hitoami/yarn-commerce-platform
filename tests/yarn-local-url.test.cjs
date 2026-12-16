@@ -69,12 +69,52 @@ test('IG lightbox hides LINE icon and copy when yarn_line_url is blank and shows
   assert.match(withLine, /href="https:\/\/lin\.ee\/test" target="_blank" rel="noopener noreferrer"/);
 });
 
-test('yarn-line-contact falls back from LINE copy when primary_link and yarn_line_url are blank', () => {
+test('yarn-line-contact falls back from LINE copy when primary_link and yarn_line_url are blank', async () => {
   const src = fs.readFileSync('sections/yarn-line-contact.liquid', 'utf8');
   assert.doesNotMatch(src, /routes\.contact_url/);
   assert.match(src, /pages\.contact\.url/);
   assert.match(src, /target="_blank" rel="noopener noreferrer"/);
   assert.match(src, /compact_action_lower contains 'line'/);
+
+  // Behavioral check: when neither primary_link nor yarn_line_url is configured, rendered copy contains no "LINE" across all/finished/default modes.
+  const tpl = src
+    .replace(/\{%-?\s*stylesheet\s*-?%\}[\s\S]*?\{%-?\s*endstylesheet\s*-?%\}/g, '')
+    .replace(/\{%-?\s*schema\s*-?%\}[\s\S]*?\{%-?\s*endschema\s*-?%\}/g, '');
+  const schema = JSON.parse(src.match(/\{%-?\s*schema\s*-?%\}([\s\S]*?)\{%-?\s*endschema\s*-?%\}/)[1]);
+  const defaults = Object.fromEntries(schema.settings.filter(s => 'default' in s).map(s => [s.id, s.default]));
+  const jaLocale = JSON.parse(fs.readFileSync('locales/ja.json', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
+  const zhLocale = JSON.parse(fs.readFileSync('locales/zh-CN.json', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
+  const enLocale = JSON.parse(fs.readFileSync('locales/en.default.json', 'utf8').replace(/^\/\*[\s\S]*?\*\/\s*/, ''));
+  const lookup = (obj, key) => key.split('.').reduce((acc, part) => acc?.[part], obj) || key;
+
+  for (const [iso, locale] of [['ja', jaLocale], ['zh-CN', zhLocale], ['en', enLocale]]) {
+    const engine = createEngine();
+    engine.registerFilter('t', (key) => lookup(locale, key));
+    for (const handle of ['all', 'finished-goods', 'yarn']) {
+      const html = await engine.parseAndRender(tpl, {
+        request: { locale: { iso_code: iso } },
+        routes: { root_url: iso === 'en' ? '/en' : (iso === 'zh-CN' ? '/zh' : '/') },
+        pages: { contact: { url: iso === 'en' ? '/en/pages/contact' : (iso === 'zh-CN' ? '/zh/pages/contact' : '/pages/contact') } },
+        settings: { yarn_line_url: '' },
+        collection: { handle },
+        section: {
+          settings: {
+            ...defaults,
+            compact_layout: true,
+            primary_link: '',
+            secondary_link: '',
+            compact_action: 'LINEで相談',
+            compact_action_zh: 'LINE 咨询',
+            compact_action_en: 'Ask on LINE',
+          },
+        },
+      });
+      const visibleCopy = html.replace(/<[^>]+>/g, ' ');
+      assert.doesNotMatch(visibleCopy, /line/i, `${iso} collection=${handle} must not mention LINE when unconfigured: ${visibleCopy}`);
+      assert.doesNotMatch(html, /&lt;p&gt;/, `${iso} collection=${handle} must strip richtext <p> tags before escaping compact note`);
+      assert.doesNotMatch(html, /line-brand-icon\.png/);
+    }
+  }
 });
 
 test('IG lightbox uses object-fit contain, dvh panel height, 44px mute button, and keeps mobile hub season link visible (C10, C17)', () => {

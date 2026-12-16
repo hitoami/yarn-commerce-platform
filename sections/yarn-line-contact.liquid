@@ -33,6 +33,7 @@
       render 'yarn-setting-text', settings: section.settings, key: 'secondary_label', zh: 'secondary_zh_fallback', en: 'secondary_en_fallback'
     endcapture
   endunless
+  assign fallback_plain_text = line_text | strip_html | strip
   if section.settings.compact_layout
     assign line_finished_handles = section.settings.finished_collections | remove: ' ' | split: ','
     assign line_is_finished = false
@@ -43,12 +44,20 @@
       capture line_heading
         render 'yarn-setting-text', settings: section.settings, key: 'finished_heading'
       endcapture
-      capture line_text
-        render 'yarn-setting-text', settings: section.settings, key: 'finished_text', allow_blank: true
-      endcapture
+      if line_has_primary
+        capture line_text
+          render 'yarn-setting-text', settings: section.settings, key: 'finished_text', allow_blank: true
+        endcapture
+      else
+        assign line_text = fallback_plain_text
+      endif
     elsif collection != blank and collection.handle == 'all'
       assign line_heading = 'yarn_collection.all_help_heading' | t
-      assign line_text = 'yarn_collection.all_help_text' | t
+      if line_has_primary
+        assign line_text = 'yarn_collection.all_help_text' | t
+      else
+        assign line_text = fallback_plain_text
+      endif
     else
       capture line_heading
         render 'yarn-setting-text', settings: section.settings, key: 'compact_heading'
@@ -56,6 +65,12 @@
       capture line_text
         render 'yarn-setting-text', settings: section.settings, key: 'compact_text'
       endcapture
+      unless line_has_primary
+        assign line_text_lower = line_text | downcase
+        if line_text_lower contains 'line'
+          assign line_text = fallback_plain_text
+        endif
+      endunless
     endif
     capture compact_action_text
       render 'yarn-setting-text', settings: section.settings, key: 'compact_action'
