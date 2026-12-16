@@ -583,18 +583,18 @@ test('[PDP-7] tablet stacks quantity/CTA full-width below 990px, and desktop kee
   const mainProduct = read('sections/main-product.liquid');
   assert.match(
     mainProduct,
-    /class="grid__item product__media-wrapper\{% if section\.settings\.enable_sticky_info %\} product__media-wrapper--sticky\{% endif %\}"/
+    /class="grid__item product__media-wrapper\{% if section\.settings\.enable_sticky_info %\} product__media-wrapper--sticky\{% endif %\} yarn-pdp-gallery"/
   );
 
-  const ctxCss = read('assets/yarn-product-context.css');
-  assert.match(ctxCss, /product-info\.yarn-product-page \.product__media-wrapper\s*\{\s*align-self:\s*start;\s*\}/);
+  const galleryCss = read('assets/yarn-pdp-gallery.css');
+  assert.match(galleryCss, /\.yarn-pdp-gallery\s*\{\s*align-self:\s*start;\s*\}/);
   assert.match(
-    ctxCss,
-    /product-info\.yarn-product-page \.product__media-wrapper\.product__media-wrapper--sticky\s*\{[^}]*position:\s*sticky;[^}]*top:\s*calc\(var\(--header-height,\s*84px\)\s*\+\s*16px\);/
+    galleryCss,
+    /\.yarn-pdp-gallery\.product__media-wrapper--sticky\s*\{[^}]*position:\s*sticky;[^}]*top:\s*calc\(var\(--header-height,\s*84px\)\s*\+\s*var\(--yarn-space-4\)\);/
   );
   assert.match(
-    ctxCss,
-    /body:has\(\.section-header\.shopify-section-header-hidden\) product-info\.yarn-product-page \.product__media-wrapper\.product__media-wrapper--sticky/
+    galleryCss,
+    /body:has\(\.section-header\.shopify-section-header-hidden\)\s+\.yarn-pdp-gallery\.product__media-wrapper--sticky/
   );
 });
 
@@ -635,13 +635,17 @@ test('[PDP-10] P2 fixes: toggleSubmitButton before variantChange, quantity_rule_
 });
 
 test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrain grid column, and drawer/row/finished icons align', () => {
-  const pdpCss = read('assets/yarn-pdp.css');
-  const mobileBlock = pdpCss.slice(pdpCss.lastIndexOf('@media (max-width: 749px)'), pdpCss.indexOf('/* 标题独占全宽'));
+  const galleryCss = read('assets/yarn-pdp-gallery.css');
+  const mobileBlock = galleryCss.slice(galleryCss.indexOf('@media screen and (max-width: 749px)'));
   assert.match(mobileBlock, /\.product-media-container\.constrain-height\s*\{\s*--constrained-height:\s*100%;\s*\}/);
   assert.match(mobileBlock, /\.product-media-container\.constrain-height\.media-fit-contain\s*\{\s*width:\s*100%;\s*\}/);
   assert.match(
     mobileBlock,
-    /\.product__media-wrapper:has\(\.product__media-item:nth-child\(2\)\)\s*>\s*\.yarn-favorite\s*\{\s*right:\s*calc\(44px \+ var\(--yarn-space-3\)\);\s*\}/
+    /\.yarn-pdp-gallery:has\(\.product__media-item:nth-child\(2\)\)\s*>\s*\.yarn-favorite\s*\{\s*right:\s*calc\(44px \+ var\(--yarn-space-3\)\);\s*\}/
+  );
+  assert.match(
+    mobileBlock,
+    /\.yarn-pdp-gallery\s+\.product__media-list\.grid--peek\.slider\s+\.product__media-item:first-of-type\s*\{\s*margin-left:\s*0;\s*\}/
   );
 
   const mainProductCss = read('assets/section-main-product.css');
@@ -654,13 +658,6 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
   assert.match(
     seasonCss,
     /\.yx-lightbox\[open\]\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
-  );
-
-  const ctxCss = read('assets/yarn-product-context.css');
-  const ctxMobile = ctxCss.slice(ctxCss.indexOf('@media (max-width: 749px)'), ctxCss.indexOf('body:has(product-info.yarn-product-page)'));
-  assert.match(
-    ctxMobile,
-    /product-info\.yarn-product-page \.product__media-list\.grid--peek\.slider \.product__media-item:first-of-type\s*\{\s*margin-left:\s*0;\s*\}/
   );
 
   const cartCss = read('assets/yarn-cart.css');

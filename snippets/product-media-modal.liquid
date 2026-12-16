@@ -1,24 +1,32 @@
 {% comment %}
   Renders a unified product media gallery modal (desktop + mobile).
   Supports images, captioned images, Shopify videos, external videos, and 3D models.
-  Also see 'product-media-gallery'
+  Also see 'product-media-gallery' and 'yarn-kit-media-gallery'
 
   Accepts:
-  - product: {Object} Product liquid object
+  - product: {Object} Product liquid object (optional when custom_slides is provided)
   - variant_images: {Array} Product images associated with a variant
+  - custom_slides: {String} (optional) Pre-rendered modal media elements for non-product PDPs (e.g. knit_kit)
+  - modal_title: {String} (optional) Override product title used for caption deduplication
+  - modal_color_scheme: {String} (optional) Color scheme override
 
   Usage:
   {% render 'product-media-modal' %}
 {% endcomment %}
 
+{%- liquid
+  assign resolved_modal_title = modal_title | default: product.title
+  assign resolved_color_scheme = modal_color_scheme | default: section.settings.color_scheme | default: 'scheme-1'
+-%}
+
 <style>.product-media-modal:not([open]) .product-media-modal__content { display: none; }</style>
 <product-modal
   id="ProductModal-{{ section.id }}"
   class="product-media-modal media-modal"
-  data-product-title="{{ product.title | escape }}"
+  data-product-title="{{ resolved_modal_title | escape }}"
 >
   <div
-    class="product-media-modal__dialog color-{{ section.settings.color_scheme }} gradient"
+    class="product-media-modal__dialog color-{{ resolved_color_scheme }} gradient"
     role="dialog"
     aria-label="{{ 'products.modal.label' | t }}"
     aria-modal="true"
@@ -45,31 +53,35 @@
       </button>
 
       <div
-        class="product-media-modal__content color-{{ section.settings.color_scheme }} gradient"
+        class="product-media-modal__content color-{{ resolved_color_scheme }} gradient"
         role="document"
         aria-label="{{ 'products.modal.label' | t }}"
         tabindex="0"
       >
-        {%- liquid
-          if product.selected_or_first_available_variant.featured_media != null
-            assign media = product.selected_or_first_available_variant.featured_media
-            render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: section.settings.hide_variants
-          endif
-        -%}
-
-        {%- for media in product.media -%}
+        {%- if custom_slides != blank -%}
+          {{ custom_slides }}
+        {%- else -%}
           {%- liquid
-            if section.settings.hide_variants and variant_images contains media.src or variant_images contains media.id
-              assign variant_image = true
-            else
-              assign variant_image = false
+            if product.selected_or_first_available_variant.featured_media != null
+              assign media = product.selected_or_first_available_variant.featured_media
+              render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: section.settings.hide_variants
             endif
-
-            unless media.id == product.selected_or_first_available_variant.featured_media.id
-              render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: variant_image
-            endunless
           -%}
-        {%- endfor -%}
+
+          {%- for media in product.media -%}
+            {%- liquid
+              if section.settings.hide_variants and variant_images contains media.src or variant_images contains media.id
+                assign variant_image = true
+              else
+                assign variant_image = false
+              endif
+
+              unless media.id == product.selected_or_first_available_variant.featured_media.id
+                render 'product-media', media: media, loop: section.settings.enable_video_looping, variant_image: variant_image
+              endunless
+            -%}
+          {%- endfor -%}
+        {%- endif -%}
       </div>
 
       <button

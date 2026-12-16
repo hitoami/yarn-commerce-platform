@@ -52,118 +52,18 @@
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     column-gap: var(--yarn-space-7);
   }
-  .yk-page__media {
-    position: sticky;
-    top: var(--yarn-space-6);
-    transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  body:has(.section-header.shopify-section-header-sticky:not(.shopify-section-header-hidden)) .yk-page__media {
-    top: calc(var(--header-height, 74px) + var(--yarn-space-5));
-  }
-}
-@media (min-width: 1340px) {
-  .yk-page__media {
-    top: calc(var(--header-height, 74px) + var(--yarn-space-5));
-  }
-  body:has(.section-header > div.header-wrapper) .yk-page__media {
-    top: var(--yarn-space-6);
-  }
 }
 
-/* 左侧图库：对齐商品页 10px 圆角与缩略图条，左下角明确标出「完成参考图 · 本商品仅发毛线」 */
-.yk-page__stage {
-  position: relative;
-  border-radius: var(--yarn-card-radius);
-  overflow: hidden;
-  background: var(--yarn-bg-sunken);
-  aspect-ratio: 4 / 5;
-}
-.yk-page__stage img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.yk-gallery-ref {
-  position: absolute;
-  bottom: var(--yarn-space-3);
-  left: var(--yarn-space-3);
-  z-index: 2;
-  margin: 0;
-  padding: var(--yarn-space-1) var(--yarn-space-3);
-  border-radius: var(--yarn-radius-pill);
-  border: 1px solid var(--yarn-border-card);
-  background: var(--yarn-bg-page);
-  color: var(--yarn-text-primary);
-  font-size: var(--yarn-fs-12);
-  font-weight: 500;
-  line-height: 1.3;
-  pointer-events: none;
-  box-shadow: 0 2px 8px var(--yarn-shadow-soft);
-}
-.yk-page__thumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--yarn-space-2);
-  margin-top: var(--yarn-space-3);
-}
-.yk-page__thumb {
-  width: 72px;
-  height: 72px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: var(--yarn-card-radius);
-  overflow: hidden;
-  background: var(--yarn-bg-sunken);
-  cursor: pointer;
-}
-.yk-page__thumb.is-active {
-  border-color: var(--yarn-text-heading);
-}
-.yk-page__thumb:focus-visible {
-  outline: var(--yarn-focus-width) solid var(--yarn-focus);
-  outline-offset: 2px;
-}
-.yk-page__thumb img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+/* 左侧图库样式、缩略图、手机横滑与桌面吸顶已统一抽至 assets/yarn-pdp-gallery.css。 */
 @media (max-width: 989px) {
   .yk-page__grid {
     gap: var(--yarn-space-4);
-  }
-  .yk-page__stage {
-    aspect-ratio: 1 / 1;
-  }
-  .yk-page__thumbs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    padding: var(--yarn-space-1);
-    scroll-padding-inline: var(--yarn-space-1);
-  }
-  .yk-page__thumbs::-webkit-scrollbar {
-    display: none;
-  }
-  .yk-page__thumb {
-    flex: 0 0 60px;
-    width: 60px;
-    height: 60px;
   }
 }
 @media (min-width: 750px) and (max-width: 989px) {
   .yk-page__media {
     width: min(100%, 520px);
     margin-inline: auto;
-  }
-}
-@media (max-width: 749px) {
-  .yk-page__stage {
-    max-height: min(360px, 46vh);
-    max-height: min(360px, 46dvh);
   }
 }
 
@@ -729,7 +629,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .yk-page__media,
   .yk-video__play,
   .yk-yarn-tile,
   .yk-cw-pill__body,

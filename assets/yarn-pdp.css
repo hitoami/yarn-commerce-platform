@@ -9,18 +9,7 @@ product-info.yarn-product-page--yarn {
   background: var(--yarn-bg-page);
 }
 
-/* 图库：1:1 方框完整显示商品，一行 4 张缩略图，收藏内缩在主图右上角 */
-product-info.yarn-product-page--yarn .product__media-wrapper { position: relative; }
-product-info.yarn-product-page--yarn .product__media-wrapper > .yarn-favorite {
-  top: var(--yarn-space-3); right: var(--yarn-space-3); z-index: 2;
-  border: 1px solid var(--yarn-border-subtle);
-  box-shadow: 0 2px 8px var(--yarn-shadow-soft);
-}
-product-info.yarn-product-page--yarn .product-media-container { --aspect-ratio: 1; border: 1px solid var(--yarn-border-subtle); border-radius: var(--yarn-radius-field); overflow: hidden; background: var(--yarn-bg-surface); }
-product-info.yarn-product-page--yarn .product__media { background: var(--yarn-bg-surface); border-radius: var(--yarn-radius-field); overflow: hidden; }
-product-info.yarn-product-page--yarn .product__media img { object-fit: contain; }
-product-info.yarn-product-page--yarn .thumbnail { border-radius: var(--yarn-card-radius); background: var(--yarn-bg-sunken); }
-product-info.yarn-product-page--yarn .thumbnail[aria-current] { box-shadow: inset 0 0 0 2px var(--yarn-home-action); border-color: var(--yarn-home-action); }
+/* 图库样式已统一抽至 assets/yarn-pdp-gallery.css（毛线 / 手工成品 / 编织包共享）。 */
 
 /* 标签、标题、副标、价格、说明 */
 product-info.yarn-product-page--yarn .yp-yarn-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -275,15 +264,6 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   product-info.yarn-product-page--yarn .product-form__error-message-wrapper,
   product-info.yarn-product-page--yarn .product__inventory,
   product-info.yarn-product-page--yarn .product__text { display: none; }
-  /* 图库：去掉放大镜与缩略图箭头，缩略图一行 4 张，多出的横向滑动。 */
-  product-info.yarn-product-page--yarn .product__media-icon { display: none; }
-  product-info.yarn-product-page--yarn .thumbnail-slider .slider-button { display: none; }
-  product-info.yarn-product-page--yarn .thumbnail-slider .thumbnail-list { width: 100%; }
-  /* Rise 手机图库的首张偏移（grid--peek）让主图偏右；毛线主图按视觉稿铺满内容宽度。 */
-  product-info.yarn-product-page--yarn .product__media-list.grid--peek.slider .product__media-item:first-of-type { margin-left: 0; }
-  product-info.yarn-product-page--yarn .product__media-list.grid--peek.slider::after { display: none; }
-  product-info.yarn-product-page--yarn .thumbnail-list { gap: var(--yarn-space-2); }
-  product-info.yarn-product-page--yarn .thumbnail-list__item.slider__slide { width: calc((100% - 3 * var(--yarn-space-2)) / 4); }
   product-info.yarn-product-page--yarn .product__info-wrapper { padding-top: 20px; }
   product-info.yarn-product-page--yarn .product__info-container > * + * { margin-block: 10px; }
   .yp-yarn-details { margin-top: var(--yarn-space-5); }
@@ -418,17 +398,6 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   /* 原生购买表单只由常驻栏驱动（#122），保留在 DOM 中但不占高度。 */
   product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > div:has(> product-form) { height: 0; margin: 0; overflow: hidden; }
   product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-24); }
-  /* 图库：去掉缩略图行，主图横滑并露出下一张；收藏爱心按主图实际右边缘内缩（Issue 500）。 */
-  product-info.yarn-product-page--yarn .thumbnail-slider { display: none; }
-  product-info.yarn-product-page--yarn .product__media-list.slider { gap: 10px; scroll-padding-left: 0; }
-  product-info.yarn-product-page--yarn .product__media-list.slider .product__media-item { width: calc(100% - 44px); }
-  product-info.yarn-product-page--yarn .product__media-list.slider .product__media-item:only-child { width: 100%; }
-  product-info.yarn-product-page--yarn .product-media-container.constrain-height { --constrained-height: 100%; }
-  product-info.yarn-product-page--yarn .product-media-container.constrain-height.media-fit-contain { width: 100%; }
-  product-info.yarn-product-page--yarn .product__media-wrapper:has(.product__media-item:nth-child(2)) > .yarn-favorite {
-    right: calc(44px + var(--yarn-space-3));
-  }
-  product-info.yarn-product-page--yarn .product__media { border-radius: 16px; }
 }
 
 /* 标题独占全宽、价格紧跟标题下方，各宽度隐藏重复的 .product__tax；详情与折叠行在两栏网格下方独立输出。 */
@@ -498,17 +467,10 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
   .yp-yarn-works .yp-yarn-block__title--section { font-size: var(--yarn-fs-20); }
 }
 
-/* 桌面（990px 及以上）方案 1A 无缝暖纸编织志：主图收藏爱心对称内缩 14px；下方通栏两列（左：关于 + 规格；右：怎么洗 + 政策折叠行 + 材料包） */
+/* 桌面（990px 及以上）方案 1A 无缝暖纸编织志：下方通栏两列（左：关于 + 规格；右：怎么洗 + 政策折叠行 + 材料包） */
 @media (min-width: 990px) {
   product-info.yarn-product-page--yarn .product__info-container > .product-form__quantity { grid-column: 1; margin: 16px 0 0; }
   product-info.yarn-product-page--yarn .product__info-container > div:has(> product-form) { grid-column: 2 / -1; margin: 16px 0 0; }
-  product-info.yarn-product-page--yarn .product__media-wrapper {
-    --yp-media-size: min(100%, 520px, max(360px, calc(100vh - 300px)));
-  }
-  product-info.yarn-product-page--yarn .product__media-wrapper > .yarn-favorite {
-    top: 14px;
-    right: calc((100% - var(--yp-media-size)) / 2 + 14px);
-  }
   product-info.yarn-product-page--yarn .yp-yarn-details {
     display: grid;
     grid-template-columns: minmax(0, 540fr) minmax(0, 516fr);

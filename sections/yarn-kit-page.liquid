@@ -4,9 +4,14 @@
   - 通过奶油黄「编织材料包（非成品）」徽章、主图左下「完成参考图 · 本商品仅发毛线」、实时毛线实拍配方清单与「将 N 团毛线加入购物车」明确区隔「卖毛线」vs「卖成品」
   - 所有配色的毛线价格、实拍图与库存均由 Liquid 服务端渲染，切换配色零网络请求；加购前由 assets/yarn-kit-buy.js 预检 /cart.js 再批量写入真实毛线
 {%- endcomment -%}
+{{ 'section-main-product.css' | asset_url | stylesheet_tag }}
+{{ 'component-slider.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-product-context.css' | asset_url | stylesheet_tag }}
+{{ 'yarn-pdp-gallery.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-kit-pdp.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'product-modal.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'media-gallery.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'yarn-kit-buy.js' | asset_url }}" defer="defer"></script>
 
 {%- liquid
@@ -114,6 +119,7 @@
 
 <yarn-kit-page
   class="yk-page color-scheme-1"
+  data-section="{{ section.id }}"
   data-kit-handle="{{ kit_handle | escape }}"
   data-kit-title="{{ kit_title | escape }}"
   data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
@@ -137,82 +143,20 @@
     </nav>
 
     <div class="yk-page__grid">
-      <!-- 左侧图库：对齐成品页比例与圆角，并明确标出「完成参考图 · 本商品仅发毛线」 -->
-      <div class="yk-page__media">
-        <div class="yk-page__stage">
-          {%- if initial_hero != blank -%}
-            {{ initial_hero | image_url: width: 1200 | image_tag: widths: '480, 720, 960, 1200', sizes: '(min-width: 990px) 520px, 100vw', loading: 'eager', fetchpriority: 'high', decoding: 'async', alt: kit_title, data-kit-hero-img: '' }}
-          {%- endif -%}
-          <p class="yk-gallery-ref">{{ 'yarn_project.kit_gallery_reference' | t }}</p>
-        </div>
-
-        {%- capture thumb_items -%}
-          {%- assign thumb_count = 0 -%}
-          {%- assign seen_urls = '' -%}
-          {%- for cw in kit_colorways -%}
-            {%- assign cw_img = cw.image.value | default: kit_cover -%}
-            {%- if cw_img != blank -%}
-              {%- assign img_token = '||' | append: cw_img.src | append: '||' -%}
-              {%- unless seen_urls contains img_token -%}
-                {%- assign seen_urls = seen_urls | append: img_token -%}
-                {%- assign thumb_count = thumb_count | plus: 1 -%}
-                {%- assign cw_name = cw.name.value | append: '' | strip -%}
-                {%- assign is_active_thumb = false -%}
-                {%- if initial_hero_src != blank and cw_img.src == initial_hero_src -%}
-                  {%- assign is_active_thumb = true -%}
-                {%- elsif initial_hero_src == blank and forloop.index == default_cw_index -%}
-                  {%- assign is_active_thumb = true -%}
-                {%- endif -%}
-                <button
-                  type="button"
-                  class="yk-page__thumb{% if is_active_thumb %} is-active{% endif %}"
-                  aria-pressed="{% if is_active_thumb %}true{% else %}false{% endif %}"
-                  data-kit-thumb
-                  data-thumb-key="cw-{{ forloop.index }}"
-                  data-image-src="{{ cw_img | image_url: width: 1200 }}"
-                  data-image-srcset="{{ cw_img | image_url: width: 480 }} 480w, {{ cw_img | image_url: width: 720 }} 720w, {{ cw_img | image_url: width: 960 }} 960w, {{ cw_img | image_url: width: 1200 }} 1200w"
-                  data-image-alt="{{ kit_title | escape }} {{ cw_name | escape }}"
-                  aria-label="{{ kit_title | escape }} {{ cw_name | escape }}"
-                >
-                  {{ cw_img | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '80px', loading: 'lazy', decoding: 'async', alt: '' }}
-                </button>
-              {%- endunless -%}
-            {%- endif -%}
-          {%- endfor -%}
-          {%- for g_img in kit_gallery -%}
-            {%- if g_img != blank -%}
-              {%- assign g_token = '||' | append: g_img.src | append: '||' -%}
-              {%- unless seen_urls contains g_token -%}
-                {%- assign seen_urls = seen_urls | append: g_token -%}
-                {%- assign thumb_count = thumb_count | plus: 1 -%}
-                {%- assign is_active_thumb = false -%}
-                {%- if initial_hero_src != blank and g_img.src == initial_hero_src -%}
-                  {%- assign is_active_thumb = true -%}
-                {%- endif -%}
-                <button
-                  type="button"
-                  class="yk-page__thumb{% if is_active_thumb %} is-active{% endif %}"
-                  aria-pressed="{% if is_active_thumb %}true{% else %}false{% endif %}"
-                  data-kit-thumb
-                  data-thumb-key="gal-{{ forloop.index }}"
-                  data-image-src="{{ g_img | image_url: width: 1200 }}"
-                  data-image-srcset="{{ g_img | image_url: width: 480 }} 480w, {{ g_img | image_url: width: 720 }} 720w, {{ g_img | image_url: width: 960 }} 960w, {{ g_img | image_url: width: 1200 }} 1200w"
-                  data-image-alt="{{ kit_title | escape }}"
-                  aria-label="{{ kit_title | escape }} {{ thumb_count }}"
-                >
-                  {{ g_img | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '80px', loading: 'lazy', decoding: 'async', alt: '' }}
-                </button>
-              {%- endunless -%}
-            {%- endif -%}
-          {%- endfor -%}
-        {%- endcapture -%}
-        {%- if thumb_count > 1 -%}
-          <div class="yk-page__thumbs" role="group" aria-label="{{ 'products.modal.thumbnails' | t }}">{{ thumb_items }}</div>
-        {%- endif -%}
-      </div>
+      <!-- 左侧图库：与毛线 / 手工成品 PDP 共享统一画廊组件、灯箱与收藏爱心，左下保留「完成参考图 · 本商品仅发毛线」 -->
+      {%- render 'yarn-kit-media-gallery',
+        kit_id: kit.system.id,
+        kit_title: kit_title,
+        kit_cover: kit_cover,
+        kit_colorways: kit_colorways,
+        kit_gallery: kit_gallery,
+        initial_hero: initial_hero,
+        initial_hero_src: initial_hero_src,
+        mode: 'gallery'
+      -%}
 
       <!-- 右侧购买区：奶油黄「编织材料包（非成品）」身份标识 + 实时毛线实拍配方 + 一键加购真实毛线 -->
-      <div class="yk-page__info">
+      <div id="KitInfo-{{ section.id }}" class="yk-page__info">
         <p class="yk-pdp-badges">
           <span class="yk-pdp-badge yk-pdp-badge--kit">{{ 'yarn_project.kit_badge_not_finished' | t }}</span>
           {%- if yt_id != blank -%}
@@ -303,6 +247,13 @@
                   assign cw_ok = false
                 endif
                 assign cw_add_label = 'yarn_project.kit_add_balls' | t: count: cw_balls
+                assign cw_img_src = ''
+                if cw_img != blank
+                  assign cw_img_src = cw_img.src | default: ''
+                  if cw_img_src == blank
+                    assign cw_img_src = cw_img | image_url
+                  endif
+                endif
               -%}
               <label class="yk-cw-pill{% unless cw_ok %} yk-cw-pill--oos{% endunless %}">
                 <input
@@ -314,8 +265,8 @@
                   data-items="{{ items_json | escape }}"
                   data-add-label="{{ cw_add_label | escape }}"
                   {% if cw_img != blank %}
+                    data-media-src="{{ cw_img_src | escape }}"
                     data-image-src="{{ cw_img | image_url: width: 1200 }}"
-                    data-image-srcset="{{ cw_img | image_url: width: 480 }} 480w, {{ cw_img | image_url: width: 720 }} 720w, {{ cw_img | image_url: width: 960 }} 960w, {{ cw_img | image_url: width: 1200 }} 1200w"
                     data-image-alt="{{ kit_title | escape }} {{ cw_name | escape }}"
                   {% endif %}
                   {% if forloop.index == default_cw_index %}checked{% endif %}
@@ -540,6 +491,16 @@
       {%- endif -%}
     </div>
   </div>
+  {%- render 'yarn-kit-media-gallery',
+    kit_id: kit.system.id,
+    kit_title: kit_title,
+    kit_cover: kit_cover,
+    kit_colorways: kit_colorways,
+    kit_gallery: kit_gallery,
+    initial_hero: initial_hero,
+    initial_hero_src: initial_hero_src,
+    mode: 'modal'
+  -%}
 </yarn-kit-page>
 
 {% schema %}

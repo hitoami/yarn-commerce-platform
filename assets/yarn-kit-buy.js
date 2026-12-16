@@ -1,6 +1,7 @@
 /* Single-inventory kit content page controller:
- * 1. Instant 0-network colorway switching (pre-rendered SSR panels + hero image swap).
- * 2. Gallery thumbnail switcher.
+ * 1. Instant 0-network colorway switching (pre-rendered SSR panels + unified <media-gallery> sync).
+ * 2. Gallery thumbnails, mobile swipe & fullscreen lightbox are handled by Rise's shared
+ *    <media-gallery>, <slider-component>, <modal-opener>, and <product-modal>.
  * 3. All-or-nothing real yarn batch add: GET /cart.js preflight stock check against in-cart qty,
  *    then POST /cart/add.js with {_kit: handle}. Non-200 reloads drawer sections so cart truth is visible;
  *    5xx/network errors lock the button and direct the customer to check the cart. */
@@ -11,10 +12,10 @@ class YarnKitPage extends HTMLElement {
     this.busy = false;
     this.uncertain = false;
 
-    this.heroImg = this.querySelector('[data-kit-hero-img]');
+    this.mediaGallery = this.querySelector('media-gallery');
+    this.slides = [...this.querySelectorAll('media-gallery .product__media-item[data-media-id]')];
     this.panels = [...this.querySelectorAll('[data-kit-panel]')];
     this.radios = [...this.querySelectorAll('[data-kit-colorway]')];
-    this.thumbs = [...this.querySelectorAll('[data-kit-thumb]')];
     this.status = this.querySelector('[data-kit-status]');
     this.cartLink = this.querySelector('[data-kit-cart]');
     this.addButton = this.querySelector('[data-kit-add]');
@@ -26,11 +27,6 @@ class YarnKitPage extends HTMLElement {
     });
 
     this.addEventListener('click', (event) => {
-      const thumb = event.target.closest('[data-kit-thumb]');
-      if (thumb) {
-        this.selectThumb(thumb);
-        return;
-      }
       const btn = event.target.closest('[data-kit-add]');
       if (btn && !btn.disabled) {
         this.addSelected(btn);
@@ -49,6 +45,54 @@ class YarnKitPage extends HTMLElement {
     });
   }
 
+  findSlideForRadio(radio) {
+    if (!radio || !this.slides.length) return null;
+    const rawSrc = radio.dataset.mediaSrc || '';
+    if (rawSrc) {
+      const bySrc = this.slides.find((slide) => slide.dataset.kitSrc === rawSrc);
+      if (bySrc) return bySrc;
+    }
+    const imgSrc = radio.dataset.imageSrc || '';
+    if (imgSrc) {
+      const byUrl = this.slides.find((slide) => slide.dataset.imageSrc === imgSrc);
+      if (byUrl) return byUrl;
+    }
+    return null;
+  }
+
+  getProductModal() {
+    if (this.dataset.section && typeof document !== 'undefined' && typeof document.getElementById === 'function') {
+      const byId = document.getElementById(`ProductModal-${this.dataset.section}`);
+      if (byId) return byId;
+    }
+    return this.querySelector('product-modal');
+  }
+
+  activateSlide(slide) {
+    if (!slide) return;
+    const mediaId = slide.dataset.mediaId;
+    if (!mediaId) return;
+
+    if (this.mediaGallery && typeof this.mediaGallery.setActiveMedia === 'function') {
+      this.mediaGallery.setActiveMedia(mediaId, false);
+    } else {
+      this.slides.forEach((el) => {
+        el.classList.toggle('is-active', el === slide);
+      });
+      const thumbItems = [...this.querySelectorAll('media-gallery [data-target]')];
+      thumbItems.forEach((item) => {
+        const btn = item.querySelector?.('button');
+        if (!btn) return;
+        if (item.dataset.target === mediaId) btn.setAttribute('aria-current', 'true');
+        else btn.removeAttribute?.('aria-current');
+      });
+    }
+
+    if (slide.dataset.kitModalId) {
+      this.getProductModal()?.onMediaUpdated?.(slide.dataset.kitModalId);
+    }
+  }
+
   selectColorway(index, opts = {}) {
     this.activeIndex = String(index);
     const radio = this.radios.find((r) => r.value === this.activeIndex);
@@ -62,30 +106,11 @@ class YarnKitPage extends HTMLElement {
     }
     if (this.cartLink) this.cartLink.hidden = true;
 
-    if (!opts.skipImage && radio && radio.dataset.imageSrc && this.heroImg) {
-      this.heroImg.src = radio.dataset.imageSrc;
-      if (radio.dataset.imageSrcset) this.heroImg.srcset = radio.dataset.imageSrcset;
-      if (radio.dataset.imageAlt) this.heroImg.alt = radio.dataset.imageAlt;
-      this.thumbs.forEach((t) => {
-        const matched = t.dataset.thumbKey === `cw-${this.activeIndex}` || t.dataset.imageSrc === radio.dataset.imageSrc;
-        t.classList.toggle('is-active', matched);
-        t.setAttribute?.('aria-pressed', matched ? 'true' : 'false');
-      });
+    if (!opts.skipImage && radio) {
+      this.activateSlide(this.findSlideForRadio(radio));
     }
 
     this.syncButton(radio);
-  }
-
-  selectThumb(thumb) {
-    if (!this.heroImg || !thumb.dataset.imageSrc) return;
-    this.heroImg.src = thumb.dataset.imageSrc;
-    if (thumb.dataset.imageSrcset) this.heroImg.srcset = thumb.dataset.imageSrcset;
-    if (thumb.dataset.imageAlt) this.heroImg.alt = thumb.dataset.imageAlt;
-    this.thumbs.forEach((t) => {
-      const active = t === thumb;
-      t.classList.toggle('is-active', active);
-      t.setAttribute?.('aria-pressed', active ? 'true' : 'false');
-    });
   }
 
   syncButton(radio) {

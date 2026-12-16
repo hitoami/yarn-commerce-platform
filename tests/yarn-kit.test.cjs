@@ -99,8 +99,10 @@ test('single-inventory kit content page uses knit_kit metaobject template and re
 
 test('kit content page and finished piece PDP share unified badge/CTA grammar while distinguishing yarn vs finished piece', () => {
   const kitPage = read('sections/yarn-kit-page.liquid');
+  const kitGallery = read('snippets/yarn-kit-media-gallery.liquid');
   assert.match(kitPage, /yk-pdp-badge--kit/);
-  assert.match(kitPage, /yk-gallery-ref/);
+  assert.match(kitPage, /render 'yarn-kit-media-gallery'/);
+  assert.match(kitGallery, /yk-gallery-ref/);
   assert.match(kitPage, /yarn-kit-crosslinks', finished_product: kit_finished, kind: 'finished'/);
   assert.match(kitPage, /data-kit-colorway/);
   assert.match(kitPage, /data-kit-add/);
