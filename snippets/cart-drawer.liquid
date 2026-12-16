@@ -100,7 +100,6 @@
           <div id="CartDrawer-CartItems" class="drawer__contents js-contents">
             {%- if cart != empty -%}
               {%- render 'yarn-cart-shipping' -%}
-              {%- render 'yarn-cart-addons', part: 'spare' -%}
               <div class="drawer__cart-items-wrapper">
                 <table class="cart-items" role="table">
                   <thead role="rowgroup">
@@ -499,6 +498,7 @@
                   </tbody>
                 </table>
               </div>
+              {%- render 'yarn-cart-addons', part: 'spare' -%}
               {%- render 'yarn-cart-addons', part: 'addons' -%}
               {%- render 'yarn-cart-address-paste', placement: 'drawer' -%}
             {%- endif -%}

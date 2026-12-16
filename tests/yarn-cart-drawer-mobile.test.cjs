@@ -12,6 +12,21 @@ test('cart-drawer flex wrapper docks drawer right and spans full width on mobile
   assert.match(mobileRule, /\.cart-drawer \.drawer__inner\s*\{[^}]*(?<![-\w])width:\s*100%;[^}]*max-width:\s*100%;[^}]*border:\s*0;/);
 });
 
+test('mobile cart drawer shows items before spare-ball upsell and compacts shipping card without clipping spare copy', () => {
+  const shipPos = drawerLiquid.indexOf("render 'yarn-cart-shipping'");
+  const itemsPos = drawerLiquid.indexOf('class="drawer__cart-items-wrapper"');
+  const sparePos = drawerLiquid.indexOf("render 'yarn-cart-addons', part: 'spare'");
+  const addonsPos = drawerLiquid.indexOf("render 'yarn-cart-addons', part: 'addons'");
+  assert.ok(shipPos > -1 && itemsPos > shipPos, 'shipping bar renders above cart items');
+  assert.ok(sparePos > itemsPos && addonsPos > sparePos, 'spare-ball card renders below cart items and before addons');
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  assert.match(yarnCartCss, /^\.cart-drawer \.yarn-cart-ship\s*\{[^}]*padding:\s*10px 14px;/m);
+  const spareTitleRule = yarnCartCss.match(/^\.yarn-cart-spare__title\s*\{([^}]*)\}/m)?.[1] || '';
+  const spareNoteRule = yarnCartCss.match(/^\.yarn-cart-spare__note\s*\{([^}]*)\}/m)?.[1] || '';
+  assert.doesNotMatch(spareTitleRule, /line-clamp/);
+  assert.doesNotMatch(spareNoteRule, /line-clamp/);
+});
+
 test('mobile cart drawer gives product identity the full content width', () => {
   assert.match(mobileRule, /\.cart-drawer \.cart-item\s*\{[\s\S]*grid-template:\s*auto auto auto \/ 8rem minmax\(0, 1fr\)/);
   assert.match(mobileRule, /\.cart-drawer \.cart-item__details\s*\{[\s\S]*grid-column:\s*2[\s\S]*min-width:\s*0/);

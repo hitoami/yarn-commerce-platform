@@ -2,7 +2,7 @@
   购物车抽屉凑单（#182 v2，借鉴 Woobles 就地凑单；用户 2026-10-17 批准规则）。只读 Shopify 商品与库存，不改价、不加赠品。
   1. 同款多备 1 团：购物车里第一件可再加 1 团的毛线（可售，且未被 Shopify 库存上限挡住）。理由是批次色差（与购买须知一致）。
   2. 凑满免运费，可以看看：未达免运费门槛时，「毛线」集合里可售、单价 ≤ 差额、不在购物车里的毛线，最多 3 件；满额后不渲染。
-  参数 part：'spare'（进度条下）或 'addons'（商品行之后）。「+」按钮由 assets/yarn-cart.js 走 /cart/add.js 加 1 件并刷新抽屉。
+  参数 part：'spare'（商品行之后、避免在手机首屏把商品表顶出视口）或 'addons'（spare 之后）。「+」按钮由 assets/yarn-cart.js 走 /cart/add.js 加 1 件并刷新抽屉。
 {%- endcomment -%}
 {%- liquid
   assign spare_item = ''

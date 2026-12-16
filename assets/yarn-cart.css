@@ -5,6 +5,9 @@
 .yarn-cart-ship__bar { overflow: hidden; height: 8px; border-radius: var(--yarn-radius-pill); background: var(--yarn-bg-sunken); }
 .yarn-cart-ship__bar span { display: block; height: 100%; border-radius: inherit; background: var(--yarn-home-action); }
 .yarn-cart-ship__rule { margin: 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.5; }
+.cart-drawer .yarn-cart-ship { gap: 6px; margin: 0 0 12px; padding: 10px 14px; }
+.cart-drawer .yarn-cart-ship__title { font-size: var(--yarn-fs-14); }
+.cart-drawer .yarn-cart-ship__rule { line-height: 1.4; }
 @media (prefers-reduced-motion: no-preference) { .yarn-cart-ship__bar span { transition: width .3s ease; } }
 
 /* Issue 183 桌面两栏 + 结算卡一致性：左侧商品表（补内边距卡片），右侧结算卡与两行保障之间保持 20px 间距且不产生双线毛刺或遮挡。抽屉不受影响。 */
@@ -43,7 +46,7 @@
 .yarn-cart-ship__track .yarn-cart-ship__bar { flex: 1 1 auto; }
 .yarn-cart-ship__done { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); }
 .yarn-cart-ship__done svg { width: 16px; height: 16px; }
-.yarn-cart-spare { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px; border: 1px solid var(--yarn-cta-border); border-radius: 14px; background: var(--yarn-action-subtle-bg); }
+.yarn-cart-spare { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--yarn-cta-border); border-radius: 14px; background: var(--yarn-action-subtle-bg); }
 .yarn-cart-spare__media { overflow: hidden; width: 56px; height: 56px; border-radius: 10px; background: var(--yarn-bg-sunken); }
 .yarn-cart-spare__media img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .yarn-cart-spare__text { display: grid; gap: 2px; min-width: 0; }
