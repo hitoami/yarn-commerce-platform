@@ -52,7 +52,7 @@ html { font-synthesis-weight: none; }
   .yarn-footer .footer-block__heading, .yarn-guide__heading, .yarn-guide__title, .yarn-guide__starter-title,
   .header--project .yarn-project-nav-title,
   .yarn-hero--connected .yarn-hero__heading, .yarn-home-catalog h2, .yarn-home-guide h2,
-  body:has(.hitoami-hero--catalog) :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) h2,
+  body.yarn-home-page :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) h2,
   .yk-title, .yk-page__title, .yk-buy__head .yk-h2, .yk-tutorial .yk-h2,
   product-info.yarn-product-page.yarn-product-page--yarn .product__title h1, .yp-yarn-block__title, .yp-acc__title--editorial,
   .yarn-project-discovery__heading h2, .yarn-work h3,

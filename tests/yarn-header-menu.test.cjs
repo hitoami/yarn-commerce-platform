@@ -400,3 +400,90 @@ test('2026-12-16: mobile and tablet header (Plan A) shows favorites on the right
   assert.match(headerCss, /@media screen and \(max-width: 749px\) \{[\s\S]*?grid-template-columns: 34px 70px minmax\(0, 1fr\) 34px 34px 34px;[\s\S]*?min-height: 56px;/);
   assert.match(headerCss, /@media screen and \(max-width: 749px\) \{[\s\S]*?\.section-header \.header__heading-link > \.yarn-wordmark \{ width: min\(108px, 100%\); \}/);
 });
+
+test('mobile header CLS fix scopes shopify-account :not(:defined) placeholder to desktop >=1340px', () => {
+  const inlineStyle = header.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(
+    inlineStyle,
+    /@media screen and \(min-width: 1340px\)\s*\{\s*shopify-account\.header__icon:not\(:defined\)\s*\{[^}]*display:\s*flex;[^}]*\}\s*\}/,
+    'shopify-account :not(:defined) flex placeholder must be scoped to >=1340px so <1340px display:none is not overridden'
+  );
+  const withoutDesktopMedia = inlineStyle.replace(
+    /@media screen and \(min-width: 1340px\)\s*\{[\s\S]*?\}\s*\}/g,
+    ''
+  );
+  assert.doesNotMatch(withoutDesktopMedia, /shopify-account\.header__icon:not\(:defined\)/);
+  assert.match(headerCss, /\.header-wrapper \.header__icon--account \{ display: none; \}/);
+});
+
+test('header yarn-facets loops break early once all 16 fixed tokens are collected (and distinguish fiber:wool from fiber:wool_blend)', async () => {
+  const path = require('node:path');
+  const { Liquid } = require('liquidjs');
+
+  const facetSlice = header.slice(
+    header.indexOf('{%- assign nav_beginner_handles ='),
+    header.indexOf("{%- render 'yarn-header-drawer'")
+  );
+  assert.ok(facetSlice.includes('{%- break -%}'), 'header facet loop contains early break');
+
+  const engine = new Liquid({ root: path.resolve('snippets'), extname: '.liquid' });
+  engine.registerTag('paginate', {
+    parse(tagToken, remainTokens) {
+      this.tpls = [];
+      this.liquid.parser.parseStream(remainTokens)
+        .on('tag:endpaginate', function () { this.stop(); })
+        .on('template', (tpl) => this.tpls.push(tpl))
+        .on('end', () => { throw new Error('unclosed paginate'); })
+        .start();
+    },
+    * render(ctx, emitter) {
+      yield this.liquid.renderer.renderTemplates(this.tpls, ctx, emitter);
+    },
+  });
+
+  const makeProduct = (handle, { thickness, fiber, colorType, works }, visited) => ({
+    handle,
+    get metafields() {
+      visited.push(handle);
+      return {
+        yarn: {
+          thickness: { value: thickness },
+          fiber: { value: fiber },
+          color_type: { type: 'single_line_text_field', value: colorType },
+          works: { value: works },
+        },
+      };
+    },
+  });
+
+  const tpl = `{%- assign nav_facets = '' -%}${facetSlice}{{ nav_facets }}`;
+
+  for (const currentPage of [1, 2]) {
+    const visited = [];
+    const products = [
+      makeProduct('p1', { thickness: '轻柔细线', fiber: '羊毛混纺', colorType: '纯色', works: ['毛衣', '帽子'] }, visited),
+      makeProduct('p2', { thickness: '粗细适中', fiber: '棉', colorType: '段染渐变', works: ['围巾', '毯子'] }, visited),
+      makeProduct('p3', { thickness: '蓬蓬粗线', fiber: '合成纤维', colorType: '纯色', works: ['包包', '玩偶'] }, visited),
+      // p4 supplies fiber:wool (p1 only had fiber:wool_blend) -> completes all 16 tokens
+      makeProduct('p4', { thickness: '轻柔细线', fiber: '羊毛', colorType: '纯色', works: ['毛衣'] }, visited),
+      makeProduct('p5', { thickness: '轻柔细线', fiber: '羊毛', colorType: '纯色', works: ['毛衣'] }, visited),
+      makeProduct('p6', { thickness: '粗细适中', fiber: '棉', colorType: '纯色', works: ['帽子'] }, visited),
+    ];
+    const out = await engine.parseAndRender(tpl, {
+      current_page: currentPage,
+      collections: { 'beginner-picks': { products: [{ handle: 'p1' }] } },
+      section: { settings: { drawer_yarn_collection: { products } } },
+    });
+    const uniqueVisited = [...new Set(visited)];
+    assert.deepEqual(uniqueVisited, ['p1', 'p2', 'p3', 'p4'], `page ${currentPage} must stop right after p4 completes all 16 tokens`);
+    for (const token of [
+      'thick:fine', 'thick:medium', 'thick:chunky',
+      'color:solid', 'color:variegated',
+      'fiber:wool', 'fiber:wool_blend', 'fiber:cotton', 'fiber:synthetic',
+      'works:sweater', 'works:hat', 'works:scarf', 'works:blanket', 'works:bag', 'works:doll',
+      'beginner:yes',
+    ]) {
+      assert.ok(out.includes(` ${token} `), `page ${currentPage} missing token ${token}`);
+    }
+  }
+});

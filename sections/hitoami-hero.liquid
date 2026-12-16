@@ -14,7 +14,6 @@
 {%- endif -%}
 
 <hitoami-hero class="hitoami-hero-root{% if section.settings.catalog_layout %} hitoami-hero--catalog{% endif %}">
-  {% if section.settings.catalog_layout %}{{ 'yarn-home-mobile.css' | asset_url | stylesheet_tag }}{% endif %}
   {% if section.blocks.size > 0 %}
     <section class="hitoami-hero" aria-label="{{ 'sections.slideshow.carousel' | t }}" aria-roledescription="{{ 'sections.slideshow.carousel' | t }}">
       <div class="hitoami-slides">

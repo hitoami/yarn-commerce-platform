@@ -116,3 +116,15 @@ test('home FAQ section keeps standard vertical padding and participates in band 
   assert.match(homeCss, /@media \(min-width:\s*750px\)[\s\S]*:has\(\.yarn-home-guide--faq\)\) \{\s*padding-block:\s*80px;/);
   assert.doesNotMatch(homeCss, /:not\(:has\([^)]*\.yarn-home-guide--cat/, 'FAQ section should participate in alternating band counting');
 });
+
+test('yarn-home-mobile.css loads in <head> on index and replaces body:has(.hitoami-hero--catalog) with body.yarn-home-page', () => {
+  const layout = fs.readFileSync('layout/theme.liquid', 'utf8');
+  const heroSection = fs.readFileSync('sections/hitoami-hero.liquid', 'utf8');
+  const homeCss = fs.readFileSync('assets/yarn-home-mobile.css', 'utf8');
+  const cfh = layout.indexOf('{{ content_for_header }}');
+
+  assert.match(layout.slice(0, cfh), /if template\.name == 'index'[\s\S]*yarn-home-mobile\.css/);
+  assert.doesNotMatch(heroSection, /yarn-home-mobile\.css/, 'hitoami-hero must not emit body-blocking yarn-home-mobile.css');
+  assert.doesNotMatch(homeCss, /body:has\(\.hitoami-hero--catalog\)/);
+  assert.match(homeCss, /body\.yarn-home-page\s+/);
+});

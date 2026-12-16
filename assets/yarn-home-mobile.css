@@ -51,41 +51,41 @@
 .yarn-home-guide__help-icon { display: block; flex: none; width: 20px; height: 20px; border-radius: 5px; }
 .yarn-home-guide :is(a):focus-visible { outline: 2px solid var(--yarn-focus); outline-offset: 4px; }
 @media (max-width: 749px) {
-  body:has(.hitoami-hero--catalog) .hitoami-story { width: auto; margin: 0; padding-inline: 24px; }
-  body:has(.hitoami-hero--catalog) .hitoami-story__line { display: block; margin-top: 10px; padding: 0; border: 0; background: none; }
-  body:has(.hitoami-hero--catalog) .hitoami-story__line-copy { display: none; }
-  body:has(.hitoami-hero--catalog) .hitoami-story__line-cta { justify-content: start; padding: 0; background: none; color: var(--yarn-action); font-size: var(--yarn-fs-14); }
-  body:has(.hitoami-hero--catalog) .yarn-entries { padding: 26px 0 22px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__inner { width: calc(100% - 48px); }
-  body:has(.hitoami-hero--catalog) .yarn-entries__head { text-align: left; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__heading { font-size: var(--yarn-fs-20); font-weight: 400; margin-top: 9px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__flourish, body:has(.hitoami-hero--catalog) .yarn-entries__hint { display: none; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__track { grid-template-rows: auto; grid-auto-columns: 85px; gap: 16px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__photo { border-radius: 50%; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__name { font-size: var(--yarn-fs-12); text-align: center; font-weight: 400; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__all { background: none; font-size: var(--yarn-fs-12); min-height: 44px; margin-top: 12px; }
+  body.yarn-home-page .hitoami-story { width: auto; margin: 0; padding-inline: 24px; }
+  body.yarn-home-page .hitoami-story__line { display: block; margin-top: 10px; padding: 0; border: 0; background: none; }
+  body.yarn-home-page .hitoami-story__line-copy { display: none; }
+  body.yarn-home-page .hitoami-story__line-cta { justify-content: start; padding: 0; background: none; color: var(--yarn-action); font-size: var(--yarn-fs-14); }
+  body.yarn-home-page .yarn-entries { padding: 26px 0 22px; }
+  body.yarn-home-page .yarn-entries__inner { width: calc(100% - 48px); }
+  body.yarn-home-page .yarn-entries__head { text-align: left; }
+  body.yarn-home-page .yarn-entries__heading { font-size: var(--yarn-fs-20); font-weight: 400; margin-top: 9px; }
+  body.yarn-home-page .yarn-entries__flourish, body.yarn-home-page .yarn-entries__hint { display: none; }
+  body.yarn-home-page .yarn-entries__track { grid-template-rows: auto; grid-auto-columns: 85px; gap: 16px; }
+  body.yarn-home-page .yarn-entries__photo { border-radius: 50%; }
+  body.yarn-home-page .yarn-entries__name { font-size: var(--yarn-fs-12); text-align: center; font-weight: 400; }
+  body.yarn-home-page .yarn-entries__all { background: none; font-size: var(--yarn-fs-12); min-height: 44px; margin-top: 12px; }
   .yarn-home-catalog, .yarn-home-guide { padding-inline: 24px; }
-  body:has(.hitoami-hero--catalog) .yx-season { margin: 0; width: auto; padding-inline: 24px; gap: 23px; }
+  body.yarn-home-page .yx-season { margin: 0; width: auto; padding-inline: 24px; gap: 23px; }
 }
 
 /* The supplied desktop reference uses compact circles and a shared content axis. */
-body:has(.hitoami-hero--catalog) .yarn-entries__photo { border-radius: 50%; }
-body:has(.hitoami-hero--catalog) .yarn-entries__head { text-align: left; position: relative; }
-body:has(.hitoami-hero--catalog) .yarn-entries__flourish { display: none; } /* no decoration beside the heading (#151) */
+body.yarn-home-page .yarn-entries__photo { border-radius: 50%; }
+body.yarn-home-page .yarn-entries__head { text-align: left; position: relative; }
+body.yarn-home-page .yarn-entries__flourish { display: none; } /* no decoration beside the heading (#151) */
 .yarn-home-catalog.page-width, .yarn-home-guide.page-width { width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); max-width: none; margin-inline: auto; padding-inline: 0; }
 @media (min-width: 750px) {
   /* Brand and categories share one warm band; the categories continue it without a top gap. */
-  body:has(.hitoami-hero--catalog) .yarn-entries { padding: 0 0 56px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__head { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 68px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__heading { margin: 0; color: var(--yarn-text-heading); font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.25; letter-spacing: 0; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__bar:not(:has(.yarn-entries__tabs)) { display: none; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__scroller { margin-top: 32px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__track { width: 100%; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__card { align-items: center; gap: 10px; color: var(--yarn-text-heading); }
-  body:has(.hitoami-hero--catalog) .yarn-entries__photo { width: 100%; max-width: 200px; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__name { text-align: center; font: 500 var(--yarn-fs-15)/1.3 var(--yarn-body); }
-  body:has(.hitoami-hero--catalog) .yarn-entries__hint { text-align: center; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); line-height: 1.2; }
-  body:has(.hitoami-hero--catalog) .yarn-entries__all { display: none; }
+  body.yarn-home-page .yarn-entries { padding: 0 0 56px; }
+  body.yarn-home-page .yarn-entries__head { display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; min-height: 68px; }
+  body.yarn-home-page .yarn-entries__heading { margin: 0; color: var(--yarn-text-heading); font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.25; letter-spacing: 0; }
+  body.yarn-home-page .yarn-entries__bar:not(:has(.yarn-entries__tabs)) { display: none; }
+  body.yarn-home-page .yarn-entries__scroller { margin-top: 32px; }
+  body.yarn-home-page .yarn-entries__track { width: 100%; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
+  body.yarn-home-page .yarn-entries__card { align-items: center; gap: 10px; color: var(--yarn-text-heading); }
+  body.yarn-home-page .yarn-entries__photo { width: 100%; max-width: 200px; }
+  body.yarn-home-page .yarn-entries__name { text-align: center; font: 500 var(--yarn-fs-15)/1.3 var(--yarn-body); }
+  body.yarn-home-page .yarn-entries__hint { text-align: center; color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); line-height: 1.2; }
+  body.yarn-home-page .yarn-entries__all { display: none; }
   .yarn-home-catalog, .yarn-home-guide { padding-block: 72px; }
   .yarn-home-catalog h2, .yarn-home-guide h2 { color: var(--yarn-text-heading); font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.25; letter-spacing: 0; }
   .yarn-home-catalog__head { align-items: center; margin-bottom: 24px; }
@@ -120,19 +120,19 @@ body:has(.hitoami-hero--catalog) .yarn-entries__flourish { display: none; } /* n
   .yarn-home-guide details > p { padding: 0 32px 20px 42px; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-14); line-height: 1.8; }
   .yarn-home-guide__all { min-height: 0; padding: 20px 0; font-size: var(--yarn-fs-15); }
   /* Yarn-set picks (shown only once a project passes the public gate). */
-  body:has(.hitoami-hero--catalog) .yx-picks { padding-block: 72px; }
-  body:has(.hitoami-hero--catalog) .yx-project-pick { gap: 10px; }
-  body:has(.hitoami-hero--catalog) .yx-project-pick__media { aspect-ratio: 1; border-radius: var(--yarn-card-radius); }
-  body:has(.hitoami-hero--catalog) .yx-project-pick__badge { left: 8px; top: 8px; padding: 3px 10px; font-weight: 500; }
-  body:has(.hitoami-hero--catalog) .yx-project-pick__title { font-weight: 500; line-height: 1.4; }
-  body:has(.hitoami-hero--catalog) .yx-project-pick__meta { font-weight: 500; }
-  body:has(.hitoami-hero--catalog) .hitoami-story:not(:has(.hitoami-story__media)) { grid-template-columns: 1fr; max-width: 800px; }
+  body.yarn-home-page .yx-picks { padding-block: 72px; }
+  body.yarn-home-page .yx-project-pick { gap: 10px; }
+  body.yarn-home-page .yx-project-pick__media { aspect-ratio: 1; border-radius: var(--yarn-card-radius); }
+  body.yarn-home-page .yx-project-pick__badge { left: 8px; top: 8px; padding: 3px 10px; font-weight: 500; }
+  body.yarn-home-page .yx-project-pick__title { font-weight: 500; line-height: 1.4; }
+  body.yarn-home-page .yx-project-pick__meta { font-weight: 500; }
+  body.yarn-home-page .hitoami-story:not(:has(.hitoami-story__media)) { grid-template-columns: 1fr; max-width: 800px; }
 }
 @media (min-width: 990px) {
   .yarn-home-guide--faq { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); }
 }
 @media (min-width: 750px) and (max-width: 989px) {
-  body:has(.hitoami-hero--catalog) .yarn-entries__track { gap: 16px; }
+  body.yarn-home-page .yarn-entries__track { gap: 16px; }
   .yarn-home-guide--steps ol { gap: 12px; }
   .yarn-home-guide--steps li { padding: 16px; }
 }
@@ -141,20 +141,20 @@ body:has(.hitoami-hero--catalog) .yarn-entries__flourish { display: none; } /* n
 }
 
 /* Issue 265（用户 2026-10-30 准奏）：首页分区节奏——每块上下留白统一（手机 48、桌面 80），标题统一为「陶土小眉题 + 衬线标题」。 */
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:is(:has(.hitoami-story), :has(.yarn-home-catalog), :has(.yx-picks), :has(.yarn-home-guide--faq)) { background: var(--yarn-bg-page); }
+body.yarn-home-page #MainContent > .shopify-section:is(:has(.hitoami-story), :has(.yarn-home-catalog), :has(.yx-picks), :has(.yarn-home-guide--faq)) { background: var(--yarn-bg-page); }
 /* Issue 336（用户 2026-11-07 选定「暖 1 淡陶土」）：每个相邻区块用底色分开——奶白页面底与整宽淡陶土色带按区块顺序交替，
    第 1、3、5… 个内容区块为页面底，第 2、4… 个为 `bg-band`。不做内缩圆角块（用户认为局促），色带铺满整宽，上下留白与其他区块相同。
    只对实际渲染出内容节点（section / .hitoami-story / .yx-season）的区块计数，自动跳过首屏大图、滚动小猫和无内容自动隐藏的空区块。 */
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:nth-child(even of :has(section, .hitoami-story, .yx-season):not(:has(.hitoami-hero, yarn-scroll-cat))) { background: var(--yarn-bg-band); }
+body.yarn-home-page #MainContent > .shopify-section:nth-child(even of :has(section, .hitoami-story, .yx-season):not(:has(.hitoami-hero, yarn-scroll-cat))) { background: var(--yarn-bg-band); }
 /* 色带里的浅色面板（如三步提示条）改用白面，免得和色带同色看不见。 */
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:nth-child(even of :has(section, .hitoami-story, .yx-season):not(:has(.hitoami-hero, yarn-scroll-cat))) > * { --yarn-bg-band: var(--yarn-bg-surface); }
-body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:is(:has(.hitoami-story), :has(.yarn-entries), :has(.yarn-home-catalog), :has(.yx-season), :has(.yx-picks), :has(.yarn-home-guide--faq)) { padding-block: 48px; }
-body:has(.hitoami-hero--catalog) :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) { padding-block: 0; background: none; }
-body:has(.hitoami-hero--catalog) :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) h2 { margin: 0; color: var(--yarn-text-heading); font: 500 var(--yarn-fs-24)/1.45 var(--yarn-display); letter-spacing: 0; }
+body.yarn-home-page #MainContent > .shopify-section:nth-child(even of :has(section, .hitoami-story, .yx-season):not(:has(.hitoami-hero, yarn-scroll-cat))) > * { --yarn-bg-band: var(--yarn-bg-surface); }
+body.yarn-home-page #MainContent > .shopify-section:is(:has(.hitoami-story), :has(.yarn-entries), :has(.yarn-home-catalog), :has(.yx-season), :has(.yx-picks), :has(.yarn-home-guide--faq)) { padding-block: 48px; }
+body.yarn-home-page :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) { padding-block: 0; background: none; }
+body.yarn-home-page :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) h2 { margin: 0; color: var(--yarn-text-heading); font: 500 var(--yarn-fs-24)/1.45 var(--yarn-display); letter-spacing: 0; }
 @media (min-width: 750px) {
-  body:has(.hitoami-hero--catalog) #MainContent > .shopify-section:is(:has(.hitoami-story), :has(.yarn-entries), :has(.yarn-home-catalog), :has(.yx-season), :has(.yx-picks), :has(.yarn-home-guide--faq)) { padding-block: 80px; }
-  body:has(.hitoami-hero--catalog) :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) h2 { font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.25; }
+  body.yarn-home-page #MainContent > .shopify-section:is(:has(.hitoami-story), :has(.yarn-entries), :has(.yarn-home-catalog), :has(.yx-season), :has(.yx-picks), :has(.yarn-home-guide--faq)) { padding-block: 80px; }
+  body.yarn-home-page :is(.hitoami-story, .yarn-entries, .yarn-home-catalog, .yx-season, .yx-picks, .yarn-home-guide--faq) h2 { font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.25; }
 }
 
 /* Issue 336：首页的分类圆图、故事图、本季大图同样加一圈淡阴影，和面板底色拉开。 */
-body:has(.hitoami-hero--catalog) :is(.yarn-entries__photo, .hitoami-story__media, .yx-season__media, .yx-project-pick__media) { box-shadow: 0 0 0 1px var(--yarn-border-subtle), 0 14px 28px -18px var(--yarn-shadow-soft); }
+body.yarn-home-page :is(.yarn-entries__photo, .hitoami-story__media, .yx-season__media, .yx-project-pick__media) { box-shadow: 0 0 0 1px var(--yarn-border-subtle), 0 14px 28px -18px var(--yarn-shadow-soft); }
