@@ -204,3 +204,25 @@ test('cards and kit yarn rows render full Shopify product.title without splittin
   assert.match(cardsCss, /\.yx-product-card__title[\s\S]*-webkit-line-clamp:\s*2/);
   assert.match(cardsCss, /\.yx-project-pick__yarn[\s\S]*-webkit-line-clamp:\s*2/);
 });
+
+test('mobile PDP unifies accordion rhythm, masks scrolled header top gap, and shows selected variant in sticky bar', () => {
+  const pdpCss = read('assets/yarn-pdp.css');
+  assert.match(pdpCss, /@media \(max-width: 989px\) \{[\s\S]*?\.yp-acc--editorial \.yp-acc__item \{[\s\S]*?border-bottom: 1px solid var\(--yarn-border-subtle\);/);
+  assert.match(pdpCss, /@media \(max-width: 989px\) \{[\s\S]*?\.yp-yarn-details \.yp-acc__summary \.yarn-spot \{[\s\S]*?width: 36px;\s*height: 36px;/);
+  assert.match(pdpCss, /\.yp-sticky\[data-visible='true'\] \{[^}]*box-shadow:/);
+  assert.match(pdpCss, /\.yp-sticky__qty \{[^}]*border: 1px solid var\(--yarn-border-card\);/);
+
+  const stickyLiquid = read('snippets/yarn-pdp-sticky-buy.liquid');
+  assert.match(stickyLiquid, /class="yp-sticky__selected"/);
+  assert.match(stickyLiquid, /class="yp-sticky__actions"/);
+
+  const headerCss = read('assets/yarn-header.css');
+  assert.match(headerCss, /grid-template-columns: 44px 60px minmax\(0, 1fr\) 104px;/);
+  assert.match(headerCss, /\.section-header\.scrolled-past-header:not\(\.menu-open\)::before \{/);
+
+  const strip = (text) => text.replace(/^\/\*[\s\S]*?\*\/\s*/, '');
+  const [en, ja, zh] = ['en.default', 'ja', 'zh-CN'].map((locale) => JSON.parse(strip(read(`locales/${locale}.json`))).yarn_pdp);
+  assert.equal(zh.sticky_add, '加入购物车 · {{ price }}');
+  assert.equal(ja.sticky_add, 'カートに追加・{{ price }}');
+  assert.equal(en.sticky_add, 'Add to cart · {{ price }}');
+});

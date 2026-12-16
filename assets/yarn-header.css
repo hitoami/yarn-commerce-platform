@@ -188,10 +188,10 @@
 
 @media screen and (max-width: 1339px) {
   /* Override Rise's four-column account layout as one coherent mobile row. */
-  /* Issue 131 mobile: menu + search on the left, logo centred, account + cart on the right. */
+  /* Issue 131 mobile: menu + search on the left, logo centred, language + cart on the right. */
   #YarnHeader {
     grid-template-areas: 'left-icons search heading icons';
-    grid-template-columns: 44px 44px minmax(0, 1fr) auto;
+    grid-template-columns: 44px 60px minmax(0, 1fr) 104px;
     column-gap: 0;
     min-height: 72px;
     padding: 10px 24px;
@@ -225,6 +225,7 @@
   }
 
   .header-wrapper .header__icons {
+    justify-self: end;
     width: auto;
     gap: 0;
   }
@@ -691,9 +692,31 @@
 }
 /* 里层页头透明，圆角由外层胶囊画；不裁切外层，下拉浮层才能伸出胶囊。 */
 .section-header #YarnHeader { padding-inline: 12px; background: transparent; }
-/* 手机胶囊左右各让出 12px，Logo 再收窄，免得压到语言按钮。 */
+/* 手机胶囊左右各让出 12px，两侧列等宽后 Logo 视觉居中且在窄屏下不压到语言按钮。 */
 @media screen and (max-width: 749px) {
-  .section-header .header__heading-link > .yarn-wordmark { width: min(124px, calc(100vw - 266px)); }
+  .section-header .yarn-lang { margin: 0; }
+  .section-header .yarn-lang__button { height: 34px; padding: 0 8px; }
+  .section-header .header__heading-link > .yarn-wordmark { width: min(124px, 100%); }
+}
+/* 手机 / 平板滚动吸顶后：遮住胶囊上方 10px 缝隙防止底下碎图穿帮，并略加强胶囊边线与投影避免与滚过卡片形成双边框错觉。 */
+@media screen and (max-width: 1339px) {
+  .section-header.scrolled-past-header:not(.menu-open)::before {
+    content: '';
+    position: absolute;
+    inset: -12px 0 auto;
+    height: 40px;
+    z-index: 0;
+    background: linear-gradient(to bottom, var(--yarn-bg-page) 62%, transparent);
+    pointer-events: none;
+  }
+  .section-header.scrolled-past-header .header-wrapper {
+    z-index: 1;
+    box-shadow: 0 8px 22px -6px var(--yarn-shadow-soft), 0 1px 4px var(--yarn-shadow-soft);
+  }
+  .section-header.scrolled-past-header .header-wrapper::before {
+    background: color-mix(in srgb, var(--yarn-bg-surface) 97%, transparent);
+    box-shadow: inset 0 0 0 1px var(--yarn-border-subtle);
+  }
 }
 @media screen and (min-width: 990px) {
   .section-header .header-wrapper { width: min(calc(100% - 48px), 1100px); margin-top: 14px; }

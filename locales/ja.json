@@ -690,7 +690,7 @@
     "kits_heading": "合わせて使える編みものキット",
     "care_heading": "お手入れ方法",
     "sticky_label": "かんたん購入",
-    "sticky_add": "カートへ・{{ price }}",
+    "sticky_add": "カートに追加・{{ price }}",
     "sticky_selected": "選択中：{{ value }}",
     "about_read_more": "続きを読む",
     "about_show_less": "閉じる",
