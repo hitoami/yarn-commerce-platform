@@ -623,7 +623,10 @@
     "addr_collapsed_title": "粘贴整段日本地址自动填表",
     "addr_collapsed_sub": "首次下单或寄新日本地址时展开",
     "addr_expand_btn": "展开",
-    "addr_collapse_btn": "收起"
+    "addr_collapse_btn": "收起",
+    "removed_notice": "已从购物车移除「{{ title }}」",
+    "undo_remove": "撤销",
+    "undo_error": "未能恢复，请从商品页重新加入。"
   },
   "yarn_pdp": {
     "trust_line_note": "配色与用量都能问",
@@ -1090,7 +1093,7 @@
   },
   "yarn_cart_assurance": {
     "title_1": "配送说明",
-    "text_1": "本州・四国・九州订单含税满 ¥8,800 免邮，其余地区运费可在结账页核对。",
+    "text_1": "本州・四国・九州订单含税满 ¥8,800 免运费，其余地区运费可在结账页核对。",
     "title_2": "选线支持",
     "text_2": "可咨询配色与作品所需用量",
     "title_3": "放心购物",

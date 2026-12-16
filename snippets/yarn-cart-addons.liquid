@@ -1,8 +1,8 @@
 {%- comment -%}
   购物车抽屉凑单（#182 v2，借鉴 Woobles 就地凑单；用户 2026-10-17 批准规则）。只读 Shopify 商品与库存，不改价、不加赠品。
-  1. 同款多备 1 团：购物车里第一件可再加 1 团的毛线（可售，且未被 Shopify 库存上限挡住）。理由是批次色差（与购买须知一致）。
-  2. 凑满免运费，可以看看：未达免运费门槛时，「毛线」集合里可售、单价 ≤ 差额、不在购物车里的毛线，最多 3 件；满额后不渲染。
-  参数 part：'spare'（进度条下）或 'addons'（商品行之后）。「+」按钮由 assets/yarn-cart.js 走 /cart/add.js 加 1 件并刷新抽屉。
+  1. 同款多备 1 团：购物车里第一件可再加 1 团的毛线（可售、步长为 1、且未被 Shopify 库存上限或数量规则挡住）。理由是批次色差（与购买须知一致）。
+  2. 凑满免运费，可以看看：未达免运费门槛时，「毛线」集合里优先取可售、单价 ≤ 差额、不在购物车里的毛线（最多 3 件）；差额极小导致 0 匹配时，回退推荐按价格升序最便宜的可售未加购毛线（最多 3 件，分页页内最多 250 件，current_page > 1 回退分支受默认 50 件上限约束）；满额后不渲染。
+  参数 part：'spare'（商品行之后、避免在手机首屏把商品表顶出视口）或 'addons'（spare 之后）。「+1 团」携带原行 key 时由 assets/yarn-cart.js 走 /cart/change.js 原地递增（保留行属性不拆重复行），单规格凑单「+」走 /cart/add.js 加 1 件并刷新抽屉。
 {%- endcomment -%}
 {%- liquid
   assign spare_item = ''
@@ -15,9 +15,18 @@
     unless item_kind == 'yarn'
       continue
     endunless
+    if item.instructions and item.instructions.can_update_quantity == false
+      continue
+    endif
+    if item.variant.quantity_rule.increment != null and item.variant.quantity_rule.increment > 1
+      continue
+    endif
     if spare_item == '' and item.variant.available
       assign spare_room = true
       if item.variant.inventory_management == 'shopify' and item.variant.inventory_policy != 'continue' and item.variant.inventory_quantity <= item.quantity
+        assign spare_room = false
+      endif
+      if item.variant.quantity_rule.max != null and item.quantity >= item.variant.quantity_rule.max
         assign spare_room = false
       endif
       if spare_room
@@ -36,7 +45,7 @@
       <p class="yarn-cart-spare__note">{{ 'yarn_cart.spare_note' | t }}</p>
       <p class="yarn-cart-spare__price">{{ spare_item.final_price | money }}</p>
     </div>
-    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}" aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title | escape }}">{{ 'yarn_cart.spare_add' | t }}</button>
+    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}"{% if spare_item.key != blank %} data-cart-line-key="{{ spare_item.key | escape }}" data-cart-next-qty="{{ spare_item.quantity | plus: 1 }}"{% endif %} aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title | escape }}">{{ 'yarn_cart.spare_add' | t }}</button>
   </div>
 {%- endif -%}
 {%- if part == 'addons' and addon_threshold > 0 and addon_left > 0 -%}
@@ -53,34 +62,34 @@
           {%- if addon_shown >= 3 -%}{%- break -%}{%- endif -%}
           {%- if cart_ids contains addon.id or addon.available == false or addon.price <= 0 or addon.price > addon_left -%}{%- continue -%}{%- endif -%}
           {%- assign addon_shown = addon_shown | plus: 1 -%}
-          {%- capture addon_title -%}{%- render 'yarn-product-title', product: addon -%}{%- endcapture -%}
-          <li class="yarn-cart-addon">
-            <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</a>
-            <a class="yarn-cart-addon__text" href="{{ addon.url }}"><span data-proof-content>{{ addon_title | strip | escape }}</span><strong>{{ addon.price | money }}</strong></a>
-            {%- if addon.variants.size > 1 -%}
-            <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip | escape }}">{{ 'yarn_cart.addon_choose' | t }}</a>
-          {%- else -%}
-            <button type="button" class="yarn-cart-addon__add" data-cart-quick-add="{{ addon.selected_or_first_available_variant.id }}" aria-label="{{ 'yarn_cart.addon_add_label' | t: name: addon_title | strip | escape }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
-          {%- endif -%}
-          </li>
+          {%- render 'yarn-cart-addon-card', addon: addon -%}
         {%- endfor -%}
+        {%- if addon_shown == 0 -%}
+          {%- assign addon_cheapest_pool = addon_fallback_pool | sort: 'price' -%}
+          {%- for addon in addon_cheapest_pool -%}
+            {%- if addon_shown >= 3 -%}{%- break -%}{%- endif -%}
+            {%- if cart_ids contains addon.id or addon.available == false or addon.price <= 0 -%}{%- continue -%}{%- endif -%}
+            {%- assign addon_shown = addon_shown | plus: 1 -%}
+            {%- render 'yarn-cart-addon-card', addon: addon -%}
+          {%- endfor -%}
+        {%- endif -%}
       {%- else -%}
         {%- paginate addon_source.products by 250 -%}
           {%- for addon in addon_source.products -%}
             {%- if addon_shown >= 3 -%}{%- break -%}{%- endif -%}
             {%- if cart_ids contains addon.id or addon.available == false or addon.price <= 0 or addon.price > addon_left -%}{%- continue -%}{%- endif -%}
             {%- assign addon_shown = addon_shown | plus: 1 -%}
-            {%- capture addon_title -%}{%- render 'yarn-product-title', product: addon -%}{%- endcapture -%}
-            <li class="yarn-cart-addon">
-              <a class="yarn-cart-addon__media" href="{{ addon.url }}" tabindex="-1" aria-hidden="true">{%- if addon.featured_image != blank -%}{{ addon.featured_image | image_url: width: 96 | image_tag: widths: '48, 96', sizes: '48px', width: 48, height: 48, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</a>
-              <a class="yarn-cart-addon__text" href="{{ addon.url }}"><span data-proof-content>{{ addon_title | strip | escape }}</span><strong>{{ addon.price | money }}</strong></a>
-              {%- if addon.variants.size > 1 -%}
-            <a class="yarn-cart-addon__add yarn-cart-addon__choose" href="{{ addon.url }}" data-cart-choose-options aria-label="{{ 'yarn_cart.addon_choose_label' | t: name: addon_title | strip | escape }}">{{ 'yarn_cart.addon_choose' | t }}</a>
-          {%- else -%}
-            <button type="button" class="yarn-cart-addon__add" data-cart-quick-add="{{ addon.selected_or_first_available_variant.id }}" aria-label="{{ 'yarn_cart.addon_add_label' | t: name: addon_title | strip | escape }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
-          {%- endif -%}
-            </li>
+            {%- render 'yarn-cart-addon-card', addon: addon -%}
           {%- endfor -%}
+          {%- if addon_shown == 0 -%}
+            {%- assign addon_cheapest_pool = addon_source.products | sort: 'price' -%}
+            {%- for addon in addon_cheapest_pool -%}
+              {%- if addon_shown >= 3 -%}{%- break -%}{%- endif -%}
+              {%- if cart_ids contains addon.id or addon.available == false or addon.price <= 0 -%}{%- continue -%}{%- endif -%}
+              {%- assign addon_shown = addon_shown | plus: 1 -%}
+              {%- render 'yarn-cart-addon-card', addon: addon -%}
+            {%- endfor -%}
+          {%- endif -%}
         {%- endpaginate -%}
       {%- endif -%}
     {%- endcapture -%}

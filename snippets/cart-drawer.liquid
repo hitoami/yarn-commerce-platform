@@ -28,13 +28,16 @@
 </style>
 
 <cart-drawer class="drawer{% if cart == empty %} is-empty{% endif %}">
-  <div id="CartDrawer" class="cart-drawer">
+  <div
+    id="CartDrawer"
+    class="cart-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="{{ 'sections.cart.title' | t }}"
+  >
     <div id="CartDrawer-Overlay" class="cart-drawer__overlay"></div>
     <div
       class="drawer__inner gradient color-{{ settings.cart_color_scheme }}"
-      role="dialog"
-      aria-modal="true"
-      aria-label="{{ 'sections.cart.title' | t }}"
       tabindex="-1"
     >
       {%- if cart == empty -%}
@@ -73,6 +76,11 @@
       {%- endif -%}
       <div class="drawer__header">
         <h2 class="drawer__heading">{{ 'sections.cart.title' | t }}</h2>
+        {%- if cart != empty and request.page_type != 'cart' -%}
+          <a href="{{ routes.cart_url }}" class="yarn-cart-drawer__view-link">
+            {{- 'yarn_cart.quick_view_cart' | t -}}
+          </a>
+        {%- endif -%}
         <button
           class="drawer__close"
           type="button"
@@ -100,7 +108,6 @@
           <div id="CartDrawer-CartItems" class="drawer__contents js-contents">
             {%- if cart != empty -%}
               {%- render 'yarn-cart-shipping' -%}
-              {%- render 'yarn-cart-addons', part: 'spare' -%}
               <div class="drawer__cart-items-wrapper">
                 <table class="cart-items" role="table">
                   <thead role="rowgroup">
@@ -132,10 +139,17 @@
 
                   <tbody role="rowgroup">
                     {%- for item in cart.items -%}
+                      {%- capture localized_cart_title -%}{%- render 'yarn-product-title', product: item.product -%}{%- endcapture -%}
                       <tr
                         id="CartDrawer-Item-{{ item.index | plus: 1 }}"
                         class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}"
                         role="row"
+                        data-item-variant-id="{{ item.variant_id }}"
+                        data-item-quantity="{{ item.quantity }}"
+                        data-item-title="{{ localized_cart_title | strip | escape }}"
+                        {% if item.properties.size > 0 %}
+                          data-item-properties="{{ item.properties | json | escape }}"
+                        {% endif %}
                         {% if item.parent_relationship.parent != null %}
                           aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
                         {% endif %}
@@ -152,7 +166,9 @@
                               class="cart-item__image"
                               src="{{ item.image | image_url: width: 300 }}"
                               alt="{{ item.image.alt | escape }}"
-                              loading="lazy"
+                              loading="{% if forloop.index <= 4 %}eager{% else %}lazy{% endif %}"
+                              decoding="async"
+                              {% if forloop.index <= 4 %}fetchpriority="low"{% endif %}
                               width="150"
                               height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
                             >
@@ -164,7 +180,6 @@
                             <p class="caption-with-letter-spacing light">{{ item.product.vendor }}</p>
                           {%- endif -%}
 
-                          {%- capture localized_cart_title -%}{%- render 'yarn-product-title', product: item.product -%}{%- endcapture -%}
                           <div class="cart-item__title">
                             <a href="{{ item.url }}" class="cart-item__name h4 break">
                               {{- localized_cart_title | strip | escape -}}
@@ -499,6 +514,7 @@
                   </tbody>
                 </table>
               </div>
+              {%- render 'yarn-cart-addons', part: 'spare' -%}
               {%- render 'yarn-cart-addons', part: 'addons' -%}
               {%- render 'yarn-cart-address-paste', placement: 'drawer' -%}
             {%- endif -%}
@@ -632,5 +648,12 @@
         </div>
       </div>
     </div>
+    <div class="yarn-cart-undo yarn-cart-undo--drawer" data-yarn-cart-undo="drawer" hidden>
+      <span class="yarn-cart-undo__text" data-yarn-cart-undo-text tabindex="-1"></span>
+      <button type="button" class="yarn-cart-undo__btn" data-yarn-cart-undo-btn>{{ 'yarn_cart.undo_remove' | t }}</button>
+    </div>
+    <span class="visually-hidden" role="status" aria-live="polite" data-yarn-cart-undo-live="drawer"></span>
+    <span hidden data-yarn-cart-undo-tpl="drawer">{{ 'yarn_cart.removed_notice' | t: title: '__TITLE__' }}</span>
+    <span hidden data-yarn-cart-undo-err="drawer">{{ 'yarn_cart.undo_error' | t }}</span>
   </div>
 </cart-drawer>

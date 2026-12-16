@@ -3,6 +3,7 @@
 {{ 'component-price.css' | asset_url | stylesheet_tag }}
 {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
 {{ 'yarn-cart.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'yarn-cart.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'yarn-address-paste.js' | asset_url }}" defer="defer"></script>
 
 {%- style -%}
@@ -147,6 +148,32 @@
 
         <div id="cart-errors"></div>
       </div>
+    </div>
+  </div>
+  <div class="yarn-cart-sticky" data-yarn-cart-sticky data-visible="false" hidden>
+    <div class="yarn-cart-sticky__inner">
+      <div class="yarn-cart-sticky__summary">
+        <span class="yarn-cart-sticky__label" data-yarn-cart-sticky-label>{{ 'yarn_cart.estimated_total_with_count' | t: count: cart.item_count }}</span>
+        <strong id="YarnCartStickyTotal" class="yarn-cart-sticky__total" data-yarn-cart-sticky-total>
+          {%- if settings.currency_code_enabled -%}
+            {{- cart.total_price | money_with_currency -}}
+          {%- else -%}
+            {{- cart.total_price | money -}}
+          {%- endif -%}
+        </strong>
+      </div>
+      <button
+        type="button"
+        class="button yarn-cart-sticky__checkout"
+        data-yarn-cart-sticky-checkout
+        aria-describedby="YarnCartStickyTotal"
+        {% if cart == empty %}
+          disabled
+        {% endif %}
+      >
+        <span class="svg-wrapper yarn-cart-lock" aria-hidden="true">{{- 'icon-padlock.svg' | inline_asset_content -}}</span>
+        {{ 'sections.cart.checkout' | t }}
+      </button>
     </div>
   </div>
 </div>

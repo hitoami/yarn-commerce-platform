@@ -329,7 +329,7 @@
       "update": "アップデート",
       "login": {
         "title": "アカウントをお持ちですか?",
-        "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">ログイン</a>することで、チェックアウトがスピーディーに行えます。"
+        "paragraph_html": "<a href=\"{{ link }}\" class=\"link underlined-link\">ログイン</a>することで、チェックアウトが<span class=\"nowrap\">スピーディーに</span>行えます。"
       },
       "estimated_total": "見積もり合計",
       "new_estimated_total": "新たな推定総額",
@@ -623,7 +623,10 @@
     "addr_collapsed_title": "日本の住所を貼り付けて自動入力",
     "addr_collapsed_sub": "初めてのご注文や新しいお届け先の場合に開く",
     "addr_expand_btn": "開く",
-    "addr_collapse_btn": "閉じる"
+    "addr_collapse_btn": "閉じる",
+    "removed_notice": "{{ title }} をカートから削除しました",
+    "undo_remove": "元に戻す",
+    "undo_error": "元に戻せませんでした。商品ページから再度追加してください。"
   },
   "yarn_pdp": {
     "trust_line_note": "配色や必要量の相談も",
