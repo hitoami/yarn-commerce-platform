@@ -27,10 +27,15 @@ test('mobile cart drawer shows items before spare-ball upsell and compacts shipp
   assert.doesNotMatch(spareNoteRule, /line-clamp/);
 });
 
-test('mobile cart drawer gives product identity the full content width', () => {
-  assert.match(mobileRule, /\.cart-drawer \.cart-item\s*\{[\s\S]*grid-template:\s*auto auto auto \/ 8rem minmax\(0, 1fr\)/);
-  assert.match(mobileRule, /\.cart-drawer \.cart-item__details\s*\{[\s\S]*grid-column:\s*2[\s\S]*min-width:\s*0/);
-  assert.match(mobileRule, /\.cart-drawer \.cart-item__media\s*\{[\s\S]*width:\s*8rem/);
+test('mobile cart drawer gives product identity the full content width and separates rows cleanly', () => {
+  assert.match(mobileRule, /\.cart-drawer \.cart-item\s*\{[^}]*grid-template:\s*auto auto \/ 8rem minmax\(0, 1fr\) auto;[^}]*border-bottom:\s*1px solid var\(--yarn-border-subtle\);/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__details\s*\{[^}]*grid-column:\s*2 \/ 4;[^}]*min-width:\s*0;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__media\s*\{[^}]*(?<![-\w])width:\s*8rem;/);
+  const protoCss = fs.readFileSync('assets/yarn-prototype.css', 'utf8');
+  const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
+  assert.match(protoCss, /\.cart-drawer \.drawer__inner,\s*#MainContent:has\(#main-cart-items\) cart-items,\s*#MainContent:has\(#main-cart-items\) #main-cart-footer\s*\{[^}]*background:\s*var\(--yarn-bg-page\);/);
+  assert.match(protoCss, /\.cart-items,\s*\.cart__footer\s*\{[^}]*background:\s*transparent;/);
+  assert.match(yarnCartCss, /#main-cart-items \.cart-items thead tr\s*\{\s*margin-bottom:\s*0;\s*\}/);
 });
 
 test('mobile title is visually clamped without changing its Shopify link text', () => {
@@ -40,11 +45,15 @@ test('mobile title is visually clamped without changing its Shopify link text', 
   assert.doesNotMatch(titleLink, /truncate|slice:|truncatewords/);
 });
 
-test('mobile quantity stepper cannot collapse and line total has its own row', () => {
-  assert.match(mobileRule, /\.cart-drawer \.cart-items \.cart-item__quantity\s*\{[\s\S]*grid-column:\s*2[\s\S]*grid-row:\s*2/);
-  assert.match(mobileRule, /\.cart-drawer \.cart-item__quantity-wrapper\s*\{[\s\S]*display:\s*flex[\s\S]*min-width:\s*0/);
-  assert.match(mobileRule, /\.cart-drawer \.cart-item__quantity \.quantity-popover-container[\s\S]*\.cart-drawer \.cart-item__quantity \.quantity\s*\{[\s\S]*flex:\s*0 0 14rem[\s\S]*min-width:\s*14rem[\s\S]*width:\s*14rem/);
-  assert.match(mobileRule, /\.cart-drawer \.cart-item__totals\s*\{[\s\S]*display:\s*flex[\s\S]*grid-column:\s*2[\s\S]*grid-row:\s*3[\s\S]*justify-content:\s*flex-end/);
+test('mobile quantity stepper cannot collapse, keeps safe remove gap, and shares bottom row with line total', () => {
+  assert.match(mobileRule, /\.cart-drawer \.cart-items \.cart-item__quantity\s*\{[^}]*align-self:\s*start;[^}]*grid-column:\s*1 \/ 3;[^}]*grid-row:\s*2;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__quantity-wrapper\s*\{[^}]*display:\s*flex;[^}]*gap:\s*1\.8rem;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__quantity \.quantity-popover-container\s*\{[^}]*padding-right:\s*0;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__quantity \.quantity-popover-container,\s*\.cart-drawer \.cart-item__quantity \.quantity\s*\{[^}]*flex:\s*0 0 13\.2rem;[^}]*min-width:\s*13\.2rem;[^}]*(?<![-\w])width:\s*13\.2rem;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__totals\s*\{[^}]*align-self:\s*start;[^}]*display:\s*flex;[^}]*grid-column:\s*3;[^}]*grid-row:\s*2;[^}]*justify-content:\s*flex-end;[^}]*min-height:\s*4\.5rem;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__totals \.price:not\(\.cart-item__old-price\)\s*\{[^}]*font-size:\s*var\(--yarn-fs-15\);/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item__totals \.cart-item__old-price\s*\{[^}]*font-size:\s*var\(--yarn-fs-13\);[^}]*font-weight:\s*400;/);
+  assert.match(mobileRule, /\.cart-drawer \.cart-item \.loading__spinner\s*\{[^}]*bottom:\s*auto;/);
 });
 
 test('mobile cart drawer only scrolls vertically (Issue 297)', () => {

@@ -71,6 +71,9 @@
 .yarn-cart-spare__add:focus-visible, .yarn-cart-addon__add:focus-visible, .yarn-cart-addon a:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
 /* Issue 297：抽屉只上下滚动；矮屏时滚动换到 .drawer__inner，一并裁掉横向。 */
 .cart-drawer cart-drawer-items, .cart-drawer .drawer__inner { overflow-x: clip; }
+@media (max-width: 749px) {
+  #main-cart-items .cart-items thead tr { margin-bottom: 0; }
+}
 .cart-drawer .cart-item__name { word-break: normal; overflow-wrap: break-word; line-break: strict; }
 .cart-drawer .cart__checkout-button,
 #main-cart-footer .cart__checkout-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
