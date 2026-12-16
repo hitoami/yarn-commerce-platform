@@ -94,7 +94,7 @@
       <button class="yarn-entries__tab" type="button" role="tab" id="{{ ec_panel_id }}-tab" aria-controls="{{ ec_panel_id }}" aria-selected="{% if ec_group_count == 1 %}true{% else %}false{% endif %}" tabindex="{% if ec_group_count == 1 %}0{% else %}-1{% endif %}">{{ ec_tab_label | escape }}</button>
     {%- endcapture -%}
     {%- capture ec_panel -%}
-      <div class="yarn-entries__panel{% if ec_total > 4 %} yarn-entries__panel--rows-m{% endif %}{% if ec_total > 6 %} yarn-entries__panel--rows-d{% endif %}" id="{{ ec_panel_id }}" data-total="{{ 'yarn_project.entries_total' | t: count: ec_total | escape }}" data-tabpanel-for="{{ ec_panel_id }}-tab" {% if ec_group_count > 1 %}hidden{% endif %}>
+      <div class="yarn-entries__panel{% if ec_total > 4 %} yarn-entries__panel--rows-m{% endif %}{% if ec_total > 6 %} yarn-entries__panel--rows-d{% endif %}" id="{{ ec_panel_id }}" data-total="{{ 'yarn_project.entries_total' | t: count: ec_total }}" data-tabpanel-for="{{ ec_panel_id }}-tab" {% if ec_group_count > 1 %}hidden{% endif %}>
         <div class="yarn-entries__scroller" data-entries-scroller>
           <ul class="yarn-entries__track" role="list">{{ ec_items }}</ul>
         </div>

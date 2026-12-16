@@ -42,7 +42,7 @@
   unless cb_sort_keys contains cb_sort
     assign cb_sort = 'manual'
   endunless
-  assign cb_display_title = collection.title
+  assign cb_display_title = collection.title | escape
   if cb_handmade
     assign cb_display_title = 'yarn_collection.nav_finished' | t
   elsif collection.handle == 'yarn'
@@ -73,11 +73,11 @@
       <nav class="ycb-crumbs" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
         <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
         <span aria-hidden="true">/</span>
-        <a href="{{ collection.url }}" data-ycb-crumb-parent data-default="{{ cb_display_title | escape }}" data-works="{{ 'yarn_collection.nav_works' | t | escape }}">{{ cb_display_title | escape }}</a>
+        <a href="{{ collection.url }}" data-ycb-crumb-parent data-default="{{ cb_display_title }}" data-works="{{ 'yarn_collection.nav_works' | t }}">{{ cb_display_title }}</a>
         <span data-ycb-crumb-entry hidden><span aria-hidden="true">/</span> <span aria-current="page" data-ycb-crumb-label></span></span>
       </nav>
       <header class="ycb-head">
-        <h1 class="ycb-head__title" data-ycb-title>{{ cb_display_title | escape }}</h1>
+        <h1 class="ycb-head__title" data-ycb-title>{{ cb_display_title }}</h1>
         {%- if cb_preparing -%}
           <span class="ycb-badge">{{ 'yarn_collection.preparing_badge' | t }}</span>
         {%- endif -%}
@@ -155,7 +155,7 @@
                   <a class="ycb-circle ycb-circle--all is-current" href="{{ collection.url }}" data-ycb-circle="all" aria-current="page">
                     <span class="ycb-circle__photo ycb-circle__photo--icon">{%- render 'yarn-facet-icon', group: 'all', value: 'all', uid: cb_icon_uid -%}</span>
                     <span class="ycb-circle__name">{{ 'yarn_collection.all_yarn' | t }}</span>
-                    <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' | escape }}">{{ 'yarn_collection.count' | t: n: collection.all_products_count }}</span>
+                    <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' }}">{{ 'yarn_collection.count' | t: n: collection.all_products_count }}</span>
                   </a>
                 </li>
                 {%- for cb_filter in cb_circle_pairs -%}
@@ -180,7 +180,7 @@
                     <a class="ycb-circle" href="{{ collection.url }}?{{ cb_query }}" data-ycb-circle="{{ cb_filter }}">
                       <span class="ycb-circle__photo ycb-circle__photo--icon">{%- render 'yarn-facet-icon', group: cb_item_group, value: cb_value, uid: cb_icon_uid -%}</span>
                       <span class="ycb-circle__name">{{ cb_value_key | t }}</span>
-                      <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' | escape }}">{{ 'yarn_collection.count' | t: n: cb_n }}</span>
+                      <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' }}">{{ 'yarn_collection.count' | t: n: cb_n }}</span>
                     </a>
                   </li>
                 {%- endfor -%}
@@ -199,7 +199,7 @@
               </div>
             {%- endunless -%}
             <div class="yfb__meta">
-              <p class="yfb__count" role="status"><span data-ycb-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' | escape }}">{{ 'yarn_collection.count_all' | t: n: collection.products_count }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
+              <p class="yfb__count" role="status"><span data-ycb-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' }}">{{ 'yarn_collection.count_all' | t: n: collection.products_count }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
               {%- assign cb_current_sort_key = 'yarn_collection.sort_' | append: cb_sort | replace: '-', '_' -%}
               {%- assign cb_current_sort_name = cb_current_sort_key | t -%}
               <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort">
@@ -228,7 +228,7 @@
               </details>
             </div>
           </div>
-          <div class="yfb__active" data-ycb-active data-t-clear="{{ 'yarn_collection.clear_all' | t | escape }}" data-t-remove="{{ 'accessibility.close' | t | escape }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t | escape }}"{% unless cb_shop_filtered %} hidden{% endunless %}>
+          <div class="yfb__active" data-ycb-active data-t-clear="{{ 'yarn_collection.clear_all' | t }}" data-t-remove="{{ 'accessibility.close' | t }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t }}"{% unless cb_shop_filtered %} hidden{% endunless %}>
             {%- for filter in collection.filters -%}
               {%- unless cb_cat_params contains filter.param_name -%}{%- continue -%}{%- endunless -%}
               {%- for value in filter.active_values -%}
@@ -306,9 +306,9 @@
               {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}
               {%- if forloop.index <= 2 -%}{%- assign cb_priority = true -%}{%- endif -%}
               {%- if cb_handmade -%}
-                {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image -%}
+                {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}
               {%- else -%}
-                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true, priority: cb_priority, preloaded_image: cb_item_image -%}
+                {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}
               {%- endif -%}
             </li>
           {%- endfor -%}
@@ -323,7 +323,7 @@
           <ul class="ycb-grid" role="list" data-ycb-near-grid></ul>
         </div>
         {%- assign cb_shown = paginate.current_offset | plus: collection.products.size -%}
-        <div class="ycb-more" data-ycb-more data-t-shown="{{ 'yarn_collection.shown' | t: shown: '__S__', total: '__T__' | escape }}">
+        <div class="ycb-more" data-ycb-more data-t-shown="{{ 'yarn_collection.shown' | t: shown: '__S__', total: '__T__' }}">
           <p class="ycb-more__status" data-ycb-status>{{ 'yarn_collection.shown' | t: shown: cb_shown, total: paginate.items }}</p>
           <button class="ycb-more__button" type="button" data-ycb-reveal data-ycb-js hidden>{{ 'yarn_collection.show_more' | t }}</button>
           {%- if paginate.next -%}

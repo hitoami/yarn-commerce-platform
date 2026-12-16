@@ -343,8 +343,8 @@ test('[QA-1] Quick-Add sheet pins header and footer, scrolls only body with over
 test('[QA-3] qty stepper aria-labels interpolate product title cleanly across ja/zh/en and fall back when title is empty', async () => {
   const liquid = read('snippets/yarn-card-quick-add.liquid');
   assert.doesNotMatch(liquid, /quantity\.(?:decrease|increase)'\s*\|\s*t:\s*product:\s*''/);
-  assert.match(liquid, /data-qty-dec="\{\{\s*'products\.product\.quantity\.decrease'\s*\|\s*t:\s*product:\s*'__TITLE__'\s*\|\s*escape\s*\}\}"/);
-  assert.match(liquid, /data-qty-inc="\{\{\s*'products\.product\.quantity\.increase'\s*\|\s*t:\s*product:\s*'__TITLE__'\s*\|\s*escape\s*\}\}"/);
+  assert.match(liquid, /data-qty-dec="\{\{\s*'products\.product\.quantity\.decrease'\s*\|\s*t:\s*product:\s*'__TITLE__'\s*\}\}"/);
+  assert.match(liquid, /data-qty-inc="\{\{\s*'products\.product\.quantity\.increase'\s*\|\s*t:\s*product:\s*'__TITLE__'\s*\}\}"/);
 
   const ja = parseJsonc('locales/ja.json');
   const zh = parseJsonc('locales/zh-CN.json');
@@ -673,7 +673,7 @@ test('[QA-7] kit colorway price uses --yarn-action, option colon is localized wi
   assert.doesNotMatch(cwPriceRule, /var\(--yarn-accent\)/);
 
   // Localized option colon passed via Liquid dataset, zero hardcoded full-width colon in JS
-  assert.match(liquid, /data-option-colon="\{\{\s*'yarn_project\.card_option_colon'\s*\|\s*t\s*\|\s*escape\s*\}\}"/);
+  assert.match(liquid, /data-option-colon="\{\{\s*'yarn_project\.card_option_colon'\s*\|\s*t\s*\}\}"/);
   assert.doesNotMatch(js, /：/, 'JS must read localized data-option-colon rather than hardcoding full-width colon');
 
   // Dead data-qa-img query removed

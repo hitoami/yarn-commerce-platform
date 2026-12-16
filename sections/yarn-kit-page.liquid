@@ -122,16 +122,16 @@
   data-section="{{ section.id }}"
   data-kit-handle="{{ kit_handle | escape }}"
   data-kit-title="{{ kit_title | escape }}"
-  data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t | escape }}"
+  data-kit-prop-label="{{ 'yarn_project.kit_prop_label' | t }}"
   data-cart-url="{{ routes.cart_url }}"
   data-add-url="{{ routes.cart_add_url }}"
-  data-pending="{{ 'yarn_project.kit_adding' | t | escape }}"
-  data-success="{{ 'yarn_project.kit_added' | t | escape }}"
-  data-error="{{ 'yarn_project.kit_add_error' | t | escape }}"
-  data-uncertain="{{ 'yarn_project.kit_uncertain' | t | escape }}"
-  data-insufficient-label="{{ 'yarn_project.kit_insufficient_btn' | t | escape }}"
-  data-default-add-label="{{ 'yarn_project.kit_add_all' | t | escape }}"
-  data-cart-limit-template="{{ 'yarn_project.kit_cart_limit_hit' | t: name: '[name]', in_cart: '[in_cart]', need: '[need]' | escape }}"
+  data-pending="{{ 'yarn_project.kit_adding' | t }}"
+  data-success="{{ 'yarn_project.kit_added' | t }}"
+  data-error="{{ 'yarn_project.kit_add_error' | t }}"
+  data-uncertain="{{ 'yarn_project.kit_uncertain' | t }}"
+  data-insufficient-label="{{ 'yarn_project.kit_insufficient_btn' | t }}"
+  data-default-add-label="{{ 'yarn_project.kit_add_all' | t }}"
+  data-cart-limit-template="{{ 'yarn_project.kit_cart_limit_hit' | t: name: '[name]', in_cart: '[in_cart]', need: '[need]' }}"
 >
   <div class="yk-page__inner page-width">
     <nav class="yk-page__crumb" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
@@ -163,7 +163,7 @@
             <span class="yk-pdp-badge yk-pdp-badge--meta">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
           {%- endif -%}
           {%- if kit_tools != blank -%}
-            <span class="yk-pdp-badge yk-pdp-badge--meta" data-proof-content>{{ 'yarn_project.kit_bring_badge' | t: tools: kit_tools | escape }}</span>
+            <span class="yk-pdp-badge yk-pdp-badge--meta" data-proof-content>{{ 'yarn_project.kit_bring_badge' | t: tools: kit_tools }}</span>
           {%- endif -%}
         </p>
 
@@ -263,7 +263,7 @@
                   data-kit-colorway
                   data-ready="{{ cw_ok }}"
                   data-items="{{ items_json | escape }}"
-                  data-add-label="{{ cw_add_label | escape }}"
+                  data-add-label="{{ cw_add_label }}"
                   {% if cw_img != blank %}
                     data-media-src="{{ cw_img_src | escape }}"
                     data-image-src="{{ cw_img | image_url: width: 1200 }}"
@@ -375,7 +375,7 @@
                             <span class="yk-yarn-tile__name" data-proof-content>{{ yv_title | escape }}</span>
                           {%- endif -%}
                           <span class="yk-yarn-tile__row">
-                            <span class="yk-yarn-tile__shade" data-proof-content>{{ 'yarn_project.kit_shade_label' | t: code: yv_code | escape }}</span>
+                            <span class="yk-yarn-tile__shade" data-proof-content>{{ 'yarn_project.kit_shade_label' | t: code: yv_code }}</span>
                             <span class="yk-yarn-tile__qty">{{ 'yarn_project.kit_qty_x' | t: count: sq }}</span>
                           </span>
                           {%- if slot_short -%}
@@ -460,7 +460,7 @@
             <h2 id="KitVideo-{{ section.id }}">{{ 'yarn_project.kit_video_heading' | t }}</h2>
             <a class="yk-video__ext" href="{{ kit_video_url | escape }}" target="_blank" rel="noopener noreferrer">{{ 'yarn_project.kit_video_open' | t }} →</a>
           </div>
-          <yarn-kit-video data-video-id="{{ yt_id | escape }}" data-video-title="{{ kit_title | escape }} - {{ 'yarn_project.kit_video_heading' | t | escape }}">
+          <yarn-kit-video data-video-id="{{ yt_id | escape }}" data-video-title="{{ kit_title | escape }} - {{ 'yarn_project.kit_video_heading' | t }}">
             <div class="yk-video__frame" data-kit-video-frame>
               <button type="button" class="yk-video__poster" data-kit-video-play aria-label="{{ 'yarn_project.kit_video_play' | t }}：{{ kit_title | escape }}">
                 {%- if kit_cover != blank -%}

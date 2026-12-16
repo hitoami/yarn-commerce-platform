@@ -109,12 +109,12 @@ product-info.yarn-product-page--yarn .yp-oos-group__summary:hover {
   background: var(--yarn-action-subtle-bg); border-color: var(--yarn-border-card); color: var(--yarn-text-primary);
 }
 
-/* 页内加购：灰棕实心主按钮 */
+/* 页内加购：陶土实心主按钮 */
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit { background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-family: var(--yarn-body); font-size: var(--yarn-fs-16); font-weight: 500; }
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit.loading { color: transparent; }
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit.loading > .loading__spinner .path { stroke: var(--yarn-text-inverse); }
 @media (hover: hover) {
-  product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit:not([disabled]):hover { filter: brightness(0.92); }
+  product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit:not([disabled]):hover { background: var(--yarn-action-strong); opacity: 1; }
 }
 product-info.yarn-product-page.yarn-product-page--yarn .product-form__submit[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); opacity: 1; }
 
@@ -248,6 +248,9 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 var(--yarn-space-4); border: 0; border-radius: var(--yarn-radius-pill);
   background: var(--yarn-home-action); color: var(--yarn-text-inverse); font-family: var(--yarn-body); font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.2;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .yp-sticky__add:not([disabled]):hover { background: var(--yarn-action-strong); }
 }
 .yp-sticky__add:not([disabled]):active { transform: scale(0.98); }
 .yp-sticky__add[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); cursor: not-allowed; }

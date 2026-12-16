@@ -64,7 +64,7 @@
   endcapture
   assign footer_contact_hours = footer_contact_hours | strip
 
-  assign footer_contact_url = section.settings.contact_link | default: routes.contact_url
+  assign footer_contact_url = section.settings.contact_link | default: pages.contact.url
   assign footer_contact_email = section.settings.contact_email | strip
   assign footer_ig_handle = section.settings.instagram_handle | strip
 
@@ -163,7 +163,7 @@
 
         {%- if has_contact_row -%}
           <div class="yarn-footer__contact">
-            {%- if section.settings.show_contact_link and footer_contact_label != blank -%}
+            {%- if section.settings.show_contact_link and footer_contact_label != blank and footer_contact_url != blank -%}
               <a class="yarn-footer__contact-link" href="{{ footer_contact_url }}">
                 <svg class="yarn-footer__mail-icon" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                   <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/>

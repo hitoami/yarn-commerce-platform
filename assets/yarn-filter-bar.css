@@ -110,6 +110,7 @@
   min-width: 264px;
   max-width: min(320px, calc(100vw - 2 * var(--yarn-gutter)));
   max-height: min(70vh, 420px);
+  max-height: min(70dvh, 420px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 16px;

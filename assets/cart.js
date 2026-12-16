@@ -297,7 +297,8 @@ class CartItems extends CartItemsBase {
 
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
       if (event.source === 'cart-items') return;
-      if (this.isDrawer && (event.source === 'yarn-cart-quick-add' || event.source === 'yarn-card')) return;
+      const isDrawer = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
+      if (isDrawer && (event.source === 'product-form' || event.source === 'yarn-cart-quick-add' || event.source === 'yarn-card')) return;
       return this.onCartUpdate();
     });
   }
@@ -501,10 +502,12 @@ class CartItems extends CartItemsBase {
           }
 
           CartPerformance.measure(`${eventTarget}:paint-updated-sections`, () => {
-            const surfaceRoot = this.isDrawer ? document.querySelector('cart-drawer') : this.closest('#main-cart-items') || this;
-            const quantityElement = this.isDrawer
-              ? document.getElementById(`Drawer-quantity-${line}`)
-              : document.getElementById(`Quantity-${line}`);
+            const isDrawer = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
+            const surfaceRoot = isDrawer ? document.querySelector('cart-drawer') : this.closest('#main-cart-items') || this;
+            const primaryQtyId = isDrawer ? `Drawer-quantity-${line}` : `Quantity-${line}`;
+            const quantityElement =
+              (this.isConnected !== false && this.querySelector(`#${primaryQtyId}`)) ||
+              document.getElementById(primaryQtyId);
             const items = surfaceRoot ? surfaceRoot.querySelectorAll('.cart-item') : document.querySelectorAll('.cart-item');
 
             if (parsedState.errors) {
@@ -650,15 +653,17 @@ class CartItems extends CartItemsBase {
   }
 
   updateLiveRegions(line, message) {
-    const lineItemError = this.isDrawer
-      ? document.getElementById(`CartDrawer-LineItemError-${line}`)
-      : document.getElementById(`Line-item-error-${line}`);
+    const isDrawer = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
+    const primaryErrorId = isDrawer ? `CartDrawer-LineItemError-${line}` : `Line-item-error-${line}`;
+    const lineItemError =
+      (this.isConnected !== false && this.querySelector(`#${primaryErrorId}`)) ||
+      document.getElementById(primaryErrorId);
     const errorText = lineItemError?.querySelector('.cart-item__error-text');
     if (errorText) errorText.textContent = message;
 
     this.lineItemStatusElement?.setAttribute('aria-hidden', true);
 
-    const cartStatus = this.isDrawer
+    const cartStatus = isDrawer
       ? document.getElementById('CartDrawer-LiveRegionText') || document.getElementById('cart-live-region-text')
       : document.getElementById('cart-live-region-text') || document.getElementById('CartDrawer-LiveRegionText');
     if (!cartStatus) return;

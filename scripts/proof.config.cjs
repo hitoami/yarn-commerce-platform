@@ -81,7 +81,7 @@ module.exports = {
       { selector: '.yx-exit--compact', minimum: 1, label: '成品页同款材料包互链卡' },
       { selector: 'button[name="add"]', minimum: 1, label: '成品加购按钮' },
     ] },
-    { key: 'cart-recovery', path: '/products/mvp-yarn-12', openCart: true, flows: [
+    { key: 'cart-recovery', path: '/products/mvp-yarn-18', openCart: true, flows: [
       { key: 'network-recovery', label: '明确拒绝可重试、结果不明先核对', steps: [
         { run: require('./proof-network.cjs').cartRecovery }, { noOverflow: true }, { shot: true },
       ] },
@@ -128,7 +128,7 @@ module.exports = {
       { selector: '.yx-season-page__yarn', minimum: 7, label: '本季专题 7 款毛线' },
       { selector: '.yx-season-page__toc-thumb img', minimum: 7, label: '本季专题目录小图' },
     ] },
-    { key: 'cart-drawer', path: '/products/mvp-yarn-12', openCart: true, flows: [
+    { key: 'cart-drawer', path: '/products/mvp-yarn-18', openCart: true, flows: [
       { key: 'choose-options', label: '凑单选择规格与原规格加购', steps: [
         { run: require('./proof-cart.cjs').cartChoice }, { noOverflow: true }, { shot: true },
       ] },
@@ -165,9 +165,12 @@ module.exports = {
     '.cart-item__name', '.cart-item__details', '.cart-notification-product',
     '.ycb-head__title', '.ycb-head__intro', '.ycb-circle__name',
     '.header__menu-item', '.menu-drawer__menu-item', '.list-menu__item', '.footer-block__details-content',
-    '.predictive-search', '.yx-project-pick__title', '.yx-project-pick__yarn', '.yx-season-page__toc', '.yx-season-page__name', '.yx-season-page__facts', '.yx-season-page__note', '.yarn-favorite', '[data-proof-content]',
+    '.predictive-search', '.yx-project-pick__title', '.yx-project-pick__yarn', '.yig-card__meta-name', '.yx-season-page__toc', '.yx-season-page__name', '.yx-season-page__facts', '.yx-season-page__note', '.yarn-favorite', '[data-proof-content]',
   ],
 
-  // 有意显示多种语言或品牌名的区域：语言切换器、支付方式图标。
-  ignoreSelectors: ['localization-form', '.disclosure__list', '.localization-selector', '.list-payment'],
+  // 有意显示多种语言或品牌名的区域：语言切换器、支付方式图标、IG 账号名与首页品牌英文标语。
+  ignoreSelectors: [
+    'localization-form', '.disclosure__list', '.localization-selector', '.list-payment',
+    '.yarn-footer__pill-handle', '.yig-profile__handle', '.yig-lightbox__handle', '.yig-lightbox__m-acc', '.yig-home .yig-profile__tagline',
+  ],
 };

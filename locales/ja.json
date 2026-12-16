@@ -64,7 +64,8 @@
       "next_slide": "右にスライド",
       "previous_slide": "左にスライド",
       "name": "スライダー"
-    }
+    },
+    "meta": {"tags":"タグ「{{ tags }}」"}
   },
   "newsletter": {
     "label": "メール",
@@ -1014,7 +1015,8 @@
     "card_quick_add_load_error": "バリエーションを読み込めませんでした。商品ページから選択できます。",
     "card_quick_add_kit_note": "毛糸の通常価格で、この配色の毛糸をまとめてカートに入れます",
     "kit_prop_label": "キット",
-    "card_option_colon": "："
+    "card_option_colon": "：",
+    "blog_empty": "記事はただいま準備中です。公開まで、毛糸をご覧ください。"
   },
   "yarn_discovery": {
     "search": "検索",
@@ -1247,7 +1249,10 @@
     "all_kit_guide_body": "必要な玉数を数えたり図案を探したりしなくて大丈夫。好きな配色を選んで毛糸をまとめてカートへ入れ、ページ内の動画を見ながら同じ作品を編めます。",
     "all_badge_finished": "手編み完成品",
     "all_help_heading": "毛糸・材料セット・完成品、どれから始めよう？",
-    "all_help_text": "編みたいイメージやご経験を教えてください。ぴったりの選び方をLINEでご案内します。"
+    "all_help_text": "編みたいイメージやご経験を教えてください。ぴったりの選び方をLINEでご案内します。",
+    "price_band_low": "¥500未満",
+    "price_band_mid": "¥500–1,499",
+    "price_band_high": "¥1,500以上"
   },
   "yarn_ig": {
     "follow_ig": "Instagram をフォロー",
@@ -1286,6 +1291,9 @@
     "play_pause": "再生・一時停止",
     "dialog_label": "Instagram 投稿の詳細",
     "open_post": "投稿を開く",
-    "empty_note": "Instagram の最新投稿は @hitoami_official でご覧いただけます。"
+    "empty_note": "Instagram の最新投稿は @hitoami_official でご覧いただけます。",
+    "ask_contact": "お問い合わせで相談",
+    "ask_contact_short": "お問い合わせ",
+    "fallback_body_contact": "まずは編みやすいおすすめの毛糸をご覧いただくか、お問い合わせフォームからお気軽にご相談ください。"
   }
 }

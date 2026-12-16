@@ -95,7 +95,7 @@
                       data-item-properties="{{ item.properties | json | escape }}"
                     {% endif %}
                     {% if item.parent_relationship.parent != null %}
-                      aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title | escape -}}"
+                      aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title -}}"
                     {% endif %}
                   >
                     <td class="cart-item__media">
@@ -278,7 +278,7 @@
                                 {% endif %}
                               >
                                 <span class="visually-hidden">
-                                  {{- 'products.product.quantity.decrease' | t: product: localized_cart_title | escape -}}
+                                  {{- 'products.product.quantity.decrease' | t: product: localized_cart_title -}}
                                 </span>
                                 <span class="svg-wrapper">
                                   {{- 'icon-minus.svg' | inline_asset_content -}}
@@ -300,7 +300,7 @@
                                 {% endif %}
                                 step="{{ item.variant.quantity_rule.increment }}"
                                 {% # theme-check-enable %}
-                                aria-label="{{ 'products.product.quantity.input_label' | t: product: localized_cart_title | escape }}"
+                                aria-label="{{ 'products.product.quantity.input_label' | t: product: localized_cart_title }}"
                                 id="Quantity-{{ item.index | plus: 1 }}"
                                 data-index="{{ item.index | plus: 1 }}"
                                 {% if can_update_quantity == false %}
@@ -316,7 +316,7 @@
                                 {% endif %}
                               >
                                 <span class="visually-hidden">
-                                  {{- 'products.product.quantity.increase' | t: product: localized_cart_title | escape -}}
+                                  {{- 'products.product.quantity.increase' | t: product: localized_cart_title -}}
                                 </span>
                                 <span class="svg-wrapper">
                                   {{- 'icon-plus.svg' | inline_asset_content -}}
@@ -336,7 +336,7 @@
                             <a
                               href="{{ item.url_to_remove }}"
                               class="button button--tertiary"
-                              aria-label="{{ 'sections.cart.remove_title' | t: title: item.title | escape }}"
+                              aria-label="{{ 'sections.cart.remove_title' | t: title: item.title }}"
                             >
                               <span class="svg-wrapper">
                                 {{- 'icon-remove.svg' | inline_asset_content -}}
@@ -411,7 +411,7 @@
                                 <ul class="list-unstyled">
                                   <li>
                                     <span>{{ item.variant.quantity_rule.min }}+</span>
-                                    {%- assign price = item.variant.price | money_with_currency -%}
+                                    {%- assign price = item.variant.price | money -%}
                                     <span> {{ 'sections.quick_order_list.each' | t: money: price }}</span>
                                   </li>
                                   {%- for price_break in item.variant.quantity_price_breaks -%}
@@ -420,7 +420,7 @@
                                         {{- price_break.minimum_quantity -}}
                                         <span aria-hidden="true">+</span></span
                                       >
-                                      {%- assign price = price_break.price | money_with_currency -%}
+                                      {%- assign price = price_break.price | money -%}
                                       <span> {{ 'sections.quick_order_list.each' | t: money: price }}</span>
                                     </li>
                                   {%- endfor -%}

@@ -43,7 +43,7 @@ html[data-input-modality='pointer'] :is(.focus-inset, .focus-offset):focus-visib
   box-shadow: none !important;
 }
 :is(.header-wrapper, .yarn-footer, .yp-library--rows) :is(input, textarea) {
-  caret-color: var(--yarn-action);
+  caret-color: var(--yarn-focus);
 }
 :is(.header-wrapper, .yarn-footer) :is(.field, .localization-form__select) {
   border: 1px solid var(--yarn-border-control);
