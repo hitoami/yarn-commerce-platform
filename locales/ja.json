@@ -571,8 +571,8 @@
     "quick_error": "カートに追加できませんでした。",
     "footer_trust": "LINEで毛糸相談 · Shopify の安全な決済",
     "free_remaining": "あと {{ amount }} で送料無料",
-    "free_reached": "送料無料の対象です",
-    "free_rule": "税込 {{ amount }} 以上で送料無料（対象地域・条件は決済画面で確認してください）",
+    "free_reached": "送料無料の金額に達しています（本州・四国・九州）",
+    "free_rule": "本州・四国・九州は税込 {{ amount }} 以上で送料無料（対象地域・条件は決済画面でご確認ください）",
     "kit_title": "カートに編みものキットが入っています",
     "kit_text": "キットには作品分の毛糸のみ含まれます。編み方動画は商品ページでいつでもご覧いただけます（編み針は別途ご用意ください）。",
     "quick_uncertain": "追加結果を確認できませんでした。再度追加する前にカートを確認してください。",
@@ -580,7 +580,7 @@
     "addon_choose": "種類を選ぶ",
     "addon_choose_label": "{{ name }} の種類を選ぶ",
     "addr_toggle": "住所をまとめて貼り付け（かんたん入力）",
-    "addr_hint": "コピーした住所をそのまま貼り付けると、ご購入手続き画面の配送先に自動入力されます。",
+    "addr_hint": "日本国内の住所を貼り付けると、ご購入手続き画面の配送先に自動入力されます。",
     "addr_input_label": "住所テキストを貼り付け",
     "addr_placeholder": "例：〒150-0001 東京都渋谷区神宮前1-2-3 テストマンション201 山田花子 090-1234-5678",
     "addr_paste_btn": "貼り付け",
@@ -598,13 +598,13 @@
     "addr_city": "市区町村",
     "addr_address1": "住所（町名・番地）",
     "addr_address2": "建物名・部屋番号（任意）",
-    "addr_phone": "電話番号",
+    "addr_phone": "電話番号（任意）",
     "addr_badge_active": "自動入力あり",
     "addr_card_title": "日本の住所をまとめて貼り付け",
     "addr_paste_clip": "クリップボードから貼り付け",
     "addr_auto_note": "貼り付けると自動で認識します",
     "addr_ready_title": "お届け先を準備しました",
-    "addr_ready_sub": "ご購入手続き時に自動入力されます",
+    "addr_ready_sub": "「ご購入手続きへ」で自動入力されます（Shop Pay 登録住所より優先）",
     "addr_slip_label": "お届け先",
     "addr_count_pill": "[count]項目認識",
     "addr_edit_btn": "修正",
@@ -615,7 +615,15 @@
     "addr_saved_title": "アカウントの登録住所を使用",
     "addr_use_other": "別の住所へ送る",
     "addr_use_saved": "登録住所を使う",
-    "addr_logged_in_note": "ログイン中は登録住所が優先される場合があります。お支払い前に配送先をご確認ください。"
+    "addr_logged_in_note": "ログイン中は登録住所が優先される場合があります。お支払い前に配送先をご確認ください。",
+    "estimated_total_with_count": {
+      "one": "合計（税込）・{{ count }}点",
+      "other": "合計（税込）・{{ count }}点"
+    },
+    "addr_collapsed_title": "日本の住所を貼り付けて自動入力",
+    "addr_collapsed_sub": "初めてのご注文や新しいお届け先の場合に開く",
+    "addr_expand_btn": "開く",
+    "addr_collapse_btn": "閉じる"
   },
   "yarn_pdp": {
     "trust_line_note": "配色や必要量の相談も",
@@ -1000,7 +1008,8 @@
     "card_stock_last_one": "ラスト1点",
     "card_quick_add_loading": "バリエーションを読み込み中…",
     "card_quick_add_load_error": "バリエーションを読み込めませんでした。商品ページから選択できます。",
-    "card_quick_add_kit_note": "毛糸の通常価格で、この配色の毛糸をまとめてカートに入れます"
+    "card_quick_add_kit_note": "毛糸の通常価格で、この配色の毛糸をまとめてカートに入れます",
+    "kit_prop_label": "キット"
   },
   "yarn_discovery": {
     "search": "検索",
@@ -1081,7 +1090,7 @@
   },
   "yarn_cart_assurance": {
     "title_1": "配送について",
-    "text_1": "地域・送料は確認中です。ご購入前にお問い合わせください。",
+    "text_1": "本州・四国・九州は税込¥8,800以上で送料無料。その他地域の送料は決済画面でご確認いただけます。",
     "title_2": "糸選びをサポート",
     "text_2": "色合わせや必要量を相談できます",
     "title_3": "安心してお買いもの",

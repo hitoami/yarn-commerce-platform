@@ -212,9 +212,19 @@
                                 {%- endfor -%}
                               {%- endif -%}
 
+                              {%- assign has_kit_handle = false -%}
+                              {%- if item.properties['_kit'] != blank -%}
+                                {%- assign has_kit_handle = true -%}
+                              {%- endif -%}
                               {%- for property in item.properties -%}
                                 {%- assign property_first_char = property.first | slice: 0 -%}
-                                {%- if property.last != blank and property_first_char != '_' -%}
+                                {%- assign is_dup_kit_prop = false -%}
+                                {%- if has_kit_handle -%}
+                                  {%- if property.first == '材料包' or property.first == 'キット' or property.first == 'Kit' -%}
+                                    {%- assign is_dup_kit_prop = true -%}
+                                  {%- endif -%}
+                                {%- endif -%}
+                                {%- if property.last != blank and property_first_char != '_' and is_dup_kit_prop == false -%}
                                   <div class="product-option">
                                     <dt>{% case property.first %}{% when 'Project' %}{{ 'yarn_project.project_label' | t }}{% when 'Component' %}{{ 'yarn_project.item_label' | t }}{% else %}{{ property.first | escape }}{% endcase %}:</dt>
                                     <dd>
@@ -490,7 +500,6 @@
                 </table>
               </div>
               {%- render 'yarn-cart-addons', part: 'addons' -%}
-              {%- render 'yarn-cart-kit-note' -%}
               {%- render 'yarn-cart-address-paste', placement: 'drawer' -%}
             {%- endif -%}
             <p id="CartDrawer-LiveRegionText" class="visually-hidden" role="status"></p>
@@ -541,8 +550,14 @@
           </div>
 
           <div class="totals" role="status">
-            <h2 class="totals__total">{{ 'sections.cart.estimated_total' | t }}</h2>
-            <p class="totals__total-value">{{ cart.total_price | money }}</p>
+            <h2 class="totals__total">{{ 'yarn_cart.estimated_total_with_count' | t: count: cart.item_count }}</h2>
+            <p class="totals__total-value">
+              {%- if settings.currency_code_enabled -%}
+                {{- cart.total_price | money_with_currency -}}
+              {%- else -%}
+                {{- cart.total_price | money -}}
+              {%- endif -%}
+            </p>
           </div>
 
           <small class="tax-note caption-large rte">

@@ -286,10 +286,17 @@
       const limitErr = await checkKitStock(rawItems, limitTemplate);
       if (limitErr) throw new Error(limitErr);
       const kitHandle = button.dataset.kitHandle || '';
+      const kitTitle = (button.dataset.kitTitle || '').trim();
+      const kitPropLabel = (button.dataset.kitPropLabel || '').trim();
+      const itemProperties = {};
+      if (kitHandle) {
+        itemProperties._kit = kitHandle;
+        if (kitPropLabel && kitTitle) itemProperties[kitPropLabel] = kitTitle;
+      }
       const items = rawItems.map((item) => ({
         id: Number(item.id),
         quantity: Number(item.quantity),
-        properties: kitHandle ? { _kit: kitHandle } : {},
+        properties: itemProperties,
       }));
       const data = await postCartAdd(items);
       const totalQty = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -311,6 +318,8 @@
     selectedVariant: null,
     qty: 1,
     kitHandle: '',
+    kitTitle: '',
+    kitPropLabel: '',
     colorways: [],
     selectedCwIndex: 0,
     submitting: false,
@@ -667,6 +676,8 @@
     quickAdd.trigger = trigger;
     quickAdd.mode = 'kit';
     quickAdd.kitHandle = trigger.dataset.kitHandle || '';
+    quickAdd.kitTitle = (trigger.dataset.quickTitle || '').trim();
+    quickAdd.kitPropLabel = (trigger.dataset.kitPropLabel || '').trim();
     quickAdd.colorways = colorways;
     const firstReady = colorways.findIndex((c) => c.ready);
     quickAdd.selectedCwIndex = firstReady >= 0 ? firstReady : 0;
@@ -708,10 +719,15 @@
           return;
         }
         eventKey = quickAdd.kitHandle;
+        const itemProperties = {};
+        if (quickAdd.kitHandle) {
+          itemProperties._kit = quickAdd.kitHandle;
+          if (quickAdd.kitPropLabel && quickAdd.kitTitle) itemProperties[quickAdd.kitPropLabel] = quickAdd.kitTitle;
+        }
         const items = cw.items.map((item) => ({
           id: Number(item.id),
           quantity: Number(item.quantity),
-          properties: quickAdd.kitHandle ? { _kit: quickAdd.kitHandle } : {},
+          properties: itemProperties,
         }));
         addedQty = items.reduce((sum, item) => sum + item.quantity, 0);
         data = await postCartAdd(items);
