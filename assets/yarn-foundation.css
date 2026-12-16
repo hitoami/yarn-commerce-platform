@@ -3,6 +3,9 @@
 html {
   scrollbar-gutter: stable;
 }
+#MainContent {
+  overflow-x: clip;
+}
 :where(a, button, summary, input, select, textarea, [role='button']) {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

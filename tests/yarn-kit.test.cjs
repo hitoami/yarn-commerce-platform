@@ -252,7 +252,7 @@ test('yarn-kit-video mounts youtube-nocookie iframe only on click and rejects in
   button.listeners.click();
   assert.equal(frame.children.length, 1);
   assert.equal(frame.children[0].tagName, 'IFRAME');
-  assert.equal(frame.children[0].src, 'https://www.youtube-nocookie.com/embed/TTwHKPgL1Pw?autoplay=1&rel=0');
+  assert.equal(frame.children[0].src, 'https://www.youtube-nocookie.com/embed/TTwHKPgL1Pw?autoplay=1&rel=0&playsinline=1');
   assert.equal(frame.children[0].title, 'Yukichan Scarf Video');
 
   const badHost = new YarnKitVideo();

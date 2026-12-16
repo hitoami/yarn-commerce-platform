@@ -157,9 +157,78 @@
     return animation.finished.catch(() => {}).finally(() => dot.remove());
   }
 
+  function formatQtyActionLabel(template, title, fallback) {
+    if (!template) return fallback;
+    const cleanTitle = (title || '').trim();
+    if (cleanTitle) return template.replace(/__TITLE__/g, cleanTitle);
+    return template
+      .replace(/^__TITLE__の/, '')
+      .replace(/\s*__TITLE__\s*的/, '')
+      .replace(/\s+for\s+__TITLE__\s*$/i, '')
+      .replace(/__TITLE__/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim() || fallback;
+  }
+
+  function optimizeThumbUrl(src, width = 240) {
+    if (!src || typeof src !== 'string') return '';
+    const isShopifyCdn = /(?:^https?:)?\/\/[^/]*(?:cdn\.shopify\.com\/s\/files\/|\/cdn\/shop\/)/i.test(src)
+      || /^\/cdn\/shop\//i.test(src);
+    if (!isShopifyCdn) return src;
+    try {
+      const hasProtocol = /^https?:/i.test(src);
+      const isProtocolRelative = src.startsWith('//');
+      const base = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : 'https://hitoami.com';
+      const parsed = new URL(isProtocolRelative ? `https:${src}` : src, base);
+      parsed.searchParams.set('width', String(width));
+      if (isProtocolRelative) return `//${parsed.host}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      if (!hasProtocol && src.startsWith('/')) return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      return parsed.toString();
+    } catch {
+      if (/[?&]width=\d+/i.test(src)) return src.replace(/([?&])width=\d+/i, `$1width=${width}`);
+      return `${src}${src.includes('?') ? '&' : '?'}width=${width}`;
+    }
+  }
+
+  function findCardErrorAnchor(button) {
+    const buyRow = button.closest?.('.yx-card-buy, .yx-catalog-card__buy');
+    if (buyRow) return { target: buyRow, position: 'afterend' };
+    const card = button.closest?.('.yx-product-card, .yx-project-pick');
+    const body = card?.querySelector?.('.yx-product-card__body, .yx-project-pick__body');
+    if (body) return { target: body, position: 'afterbegin' };
+    if (card) return { target: card, position: 'beforeend' };
+    return { target: button, position: 'afterend' };
+  }
+
+  function clearCardError(button) {
+    if (!button) return;
+    clearTimeout(button.yxErrorTimer);
+    if (button._yxErrorEl) {
+      button._yxErrorEl.remove();
+      button._yxErrorEl = null;
+    }
+  }
+
+  function showCardError(button, message, { persist = false } = {}) {
+    clearCardError(button);
+    if (!button || !message) return null;
+    const el = document.createElement('p');
+    el.className = 'yx-card-error';
+    el.setAttribute('data-card-error-msg', '');
+    el.textContent = message;
+    const { target, position } = findCardErrorAnchor(button);
+    target.insertAdjacentElement(position, el);
+    button._yxErrorEl = el;
+    if (!persist) {
+      button.yxErrorTimer = setTimeout(() => clearCardError(button), 5500);
+    }
+    return el;
+  }
+
   function markButtonAdded(button, sections, version, productVariantId, addedQty = 1) {
     if (!button) return;
     clearTimeout(button.yxTimer);
+    clearCardError(button);
     // Batch all geometry reads before any DOM mutation to avoid consecutive forced reflows.
     const bubble = document.getElementById('cart-icon-bubble');
     const bubbleTarget = bubble?.querySelector('.svg-wrapper') || bubble;
@@ -184,16 +253,18 @@
   function markButtonError(button, message, { uncertain = false } = {}) {
     if (!button) return;
     clearTimeout(button.yxTimer);
-    const displayMsg = message || button.dataset.error || '';
+    const displayMsg = message || button.dataset.error || document.getElementById('YarnQuickAddDialog')?.dataset.cartErrorLabel || '';
     if (uncertain) {
       // Request outcome is unknown (5xx/timeout/network): visually dim & lock button until pageshow/reload to prevent double-add.
       button.dataset.state = 'uncertain';
       button.setAttribute('aria-disabled', 'true');
       if (displayMsg) button.setAttribute('title', displayMsg);
+      showCardError(button, displayMsg, { persist: true });
       announce(displayMsg);
       return;
     }
     button.dataset.state = 'error';
+    showCardError(button, displayMsg);
     announce(displayMsg);
     button.yxTimer = setTimeout(() => { button.dataset.state = 'idle'; }, 600);
   }
@@ -302,6 +373,7 @@
   async function addSingleProduct(button) {
     if (button.dataset.state === 'loading' || button.dataset.state === 'added' || button.dataset.state === 'uncertain') return;
     clearTimeout(button.yxTimer);
+    clearCardError(button);
     button.dataset.state = 'loading';
     button.setAttribute('aria-busy', 'true');
     const version = ++cartRenderVersion;
@@ -324,6 +396,7 @@
     const limitTemplate = dialog?.dataset.kitLimitTemplate || '';
 
     clearTimeout(button.yxTimer);
+    clearCardError(button);
     button.dataset.state = 'loading';
     button.setAttribute('aria-busy', 'true');
     try {
@@ -381,7 +454,6 @@
     return {
       dialog,
       thumb: dialog.querySelector('[data-qa-thumb]'),
-      img: dialog.querySelector('[data-qa-img]'),
       title: dialog.querySelector('[data-qa-title]'),
       price: dialog.querySelector('[data-qa-price]'),
       was: dialog.querySelector('[data-qa-was]'),
@@ -430,25 +502,31 @@
       img.decoding = 'async';
       els.thumb.appendChild(img);
     }
-    img.src = src;
+    img.src = optimizeThumbUrl(src, 240);
     img.alt = alt || '';
     els.thumb.hidden = false;
   }
 
-  function qaOpenDialog(els, { title, url, image }) {
+  function qaOpenDialog(els, { title, url, image, price, was }) {
     quickAdd.uncertain = false;
     quickAdd.renderedKey = '';
     quickAdd.productRefs = null;
     quickAdd.kitRefs = null;
-    if (els.body) els.body.inert = false;
+    if (els.body) {
+      els.body.inert = false;
+      els.body.scrollTop = 0;
+    }
     if (els.title) els.title.textContent = title || '';
     if (els.details) {
       els.details.href = url || '#';
       els.details.hidden = !url;
     }
     qaSetThumb(els, image, title);
-    if (els.price) els.price.textContent = '';
-    if (els.was) { els.was.textContent = ''; els.was.hidden = true; }
+    if (els.price) els.price.textContent = price || '';
+    if (els.was) {
+      els.was.textContent = was || '';
+      els.was.hidden = !was;
+    }
     if (els.note) { els.note.textContent = ''; els.note.hidden = true; }
     qaSetError(els, '');
     if (els.submit) els.submit.disabled = true;
@@ -477,6 +555,8 @@
 
   function buildQuickAddProductDom(els, product) {
     els.body.innerHTML = '';
+    const optionColon = els.dialog.dataset.optionColon ?? ': ';
+    const productTitle = (product.title || els.title?.textContent || '').trim();
     const options = Array.isArray(product.options) ? product.options : [];
     const optionGroups = [];
     options.forEach((opt, optIdx) => {
@@ -491,7 +571,7 @@
       const label = document.createElement('p');
       label.className = 'yx-quick-add__label';
       const nameSpan = document.createElement('span');
-      nameSpan.textContent = `${optName}：`;
+      nameSpan.textContent = `${optName}${optionColon}`;
       const valStrong = document.createElement('strong');
       label.append(nameSpan, valStrong);
 
@@ -537,7 +617,7 @@
     stepper.className = 'yx-card-buy__qty';
     const dec = document.createElement('button');
     dec.type = 'button';
-    dec.setAttribute('aria-label', els.dialog.dataset.qtyDec || '-');
+    dec.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyDec, productTitle, '-'));
     dec.innerHTML = '<svg viewBox="0 0 12 2" aria-hidden="true"><path d="M1 1h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     const qtyInput = document.createElement('input');
     qtyInput.type = 'number';
@@ -547,7 +627,7 @@
     qtyInput.setAttribute('aria-label', els.dialog.dataset.qtyLabel || '');
     const inc = document.createElement('button');
     inc.type = 'button';
-    inc.setAttribute('aria-label', els.dialog.dataset.qtyInc || '+');
+    inc.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyInc, productTitle, '+'));
     inc.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
     dec.addEventListener('click', () => {
       if (quickAdd.submitting) return;
@@ -641,11 +721,28 @@
       title: trigger.dataset.quickTitle || '',
       url: trigger.dataset.quickUrl || trigger.href || '',
       image: trigger.dataset.quickImage || '',
+      price: trigger.dataset.quickPrice || '',
+      was: trigger.dataset.quickWas || '',
     });
 
-    const loading = document.createElement('p');
+    const loading = document.createElement('div');
     loading.className = 'yx-quick-add__loading';
-    loading.textContent = els.dialog.dataset.loadingLabel || '';
+    loading.setAttribute('role', 'status');
+    loading.innerHTML =
+      '<div class="yx-quick-add__skeleton" aria-hidden="true">' +
+        '<span class="yx-quick-add__skel-line"></span>' +
+        '<div class="yx-quick-add__skel-pills">' +
+          '<span class="yx-quick-add__skel-pill"></span>' +
+          '<span class="yx-quick-add__skel-pill"></span>' +
+          '<span class="yx-quick-add__skel-pill"></span>' +
+          '<span class="yx-quick-add__skel-pill"></span>' +
+        '</div>' +
+        '<span class="yx-quick-add__skel-row"></span>' +
+      '</div>';
+    const loadingText = document.createElement('p');
+    loadingText.className = 'yx-quick-add__loading-text';
+    loadingText.textContent = els.dialog.dataset.loadingLabel || '';
+    loading.appendChild(loadingText);
     els.body.innerHTML = '';
     els.body.appendChild(loading);
 
@@ -680,12 +777,13 @@
 
   function buildQuickAddKitDom(els, cws) {
     els.body.innerHTML = '';
+    const optionColon = els.dialog.dataset.optionColon ?? ': ';
     const group = document.createElement('div');
     group.className = 'yx-quick-add__group';
     const label = document.createElement('p');
     label.className = 'yx-quick-add__label';
     const nameSpan = document.createElement('span');
-    nameSpan.textContent = `${els.dialog.dataset.kitChooseLabel || ''}：`;
+    nameSpan.textContent = `${els.dialog.dataset.kitChooseLabel || ''}${optionColon}`;
     const valStrong = document.createElement('strong');
     label.append(nameSpan, valStrong);
 
@@ -794,6 +892,8 @@
       title: trigger.dataset.quickTitle || '',
       url: trigger.dataset.quickUrl || trigger.href || '',
       image: trigger.dataset.quickImage || '',
+      price: trigger.dataset.quickPrice || '',
+      was: '',
     });
     renderQuickAddKit(els);
   }
@@ -961,6 +1061,7 @@
     qaClose();
     document.querySelectorAll('[data-card-add], [data-kit-card-add], [data-card-quick-add], [data-kit-quick-add]').forEach((btn) => {
       clearTimeout(btn.yxTimer);
+      clearCardError(btn);
       btn.dataset.state = 'idle';
       btn.removeAttribute('aria-busy');
       btn.removeAttribute('aria-disabled');
@@ -969,6 +1070,6 @@
   });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatMoney, checkKitStock };
+    module.exports = { formatMoney, checkKitStock, formatQtyActionLabel, optimizeThumbUrl };
   }
 })();

@@ -33,8 +33,17 @@
     });
   };
 
+  const isPriceEntryBlocking = (entry) => {
+    if (!entry) return false;
+    if (entry.isIntersecting) return true;
+    const top = entry.boundingClientRect?.top;
+    return typeof top === 'number' && top > 0;
+  };
+
+  const shouldShowStickyBuy = ({ buyIntersecting, priceBlocking }) => !buyIntersecting && !priceBlocking;
+
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { setQuantity, formatMoney };
+    module.exports = { setQuantity, formatMoney, isPriceEntryBlocking, shouldShowStickyBuy };
     return;
   }
 
@@ -73,11 +82,27 @@
       this.qtyValue = this.querySelector('[data-sticky-qty-value]');
       this.error = this.querySelector('[data-sticky-error]');
       this.stepButtons = [...this.querySelectorAll('[data-step]')];
+      this.chip = this.querySelector(`#YarnStickyChip-${this.sectionId}`);
       const main = this.mainButton();
       if (!main) return;
 
+      this.chip?.addEventListener('click', () => {
+        const root = this.closest('product-info') || document;
+        const selects = root.querySelector('variant-selects');
+        if (!selects) return;
+        const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        selects.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'center' });
+        const checked = selects.querySelector('input[type="radio"]:checked, select');
+        const target =
+          checked && !checked.closest('[hidden]')
+            ? checked
+            : selects.querySelector('[data-swatch-toggle], input[type="radio"], select');
+        target?.focus?.({ preventScroll: true });
+      });
+
       this.stepButtons.forEach((button) =>
         button.addEventListener('click', () => {
+          if (button.disabled) return;
           const input = this.quantityInput();
           if (!input) return;
           setQuantity(input, Number(input.value) + Number(button.dataset.step) * (Number(input.step) || 1));
@@ -99,8 +124,19 @@
       this.buttonObserver = new MutationObserver(() => this.render());
       this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'class'] });
 
-      this.viewObserver = new IntersectionObserver(([entry]) => this.setVisible(!entry.isIntersecting));
-      this.viewObserver.observe(main.closest('.product-form__buttons') || main);
+      this.buyTarget = main.closest('.product-form__buttons') || main;
+      this.priceTarget = this.closest('product-info')?.querySelector('.yp-yarn-price') || null;
+      this.buyIntersecting = true;
+      this.priceBlocking = Boolean(this.priceTarget);
+      this.viewObserver = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.target === this.buyTarget) this.buyIntersecting = entry.isIntersecting;
+          if (entry.target === this.priceTarget) this.priceBlocking = isPriceEntryBlocking(entry);
+        }
+        this.setVisible(shouldShowStickyBuy({ buyIntersecting: this.buyIntersecting, priceBlocking: this.priceBlocking }));
+      });
+      this.viewObserver.observe(this.buyTarget);
+      if (this.priceTarget) this.viewObserver.observe(this.priceTarget);
 
       if (typeof subscribe === 'function') {
         this.unsubscribers = [
@@ -158,14 +194,14 @@
       const qty = input ? Math.max(1, Number(input.value) || 1) : 1;
       this.qtyValue.textContent = qty;
       this.querySelector('[data-sticky-qty]').hidden = !input;
-      if (input) {
-        const { min, max, step } = quantityBounds(input);
-        this.stepButtons[0].disabled = qty - step < min;
-        this.stepButtons[1].disabled = qty + step > max;
-      }
       const isLoading = Boolean(main?.classList.contains('loading'));
       const ariaDisabled = main?.getAttribute('aria-disabled') === 'true';
       const disabled = !main || main.disabled || ariaDisabled || isLoading;
+      if (input) {
+        const { min, max, step } = quantityBounds(input);
+        this.stepButtons[0].disabled = disabled || qty - step < min;
+        this.stepButtons[1].disabled = disabled || qty + step > max;
+      }
       this.addButton.disabled = disabled;
       this.addButton.classList.toggle('is-busy', isLoading);
       this.addButton.setAttribute('aria-busy', String(isLoading));

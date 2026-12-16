@@ -9,6 +9,7 @@
   display: flex;
   justify-content: flex-end;
   overflow: hidden;
+  overflow: clip;
   background-color: transparent;
   transition: visibility 0s linear var(--duration-default);
 }

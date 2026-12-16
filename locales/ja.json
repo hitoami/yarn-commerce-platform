@@ -706,10 +706,11 @@
     "spec_color_type": "色柄",
     "spec_works": "向いている作品",
     "works_cta": "キットを見る →",
-    "works_note_editorial": "必要な玉数をセットに。編み図は公式LINEでお届けします",
+    "works_note_editorial": "必要な玉数をセットに。編み方動画は各キットページでご覧いただけます",
     "swatches_expand_all": "すべての {{ count }} 色を見る",
     "swatches_expand_oos": "全 {{ count }} 色のカラー参考を見る",
-    "swatches_collapse": "色を折りたたむ"
+    "swatches_collapse": "色を折りたたむ",
+    "ig_tagline": "One Stitch, More Warmth."
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",
@@ -1012,7 +1013,8 @@
     "card_quick_add_loading": "バリエーションを読み込み中…",
     "card_quick_add_load_error": "バリエーションを読み込めませんでした。商品ページから選択できます。",
     "card_quick_add_kit_note": "毛糸の通常価格で、この配色の毛糸をまとめてカートに入れます",
-    "kit_prop_label": "キット"
+    "kit_prop_label": "キット",
+    "card_option_colon": "："
   },
   "yarn_discovery": {
     "search": "検索",
@@ -1185,7 +1187,7 @@
     "facet_thick_medium": "ほどよい太さ",
     "facet_thick_chunky": "ふっくら太糸",
     "facet_color_solid": "単色",
-    "facet_color_variegated": "グラデーション・段染め",
+    "facet_color_variegated": "段染め・グラデーション",
     "facet_fiber_wool": "ウール",
     "facet_fiber_wool_blend": "ウール混",
     "facet_fiber_synthetic": "化学繊維",

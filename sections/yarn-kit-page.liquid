@@ -36,6 +36,7 @@
 
   # 找出默认选中的配色（优先第一个全部毛线可买且库存充足的配色）
   assign default_cw_index = 1
+  assign default_cw_balls = 0
   assign found_ready_cw = false
   for cw in kit_colorways
     assign y1 = cw.yarn_1.value
@@ -46,6 +47,7 @@
     assign q3 = cw.qty_3.value | default: 0 | plus: 0
     assign cw_ok = true
     assign cw_has_slot = false
+    assign cw_balls = 0
     for slot in (1..3)
       if slot == 1
         assign sy = y1
@@ -76,13 +78,23 @@
         elsif sy.inventory_management == 'shopify' and sy.inventory_policy != 'continue' and sy.inventory_quantity < demand
           assign cw_ok = false
         endif
+        if sq > 0
+          assign cw_balls = cw_balls | plus: sq
+        endif
       endif
     endfor
     if cw_has_slot and cw_ok and found_ready_cw == false
       assign default_cw_index = forloop.index
+      assign default_cw_balls = cw_balls
       assign found_ready_cw = true
     endif
   endfor
+
+  if default_cw_balls > 0
+    assign default_add_label = 'yarn_project.kit_add_balls' | t: count: default_cw_balls
+  else
+    assign default_add_label = 'yarn_project.kit_add_all' | t
+  endif
 
   assign initial_hero = kit_cover
   for cw in kit_colorways
@@ -90,6 +102,10 @@
       assign initial_hero = cw.image.value
     endif
   endfor
+  assign initial_hero_src = ''
+  if initial_hero != blank
+    assign initial_hero_src = initial_hero.src | default: ''
+  endif
   assign kits_index_url = pages.kits.url | default: '/pages/kits'
 -%}
 {%- if yt_id != blank -%}
@@ -141,9 +157,16 @@
                 {%- assign seen_urls = seen_urls | append: img_token -%}
                 {%- assign thumb_count = thumb_count | plus: 1 -%}
                 {%- assign cw_name = cw.name.value | append: '' | strip -%}
+                {%- assign is_active_thumb = false -%}
+                {%- if initial_hero_src != blank and cw_img.src == initial_hero_src -%}
+                  {%- assign is_active_thumb = true -%}
+                {%- elsif initial_hero_src == blank and forloop.index == default_cw_index -%}
+                  {%- assign is_active_thumb = true -%}
+                {%- endif -%}
                 <button
                   type="button"
-                  class="yk-page__thumb{% if forloop.index == default_cw_index %} is-active{% endif %}"
+                  class="yk-page__thumb{% if is_active_thumb %} is-active{% endif %}"
+                  aria-pressed="{% if is_active_thumb %}true{% else %}false{% endif %}"
                   data-kit-thumb
                   data-thumb-key="cw-{{ forloop.index }}"
                   data-image-src="{{ cw_img | image_url: width: 1200 }}"
@@ -162,9 +185,14 @@
               {%- unless seen_urls contains g_token -%}
                 {%- assign seen_urls = seen_urls | append: g_token -%}
                 {%- assign thumb_count = thumb_count | plus: 1 -%}
+                {%- assign is_active_thumb = false -%}
+                {%- if initial_hero_src != blank and g_img.src == initial_hero_src -%}
+                  {%- assign is_active_thumb = true -%}
+                {%- endif -%}
                 <button
                   type="button"
-                  class="yk-page__thumb"
+                  class="yk-page__thumb{% if is_active_thumb %} is-active{% endif %}"
+                  aria-pressed="{% if is_active_thumb %}true{% else %}false{% endif %}"
                   data-kit-thumb
                   data-thumb-key="gal-{{ forloop.index }}"
                   data-image-src="{{ g_img | image_url: width: 1200 }}"
@@ -179,7 +207,7 @@
           {%- endfor -%}
         {%- endcapture -%}
         {%- if thumb_count > 1 -%}
-          <div class="yk-page__thumbs" role="list">{{ thumb_items }}</div>
+          <div class="yk-page__thumbs" role="group" aria-label="{{ 'products.modal.thumbnails' | t }}">{{ thumb_items }}</div>
         {%- endif -%}
       </div>
 
@@ -435,8 +463,11 @@
                 </ul>
                 <p class="yk-pdp-contents__transparent">{{ 'yarn_project.kit_price_transparent' | t: count: cw_balls }}</p>
                 <p class="yk-pdp-contents__note">
-                  {{- 'yarn_project.kit_check_no_tools' | t -}}
-                  {%- if kit_tools != blank -%} · {{ 'yarn_project.kit_self_supply' | t }}：<span data-proof-content>{{ kit_tools | escape }}</span>{%- endif -%}
+                  <span>{{ 'yarn_project.kit_check_no_tools' | t }}</span>
+                  {%- if kit_tools != blank -%}
+                    <span class="yk-pdp-contents__sep" aria-hidden="true">·</span>
+                    <span>{{ 'yarn_project.kit_self_supply' | t }}{{ 'yarn_project.card_option_colon' | t }}<span data-proof-content>{{ kit_tools | escape }}</span></span>
+                  {%- endif -%}
                 </p>
               </div>
 
@@ -454,7 +485,7 @@
           <div class="yk-page__buy">
             {%- if found_ready_cw -%}
               <button type="button" class="yk-page__cta" data-kit-add>
-                {{ 'yarn_project.kit_add_all' | t }}
+                {{- default_add_label -}}
               </button>
             {%- else -%}
               <p class="yk-page__oos-note">{{ 'yarn_project.kit_all_colorways_oos' | t }}</p>

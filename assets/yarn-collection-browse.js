@@ -45,35 +45,50 @@
     return true;
   }
 
-  const FACET_GROUPS = ['thick', 'color', 'fiber', 'works'];
-  const STATE_KEYS = ['ycb_beginner', ...FACET_GROUPS.map((group) => `ycb_${group}`)];
+  const FACET_ALLOWED = {
+    thick: ['fine', 'medium', 'chunky'],
+    color: ['solid', 'variegated'],
+    fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
+    works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll'],
+  };
+  const FACET_GROUPS = Object.keys(FACET_ALLOWED);
+  const ENTRY_NONE_KEY = 'ycb_entry';
+  const STATE_KEYS = ['ycb_beginner', ENTRY_NONE_KEY, ...FACET_GROUPS.map((group) => `ycb_${group}`)];
   const RETIRED_KEYS = ['ycb_view', 'ycb_here', 'ycb_weight', 'ycb_cmp', 'ycb_grams', 'ycb_feature'];
   const VALUE = /^[a-z_]{1,24}$/;
   const noFacets = () => Object.fromEntries(FACET_GROUPS.map((group) => [group, []]));
 
-  function readFacets(params) {
+  function isAllowedFacet(group, value, allowed = null) {
+    if (!VALUE.test(value)) return false;
+    if (allowed instanceof Set && allowed.size > 0) return allowed.has(`${group}:${value}`);
+    if (group === 'beginner') return value === 'yes';
+    return Boolean(FACET_ALLOWED[group]?.includes(value));
+  }
+
+  function readFacets(params, allowed = null) {
     return Object.fromEntries(FACET_GROUPS.map((group) => {
-      const values = (params.get(`ycb_${group}`) || '').split(',').filter((value) => VALUE.test(value));
+      const values = (params.get(`ycb_${group}`) || '').split(',').filter((value) => isAllowedFacet(group, value, allowed));
       return [group, [...new Set(values)]];
     }));
   }
   const facetsActive = (facets) => FACET_GROUPS.filter((group) => facets[group]?.length);
   const hasToken = (tokens, token) => ` ${tokens} `.includes(` ${token} `);
 
-  function readEntry(params) {
+  function readEntry(params, allowed = null) {
+    if (params.get(ENTRY_NONE_KEY) === 'none') return '';
     for (const [key, value] of params) {
-      if (key === 'ycb_beginner') return value === '1' ? 'beginner:yes' : '';
+      if (key === 'ycb_beginner') return value === '1' && isAllowedFacet('beginner', 'yes', allowed) ? 'beginner:yes' : '';
       const group = key.startsWith('ycb_') ? key.slice(4) : '';
-      if (FACET_GROUPS.includes(group)) return VALUE.test(value) ? `${group}:${value}` : '';
+      if (FACET_GROUPS.includes(group)) return isAllowedFacet(group, value, allowed) ? `${group}:${value}` : '';
     }
     return '';
   }
 
-  function readState(params) {
+  function readState(params, allowed = null) {
     return {
-      facets: readFacets(params),
-      beginner: params.get('ycb_beginner') === '1',
-      entry: readEntry(params),
+      facets: readFacets(params, allowed),
+      beginner: params.get('ycb_beginner') === '1' && isAllowedFacet('beginner', 'yes', allowed),
+      entry: readEntry(params, allowed),
       inStock: params.get(STOCK_KEY) === '1',
       priceBand: '',
     };
@@ -117,10 +132,11 @@
       if (group === 'beginner') { if (state.beginner) next.set('ycb_beginner', '1'); return; }
       if (state.facets?.[group]?.length) next.set(`ycb_${group}`, state.facets[group].join(','));
     });
+    if (!state.entry && readEntry(next)) next.set(ENTRY_NONE_KEY, 'none');
     return next;
   }
 
-  if (typeof module !== 'undefined') module.exports = { applyBand, activeBand, parseBand, matchesPrice, readState, writeState, matches, matchesItem, countOptions, isFiltered, readEntry };
+  if (typeof module !== 'undefined') module.exports = { FACET_ALLOWED, applyBand, activeBand, parseBand, matchesPrice, readFacets, readState, writeState, matches, matchesItem, countOptions, isFiltered, readEntry };
   if (typeof document === 'undefined') return;
 
   const el = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text != null ? { textContent: text } : {});
@@ -150,6 +166,7 @@
     const crumbParent = section.querySelector('[data-ycb-crumb-parent]');
     const step = Number(grid?.dataset.ycbStep) || 12;
     const labelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-ycb-facet]'), (node) => [node.dataset.ycbFacet, node.textContent.trim()]));
+    const allowedTokens = new Set(Object.keys(labelMap));
     const groupLabelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-ycb-group-label]'), (node) => [node.dataset.ycbGroupLabel, node.textContent.trim()]));
     const label = (token) => labelMap[token] || '';
     const groupLabel = (grp) => groupLabelMap[grp] || '';
@@ -161,7 +178,7 @@
     const stockButton = section.querySelector('[data-yfb-stock]');
 
     const initialParams = new URLSearchParams(window.location.search);
-    let state = readState(initialParams);
+    let state = readState(initialParams, allowedTokens);
     state.priceBand = activeBand(initialParams, priceBands) || '';
     let items = [];
     let limit = step;
@@ -303,7 +320,7 @@
       if (crumbParent) {
         crumbParent.textContent = isWorksEntry() && crumbParent.dataset.works ? crumbParent.dataset.works : (crumbParent.dataset.default || crumbParent.textContent);
       }
-      if (crumb) { crumb.hidden = !state.entry; crumb.querySelector('[data-ycb-crumb-label]').textContent = entryLabel; }
+      if (crumb) { crumb.hidden = !state.entry || !entryLabel; crumb.querySelector('[data-ycb-crumb-label]').textContent = entryLabel; }
       syncHeaderActive();
       document.title = `${title?.textContent || ''} – ${document.title.split(' – ').pop()}`;
     }
@@ -332,6 +349,7 @@
             stockButton.setAttribute('aria-pressed', String(Boolean(state.inStock)));
             if (state.inStock) pickedInMenu += 1;
             const stockN = items.filter((item) => matchesItem(item, state, 'stock') && item.available).length;
+            stockButton.disabled = stockN === 0 && !state.inStock;
             const sc = stockButton.querySelector('[data-yfb-stock-count]');
             if (sc) sc.textContent = `(${stockN})`;
           }
@@ -395,6 +413,7 @@
         if (`${group}:${value}` === state.entry) return;
         const g = groupLabel(group);
         const v = label(`${group}:${value}`);
+        if (!v) return;
         tag(g ? `${g}${colon}${v}` : v, () => update({ facets: { ...state.facets, [group]: state.facets[group].filter((x) => x !== value) } }));
       }));
       if (state.inStock) {
@@ -489,6 +508,7 @@
       renderHead();
       renderCircles(baseCounts);
       renderMenus(counts, baseCounts);
+      filterBar?.syncScrollerFade?.();
       renderList(renderActive());
       if (sync) syncUrl({ push });
     }
@@ -502,7 +522,7 @@
     window.addEventListener('popstate', () => {
       const nextParams = new URLSearchParams(window.location.search);
       state = {
-        ...readState(nextParams),
+        ...readState(nextParams, allowedTokens),
         inStock: nextParams.get(STOCK_KEY) === '1',
         priceBand: activeBand(nextParams, priceBands) || '',
       };
@@ -557,8 +577,9 @@
     }));
 
     section.querySelector('[data-ycb-empty-clear]')?.addEventListener('click', (event) => {
+      if (section.querySelector('[data-ycb-shop-tag]')) return;
       event.preventDefault();
-      update(entryOnly());
+      update({ facets: noFacets(), beginner: false, entry: '', inStock: false, priceBand: '' });
     });
 
     section.querySelectorAll('[data-ycb-load-retry]').forEach((button) => button.addEventListener('click', async () => {

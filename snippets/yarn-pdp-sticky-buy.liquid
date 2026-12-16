@@ -10,6 +10,10 @@
   assign sticky_total = sticky_variant.price | times: sticky_min | money
   assign sticky_option = product.options_with_values.first
   assign sticky_swatch = sticky_option.selected_value.swatch
+  assign sticky_disabled = false
+  unless sticky_variant.available and sticky_variant.price > 0
+    assign sticky_disabled = true
+  endunless
 -%}
 <yarn-sticky-buy
   class="yp-sticky"
@@ -24,30 +28,30 @@
   <div class="yp-sticky__bar" role="region" aria-label="{{ 'yarn_pdp.sticky_label' | t }}">
     {%- comment -%}#221（用户 2026-10-29 准奏）：去掉 #182 的商品小图，390 宽下按钮才能完整显示「加入 · 合计」。{%- endcomment -%}
     {%- unless product.has_only_default_variant -%}
-      <span class="yp-sticky__chip" id="YarnStickyChip-{{ section_id }}">
+      <button type="button" class="yp-sticky__chip" id="YarnStickyChip-{{ section_id }}" data-sticky-chip>
         {%- if sticky_swatch.color != blank or sticky_swatch.image != blank -%}
           <span
             class="yp-sticky__swatch"
-            style="{% if sticky_swatch.image != blank %}background-image: url({{ sticky_swatch.image | image_url: width: 88 }});{% else %}background-color: {{ sticky_swatch.color }};{% endif %}"
+            style="{% if sticky_swatch.image != blank %}background-image: url({{ sticky_swatch.image | image_url: width: 96 }});{% else %}background-color: {{ sticky_swatch.color }};{% endif %}"
             aria-hidden="true"
           ></span>
         {%- else -%}
           <span class="yp-sticky__value" aria-hidden="true" data-proof-content>{{ sticky_option.selected_value | escape }}</span>
         {%- endif -%}
         <span class="visually-hidden" data-proof-content>{{ 'yarn_pdp.sticky_selected' | t: value: sticky_variant.title | escape }}</span>
-      </span>
+      </button>
     {%- endunless -%}
     <div class="yp-sticky__qty" data-sticky-qty>
       <span class="visually-hidden">{{ 'products.product.quantity.label' | t }}</span>
-      <button type="button" data-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: product_title | escape }}">
+      <button type="button" data-step="-1" aria-label="{{ 'products.product.quantity.decrease' | t: product: product_title | escape }}"{% if sticky_disabled %} disabled{% endif %}>
         <span class="svg-wrapper">{{- 'icon-minus.svg' | inline_asset_content -}}</span>
       </button>
       <span class="yp-sticky__qty-value" data-sticky-qty-value aria-live="polite">{{ sticky_min }}</span>
-      <button type="button" data-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: product_title | escape }}">
+      <button type="button" data-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: product_title | escape }}"{% if sticky_disabled %} disabled{% endif %}>
         <span class="svg-wrapper">{{- 'icon-plus.svg' | inline_asset_content -}}</span>
       </button>
     </div>
-    <button type="button" class="yp-sticky__add" data-sticky-add{% unless sticky_variant.available and sticky_variant.price > 0 %} disabled{% endunless %}>
+    <button type="button" class="yp-sticky__add" data-sticky-add{% if sticky_disabled %} disabled{% endif %}>
       {%- if sticky_variant.price <= 0 -%}{{ 'yarn_project.kit_not_on_sale' | t }}
       {%- elsif sticky_variant.available -%}
         {{- 'yarn_pdp.sticky_add' | t: price: sticky_total -}}

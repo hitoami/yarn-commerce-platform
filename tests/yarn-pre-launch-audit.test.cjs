@@ -165,3 +165,35 @@ test('P1 delivery guardrails: release.sh post-publish patrol & ui-patrol covers 
   const workflow = read('.github/workflows/ui-patrol.yml');
   assert.match(workflow, /steps\.patrol\.outputs\.exit_code != '0' && steps\.patrol\.outputs\.exit_code != '3'/);
 });
+
+test('Shared foundation guardrails: body-font ja tracking, locale copy consistency, and brand tagline key', () => {
+  const tokens = read('assets/yarn-design-tokens.css');
+  const jaTrackBlock = tokens.match(/:root:lang\(ja\) :is\(([\s\S]*?)\) \{\s*letter-spacing: -0\.05em;/)?.[1] || '';
+  assert.ok(jaTrackBlock);
+  for (const sel of ['.yx-product-card__title', '.yx-project-pick__title', '.yx-quick-add__title', '.yx-catalog-card .card__heading']) {
+    assert.ok(!jaTrackBlock.includes(sel), `${sel} uses --yarn-body and must not sit in the -0.05em display tracking list`);
+  }
+  assert.match(
+    tokens,
+    /:root:lang\(ja\) :is\(#YarnQuickAddDialog \.yx-quick-add__title, \.yx-catalog-card \.card__heading\)\s*\{\s*letter-spacing:\s*0;\s*\}/,
+  );
+
+  const ja = parseJsonc('locales/ja.json');
+  const zh = parseJsonc('locales/zh-CN.json');
+  const en = parseJsonc('locales/en.default.json');
+
+  for (const [name, loc] of [['ja', ja], ['zh-CN', zh], ['en.default', en]]) {
+    assert.doesNotMatch(loc.yarn_pdp.works_note_editorial, /LINE/, `${name}: yarn_pdp.works_note_editorial must reflect embedded kit video, not LINE`);
+    assert.equal(loc.yarn_pdp.ig_tagline, 'One Stitch, More Warmth.', `${name}: yarn_pdp.ig_tagline`);
+  }
+  assert.equal(ja.yarn_collection.facet_color_variegated, '段染め・グラデーション');
+  assert.equal(ja.yarn_project.card_option_colon, '：');
+  assert.equal(zh.yarn_project.card_option_colon, '：');
+  assert.equal(en.yarn_project.card_option_colon, ': ');
+
+  for (const file of ['snippets/yarn-pdp-ig.liquid', 'sections/yarn-ig-showcase.liquid']) {
+    const src = read(file);
+    assert.match(src, /'yarn_pdp\.ig_tagline' \| t/, `${file} must read yarn_pdp.ig_tagline via locale`);
+    assert.doesNotMatch(src, /One Stitch, More Warmth\./, `${file} must not hardcode brand tagline`);
+  }
+});

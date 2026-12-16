@@ -12,6 +12,7 @@
     assign cw_total = 0
     assign cw_ready_count = 0
     assign single_items_json = '[]'
+    assign first_ready_price = ''
     assign all_cws_json = '['
     assign first_cw = true
 
@@ -102,6 +103,9 @@
           assign cw_img_url = cw_img | image_url: width: 240
         endif
         assign cw_price_fmt = cw_price | money_without_trailing_zeros
+        if cw_ok and first_ready_price == blank
+          assign first_ready_price = cw_price_fmt
+        endif
         assign cw_name_json = cw_name | json
         assign cw_img_json = cw_img_url | json
         assign cw_price_json = cw_price_fmt | json
@@ -140,6 +144,7 @@
         data-quick-title="{{ kit_title | escape }}"
         data-quick-url="{{ kit.system.url | escape }}"
         {%- if cover_thumb != blank %} data-quick-image="{{ cover_thumb | escape }}"{% endif -%}
+        {%- if first_ready_price != blank %} data-quick-price="{{ first_ready_price | escape }}"{% endif -%}
         data-kit-colorways="{{ all_cws_json | escape }}"
         data-state="idle"
         aria-label="{{ 'yarn_project.card_choose_options' | t: title: kit_title | escape }}"

@@ -5,11 +5,23 @@
    - 复用 window.YarnFilterBar 统一处理浮层定位、遮罩、滚动锁与 Esc 返回焦点。 */
 (() => {
   const VALID_TABS = ['all', 'yarn', 'kit', 'finished'];
-  const FACET_GROUPS = ['thick', 'color', 'fiber', 'works'];
+  const FACET_ALLOWED = {
+    thick: ['fine', 'medium', 'chunky'],
+    color: ['solid', 'variegated'],
+    fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
+    works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll'],
+  };
+  const FACET_GROUPS = Object.keys(FACET_ALLOWED);
   const PRICE_KEYS = ['filter.v.price.gte', 'filter.v.price.lte'];
   const STOCK_KEY = 'filter.v.availability';
   const VALUE = /^[a-z_]{1,24}$/;
   const noFacets = () => Object.fromEntries(FACET_GROUPS.map((g) => [g, []]));
+
+  function isAllowedFacet(group, value, allowed = null) {
+    if (!VALUE.test(value)) return false;
+    if (allowed instanceof Set && allowed.size > 0) return allowed.has(`${group}:${value}`);
+    return Boolean(FACET_ALLOWED[group]?.includes(value));
+  }
 
   function readTab(params) {
     const raw = params.get('tab');
@@ -43,9 +55,9 @@
     return bands.find(same) ?? null;
   }
 
-  function readFacets(params) {
+  function readFacets(params, allowed = null) {
     return Object.fromEntries(FACET_GROUPS.map((group) => {
-      const values = (params.get(`ycb_${group}`) || '').split(',').filter((v) => VALUE.test(v));
+      const values = (params.get(`ycb_${group}`) || '').split(',').filter((v) => isAllowedFacet(group, v, allowed));
       return [group, [...new Set(values)]];
     }));
   }
@@ -94,7 +106,7 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = { VALID_TABS, readTab, parseBand, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems };
+    module.exports = { VALID_TABS, FACET_ALLOWED, readTab, parseBand, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems };
   }
   if (typeof document === 'undefined') return;
 
@@ -115,7 +127,9 @@
     section._yacAbort = controller;
     const { signal } = controller;
 
+    const tabList = section.querySelector('[role="tablist"]');
     const tabBtns = Array.from(section.querySelectorAll('[data-yac-tab-btn]'));
+    const tabPanel = section.querySelector('#YacBody') || section.querySelector('[role="tabpanel"]');
     const crumbTab = section.querySelector('[data-yac-crumb-tab]');
     const crumbLabel = section.querySelector('[data-yac-crumb-label]');
     const crumbRoot = section.querySelector('[data-yac-crumb-root]');
@@ -133,6 +147,7 @@
     const finishedGrid = section.querySelector('[data-yac-finished-grid]');
 
     const labelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-yac-facet]'), (n) => [n.dataset.yacFacet, n.textContent.trim()]));
+    const allowedTokens = new Set(Object.keys(labelMap));
     const groupLabelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-yac-group-label]'), (n) => [n.dataset.yacGroupLabel, n.textContent.trim()]));
     const menus = Array.from(section.querySelectorAll('[data-yfb-menu]'));
     const priceButtons = Array.from(section.querySelectorAll('[data-yfb-price]'));
@@ -160,7 +175,7 @@
     const initParams = new URLSearchParams(window.location.search);
     let currentTab = readTab(initParams);
     let yarnState = {
-      facets: readFacets(initParams),
+      facets: readFacets(initParams, allowedTokens),
       beginner: initParams.get('ycb_beginner') === '1',
       inStock: initParams.get(STOCK_KEY) === '1',
       priceBand: activeBand(initParams, priceBands) || '',
@@ -183,11 +198,19 @@
     function renderTabs() {
       section.setAttribute('data-yac-tab', currentTab);
       let activeLabel = '';
+      let activeTabId = '';
       tabBtns.forEach((btn) => {
         const on = btn.dataset.yacTabBtn === currentTab;
         btn.setAttribute('aria-selected', String(on));
-        if (on) activeLabel = btn.dataset.label || '';
+        btn.tabIndex = on ? 0 : -1;
+        if (on) {
+          activeLabel = btn.dataset.label || '';
+          activeTabId = btn.id || '';
+        }
       });
+      if (tabPanel && activeTabId) {
+        tabPanel.setAttribute('aria-labelledby', activeTabId);
+      }
       if (crumbTab && crumbLabel) {
         const showSub = currentTab !== 'all';
         crumbTab.hidden = !showSub;
@@ -209,6 +232,7 @@
             stockButton.setAttribute('aria-pressed', String(Boolean(yarnState.inStock)));
             if (yarnState.inStock) picked += 1;
             const sn = yarnItems.filter((item) => matchesItem(item, yarnState, 'stock') && item.available).length;
+            stockButton.disabled = sn === 0 && !yarnState.inStock;
             const sc = stockButton.querySelector('[data-yfb-stock-count]');
             if (sc) sc.textContent = `(${sn})`;
           }
@@ -270,7 +294,8 @@
       facetsActive(yarnState.facets).forEach((grp) => {
         yarnState.facets[grp].forEach((val) => {
           const g = groupLabelMap[grp] || '';
-          const v = labelMap[`${grp}:${val}`] || val;
+          const v = labelMap[`${grp}:${val}`] || '';
+          if (!v) return;
           addTag(g ? `${g}${colon}${v}` : v, () => updateYarn({
             facets: { ...yarnState.facets, [grp]: yarnState.facets[grp].filter((x) => x !== val) },
           }));
@@ -401,6 +426,7 @@
       if (currentTab === 'all' || currentTab === 'yarn') {
         const counts = isYarnFiltered() ? countOptions(yarnItems, yarnState) : baseCounts;
         renderYarnMenus(counts);
+        if (currentTab === 'yarn') filterBar?.syncScrollerFade?.();
         const picked = renderYarnActive();
         renderYarnList(picked);
       }
@@ -432,6 +458,22 @@
     tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.yacTabBtn), { signal });
     });
+
+    tabList?.addEventListener('keydown', (event) => {
+      const targetTab = event.target.closest?.('[role="tab"]') || event.target;
+      const currentIndex = tabBtns.indexOf(targetTab);
+      if (currentIndex === -1 || !tabBtns.length) return;
+      let nextIndex = -1;
+      if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabBtns.length;
+      else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabBtns.length) % tabBtns.length;
+      else if (event.key === 'Home') nextIndex = 0;
+      else if (event.key === 'End') nextIndex = tabBtns.length - 1;
+      if (nextIndex === -1) return;
+      event.preventDefault();
+      const nextBtn = tabBtns[nextIndex];
+      switchTab(nextBtn.dataset.yacTabBtn);
+      nextBtn.focus();
+    }, { signal });
 
     section.querySelectorAll('[data-yac-switch]').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.yacSwitch, { scrollTop: true }), { signal });
@@ -507,7 +549,7 @@
       const p = new URLSearchParams(window.location.search);
       currentTab = readTab(p);
       yarnState = {
-        facets: readFacets(p),
+        facets: readFacets(p, allowedTokens),
         beginner: p.get('ycb_beginner') === '1',
         inStock: p.get(STOCK_KEY) === '1',
         priceBand: activeBand(p, priceBands) || '',
