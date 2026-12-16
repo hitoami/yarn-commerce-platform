@@ -335,7 +335,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   display: flex;
   align-items: baseline;
   min-width: 0;
-  color: var(--yarn-accent);
+  color: var(--yarn-action);
 }
 
 .yig-card__meta-name {

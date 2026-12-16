@@ -279,6 +279,9 @@
     <style>{{ 'yarn-design-tokens.css' | inline_asset_content }}</style>
     {{ 'yarn-prototype.css' | asset_url | stylesheet_tag }}
     {{ 'yarn-header.css' | asset_url | stylesheet_tag }}
+    {%- if template.name == 'index' -%}
+      {{ 'hitoami-hero.css' | asset_url | stylesheet_tag }}
+    {%- endif -%}
     <style>{{ 'yarn-foundation.css' | inline_asset_content }}</style>
 
     {{ content_for_header }}

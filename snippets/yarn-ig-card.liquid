@@ -76,14 +76,16 @@
   elsif card_variant == 'pdp'
     assign card_sizes = '(min-width: 750px) 248px, 48vw'
   endif
-  assign card_alt = p_caption | default: '' | truncate: 60
+  assign card_alt = ''
+  if p_caption == blank and badge_text == blank
+    assign card_alt = 'yarn_ig.open_post' | t
+  endif
 -%}
 {%- if cover_img != blank -%}
   <button
     type="button"
     class="yig-card yig-card--{{ card_variant }}"
     data-yig-open="{{ index }}"
-    aria-label="{{ p_caption | default: badge_text | truncate: 40 | escape }} — {{ 'yarn_ig.open_post' | t | escape }}"
   >
     <span class="yig-card__media">
       {{ cover_img | image_url: width: 640 | image_tag: widths: '160, 240, 320, 480, 640', sizes: card_sizes, loading: 'lazy', decoding: 'async', class: 'yig-card__img', alt: card_alt }}
@@ -123,5 +125,6 @@
         <span class="yig-card__meta">{{ 'yarn_ig.ask_line_fallback' | t }} →</span>
       {%- endif -%}
     </span>
+    <span class="visually-hidden"> — {{ 'yarn_ig.open_post' | t | escape }}</span>
   </button>
 {%- endif -%}

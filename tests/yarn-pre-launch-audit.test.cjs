@@ -97,6 +97,27 @@ test('P1 font LCP + WCAG contrast + A11y + SEO + JSON-LD guardrails', () => {
 
   const buildFonts = read('scripts/build-fonts.py');
   assert.match(buildFonts, /"--chunkSize",\s*"40000"/);
+
+  // Preview Lighthouse follow-ups: WCAG contrast on IG card product link, label-content-name-mismatch, and homepage hero CLS
+  const igCss = read('assets/yarn-ig.css');
+  assert.match(igCss, /\.yig-card__meta--product\s*\{[^}]*color:\s*var\(--yarn-action\)/);
+
+  const igCard = read('snippets/yarn-ig-card.liquid');
+  assert.doesNotMatch(igCard, /<button[\s\S]*?class="yig-card[\s\S]*?aria-label=/);
+  assert.match(igCard, /<span class="visually-hidden"> — \{\{ 'yarn_ig\.open_post' \| t \| escape \}\}<\/span>/);
+
+  const langSwitch = read('snippets/yarn-language-switch.liquid');
+  assert.doesNotMatch(langSwitch, /<summary class="yarn-lang__button[^"]*"[^>]*aria-label=/);
+  assert.match(langSwitch, /<span class="visually-hidden">\{\{ 'localization\.language_label' \| t \}\}: <\/span>/);
+
+  for (const file of ['sections/yarn-collection-browse.liquid', 'sections/yarn-search.liquid', 'snippets/yarn-all-catalog.liquid']) {
+    assert.doesNotMatch(read(file), /yfb__trigger--sort"[^>]*aria-label=/, `${file} sort summary must not override visible sort text with aria-label`);
+  }
+
+  const layout = read('layout/theme.liquid');
+  assert.match(layout, /if template\.name == 'index'[\s\S]*hitoami-hero\.css/);
+  const heroLiquid = read('sections/hitoami-hero.liquid');
+  assert.match(heroLiquid, /unless template\.name == 'index'[\s\S]*hitoami-hero\.css/);
 });
 
 test('P1 runtime fluidity: Quick-Add timeout/uncertain/incremental DOM, Lightbox cache/guard, CartDrawer rAF/bfcache, DetailsModal lock', () => {
