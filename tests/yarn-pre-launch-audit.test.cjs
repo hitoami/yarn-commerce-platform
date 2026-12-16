@@ -86,6 +86,9 @@ test('P1 font LCP + WCAG contrast + A11y + SEO + JSON-LD guardrails', () => {
 
   const pdpIg = read('snippets/yarn-pdp-ig.liquid');
   assert.match(pdpIg, /yig-profile__cat-mobile[\s\S]*width="120"[\s\S]*height="118"/);
+  const igShowcase = read('sections/yarn-ig-showcase.liquid');
+  assert.match(igShowcase, /yig-profile__cat-mobile[\s\S]*width="120"[\s\S]*height="118"/);
+  assert.match(igShowcase, /yig-profile__cat-desktop[\s\S]*width="152"[\s\S]*height="149"/);
 
   const metaTags = read('snippets/meta-tags.liquid');
   assert.match(metaTags, /if page_description == blank and og_description != blank[\s\S]*<meta name="description"/);
