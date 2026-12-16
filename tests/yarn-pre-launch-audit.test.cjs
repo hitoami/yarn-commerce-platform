@@ -103,6 +103,7 @@ test('P1 font LCP + WCAG contrast + A11y + SEO + JSON-LD guardrails', () => {
 
   // Preview Lighthouse follow-ups: WCAG contrast on IG card product link, label-content-name-mismatch, and homepage hero CLS
   const igCss = read('assets/yarn-ig.css');
+  assert.match(igCss, /\.yig-card\s*\{[^}]*position:\s*relative;/, '.yig-card must establish positioning context so .visually-hidden does not escape .yig-strip and cause horizontal overflow');
   assert.match(igCss, /\.yig-card__meta--product\s*\{[^}]*color:\s*var\(--yarn-action\)/);
 
   const igCard = read('snippets/yarn-ig-card.liquid');
