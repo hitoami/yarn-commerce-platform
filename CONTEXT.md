@@ -110,25 +110,25 @@ _Avoid_: Project, Product
 
 ## Relationships
 
-- 一个 **Product** 有一个或多个 **Variants**；价格、可售性、库存和购物车真值只在 Shopify。当前 Product 有毛线、**Project Kit**（材料包）与 **Finished Piece** 三类。
-- **Project Kit** 是可售 Product，库存、价格与毛线单卖分开；**Season Feature** 是内容，导向毛线 **Variant** 购买。
+- 一个 **Product** 有一个或多个 **Variants**；价格、可售性、库存和购物车真值只在 Shopify。当前真实库存 Product 有**毛线**与 **Finished Piece（成品）** 两类。
+- **Project Kit（材料包）** 是关联真实毛线色号 Variant 的内容页（Metaobject `knit_kit` + 子对象 `knit_kit_colorway`，不在 Products / Collections 中），不维护第二份库存，也不单独定价；**Season Feature** 是内容页，导向毛线 **Variant** 购买。
 - **Project** 用真实照片、所需毛线/团数与教程安排形成可公开方案。资料未齐是 **Draft Project**，不因演示开关出现在当前材料包路径。
-- **Material Requirement** 描述制作要求；**Product Recommendation** 关联适用商品。**Kit Components** 只说明 **Project Kit** 里装了什么，不参与它的库存与定价。
-- 顾客只能在 **Project Kit** 已有的固定配色 **Variant** 里选，不能自己换线或换色；材料包售罄按它自己的库存显示。
-- **Project** 的公开完整性与库存不同：材料包售罄不自动隐藏真实作品。
+- **Material Requirement** 描述制作要求；**Product Recommendation** 关联适用商品。
+- 顾客只能在 **Project Kit** 已有的固定配色（`knit_kit_colorway`）里选，不能自己换线或换色；任一毛线色号的真实库存低于所需团数时，该配色自动不可加购。
+- **Project** 的公开完整性与库存不同：所选配色缺货不自动隐藏真实材料包内容页。
 - **Finished Piece** 独立销售，可与同款 **Project Kit** 轻量双向互链（目标商品售罄或未发布时自动隐藏互链卡），不合并购买或库存。
-- **Tutorial** 视频通过 `kit.video_url` 直接在材料包商品页内播放。
+- **Tutorial** 视频通过 `kit.video_url` 直接在材料包内容页内播放。
 - **Visitor** 可以浏览并购买；**Shopify Customer** 是商业身份记录，可能早于首笔订单。**Buyer** 表示已购买角色，不是额外账号。
 - **Favorite**、**My Project**、**Making**、**Member Work** 与社区属于各自既有或后续平台范围，不能从材料包购买推定已经创建制作记录或获得创作者身份。
 
 ## Example dialogue
 
 > **Dev:** “材料包是不是一种独立商品？”
-> **Domain expert:** “是（2026-11-14 起）。Project 展示作品；Project Kit 是打包好的实物商品，有自己的库存和价格。顾客选一种配色，购物车加入的是材料包本身。”
+> **Domain expert:** “不是（2026-12-14 起改为单一库存内容页）。Project Kit 是 Metaobject（`knit_kit`）内容页，通过子对象 `knit_kit_colorway` 关联真实毛线色号和团数；顾客选好配色后，一键加入购物车的是对应的真实毛线，价格和库存都实时读取毛线本身。”
 
 ## 词义边界
 
-- 当前「材料包」「编织包」「kit」指可售的 **Project Kit** 商品；作品的照片与教程内容是 **Project**。
+- 当前「材料包」「编织包」「kit」指单一库存内容页 **Project Kit**（Metaobject `knit_kit`，前台路径 `/pages/kits/<handle>`，不在 Products / Collections 中）；历史 **Project**（`yarn_project`）已合并入此模型。
 - **Draft Project** 表示资料尚未达到公开标准，不能以 Inspiration 或样例名义绕过当前公开要求。
 - 「暂未开售」表示售价或销售资料尚未确认；「售罄」表示已确认商品的库存状态，两者不能混用。
 - 色卡是颜色参考，不等于 Shopify 可售 **Variants**，不证明任何库存。
