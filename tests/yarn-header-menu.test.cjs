@@ -61,10 +61,7 @@ test('mobile drawer leads with account and quick actions, then plain shop rows (
   // 旧的「毛线入口」图块（#131）不再渲染；block 类型保留，后台已有的 header-group 数据仍能通过校验。
   const blockTypes = schema.blocks.map(block => block.type);
   assert.deepEqual(blockTypes, ['@app', 'yarn_entry']);
-  // 本季文案设置保留在 schema 里，旧的 header-group 数据仍能通过校验。
-  for (const key of ['drawer_season_text', 'drawer_season_text_zh', 'drawer_season_text_en', 'drawer_yarn_collection']) {
-    assert.ok(schema.settings.some(setting => setting.id === key), key);
-  }
+  assert.ok(schema.settings.some(setting => setting.id === 'drawer_yarn_collection'), 'drawer_yarn_collection');
   for (const locale of ['ja', 'zh-CN', 'en.default']) {
     const copy = fs.readFileSync(`locales/${locale}.json`, 'utf8');
     for (const key of ['coming_soon', 'language_short', 'language_note', 'drawer_login_title', 'drawer_shop']) {

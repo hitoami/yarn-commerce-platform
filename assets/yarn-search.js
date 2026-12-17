@@ -15,7 +15,9 @@
 
   function normalizeText(value) {
     return String(value || '').normalize('NFKD').replace(/(\p{Script=Latin})\p{Mark}+/gu, '$1')
-      .normalize('NFC').toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+      .normalize('NFC')
+      .replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+      .toLocaleLowerCase().replace(/\s+/g, ' ').trim();
   }
 
   function emptyFacets() {

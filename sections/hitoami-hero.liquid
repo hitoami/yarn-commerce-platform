@@ -34,9 +34,6 @@
             elsif block.settings.scene == 'finished'
               assign desktop_asset = 'hitoami-finished-wide.webp'
               assign mobile_asset = 'hitoami-finished-mobile.webp'
-            elsif block.settings.scene == 'season'
-              assign desktop_asset = 'hitoami-season-wide.webp'
-              assign mobile_asset = 'hitoami-season-mobile.webp'
             endif
             capture heading
               render 'yarn-setting-text', settings: block.settings, key: 'heading'
@@ -64,8 +61,6 @@
                 assign target = collections['yarn'].url | default: routes.all_products_collection_url
               elsif block.settings.scene == 'finished'
                 assign target = collections['finished-goods'].url | default: routes.all_products_collection_url
-              elsif block.settings.scene == 'season'
-                assign target = pages['season'].url | default: routes.all_products_collection_url
               endif
             endif
           %}
@@ -122,7 +117,7 @@
           "type": "select",
           "id": "scene",
           "label": "默认氛围图",
-          "info": "未上传图片时使用对应的内置场景；链接留空时进入对应页面（毛线集合、作品页、本季主推或成品集合）。活动图选「浅色占位」，上传图片前显示浅色块。",
+          "info": "未上传图片时使用对应的内置场景；链接留空时进入对应页面（毛线集合、作品页或成品集合）。活动图选「浅色占位」，上传图片前显示浅色块。",
           "default": "all",
           "options": [
             {
@@ -144,10 +139,6 @@
             {
               "value": "finished",
               "label": "成品角(成品)"
-            },
-            {
-              "value": "season",
-              "label": "窗边毛线篮(本季主推)"
             }
           ]
         },
