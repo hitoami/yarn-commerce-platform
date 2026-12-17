@@ -35,7 +35,7 @@
           <span>{{ 'yarn_pdp.restock_ask_contact' | t }}</span>
         {%- endif -%}
       </a>
-      <a class="yp-status__link" href="{{ similar_url }}">{{ 'yarn_pdp.see_similar' | t }} <span aria-hidden="true">→</span></a>
+      <a class="yp-status__link" href="{{ similar_url }}"><span>{{ 'yarn_pdp.see_similar' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
     </div>
   </div>
 {%- endif -%}

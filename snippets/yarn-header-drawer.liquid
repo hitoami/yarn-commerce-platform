@@ -148,7 +148,7 @@
                             {{ link.title | escape }}
                           </button>
                           <ul class="menu-drawer__menu list-menu yarn-drawer-facets" role="list" tabindex="-1">
-                            <li><a class="menu-drawer__menu-item link link--text list-menu__item focus-inset yarn-drawer-facets__all" href="{{ link.url | escape }}">{{ 'yarn_project.entries_view_all' | t }}<span aria-hidden="true"> →</span></a></li>
+                            <li><a class="menu-drawer__menu-item link link--text list-menu__item focus-inset yarn-drawer-facets__all" href="{{ link.url | escape }}"><span>{{ 'yarn_project.entries_view_all' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a></li>
                             {%- for nav_group in yarn_nav_groups -%}
                               {%- capture nav_links -%}{%- render 'yarn-nav-facet-links', group: nav_group, facets: nav_facets, base_url: link.url, link_class: 'menu-drawer__menu-item link link--text list-menu__item focus-inset', id_prefix: 'YarnHeaderDrawer' -%}{%- endcapture -%}
                               {%- if nav_links == blank -%}{%- continue -%}{%- endif -%}

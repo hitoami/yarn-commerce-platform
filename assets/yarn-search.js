@@ -653,7 +653,8 @@
         this.categoryLink.hidden = !category;
         if (category) {
           this.categoryLink.href = category.href;
-          renderTemplate(this.categoryLink, this.categoryLink.dataset.template, { name: category.name }, ['name']);
+          const labelTarget = this.categoryLink.querySelector('[data-search-category-label]') || this.categoryLink;
+          renderTemplate(labelTarget, this.categoryLink.dataset.template, { name: category.name }, ['name']);
         }
       }
       if (this.finishedNote) this.finishedNote.hidden = noResults || this.state.browse === 'favorites' || filtered;

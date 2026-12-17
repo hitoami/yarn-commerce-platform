@@ -12,7 +12,7 @@
   {%- assign cart_kit_title = cart_kit.title.value | append: '' | strip -%}
   {%- if cart_kit_title != blank -%}
     <p class="ycb-kit-source">
-      <a href="{{ cart_kit.system.url }}">{{ 'yarn_project.kit_cart_source' | t: title: cart_kit_title }} →</a>
+      <a href="{{ cart_kit.system.url }}"><span>{{ 'yarn_project.kit_cart_source' | t: title: cart_kit_title }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
     </p>
   {%- endif -%}
 {%- endif -%}

@@ -482,6 +482,12 @@ body:has(.hitoami-hero--catalog) .yig-home {
   line-height: 1.35;
 }
 
+.yig-hub__featured-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .yig-hub__featured-copy span {
   display: -webkit-box;
   -webkit-line-clamp: 2;

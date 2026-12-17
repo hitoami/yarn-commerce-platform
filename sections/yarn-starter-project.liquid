@@ -59,7 +59,7 @@
         </ul>
 
         <div class="yarn-starter__action">
-          <a href="{{ starter_url }}">{{ starter_label | escape }} <span aria-hidden="true">→</span></a>
+          <a href="{{ starter_url }}"><span>{{ starter_label | escape }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
           {% if starter_product != blank %}
             <span>{{ starter_product.price | money }}</span>
           {% endif %}
