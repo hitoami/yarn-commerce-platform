@@ -220,6 +220,19 @@ test('layout mounts shared Quick-Add dialog once and yarn-card-actions supports 
   assert.match(cardsCss, /@keyframes yx-added-pop\b/);
   assert.match(cardsCss, /@keyframes yx-unpop\b/);
 
+  // Regression guard: favorite pop & unpop must animate the inner svg (never button-level transform) so they cannot collide with :hover scale and cause jump/displacement; :active must come after :hover; pulse ring must stay unclipped inside card media margins.
+  assert.match(cardsCss, /\.yarn-favorite\.yx-card-fav\.is-unpopping\s+svg\s*\{[^}]*yx-unpop/);
+  assert.doesNotMatch(cardsCss, /\.yarn-favorite\.yx-card-fav\.is-unpopping\s*\{[^}]*animation\s*:/);
+  const favSvg = cardsCss.match(/\.yarn-favorite\.yx-card-fav\s+svg\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(favSvg, /display:\s*block/);
+  assert.match(favSvg, /width:\s*20px;\s*height:\s*20px/);
+  assert.match(favSvg, /transform-origin:\s*center/);
+  const hoverIdx = cardsCss.indexOf('.yarn-favorite.yx-card-fav:hover');
+  const activeIdx = cardsCss.indexOf('.yarn-favorite.yx-card-fav:active');
+  assert.ok(hoverIdx > -1 && activeIdx > hoverIdx, ':active must appear after :hover so press feedback is not shadowed');
+  const ringEnd = Number(cardsCss.match(/@keyframes yx-ring\b[^\n]*100%\s*\{[^}]*scale\(([0-9.]+)\)/)?.[1] || 99);
+  assert.ok(ringEnd <= 1.35, `yx-ring peak scale (${ringEnd}) must stay within card corner margin without clipping`);
+
   // Regression guard: media wrappers must never create a stacking context (e.g. isolation: isolate) that traps heart/cart buttons beneath .yx-product-card__link::after (z-index: 1).
   const prodMedia = cardsCss.match(/\.yx-product-card__media\s*\{([^}]*)\}/)?.[1] || '';
   const kitMedia = cardsCss.match(/\.yx-project-pick__media\s*\{([^}]*)\}/)?.[1] || '';
