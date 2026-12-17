@@ -81,7 +81,7 @@
   <div class="page-width">
     <div class="yarn-fswitch__head">
       <h2 id="FilterSwitch-{{ section.id }}">{{ fs_heading | escape }}</h2>
-      <a class="yx-picks__all" href="{{ fs_collection.url }}">{{ 'yarn_project.card_view_all' | t }} →</a>
+      <a class="yx-picks__all" href="{{ fs_collection.url }}"><span class="yx-picks__all-label">{{ 'yarn_project.card_view_all' | t }}</span>{% render 'yarn-all-arrow' %}</a>
     </div>
     {%- if fs_both -%}
       <div class="yarn-fswitch__tabs" role="tablist">

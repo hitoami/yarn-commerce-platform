@@ -160,14 +160,27 @@
 .yx-picks { margin: 0 auto; padding: 0 0 72px; background: transparent; }
 .section-yarn-entry-circles + .shopify-section .yx-picks { padding-top: 72px; }
 .yx-picks > .page-width { max-width: calc(var(--yarn-commerce-max) + 64px); padding-inline: 32px; }
-.yx-picks__head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.yx-picks__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
 .yx-picks__head:has(.yx-picks__titles) { align-items: flex-end; gap: 24px; margin-bottom: 24px; }
 .yx-picks__titles { min-width: 0; }
 .yx-picks__titles .yx-picks__note { margin: 6px 0 0; font-size: var(--yarn-fs-15); }
-.yx-picks__head:has(.yx-picks__titles) .yx-picks__all { margin-bottom: -10px; } /* keep the 44px target, align the text with the note */
+.yx-picks__head:has(.yx-picks__titles) .yx-picks__all { margin-bottom: -8px; } /* keep the 44px target, align visually with the heading/note */
 .yx-picks__head h2 { margin: 0; min-width: 0; color: var(--yarn-text-heading); font-family: var(--yarn-display); font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.3; letter-spacing: 0.01em; text-wrap: balance; }
-.yx-picks__all { display: inline-flex; align-items: center; min-height: var(--yarn-touch); color: var(--yarn-action); font-size: var(--yarn-fs-15); font-weight: 500; white-space: nowrap; text-decoration: none; text-underline-offset: 4px; }
-.yx-picks__all:hover { text-decoration: underline; }
+/* 首页分区「查看全部」方案 B（2026-12-17）：栗褐文字配陶土圆钮轻箭，交替色带经 --yx-all-arrow-* 自动翻白。 */
+.yx-picks__all { display: inline-flex; align-items: center; gap: var(--yarn-space-2); min-height: var(--yarn-touch); color: var(--yarn-text-heading); font-size: var(--yarn-fs-15); font-weight: 500; line-height: 1.3; white-space: nowrap; text-decoration: none; transition: color 180ms ease; }
+.yx-picks__all:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); border-radius: var(--yarn-radius-pill); }
+.yx-all-arrow { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: var(--yarn-radius-pill); background: var(--yx-all-arrow-bg, var(--yarn-bg-sunken)); box-shadow: var(--yx-all-arrow-ring, none); color: var(--yarn-action); transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+.yx-all-arrow svg { display: block; width: 12px; height: 12px; }
+@media (hover: hover) {
+  .yx-picks__all:hover { color: var(--yarn-action); }
+  .yx-picks__all:hover .yx-all-arrow { background: var(--yarn-action); color: var(--yarn-text-on-action); box-shadow: none; transform: translateX(2px); }
+}
+.yx-picks__all:active { color: var(--yarn-action-strong); }
+.yx-picks__all:active .yx-all-arrow { background: var(--yarn-action-strong); color: var(--yarn-text-on-action); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .yx-picks__all, .yx-all-arrow { transition: none; }
+  .yx-picks__all:hover .yx-all-arrow { transform: none; }
+}
 .yx-picks__note { margin: -10px 0 16px; font-size: var(--yarn-fs-14); color: var(--yarn-text-muted); }
 /* Placeholder cards while a collection is still empty (#140): no product facts, clearly marked as coming soon. */
 /* Issue 264（用户 2026-10-30 准奏）：成品集合为空时的「准备中」预告卡。 */
@@ -211,12 +224,14 @@
   .yx-picks > .page-width { padding-inline: 16px; }
   .yx-picks__head { gap: 10px; margin-bottom: 12px; }
   /* Phones: title and view-all share the first row, the note runs full width below. */
-  .yx-picks__head:has(.yx-picks__titles) { flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 0; margin-bottom: 12px; }
+  .yx-picks__head:has(.yx-picks__titles) { flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 0; margin-bottom: 12px; }
   .yx-picks__titles { display: contents; }
   .yx-picks__head:has(.yx-picks__titles) .yx-picks__all { margin-bottom: 0; }
-  .yx-picks__titles .yx-picks__note { order: 3; flex-basis: 100%; margin: -6px 0 0; font-size: var(--yarn-fs-14); }
+  .yx-picks__titles .yx-picks__note { order: 3; flex-basis: 100%; margin: -4px 0 0; font-size: var(--yarn-fs-14); }
   .yx-picks__head h2 { font-size: var(--yarn-fs-24); }
-  .yx-picks__all { font-size: var(--yarn-fs-13); }
+  .yx-picks__all { gap: 6px; font-size: var(--yarn-fs-13); }
+  .yx-all-arrow { width: 22px; height: 22px; }
+  .yx-all-arrow svg { width: 11px; height: 11px; }
   .yx-picks__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .yx-picks__body--with-exit { grid-template-columns: 1fr; }
   .yx-picks--duo:not(:has(.yx-picks__exit)) .yx-product-card { flex-direction: column; }
