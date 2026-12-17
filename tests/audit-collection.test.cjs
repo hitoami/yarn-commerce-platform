@@ -617,7 +617,7 @@ test('COL-10: browse head, wave edge, kit checks, sort menu and facet engine are
   const filterCss = read('assets/yarn-filter-bar.css');
   assert.match(filterCss, /\.ycb-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
   assert.match(searchLiquid, /class="ycb-grid yd-search__grid"/);
-  assert.match(kitListLiquid, /class="ycb-grid yx-project-picks yk-list__grid"/);
+  assert.match(kitListLiquid, /class="ycb-grid yk-list__grid"/);
 });
 
 test('COL-11 runtime: /collections/all persists sort_by in URL and restores it on load and popstate', () => {

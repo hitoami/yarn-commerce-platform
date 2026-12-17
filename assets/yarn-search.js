@@ -33,18 +33,22 @@
 
   function stateFromSearch(search) {
     const params = new URLSearchParams(search || '');
+    const group = GROUPS.includes(params.get('group')) ? params.get('group') : '';
+    const dropYarnFacets = group === 'kit' || group === 'finished';
     const facets = emptyFacets();
-    for (const group of FACET_GROUPS) {
-      const raw = (params.get(`ycb_${group}`) || '').split(',');
-      facets[group] = [...new Set(raw.filter((value) => FACET_ALLOWED[group].includes(value)))];
+    if (!dropYarnFacets) {
+      for (const facetGroup of FACET_GROUPS) {
+        const raw = (params.get(`ycb_${facetGroup}`) || '').split(',');
+        facets[facetGroup] = [...new Set(raw.filter((value) => FACET_ALLOWED[facetGroup].includes(value)))];
+      }
     }
     const sort = params.get('sort_by') || '';
     return {
       q: String(params.get('q') || '').trim(),
-      group: GROUPS.includes(params.get('group')) ? params.get('group') : '',
+      group,
       browse: BROWSE_MODES.includes(params.get('browse')) ? params.get('browse') : '',
       facets,
-      beginner: params.get('ycb_beginner') === '1',
+      beginner: !dropYarnFacets && params.get('ycb_beginner') === '1',
       stock: params.get('filter.v.availability') === '1',
       price: priceParamFromSearch(params),
       sort: SORT_VALUES.includes(sort) ? sort : '',

@@ -249,6 +249,14 @@ test('2026-12-17: search hides yarn-only facet menus on kit/finished tabs and re
     for (const key of ['thick', 'color', 'fiber', 'works']) {
       assert.equal(menus.find((m) => m.dataset.yfbMenu === key).hidden, false, `${key} should show on yarn tab`);
     }
+
+    // Deep links to kit or finished tabs drop yarn-only facet params while keeping stock/price/sort
+    const finishedDeep = stateFromSearch('?group=finished&ycb_thick=fine&ycb_beginner=1&filter.v.availability=1&sort_by=price-ascending');
+    assert.equal(finishedDeep.group, 'finished');
+    assert.deepEqual(finishedDeep.facets, { thick: [], color: [], fiber: [], works: [] });
+    assert.equal(finishedDeep.beginner, false);
+    assert.equal(finishedDeep.stock, true);
+    assert.equal(finishedDeep.sort, 'price-ascending');
   } finally {
     global.document = origDoc;
   }

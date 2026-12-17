@@ -160,12 +160,7 @@
   .yd-search__group-head { margin-bottom: var(--yarn-space-5); }
   .yd-search__group-head h2 { font-size: var(--yarn-fs-24); }
   .yd-search__group-count { font-size: var(--yarn-fs-20); }
-<<<<<<< HEAD
   .yd-search__group-link { gap: var(--yarn-space-2); font-size: var(--yarn-fs-15); }
-  .yd-search__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px var(--yarn-space-5); }
-=======
-  .yd-search__group-link { font-size: var(--yarn-fs-14); }
->>>>>>> 6d3517c (refactor(browse): unify shared wave head, sort menu, kit checks, and facet engine (P0+P1))
   .yd-search__more { width: auto; margin-inline: auto; }
   .yd-search__kits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yarn-space-5); }
   .yd-search__kits .yd-search__item { border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); }
