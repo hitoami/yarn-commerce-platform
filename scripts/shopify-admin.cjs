@@ -45,7 +45,6 @@ const AUDITED_COLLECTIONS = [
   'sale',
   'frontpage',
   'yarn',
-  'knit-kits',
   'finished-goods',
 ];
 
