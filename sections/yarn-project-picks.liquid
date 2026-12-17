@@ -27,6 +27,8 @@
     {%- endfor -%}
   {%- endif -%}
 {%- endcapture -%}
+{%- assign pp_limit = section.settings.limit | default: 4 -%}
+{%- assign pp_limit_mobile = section.settings.limit_mobile | default: pp_limit -%}
 {%- capture pp_cards -%}
   {%- assign pp_shown = 0 -%}
   {%- assign pp_kits = section.settings.kits -%}
@@ -35,7 +37,7 @@
   {%- endif -%}
   {%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条。{%- endcomment -%}
   {%- for kit in pp_kits -%}
-    {%- if pp_shown >= section.settings.limit -%}{%- break -%}{%- endif -%}
+    {%- if pp_shown >= pp_limit -%}{%- break -%}{%- endif -%}
     {%- if kit.cover.value != blank -%}
       {%- assign pp_shown = pp_shown | plus: 1 -%}
       {%- render 'yarn-project-pick-card', kit: kit, show_steps: pp_guided -%}
@@ -45,6 +47,9 @@
 {%- if pp_cards contains 'yx-project-pick' -%}
 {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
 <section class="yx-picks{% if pp_guided %} yx-picks--guided{% endif %} yarn-shell-block color-{{ section.settings.color_scheme }}" aria-labelledby="ProjectPicks-{{ section.id }}">
+  {%- if pp_limit_mobile < pp_limit -%}
+    <style>@media (max-width: 749px) { #shopify-section-{{ section.id }} .yx-project-picks > :nth-child(n + {{ pp_limit_mobile | plus: 1 }}) { display: none; } }</style>
+  {%- endif -%}
   <div class="yx-picks__inner page-width">
     <div class="yx-picks__head">
       <div class="yx-picks__titles">
@@ -91,6 +96,7 @@
     {"type": "text", "id": "step_3_note_en", "label": "英文 · 第 3 步说明(可空)", "default": "Watch anytime right on the page"},
     { "type": "metaobject_list", "id": "kits", "metaobject_type": "knit_kit", "label": "手动指定材料包顺序（留空默认读全部材料包）", "limit": 8 },
     { "type": "range", "id": "limit", "min": 2, "max": 8, "step": 1, "default": 4, "label": "最多显示" },
+    { "type": "range", "id": "limit_mobile", "min": 2, "max": 8, "step": 1, "default": 4, "label": "手机最多显示", "info": "手机上只显示前几件；大于最多显示时按最多显示显示" },
     { "type": "url", "id": "all_link", "label": "查看全部链接(可空)" },
     { "type": "text", "id": "all_label", "label": "日文 · 右上角链接文字(留空用「すべて見る」)" },
     { "type": "text", "id": "all_label_zh", "label": "中文 · 右上角链接文字(留空用「查看全部」)" },

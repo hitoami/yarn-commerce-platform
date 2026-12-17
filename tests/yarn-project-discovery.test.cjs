@@ -202,10 +202,19 @@ test('home follows Claude Design 1a: hero without capsule tabs (2026-11-14), swi
     for (const key of ['entries_swipe', 'entries_view_all']) assert.ok(strings[key]?.trim(), `${locale}.${key}`);
     assert.match(strings.entries_total.other, /\{\{ count \}\}/);
   }
-  const finished = index.sections['picks-finished'].settings;
-  assert.equal(finished.products_to_show, 4);
-  assert.equal(finished.columns_desktop, 4);
-  assert.equal(finished.products_to_show_mobile, 2);
+  // 2026-12-16：首页毛线、编织包（材料包）与手工成品统一为桌面 8 张、手机 4 张。
+  for (const id of ['picks-featured', 'picks-beginner', 'picks-finished']) {
+    const st = index.sections[id].settings;
+    assert.equal(st.products_to_show, 8, `${id}.products_to_show`);
+    assert.equal(st.products_to_show_mobile, 4, `${id}.products_to_show_mobile`);
+    assert.equal(st.columns_desktop, 4, `${id}.columns_desktop`);
+  }
+  const kits = index.sections['project-picks'].settings;
+  assert.equal(kits.limit, 8);
+  assert.equal(kits.limit_mobile, 4);
+  const projectPicksLiquid = fs.readFileSync('sections/yarn-project-picks.liquid', 'utf8');
+  assert.match(projectPicksLiquid, /if pp_limit_mobile < pp_limit/);
+  assert.match(projectPicksLiquid, /\.yx-project-picks > :nth-child\(n \+ \{\{ pp_limit_mobile \| plus: 1 \}\}\) \{ display: none; \}/);
 });
 
 test('yarn entry circles and collection type chips share one filter (Issue #117, A+C approved 2026-10-02)', () => {

@@ -62,11 +62,11 @@ Issue #65 删除了无模板使用的 `yarn-purpose-grid` / `yarn-seasonal-featu
 | 品牌介绍 | `hitoami-story` | 居中的品牌标语与品牌故事，取自线上首页，三语在编辑器维护；两项都为空时不渲染。桌面小标题「关于品牌」另设三语设置 |
 | 限时折扣 | `yarn-picks`，显示方式「优惠」 | 读自动集合 `sale`（原价不为空）并二次校验 `compare_at_price > price`，按折扣比例从大到小；首页开启 `hide_sold_out_sale` 且关闭 `show_empty`，没有有货可买的折扣商品时整块自动隐藏 |
 | 本店精选毛线 | `yarn-picks`，显示方式「按集合顺序」 | 读隐藏手动集合 `home-featured`（`seo.hidden = 1`），按集合手动排序，桌面 8 款、手机 4 款；「查看全部」指向 `yarn` 集合 |
-| 新手推荐 | `yarn-picks`，显示方式「新手友好」 | 读隐藏手动集合 `beginner-picks`（`seo.hidden = 1`），卡片带「新手友好」徽章与正常规格行；「查看全部」打开目录的新手筛选 |
+| 新手推荐 | `yarn-picks`，显示方式「新手友好」 | 读隐藏手动集合 `beginner-picks`（`seo.hidden = 1`），桌面 8 款、手机 4 款，卡片带「新手友好」徽章与正常规格行；「查看全部」打开目录的新手筛选 |
 | 顾客评论 | `yarn-home-reviews` | 评论应用（计划 Judge.me）的应用区块放在这里；未添加应用区块且 `show_empty` 关闭时整块在店面自动隐藏（仅在主题编辑器提示），不放示意或编造的评价 |
-| 用我们的毛线可以织 | `yarn-project-picks` | 只展示通过 `yarn-kit-visible` 的真实材料包作品；首页合并新手三步指引（#180，用户 2026-10-17 批准 [Figma 方案 C](https://www.figma.com/design/xBdWJgV7u4hO50MpcLcfB2?node-id=3-3)）。副标题与三步标签为三语 Section setting，当前语言留空隐藏；照片角、毛线团数行、教程行对应显示 1 / 2 / 3，缺行不出编号。手机 220px 横滑卡、12px 间距、照片 220:250；编号复用 `cta-bg` / `action`。仍点卡进作品页选色购买；桌面按同日批准的 [1440 方案 C](https://www.figma.com/design/xBdWJgV7u4hO50MpcLcfB2?node-id=7-3)：1200px 内容轴，32px 衬线标题、16px 副标题与右侧「查看全部」底部对齐；胶囊含三语 `step_N_note` 短说明（可空），以 48px 静态 `decor-thread` 装饰虚线连接，手机隐藏说明和连线；四列作品、24px 间距、282:350 照片、12px 圆角、20px 卡片编号，无横滑 |
+| 用我们的毛线可以织 | `yarn-project-picks` | 只展示通过 `yarn-kit-visible` 的真实材料包作品，桌面 8 款、手机 4 款；首页合并新手三步指引（#180，用户 2026-10-17 批准 [Figma 方案 C](https://www.figma.com/design/xBdWJgV7u4hO50MpcLcfB2?node-id=3-3)）。副标题与三步标签为三语 Section setting，当前语言留空隐藏；照片角、毛线团数行、教程行对应显示 1 / 2 / 3，缺行不出编号。手机 220px 横滑卡、12px 间距、照片 220:250；编号复用 `cta-bg` / `action`。仍点卡进作品页选色购买；桌面按同日批准的 [1440 方案 C](https://www.figma.com/design/xBdWJgV7u4hO50MpcLcfB2?node-id=7-3)：1200px 内容轴，32px 衬线标题、16px 副标题与右侧「查看全部」底部对齐；胶囊含三语 `step_N_note` 短说明（可空），以 48px 静态 `decor-thread` 装饰虚线连接，手机隐藏说明和连线；四列作品、24px 间距、282:350 照片、12px 圆角、20px 卡片编号，无横滑 |
 | 新手友好编织包（停用） | `yarn-picks`，显示方式「按集合顺序」 | 已停用；保留在模板中按集合顺序展示 |
-| 店铺精选成品 | `yarn-picks` | `finished-goods` 集合，桌面 4 件 4 列；「手机最多显示」设为 2 |
+| 店铺精选成品 | `yarn-picks` | `finished-goods` 集合，桌面 8 件 4 列、手机 4 件 |
 | 帮助条 | `yarn-line-contact`（紧凑） | 标题 / 链接文字 / 桌面说明三语在区块设置维护；未配置 LINE 链接时链接到联系页 |
 | 按材质 / 粗细（停用） | `yarn-filter-switch` | 从毛线集合商品的 `yarn.material` / `yarn.weight` 收集实际取值；没有取值的维度不渲染。链接带 `filter.p.m.<字段>` 参数，需在 Search & Discovery 为同一字段开启筛选。取值 block 决定顺序、照片与三语参考针号，没上传照片时用第一件带该取值的商品主图 |
 
@@ -91,5 +91,5 @@ Issue #65 删除了无模板使用的 `yarn-purpose-grid` / `yarn-seasonal-featu
 ## 首页细节（2026-10-30 用户在御书房准奏）
 
 - **分区节奏（#265）**：挑毛线、本季主推、常见问题三块为 `bg-warm` 整宽底，品牌介绍、毛线、作品、成品为页面奶白；每块上下留白手机 48px、桌面 80px（加在 section 外层，内部不再各自留白）。各块标题统一为陶土小眉题（13px 粗体）+ 衬线标题（手机 24px / 桌面 32px）。眉题来自 Theme locales `yarn_project.eyebrow_*`（毛线目录 / 本季 / 作品 / 成品），品牌、挑毛线、常见问题沿用各自 section 设置里的眉题。
-- **毛线区（#263）**：手机只显示前 4 张（section 设置「手机最多显示」），下面一个「看全部 N 款毛线」胶囊链接；手机卡片与毛线目录同一套（照片铺满、不放「毛线」小标签、色数并进规格行）。
+- **首页商品区卡片数（#263，2026-12-16 统一）**：毛线（本店精选、新手推荐）、材料包、手工成品四个区块统一为桌面 8 张、手机 4 张；毛线卡片与毛线目录同一套（照片铺满、不放「毛线」小标签、色数并进规格行）。
 - **成品区（#264）**：集合为空时显示一张「准备中」预告卡（品牌织毛线小猫图 + 一句话 + 官方 LINE 链接），不再画灰色占位框；有商品后自动显示商品卡。
