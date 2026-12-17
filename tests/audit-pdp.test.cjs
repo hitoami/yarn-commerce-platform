@@ -663,12 +663,6 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
     /\.product-media-modal__dialog\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
   );
 
-  const seasonCss = read('assets/yarn-season-page.css');
-  assert.match(
-    seasonCss,
-    /\.yx-lightbox\[open\]\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/
-  );
-
   const cartCss = read('assets/yarn-cart.css');
   assert.match(
     cartCss,

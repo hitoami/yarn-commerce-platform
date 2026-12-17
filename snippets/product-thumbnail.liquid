@@ -85,6 +85,7 @@
     </span>
     {%- render 'loading-spinner' -%}
     <div class="product__media media media--transparent">
+      {%- assign media_alt = media.alt | default: product.title -%}
       {{
         media.preview_image
         | image_url: width: 1946
@@ -94,7 +95,8 @@
           decoding: img_decoding,
           fetchpriority: fetch_priority,
           sizes: sizes,
-          widths: '246, 493, 600, 650, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946'
+          widths: '246, 493, 600, 650, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946',
+          alt: media_alt
       }}
     </div>
     <button
@@ -129,6 +131,7 @@
           </span>
         {%- endif -%}
       </span>
+      {%- assign poster_alt = media.preview_image.alt | default: product.title -%}
       {{
         media.preview_image
         | image_url: width: 1946
@@ -136,7 +139,8 @@
           loading: lazy,
           decoding: 'async',
           sizes: sizes,
-          widths: '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946'
+          widths: '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946',
+          alt: poster_alt
       }}
     </button>
     <template>

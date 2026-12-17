@@ -129,7 +129,7 @@
       "inventory_low_stock": "Low stock",
       "inventory_low_stock_show_count": "Low stock: {{ quantity }} left",
       "inventory_out_of_stock": "Out of stock",
-      "inventory_out_of_stock_continue_selling": "In stock",
+      "inventory_out_of_stock_continue_selling": "Ships from overseas warehouse (7–10 business days)",
       "sku": "SKU",
       "on_sale": "Sale",
       "product_variants": "Product variants",

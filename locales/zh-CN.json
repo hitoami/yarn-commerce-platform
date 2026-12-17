@@ -182,7 +182,7 @@
       "inventory_low_stock": "低库存",
       "inventory_low_stock_show_count": "低库存：剩余 {{ quantity }}",
       "inventory_out_of_stock": "缺货",
-      "inventory_out_of_stock_continue_selling": "现货",
+      "inventory_out_of_stock_continue_selling": "海外仓发货・约 7–10 个工作日",
       "sku": "SKU",
       "volume_pricing": {
         "title": "批量定价",

@@ -40,8 +40,7 @@ test('homepage hero v5: unified W2 caramel-blanket studio hero with terracotta p
   const css = fs.readFileSync('assets/hitoami-hero.css', 'utf8');
   assert.match(section, /routes\.all_products_collection_url/);
   assert.match(section, /pages\['kits'\]\.url/);
-  assert.match(section, /pages\['season'\]\.url/);
-  for (const asset of ['hitoami-yarn-wide', 'hitoami-yarn-mobile', 'hitoami-kit-wide', 'hitoami-room-mobile', 'hitoami-season-wide', 'hitoami-season-mobile']) {
+  for (const asset of ['hitoami-yarn-wide', 'hitoami-yarn-mobile', 'hitoami-kit-wide', 'hitoami-room-mobile']) {
     assert.match(section, new RegExp(`'${asset}\\.webp'`));
     assert.ok(fs.existsSync(`assets/${asset}.webp`), asset);
     assert.ok(fs.existsSync(`assets/${asset}.webp.source.json`), `${asset} source record`);

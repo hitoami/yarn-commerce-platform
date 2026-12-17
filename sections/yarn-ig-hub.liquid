@@ -120,11 +120,6 @@
   endcapture
   assign kits_url = kits_url | strip
 
-  capture season_url
-    render 'yarn-local-url', url: '/pages/season?view=season'
-  endcapture
-  assign season_url = season_url | strip
-
   assign has_line = false
   if settings.yarn_line_url != blank
     assign has_line = true
@@ -176,7 +171,6 @@
     <div class="yig-hub__links">
       <a class="yig-btn-primary" href="{{ yarn_col_url }}">{{ 'yarn_ig.browse_all_yarn' | t }} →</a>
       <a class="yig-btn-outline" href="{{ kits_url }}">{{ 'yarn_ig.browse_kits' | t }}</a>
-      <a class="yig-btn-outline yig-hub__season-link" href="{{ season_url }}">{{ 'yarn_ig.browse_season' | t }}</a>
       {%- if has_line -%}
         <a class="yig-btn-social" href="{{ line_url | escape }}" target="_blank" rel="noopener noreferrer">
           <img class="yig-social-icon yig-social-icon--sm" src="{{ 'line-brand-icon.png' | asset_url }}" width="18" height="18" loading="lazy" alt="" aria-hidden="true">

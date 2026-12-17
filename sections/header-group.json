@@ -107,9 +107,6 @@
         "margin_bottom": 0,
         "padding_top": 16,
         "padding_bottom": 16,
-        "drawer_season_text": "この季節、編みたい色。",
-        "drawer_season_text_zh": "这一季，想织的颜色。",
-        "drawer_season_text_en": "This season, colours to knit.",
         "drawer_yarn_collection": "yarn",
         "drawer_all_illustration": "hitoami-cat-knitting.webp",
         "drawer_welcome_illustration": "hitoami-cat-basket.webp"

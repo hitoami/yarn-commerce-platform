@@ -122,12 +122,6 @@ module.exports = {
     { key: 'fixture-kit-without-video', fixture: 'kit-without-video', requiredContent: [
       { selector: '.yk-pdp-contents', minimum: 1, label: '隔离样例：纯图解材料包（无视频）' },
     ] },
-    // 本季主推专题页：后台页面已建（handle season）；page.season 上线正式主题、后台改选该模板前，用 ?view 预览。
-    { key: 'season', path: '/pages/season?view=season', requiredContent: [
-      { selector: '.yx-season-page__art img', minimum: 1, label: '本季专题封面' },
-      { selector: '.yx-season-page__yarn', minimum: 7, label: '本季专题 7 款毛线' },
-      { selector: '.yx-season-page__toc-thumb img', minimum: 7, label: '本季专题目录小图' },
-    ] },
     { key: 'cart-drawer', path: '/products/mvp-yarn-18', openCart: true, flows: [
       { key: 'choose-options', label: '凑单选择规格与原规格加购', steps: [
         { run: require('./proof-cart.cjs').cartChoice }, { noOverflow: true }, { shot: true },
@@ -165,7 +159,7 @@ module.exports = {
     '.cart-item__name', '.cart-item__details', '.cart-notification-product',
     '.ycb-head__title', '.ycb-head__intro', '.ycb-circle__name',
     '.header__menu-item', '.menu-drawer__menu-item', '.list-menu__item', '.footer-block__details-content',
-    '.predictive-search', '.yx-project-pick__title', '.yx-project-pick__yarn', '.yig-card__meta-name', '.yx-season-page__toc', '.yx-season-page__name', '.yx-season-page__facts', '.yx-season-page__note', '.yarn-favorite', '[data-proof-content]',
+    '.predictive-search', '.yx-project-pick__title', '.yx-project-pick__yarn', '.yig-card__meta-name', '.yarn-favorite', '[data-proof-content]',
   ],
 
   // 有意显示多种语言或品牌名的区域：语言切换器、支付方式图标、IG 账号名与首页品牌英文标语。

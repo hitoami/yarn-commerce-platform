@@ -2,35 +2,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-test('page.season.json has no archived product handles and all 7 entries are valid unique handles', () => {
-  const archivedHandles = ['mvp-yarn-26', 'mvp-yarn-24', 'mvp-yarn-05', 'mvp-yarn-04'];
-  const template = JSON.parse(fs.readFileSync('templates/page.season.json', 'utf8'));
-  const main = template.sections.main;
-  assert.ok(Array.isArray(main.block_order) && main.block_order.length === 7, 'season page lists 7 yarns');
-
-  const handles = [];
-  for (const blockId of main.block_order) {
-    const block = main.blocks[blockId];
-    assert.ok(block, `block ${blockId} exists`);
-    const handle = block.settings.product;
-    assert.ok(typeof handle === 'string' && handle.trim().length > 0, `${blockId} has non-empty product handle`);
-    assert.ok(!archivedHandles.includes(handle), `${blockId} must not reference archived handle ${handle}`);
-    handles.push(handle);
-    for (const asset of block.settings.assets.split(',')) {
-      assert.ok(fs.existsSync(`assets/${asset.trim()}`), `${blockId} asset ${asset} exists`);
-    }
-  }
-  assert.equal(new Set(handles).size, handles.length, 'season page product handles are unique');
-});
-
-test('yarn-season-page.liquid guards blank and incomplete product drops in every loop', () => {
-  const season = fs.readFileSync('sections/yarn-season-page.liquid', 'utf8');
-  const guardPattern =
-    /block\.type != 'note' or block\.settings\.product == blank or block\.settings\.product\.id == blank or block\.settings\.product\.handle == blank or block\.settings\.product\.url == blank or block\.settings\.product\.title == blank/g;
-  const matches = season.match(guardPattern) || [];
-  assert.equal(matches.length, 4, 'count, mosaic, toc, and list loops all guard blank/unavailable products');
-});
-
 test('header.liquid and yarn-cart-addons.liquid lift the 50-product hard cap without shortcut comments', () => {
   const header = fs.readFileSync('sections/header.liquid', 'utf8');
   const addons = fs.readFileSync('snippets/yarn-cart-addons.liquid', 'utf8');
