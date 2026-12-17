@@ -12,65 +12,20 @@
   assign raw_items = meta_items
 
   assign valid_count = 0
-  if raw_items != blank
-    for item in raw_items
-      assign c_img = item.cover.value
-      if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
-        assign c_img = item.video.value.preview_image
-      endif
-      if c_img != blank
-        assign valid_count = valid_count | plus: 1
-      endif
-    endfor
-  endif
-
-  if valid_count == 0 and section.blocks.size > 0
-    assign source_type = 'block'
-    assign raw_items = section.blocks
-    for block in raw_items
-      if block.type != 'post'
-        continue
-      endif
-      assign c_img = block.settings.cover
-      if c_img == blank and block.settings.video != blank and block.settings.video.preview_image != blank
-        assign c_img = block.settings.video.preview_image
-      endif
-      if c_img != blank
-        assign valid_count = valid_count | plus: 1
-      endif
-    endfor
-  endif
-
   assign featured_index = -1
   assign featured_thumb = blank
   assign featured_title = ''
   assign featured_sub = ''
   assign first_prod_index = -1
   assign first_valid_index = -1
-
-  if valid_count > 0
-    assign scan_idx = 0
-    for item in raw_items
-      if scan_idx >= ig_limit
-        break
-      endif
-      if source_type == 'block'
-        if item.type != 'post'
-          continue
-        endif
-        assign c_img = item.settings.cover
-        if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
-          assign c_img = item.settings.video.preview_image
-        endif
-        if c_img == blank
-          continue
-        endif
-        assign prod_item = item.settings.product
-        assign has_prod = false
-        if prod_item != blank and prod_item.id != blank and prod_item.url != blank and prod_item.title != blank
-          assign has_prod = true
-        endif
-      else
+  assign fallback_thumb = blank
+  assign fallback_title = ''
+-%}
+{%- capture grid_cards_html -%}
+  {%- if raw_items != blank -%}
+    {%- for item in raw_items -%}
+      {%- if valid_count >= ig_limit -%}{%- break -%}{%- endif -%}
+      {%- liquid
         assign c_img = item.cover.value
         if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
           assign c_img = item.video.value.preview_image
@@ -78,38 +33,39 @@
         if c_img == blank
           continue
         endif
-        assign has_prod = false
-        if item.products.value != blank
+        if first_valid_index == -1
+          assign first_valid_index = valid_count
+          assign fallback_thumb = c_img
+          assign fallback_title = item.caption.value
+        endif
+        if first_prod_index == -1 and item.products.value != blank
+          assign first_pr = blank
           for pr in item.products.value
             if pr != blank and pr.id != blank and pr.url != blank and pr.title != blank
-              assign has_prod = true
+              assign first_pr = pr
               break
             endif
           endfor
+          if first_pr != blank
+            assign first_prod_index = valid_count
+            assign featured_thumb = c_img
+            assign featured_title = item.caption.value
+            assign pr_clean = first_pr.title | strip
+            assign pr_price = first_pr.price | money | strip_html
+            assign featured_sub = pr_clean | append: ' · ' | append: pr_price | escape
+          endif
         endif
-      endif
-
-      if first_valid_index == -1
-        assign first_valid_index = scan_idx
-      endif
-      if has_prod and first_prod_index == -1
-        assign first_prod_index = scan_idx
-      endif
-      assign scan_idx = scan_idx | plus: 1
-    endfor
-
-    if first_prod_index != -1
-      assign featured_index = first_prod_index
-    else
-      assign featured_index = first_valid_index
-    endif
-
-    assign pick_idx = 0
-    for item in raw_items
-      if pick_idx >= ig_limit
-        break
-      endif
-      if source_type == 'block'
+      -%}
+      {%- render 'yarn-ig-card', item: item, source_type: 'metaobject', index: valid_count, variant: 'grid' -%}
+      {%- assign valid_count = valid_count | plus: 1 -%}
+    {%- endfor -%}
+  {%- endif -%}
+  {%- if valid_count == 0 and section.blocks.size > 0 -%}
+    {%- assign source_type = 'block' -%}
+    {%- assign raw_items = section.blocks -%}
+    {%- for item in raw_items -%}
+      {%- if valid_count >= ig_limit -%}{%- break -%}{%- endif -%}
+      {%- liquid
         if item.type != 'post'
           continue
         endif
@@ -120,50 +76,36 @@
         if c_img == blank
           continue
         endif
-        if pick_idx == featured_index
-          assign featured_thumb = c_img
-          assign featured_title = item.settings.caption
-          if item.settings.product != blank and item.settings.product.title != blank
-            assign featured_sub = item.settings.product.title | strip
-            assign featured_price = item.settings.product.price | money | strip_html
-            assign featured_sub = featured_sub | append: ' · ' | append: featured_price | escape
-          else
-            assign featured_sub = 'yarn_ig.open_post' | t
-          endif
-          break
+        if first_valid_index == -1
+          assign first_valid_index = valid_count
+          assign fallback_thumb = c_img
+          assign fallback_title = item.settings.caption
         endif
-      else
-        assign c_img = item.cover.value
-        if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
-          assign c_img = item.video.value.preview_image
-        endif
-        if c_img == blank
-          continue
-        endif
-        if pick_idx == featured_index
-          assign featured_thumb = c_img
-          assign featured_title = item.caption.value
-          assign first_pr = blank
-          if item.products.value != blank
-            for pr in item.products.value
-              if pr != blank and pr.id != blank and pr.url != blank and pr.title != blank
-                assign first_pr = pr
-                break
-              endif
-            endfor
-          endif
-          if first_pr != blank
-            assign pr_clean = first_pr.title | strip
-            assign pr_price = first_pr.price | money | strip_html
+        if first_prod_index == -1
+          assign prod_item = item.settings.product
+          if prod_item != blank and prod_item.id != blank and prod_item.url != blank and prod_item.title != blank
+            assign first_prod_index = valid_count
+            assign featured_thumb = c_img
+            assign featured_title = item.settings.caption
+            assign pr_clean = prod_item.title | strip
+            assign pr_price = prod_item.price | money | strip_html
             assign featured_sub = pr_clean | append: ' · ' | append: pr_price | escape
-          else
-            assign featured_sub = 'yarn_ig.open_post' | t
           endif
-          break
         endif
-      endif
-      assign pick_idx = pick_idx | plus: 1
-    endfor
+      -%}
+      {%- render 'yarn-ig-card', item: item, source_type: 'block', index: valid_count, variant: 'grid' -%}
+      {%- assign valid_count = valid_count | plus: 1 -%}
+    {%- endfor -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- liquid
+  if first_prod_index != -1
+    assign featured_index = first_prod_index
+  elsif first_valid_index != -1
+    assign featured_index = first_valid_index
+    assign featured_thumb = fallback_thumb
+    assign featured_title = fallback_title
+    assign featured_sub = 'yarn_ig.open_post' | t
   endif
 
   assign raw_yarn_col_url = collections['yarn'].url | default: '/collections/yarn'
@@ -225,31 +167,7 @@
 
     {%- if valid_count > 0 -%}
       <div class="yig-hub__grid">
-        {%- assign grid_index = 0 -%}
-        {%- for item in raw_items -%}
-          {%- if grid_index >= ig_limit -%}{%- break -%}{%- endif -%}
-          {%- liquid
-            if source_type == 'block'
-              if item.type != 'post'
-                continue
-              endif
-              assign c_img = item.settings.cover
-              if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
-                assign c_img = item.settings.video.preview_image
-              endif
-            else
-              assign c_img = item.cover.value
-              if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
-                assign c_img = item.video.value.preview_image
-              endif
-            endif
-            if c_img == blank
-              continue
-            endif
-          -%}
-          {%- render 'yarn-ig-card', item: item, source_type: source_type, index: grid_index, variant: 'grid' -%}
-          {%- assign grid_index = grid_index | plus: 1 -%}
-        {%- endfor -%}
+        {{ grid_cards_html }}
       </div>
     {%- else -%}
       <p class="yig-empty-note">{{ 'yarn_ig.empty_note' | t }}</p>

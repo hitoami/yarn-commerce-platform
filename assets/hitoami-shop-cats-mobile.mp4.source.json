@@ -1,0 +1,7 @@
+{
+  "kind": "derived-mobile-video",
+  "date": "2026-12-16",
+  "source": "Derived from same-repo asset assets/hitoami-shop-cats.mp4 (1280×720 60fps, 2,199.9 KB)",
+  "processing": "ffmpeg -an -vf scale=720:406 -r 30 -c:v libx264 -pix_fmt yuv420p -crf 27 -preset slow -movflags +faststart; 865.2 KB (-60.7%)",
+  "scope": "首页品牌介绍手机端视频（max-width: 749px，静音自动循环，saveData / reduced-motion 按需播放）"
+}

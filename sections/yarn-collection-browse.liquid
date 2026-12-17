@@ -300,7 +300,7 @@
             {%- assign cb_item_image = product.metafields.yarn.card_image.value | default: product.featured_image -%}
             {%- assign cb_item_beginner = false -%}
             {%- if cb_beginner_handles contains product.handle -%}{%- assign cb_item_beginner = true -%}{%- endif -%}
-            <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-facets="{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
+            <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-facets="{%- if current_page == 1 and cb_handmade == false -%}{{ cb_token_rows[forloop.index0] }}{%- else -%}{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}{%- endif -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
               {%- assign cb_eager = false -%}
               {%- assign cb_priority = false -%}
               {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}

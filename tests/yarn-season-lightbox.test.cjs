@@ -44,3 +44,24 @@ test('viewer copy exists in every storefront locale (#181)', () => {
     assert.match(strings.season_photo_open, /\{\{ index \}\}[\s\S]*\{\{ total \}\}|\{\{ total \}\}[\s\S]*\{\{ index \}\}/);
   }
 });
+
+test('season page uses responsive WebP cover, lazy async TOC thumbs, async gallery decoding, and source metadata', () => {
+  const tpl = JSON.parse(fs.readFileSync('templates/page.season.json', 'utf8')).sections.main;
+  assert.equal(tpl.settings.cover_asset, 'season-2026aw-cover.webp');
+  for (const coverVariant of ['season-2026aw-cover-600.webp', 'season-2026aw-cover-900.webp', 'season-2026aw-cover.webp']) {
+    assert.ok(fs.existsSync(`assets/${coverVariant}`), `${coverVariant} exists`);
+    assert.ok(fs.existsSync(`assets/${coverVariant}.source.json`), `${coverVariant}.source.json exists`);
+  }
+  for (const id of tpl.block_order) {
+    for (const asset of tpl.blocks[id].settings.assets.split(',')) {
+      const name = asset.trim();
+      assert.ok(name.endsWith('.webp'), `${id} uses WebP asset: ${name}`);
+      assert.ok(fs.existsSync(`assets/${name}`), `${name} exists`);
+      assert.ok(fs.existsSync(`assets/${name}.source.json`), `${name}.source.json exists`);
+    }
+  }
+  assert.match(section, /season-2026aw-cover-600\.webp['"]\s*\|\s*asset_url\s*\}\}\s*600w,\s*\{\{\s*'season-2026aw-cover-900\.webp['"]\s*\|\s*asset_url\s*\}\}\s*900w,\s*\{\{\s*'season-2026aw-cover\.webp['"]\s*\|\s*asset_url\s*\}\}\s*1200w/);
+  assert.match(section, /sizes="\(min-width: 750px\) 55vw, 100vw"/);
+  assert.match(section, /yx-season-page__toc-thumb[\s\S]*loading:\s*'lazy',\s*decoding:\s*'async'/);
+  assert.match(section, /sp_assets\[sp_slot_at\]\s*\|\s*asset_url\s*\}\}"\s+width="640"\s+height="853"\s+loading="lazy"\s+decoding="async"/);
+});

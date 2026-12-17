@@ -1,3 +1,5 @@
+const ADDR_PASTE_STORAGE_KEY = 'yarn_jp_addr_paste_v2';
+
 class CartDrawer extends HTMLElement {
   constructor() {
     super();
@@ -5,11 +7,54 @@ class CartDrawer extends HTMLElement {
     this.addEventListener('keyup', (evt) => evt.code === 'Escape' && this.close());
     this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
     this.setHeaderCartIconAccessibility();
+    this.scheduleAddressPastePreload();
     window.addEventListener('pageshow', (event) => {
       if (!event.persisted) return;
       if (this.classList.contains('active')) this.close();
       this.refreshOnBfcache();
     });
+  }
+
+  ensureAddressPasteLoaded() {
+    if (window.yarnAddressPaste) {
+      window.yarnAddressPaste.init?.();
+      return;
+    }
+    const src = this.dataset?.addressPasteSrc;
+    if (!src || window.__yarnAddressPasteLoading) return;
+    if (document.querySelector('script[data-yarn-address-paste-script], script[src*="yarn-address-paste.js"]')) {
+      return;
+    }
+    window.__yarnAddressPasteLoading = true;
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.dataset.yarnAddressPasteScript = '1';
+    script.addEventListener(
+      'error',
+      () => {
+        window.__yarnAddressPasteLoading = false;
+        script.remove();
+      },
+      { once: true }
+    );
+    document.head.appendChild(script);
+  }
+
+  scheduleAddressPastePreload() {
+    let hasStored = false;
+    try {
+      hasStored = Boolean(window.sessionStorage?.getItem(ADDR_PASTE_STORAGE_KEY));
+    } catch {
+      hasStored = false;
+    }
+    if (!hasStored) return;
+    const load = () => this.ensureAddressPasteLoaded();
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(load, { timeout: 2000 });
+    } else {
+      setTimeout(load, 200);
+    }
   }
 
   refreshOnBfcache() {
@@ -35,6 +80,7 @@ class CartDrawer extends HTMLElement {
           this.classList.toggle('is-empty', isEmpty);
           this.querySelector('.drawer__inner')?.classList.toggle('is-empty', isEmpty);
           this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
+          if (!isEmpty) this.scheduleAddressPastePreload();
         }
       })
       .catch(() => {});
@@ -74,6 +120,7 @@ class CartDrawer extends HTMLElement {
       if (!this.contains(document.activeElement)) this.trapDrawerFocus();
       return;
     }
+    if (!this.classList.contains('is-empty')) this.ensureAddressPasteLoaded();
     if (triggeredBy) this.setActiveElement(triggeredBy);
     const cartDrawerNote = this.querySelector('[id^="Details-"] summary');
     if (cartDrawerNote && !cartDrawerNote.hasAttribute('role')) this.setSummaryAccessibility(cartDrawerNote);
@@ -166,6 +213,7 @@ class CartDrawer extends HTMLElement {
     const snap = window.YarnCartUI?.snapshot(this);
     this.classList.remove('is-empty');
     this.querySelector('.drawer__inner')?.classList.remove('is-empty');
+    this.ensureAddressPasteLoaded();
     this.productId = parsedState.id;
     this.getSectionsToRender().forEach((section) => {
       const sectionElement = section.selector

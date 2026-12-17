@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { applyBand, activeBand, matchesPrice, matchesItem, readState, writeState, matches, countOptions, isFiltered, readEntry } = require('../assets/yarn-collection-browse.js');
+const { applyBand, activeBand, matchesPrice, matchesItem, readState, writeState, matches, countOptions, isFiltered, readEntry, needsImmediateRest } = require('../assets/yarn-collection-browse.js');
 
 const params = (value) => new URLSearchParams(value);
 const bands = ['filter.v.price.lte=499', 'filter.v.price.gte=500&filter.v.price.lte=1499', 'filter.v.price.gte=1500'];
@@ -126,7 +126,7 @@ test('beginner option reads beginner-picks collection; all circles and filter op
 test('2026-12-09: list cards carry 4-group yarn-facets tokens (direct fiber/thickness presets) and 5-pill filter bar', () => {
   const section = fs.readFileSync('sections/yarn-collection-browse.liquid', 'utf8');
   const menus = fs.readFileSync('snippets/yarn-filter-menus.liquid', 'utf8');
-  assert.match(section, /data-ycb-facets="\{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%\}"/);
+  assert.match(section, /data-ycb-facets="\{%- if current_page == 1 and cb_handmade == false -%\}\{\{ cb_token_rows\[forloop\.index0\] \}\}\{%- else -%\}\{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%\}\{%- endif -%\}"/);
   assert.doesNotMatch(menus, /'small,mid,big'|feature_grams/);
   assert.match(section, /data-ycb-facet="\{\{ cb_facet_pair\[0\] \}\}:\{\{ cb_facet_value \}\}"/);
   assert.match(menus, /'yarn_collection\.price_and_stock' \| t/);
@@ -210,4 +210,19 @@ test('collection browse avoids hardcoded Chinese fallback and top wave gap, and 
   assert.doesNotMatch(css, /@media\s*\(min-width:\s*750px\)\s*\{[^}]*\.ycb\s*\{\s*padding-top:/);
   const card = fs.readFileSync('snippets/yarn-pick-card.liquid', 'utf8');
   assert.doesNotMatch(card, /unless card_has_was[\s\S]*yarn-card-color-count/);
+});
+
+test('collection browse defers multi-page loadRest until idle unless URL carries filter/sort params', () => {
+  assert.equal(needsImmediateRest(params('')), false);
+  assert.equal(needsImmediateRest(params('utm_source=ig')), false);
+  assert.equal(needsImmediateRest(params('ycb_color=variegated')), true);
+  assert.equal(needsImmediateRest(params('ycb_beginner=1')), true);
+  assert.equal(needsImmediateRest(params('filter.v.availability=1')), true);
+  assert.equal(needsImmediateRest(params('filter.v.price.lte=499')), true);
+  assert.equal(needsImmediateRest(params('sort_by=price-ascending')), true);
+
+  const js = fs.readFileSync('assets/yarn-collection-browse.js', 'utf8');
+  assert.match(js, /requestIdleCallback\(/);
+  assert.match(js, /timeout:\s*2500/);
+  assert.match(js, /if \(menu\.open && !restLoaded\) triggerRestLoad\(\)/);
 });

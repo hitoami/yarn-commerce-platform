@@ -464,7 +464,7 @@
             <div class="yk-video__frame" data-kit-video-frame>
               <button type="button" class="yk-video__poster" data-kit-video-play aria-label="{{ 'yarn_project.kit_video_play' | t }}：{{ kit_title | escape }}">
                 {%- if kit_cover != blank -%}
-                  {{ kit_cover | image_url: width: 960 | image_tag: widths: '480, 720, 960', sizes: '(min-width: 990px) 960px, 100vw', loading: 'lazy', decoding: 'async', alt: kit_title }}
+                  {{ kit_cover | image_url: width: 1946 | image_tag: widths: '246, 493, 600, 713, 823, 990, 1100, 1206, 1346, 1426, 1646, 1946', sizes: '(min-width: 990px) 960px, (min-width: 750px) calc(100vw - 64px), (min-resolution: 2.5dppx) calc((100vw - 32px) * 0.7), calc(100vw - 32px)', loading: 'lazy', decoding: 'async', alt: kit_title }}
                 {%- endif -%}
                 <span class="yk-video__play" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="currentColor" focusable="false"><path d="M8 5.14v14l11-7-11-7z"/></svg>

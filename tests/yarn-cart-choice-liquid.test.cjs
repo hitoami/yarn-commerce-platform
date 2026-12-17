@@ -1,5 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { Liquid } = require('liquidjs');
 
@@ -130,4 +131,7 @@ test('addons fallback sorts cheapest available uncarted yarns (max 3), covers cu
   });
   assert.match(strictHtml, /Cheapest Yarn/);
   assert.doesNotMatch(strictHtml, /Second Yarn|Third Yarn|Fourth Yarn/);
+
+  const addonsLiquid = fs.readFileSync('snippets/yarn-cart-addons.liquid', 'utf8');
+  assert.match(addonsLiquid, /if part == 'spare'[\s\S]*for item in cart\.items[\s\S]*elsif part == 'addons'[\s\S]*assign cart_ids = cart\.items \| map: 'product_id'/);
 });

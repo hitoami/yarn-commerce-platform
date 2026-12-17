@@ -1,5 +1,22 @@
-{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
-{{ 'section-related-products.css' | asset_url | stylesheet_tag }}
+{%- capture related_product_kind -%}{%- render 'yarn-product-kind', product: product -%}{%- endcapture -%}
+{%- liquid
+  assign related_product_kind = related_product_kind | strip
+  assign related_main_loaded_cards = false
+  if related_product_kind == 'yarn' or related_product_kind == 'finished'
+    assign related_main_loaded_cards = true
+  else
+    assign related_product_collections = product.collections | map: 'handle'
+    if related_product_collections contains 'yarn'
+      assign related_main_loaded_cards = true
+    endif
+  endif
+-%}
+{%- unless related_main_loaded_cards -%}
+  <link rel="stylesheet" href="{{ 'yarn-cards.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}</noscript>
+{%- endunless -%}
+<link rel="stylesheet" href="{{ 'section-related-products.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'section-related-products.css' | asset_url | stylesheet_tag }}</noscript>
 
 {%- style -%}
   .section-{{ section.id }}-padding {

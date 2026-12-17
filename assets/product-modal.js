@@ -310,27 +310,11 @@ if (!customElements.get('product-modal')) {
         });
       }
 
-      onMediaUpdated(featuredMediaId) {
+      onMediaUpdated() {
         this._visibleMediaCache = null;
         this.lastThumbSignature = '';
-        if (this.hasAttribute('open')) {
-          this.showActiveMedia();
-          return;
-        }
-        const safeId =
-          featuredMediaId !== undefined && featuredMediaId !== null
-            ? typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-              ? CSS.escape(String(featuredMediaId))
-              : String(featuredMediaId).replace(/"/g, '\\"')
-            : '';
-        const target = safeId
-          ? this.content?.querySelector(`[data-media-id="${safeId}"]`)
-          : this.content?.querySelector('[data-media-id]');
-        const img = target?.tagName === 'IMG' ? target : target?.querySelector('.deferred-media__poster img, img');
-        if (img) {
-          img.loading = 'eager';
-          img.fetchPriority = 'high';
-        }
+        if (!this.hasAttribute('open')) return;
+        this.showActiveMedia();
       }
 
       buildThumbnails(items) {

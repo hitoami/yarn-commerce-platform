@@ -7,7 +7,7 @@
           "type": "note",
           "settings": {
             "product": "mvp-yarn-03",
-            "assets": "season-2026aw-01-a.jpg,season-2026aw-01-b.jpg,season-2026aw-01-c.jpg",
+            "assets": "season-2026aw-01-a.webp,season-2026aw-01-b.webp,season-2026aw-01-c.webp",
             "lead": "ひと目ずつ、小さなループが描く立体感。",
             "lead_zh": "一针一针，细小圈圈织出的立体质感。",
             "lead_en": "Stitch by stitch, tiny loops build rich texture.",
@@ -20,7 +20,7 @@
           "type": "note",
           "settings": {
             "product": "yarn-tyndall",
-            "assets": "season-2026aw-02-a.jpg,season-2026aw-02-b.jpg,season-2026aw-02-c.jpg",
+            "assets": "season-2026aw-02-a.webp,season-2026aw-02-b.webp,season-2026aw-02-c.webp",
             "lead": "ひと玉の中に、夕暮れから星空まで。",
             "lead_zh": "一团线里，从黄昏到星空。",
             "lead_en": "From dusk to a starry sky, in a single ball.",
@@ -33,7 +33,7 @@
           "type": "note",
           "settings": {
             "product": "mvp-yarn-18",
-            "assets": "season-2026aw-03-a.jpg,season-2026aw-03-b.jpg,season-2026aw-03-c.jpg",
+            "assets": "season-2026aw-03-a.webp,season-2026aw-03-b.webp,season-2026aw-03-c.webp",
             "lead": "落ち葉を踏みしめた、あの色。",
             "lead_zh": "踩过落叶，那正是这个颜色。",
             "lead_en": "The colour of fallen leaves underfoot.",
@@ -46,7 +46,7 @@
           "type": "note",
           "settings": {
             "product": "mvp-yarn-16",
-            "assets": "season-2026aw-04-a.jpg,season-2026aw-04-b.jpg,season-2026aw-04-c.jpg",
+            "assets": "season-2026aw-04-a.webp,season-2026aw-04-b.webp,season-2026aw-04-c.webp",
             "lead": "毎日そばに置きたい、やわらかな色。",
             "lead_zh": "每天都想放在身边的柔和颜色。",
             "lead_en": "Soft colours to keep close every day.",
@@ -59,7 +59,7 @@
           "type": "note",
           "settings": {
             "product": "mvp-yarn-11",
-            "assets": "season-2026aw-05-a.jpg,season-2026aw-05-b.jpg,season-2026aw-05-c.jpg",
+            "assets": "season-2026aw-05-a.webp,season-2026aw-05-b.webp,season-2026aw-05-c.webp",
             "lead": "ふわりと巻けば、冬のやさしさ。",
             "lead_zh": "轻轻一裹，就是冬天的温柔。",
             "lead_en": "Wrap it around you: winter, softened.",
@@ -72,7 +72,7 @@
           "type": "note",
           "settings": {
             "product": "mvp-yarn-20",
-            "assets": "season-2026aw-06-a.jpg,season-2026aw-06-b.jpg,season-2026aw-06-c.jpg",
+            "assets": "season-2026aw-06-a.webp,season-2026aw-06-b.webp,season-2026aw-06-c.webp",
             "lead": "空気をふくんだ色合いが、ふんわり重なる。",
             "lead_zh": "蓬松轻盈的色彩，柔和叠染开来。",
             "lead_en": "Airy, lofty colours that bloom softly together.",
@@ -85,7 +85,7 @@
           "type": "note",
           "settings": {
             "product": "yarn-selection-20261023-08",
-            "assets": "season-2026aw-07-a.jpg,season-2026aw-07-b.jpg,season-2026aw-07-c.jpg",
+            "assets": "season-2026aw-07-a.webp,season-2026aw-07-b.webp,season-2026aw-07-c.webp",
             "lead": "出かけたくなる、元気いっぱいの色。",
             "lead_zh": "带着出门的心情，活力满满的颜色。",
             "lead_en": "Cheerful colours that make you want to head out.",
@@ -106,7 +106,7 @@
       ],
       "settings": {
         "products_to_show": 7,
-        "cover_asset": "season-2026aw-cover.jpg",
+        "cover_asset": "season-2026aw-cover.webp",
         "source_image": false,
         "eyebrow": "2026 秋冬 · 今季の特集",
         "eyebrow_zh": "2026 秋冬 · 本季特辑",

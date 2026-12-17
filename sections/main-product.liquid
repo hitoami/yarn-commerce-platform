@@ -38,7 +38,7 @@
   {% endif %}
 >
   {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
-  {%- if product_kind == 'finished' -%}
+  {%- if yarn_pdp or product_kind == 'finished' -%}
     {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
   {%- endif -%}
   {%- if has_accordion_block -%}
@@ -82,7 +82,6 @@
   {{ 'yarn-product-context.css' | asset_url | stylesheet_tag }}
   {{ 'yarn-pdp-gallery.css' | asset_url | stylesheet_tag }}
   {%- if yarn_pdp -%}
-    {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
     {{ 'yarn-pdp.css' | asset_url | stylesheet_tag }}
     <script src="{{ 'yarn-pdp.js' | asset_url }}" defer="defer"></script>
   {%- endif -%}

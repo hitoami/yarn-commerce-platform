@@ -111,14 +111,30 @@
                       alt: entry_title
                   }}
                 {%- elsif block.settings.fallback_asset != blank -%}
-                  <img
-                    src="{{ block.settings.fallback_asset | asset_url }}"
-                    alt="{{ entry_title | escape }}"
-                    width="900"
-                    height="600"
-                    loading="eager"
-                    style="object-position: center 75%;"
-                  >
+                  {%- assign fallback_asset_name = block.settings.fallback_asset | strip -%}
+                  {%- if fallback_asset_name == 'hitoami-finished-mobile.webp' -%}
+                    <img
+                      src="{{ 'hitoami-finished-mobile.webp' | asset_url }}"
+                      srcset="{{ 'hitoami-finished-mobile-450.webp' | asset_url }} 450w, {{ 'hitoami-finished-mobile.webp' | asset_url }} 900w"
+                      sizes="(min-width: 1200px) 410px, (min-width: 750px) 32vw, 94vw"
+                      alt="{{ entry_title | escape }}"
+                      width="900"
+                      height="600"
+                      loading="eager"
+                      decoding="async"
+                      style="object-position: center 75%;"
+                    >
+                  {%- else -%}
+                    <img
+                      src="{{ fallback_asset_name | asset_url }}"
+                      alt="{{ entry_title | escape }}"
+                      width="900"
+                      height="600"
+                      loading="eager"
+                      decoding="async"
+                      style="object-position: center 75%;"
+                    >
+                  {%- endif -%}
                 {%- endif -%}
                 {%- if badge_text != blank -%}
                   <span class="ydir__cat-badge{% if badge_tint %} ydir__cat-badge--tint{% endif %}">{{ badge_text }}</span>

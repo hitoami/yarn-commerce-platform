@@ -42,7 +42,21 @@
       {%- if section.settings.image != blank -%}
         {{ section.settings.image | image_url: width: 2000 | image_tag: widths: '600, 900, 1200, 1600, 2000', sizes: '(min-width: 750px) 55vw, 100vw', loading: 'eager', fetchpriority: 'high', alt: '' }}
       {%- elsif section.settings.cover_asset != blank -%}
-        <img src="{{ section.settings.cover_asset | strip | asset_url }}" width="1200" height="896" loading="eager" fetchpriority="high" alt="">
+        {%- assign sp_cover_asset = section.settings.cover_asset | strip -%}
+        {%- if sp_cover_asset == 'season-2026aw-cover.webp' -%}
+          <img
+            src="{{ 'season-2026aw-cover.webp' | asset_url }}"
+            srcset="{{ 'season-2026aw-cover-600.webp' | asset_url }} 600w, {{ 'season-2026aw-cover-900.webp' | asset_url }} 900w, {{ 'season-2026aw-cover.webp' | asset_url }} 1200w"
+            sizes="(min-width: 750px) 55vw, 100vw"
+            width="1200"
+            height="896"
+            loading="eager"
+            fetchpriority="high"
+            alt=""
+          >
+        {%- else -%}
+          <img src="{{ sp_cover_asset | asset_url }}" width="1200" height="896" loading="eager" fetchpriority="high" alt="">
+        {%- endif -%}
       {%- elsif section.settings.source_image -%}
         <img src="{{ 'hitoami-source-oil-loop-800.webp' | asset_url }}" srcset="{{ 'hitoami-source-oil-loop-400.webp' | asset_url }} 400w, {{ 'hitoami-source-oil-loop-800.webp' | asset_url }} 790w" sizes="(min-width: 750px) 55vw, 100vw" width="790" height="885" loading="eager" fetchpriority="high" alt="">
       {%- else -%}
@@ -77,7 +91,7 @@
             <li>
               <a href="#SeasonYarn-{{ sp_toc_index }}">
                 <span class="yx-season-page__toc-thumb">
-                  {%- if sp_thumb != blank -%}{{ sp_thumb | image_url: width: 240 | image_tag: widths: '120, 240', sizes: '96px', loading: 'eager', alt: '' }}{%- endif -%}
+                  {%- if sp_thumb != blank -%}{{ sp_thumb | image_url: width: 240 | image_tag: widths: '120, 240', sizes: '96px', loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}
                 </span>
                 <span class="yx-season-page__toc-num">{{ sp_toc_index | prepend: '0' | slice: -2, 2 }}</span>
                 <span class="yx-season-page__toc-name">{{ sp_item.title | escape }}</span>
@@ -125,12 +139,12 @@
             {%- assign sp_fallback = blank -%}
             {%- capture sp_img -%}
               {%- if sp_pick != blank -%}
-                {{ sp_pick | image_url: width: sp_w | image_tag: widths: '400, 600, 800, 1200', sizes: sp_sizes, loading: 'lazy', alt: '' }}
+                {{ sp_pick | image_url: width: sp_w | image_tag: widths: '400, 600, 800, 1200', sizes: sp_sizes, loading: 'lazy', decoding: 'async', alt: '' }}
               {%- elsif sp_assets[sp_slot_at] != blank -%}
-                <img src="{{ sp_assets[sp_slot_at] | asset_url }}" width="640" height="853" loading="lazy" alt="">
+                <img src="{{ sp_assets[sp_slot_at] | asset_url }}" width="640" height="853" loading="lazy" decoding="async" alt="">
               {%- elsif sp_slot == 1 -%}
                 {%- assign sp_fallback = sp_item.metafields.yarn.card_image.value | default: sp_item.featured_image -%}
-                {%- if sp_fallback != blank -%}{{ sp_fallback | image_url: width: 1200 | image_tag: widths: '400, 600, 900, 1200', sizes: sp_sizes, loading: 'lazy', alt: '' }}{%- endif -%}
+                {%- if sp_fallback != blank -%}{{ sp_fallback | image_url: width: 1200 | image_tag: widths: '400, 600, 900, 1200', sizes: sp_sizes, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}
               {%- endif -%}
             {%- endcapture -%}
             {%- if sp_pick != blank -%}
@@ -191,7 +205,7 @@
   "settings": [
     { "type": "checkbox", "id": "source_image", "label": "使用本次油画圈圈线原图作为封面", "default": false },
     { "type": "image_picker", "id": "image", "label": "封面大图", "info": "未上传时依次用下面的 Theme 素材、油画圈圈线原图，或选品前 4 款毛线主图拼贴。" },
-    { "type": "text", "id": "cover_asset", "label": "封面 · Theme 素材文件名", "info": "例如 season-2026aw-cover.jpg；上传封面大图后不再使用。" },
+    { "type": "text", "id": "cover_asset", "label": "封面 · Theme 素材文件名", "info": "例如 season-2026aw-cover.webp；上传封面大图后不再使用。" },
     { "type": "range", "id": "products_to_show", "min": 2, "max": 12, "step": 1, "default": 7, "label": "最多显示几款" },
     { "type": "text", "id": "eyebrow", "label": "日文 · 刊名（目录旁）", "default": "今季の特集" },
     { "type": "text", "id": "eyebrow_zh", "label": "中文 · 刊名（目录旁）", "default": "本季专题" },

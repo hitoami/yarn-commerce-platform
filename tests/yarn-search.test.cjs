@@ -136,6 +136,9 @@ test('2026-12-10: default search page follows Scheme C (compact hero, hidden def
   assert.match(liquid, /yd-search__picks/);
   assert.match(liquid, /yd-search__browse-kits/);
   assert.match(liquid, /render 'yarn-pick-card', card_product: browse_product/);
+  assert.equal((liquid.match(/assign browse_priority = false/g) || []).length, 3);
+  assert.equal((liquid.match(/if browse_yarn_count == 1 -%\}\{%- assign browse_priority = true/g) || []).length, 3);
+  assert.equal((liquid.match(/eager: true, priority: browse_priority, show_discount: true/g) || []).length, 3);
   assert.doesNotMatch(liquid, /yd-search__chip-count/);
   const js = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.js'), 'utf8');
   assert.match(js, /this\.tabsNav\.hidden = !active/);

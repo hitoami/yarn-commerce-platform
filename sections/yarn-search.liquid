@@ -111,8 +111,10 @@
             {%- assign browse_yarn_count = browse_yarn_count | plus: 1 -%}
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
+            {%- assign browse_priority = false -%}
+            {%- if browse_yarn_count == 1 -%}{%- assign browse_priority = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, priority: browse_priority, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -127,8 +129,10 @@
             {%- assign browse_yarn_count = browse_yarn_count | plus: 1 -%}
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
+            {%- assign browse_priority = false -%}
+            {%- if browse_yarn_count == 1 -%}{%- assign browse_priority = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, priority: browse_priority, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
@@ -142,8 +146,10 @@
             {%- assign browse_yarn_count = browse_yarn_count | plus: 1 -%}
             {%- assign browse_is_beginner = false -%}
             {%- if search_beginner_handles contains browse_product.handle -%}{%- assign browse_is_beginner = true -%}{%- endif -%}
+            {%- assign browse_priority = false -%}
+            {%- if browse_yarn_count == 1 -%}{%- assign browse_priority = true -%}{%- endif -%}
             <div class="yd-search__item">
-              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, show_discount: true -%}
+              {%- render 'yarn-pick-card', card_product: browse_product, beginner: browse_is_beginner, eager: true, priority: browse_priority, show_discount: true -%}
             </div>
           {%- endunless -%}
         {%- endfor -%}
