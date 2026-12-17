@@ -170,7 +170,7 @@
                   <path d="M3.5 6L10 10.8L16.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <span>{{ footer_contact_label | escape }}</span>
-                <span class="yarn-footer__arrow-icon" aria-hidden="true">{{- 'icon-arrow.svg' | inline_asset_content -}}</span>
+                {%- render 'yarn-all-arrow', size: 'sm' -%}
               </a>
             {%- endif -%}
 

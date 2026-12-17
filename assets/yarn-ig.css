@@ -105,6 +105,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: var(--yarn-space-2) var(--yarn-space-3);
   width: 100%;
 }
@@ -169,21 +170,59 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-link-more {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-height: var(--yarn-touch);
-  padding: 0 6px;
-  color: var(--yarn-action);
+  padding: 0;
+  color: var(--yarn-text-heading);
   font-family: var(--yarn-body);
-  font-size: var(--yarn-fs-14);
+  font-size: var(--yarn-fs-13);
   font-weight: 500;
   line-height: 1.3;
   text-decoration: none;
   white-space: nowrap;
+  transition: color 180ms ease;
 }
 
-.yig-link-more:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.yig-link-more .yx-all-arrow {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yx-all-arrow-bg, var(--yarn-bg-sunken));
+  box-shadow: var(--yx-all-arrow-ring, none);
+  color: var(--yarn-action);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.yig-link-more .yx-all-arrow svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+
+@media (hover: hover) {
+  .yig-link-more:hover {
+    color: var(--yarn-action);
+  }
+
+  .yig-link-more:hover .yx-all-arrow {
+    background: var(--yarn-action);
+    color: var(--yarn-text-on-action);
+    box-shadow: none;
+    transform: translateX(2px);
+  }
+}
+
+.yig-link-more:active {
+  color: var(--yarn-action-strong);
+}
+
+.yig-link-more:active .yx-all-arrow {
+  background: var(--yarn-action-strong);
+  color: var(--yarn-text-on-action);
+  box-shadow: none;
 }
 
 .yig-btn-primary .svg-wrapper,
@@ -195,9 +234,12 @@ body:has(.hitoami-hero--catalog) .yig-home {
   flex: none;
 }
 
-.yig-profile__btns .yig-btn-primary,
-.yig-profile__btns .yig-btn-social {
+.yig-profile__btns .yig-btn-primary {
   flex: 1 1 auto;
+}
+
+.yig-profile__btns .yig-btn-social {
+  flex: 0 1 auto;
 }
 
 /* 横滑 9:16 胶片轨道（注意：dialog 不放在此容器内） */
@@ -438,6 +480,12 @@ body:has(.hitoami-hero--catalog) .yig-home {
   font-size: var(--yarn-fs-13);
   font-weight: 500;
   line-height: 1.35;
+}
+
+.yig-hub__featured-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .yig-hub__featured-copy span {
@@ -1380,7 +1428,23 @@ body:has(.hitoami-hero--catalog) .yig-home {
   .yig-profile__btns {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-start;
     gap: 6px;
+  }
+
+  .yig-link-more {
+    gap: var(--yarn-space-2);
+    font-size: var(--yarn-fs-15);
+  }
+
+  .yig-link-more .yx-all-arrow {
+    width: 26px;
+    height: 26px;
+  }
+
+  .yig-link-more .yx-all-arrow svg {
+    width: 12px;
+    height: 12px;
   }
 
   .yig-profile__btns .yig-btn-primary,
@@ -1650,6 +1714,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
   .yig-btn-primary,
   .yig-btn-outline,
   .yig-btn-social,
+  .yig-link-more,
+  .yig-link-more .yx-all-arrow,
   .yig-lightbox__ig-btn,
   .yig-lightbox__line-btn,
   .yig-lightbox__m-circle,
@@ -1661,7 +1727,8 @@ body:has(.hitoami-hero--catalog) .yig-home {
     transition: none;
   }
 
-  .yig-card:hover .yig-card__img {
+  .yig-card:hover .yig-card__img,
+  .yig-link-more:hover .yx-all-arrow {
     transform: none;
   }
 }

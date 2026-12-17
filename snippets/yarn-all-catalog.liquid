@@ -219,7 +219,7 @@
             <p class="yac-group__subtitle">{{ 'yarn_collection.all_yarn_subtitle' | t }}</p>
           </div>
         </div>
-        <a class="yac-group__all" href="{{ yac_yarn_url }}">{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }} <span aria-hidden="true">→</span></a>
+        <a class="yac-group__all" href="{{ yac_yarn_url }}"><span>{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }}</span>{% render 'yarn-all-arrow' %}</a>
       </div>
 
       <div class="yac-shortcuts" aria-label="{{ 'yarn_collection.all_shortcuts_label' | t }}">
@@ -251,7 +251,7 @@
         </ul>
         {%- if yac_yarn_total > 8 -%}
           <div class="yac-group__foot">
-            <button class="yac-pill-btn" type="button" data-yac-switch="yarn">{{ 'yarn_collection.all_filter_all_yarn' | t: n: yac_yarn_total }} <span aria-hidden="true">→</span></button>
+            <button class="yac-pill-btn" type="button" data-yac-switch="yarn">{{ 'yarn_collection.all_filter_all_yarn' | t: n: yac_yarn_total }}</button>
           </div>
         {%- endif -%}
         <div class="ycb-empty" data-yac-yarn-none hidden>
@@ -267,7 +267,7 @@
           <p class="ycb-more__status" data-yac-yarn-status>{{ 'yarn_collection.shown' | t: shown: yac_yarn_rendered, total: yac_yarn_total }}</p>
           <button class="ycb-more__button" type="button" data-yac-yarn-reveal hidden>{{ 'yarn_collection.show_more' | t }}</button>
           {%- if yac_yarn_total > yac_yarn_rendered -%}
-            <a class="ycb-exit" href="{{ yac_yarn_url }}" data-yac-yarn-all-link>{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }} <span aria-hidden="true">→</span></a>
+            <a class="ycb-exit" href="{{ yac_yarn_url }}" data-yac-yarn-all-link>{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }}</a>
           {%- endif -%}
         </div>
       {%- else -%}
@@ -288,7 +288,7 @@
             <p class="yac-group__subtitle">{{ 'yarn_collection.all_kits_subtitle' | t }}</p>
           </div>
         </div>
-        <a class="yac-group__all" href="{{ yac_kits_url }}">{{ 'yarn_collection.all_view_kits_page' | t }} <span aria-hidden="true">→</span></a>
+        <a class="yac-group__all" href="{{ yac_kits_url }}"><span>{{ 'yarn_collection.all_view_kits_page' | t }}</span>{% render 'yarn-all-arrow' %}</a>
       </div>
 
       {%- if yac_kit_total > 0 -%}
@@ -310,7 +310,7 @@
                 {%- if yac_kit_video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
                 <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
               </ul>
-              <a class="yac-kit-guide__link" href="{{ yac_kits_url }}">{{ 'yarn_collection.all_view_kits_page' | t }} <span aria-hidden="true">→</span></a>
+              <a class="yac-kit-guide__link" href="{{ yac_kits_url }}">{{ 'yarn_collection.all_view_kits_page' | t }}</a>
             </aside>
           {%- endif -%}
         </div>
@@ -335,7 +335,7 @@
             <p class="yac-group__subtitle">{{ 'yarn_collection.all_finished_subtitle' | t }}</p>
           </div>
         </div>
-        <a class="yac-group__all" href="{{ yac_finished_url }}">{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }} <span aria-hidden="true">→</span></a>
+        <a class="yac-group__all" href="{{ yac_finished_url }}"><span>{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }}</span>{% render 'yarn-all-arrow' %}</a>
       </div>
 
       {%- if yac_finished_col != blank and yac_finished_col.all_products_count > 0 -%}

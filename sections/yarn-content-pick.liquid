@@ -41,7 +41,7 @@
         <span class="yx-badge yx-badge--content">{{ cp_badge | escape }}</span>
         <h3 class="yx-content-card__title">{{ cp_title | escape }}</h3>
         {%- if cp_text != blank -%}<p class="yx-content-card__text">{{ cp_text | escape }}</p>{%- endif -%}
-        <span class="yx-content-card__link">{{ cp_link_label | escape }} →</span>
+        <span class="yx-content-card__link"><span>{{ cp_link_label | escape }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</span>
       </div>
     </a>
   </div>

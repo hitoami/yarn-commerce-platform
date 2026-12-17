@@ -261,10 +261,10 @@
       {%- endif -%}
       <div class="ycb-exits">
         {%- if collections['yarn'] != blank and collection.handle != 'yarn' -%}
-          <a class="ycb-exit" href="{{ collections['yarn'].url }}">{{ 'yarn_collection.exit_yarn' | t }} <span aria-hidden="true">→</span></a>
+          <a class="ycb-exit" href="{{ collections['yarn'].url }}">{{ 'yarn_collection.exit_yarn' | t }}</a>
         {%- endif -%}
         {%- if section.settings.kits_url != blank -%}
-          <a class="ycb-exit" href="{{ section.settings.kits_url }}">{{ 'yarn_collection.exit_kits' | t }} <span aria-hidden="true">→</span></a>
+          <a class="ycb-exit" href="{{ section.settings.kits_url }}">{{ 'yarn_collection.exit_kits' | t }}</a>
         {%- endif -%}
       </div>
     </div>

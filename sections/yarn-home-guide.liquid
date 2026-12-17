@@ -105,7 +105,7 @@
   {% endif %}
  {% endfor %}
  {% if section.settings.mode == 'steps' %}</ol>{% else %}
-  {%- if section.settings.all_link != blank and all_label != blank -%}<a class="yarn-home-guide__all" href="{% render 'yarn-local-url', url: section.settings.all_link %}">{{ all_label | escape }} <span aria-hidden="true">→</span></a>{%- endif -%}
+  {%- if section.settings.all_link != blank and all_label != blank -%}<a class="yarn-home-guide__all" href="{% render 'yarn-local-url', url: section.settings.all_link %}"><span>{{ all_label | escape }}</span>{% render 'yarn-all-arrow' %}</a>{%- endif -%}
  </div>{% endif %}
 </section>
 {%- endif -%}

@@ -141,3 +141,92 @@ html[data-input-modality='pointer'] :is(.focus-inset, .focus-offset):focus-visib
     transition: none;
   }
 }
+
+/* 全站统一的「查看全部 / 跳转引导」文字链陶土圆钮轻箭（snippets/yarn-all-arrow.liquid，方案 B，2026-12-17）。 */
+.yx-all-arrow {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yx-all-arrow-bg, var(--yarn-bg-sunken));
+  box-shadow: var(--yx-all-arrow-ring, none);
+  color: var(--yarn-action);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.yx-all-arrow svg {
+  display: block;
+  width: 11px;
+  height: 11px;
+}
+.yx-all-arrow--sm {
+  width: 20px;
+  height: 20px;
+}
+.yx-all-arrow--sm svg {
+  width: 10px;
+  height: 10px;
+}
+@media (min-width: 750px) {
+  .yx-all-arrow:not(.yx-all-arrow--sm) {
+    width: 26px;
+    height: 26px;
+  }
+  .yx-all-arrow:not(.yx-all-arrow--sm) svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+:is(.yarn-footer, .yp-status, .yp-status--sold-out, .yk-shortage-actions, .yac-kit-guide) {
+  --yx-all-arrow-bg: var(--yarn-bg-surface);
+  --yx-all-arrow-ring: inset 0 0 0 1px var(--yarn-border-subtle);
+}
+:where(a, button):has(> .yx-all-arrow) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--yarn-text-heading);
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+@media (min-width: 750px) {
+  :where(a, button):has(> .yx-all-arrow:not(.yx-all-arrow--sm)) {
+    gap: var(--yarn-space-2);
+  }
+}
+@media (hover: hover) {
+  :where(a, button):has(> .yx-all-arrow):hover {
+    color: var(--yarn-action);
+    text-decoration: none;
+  }
+  :where(a, button):has(> .yx-all-arrow):hover > .yx-all-arrow,
+  .yx-project-pick:hover .yx-project-pick__cta > .yx-all-arrow,
+  .yx-content-card:hover .yx-content-card__link > .yx-all-arrow,
+  .yx-product-card:hover .yx-product-card__more > .yx-all-arrow {
+    background: var(--yarn-action);
+    color: var(--yarn-text-on-action);
+    box-shadow: none;
+    transform: translateX(2px);
+  }
+}
+:where(a, button):has(> .yx-all-arrow):active {
+  color: var(--yarn-action-strong);
+}
+:where(a, button):has(> .yx-all-arrow):active > .yx-all-arrow {
+  background: var(--yarn-action-strong);
+  color: var(--yarn-text-on-action);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yx-all-arrow,
+  :where(a, button):has(> .yx-all-arrow) {
+    transition: none;
+  }
+  :where(a, button):has(> .yx-all-arrow):hover > .yx-all-arrow,
+  .yx-project-pick:hover .yx-project-pick__cta > .yx-all-arrow,
+  .yx-content-card:hover .yx-content-card__link > .yx-all-arrow,
+  .yx-product-card:hover .yx-product-card__more > .yx-all-arrow {
+    transform: none;
+  }
+}

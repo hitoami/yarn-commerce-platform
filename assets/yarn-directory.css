@@ -157,14 +157,21 @@
   color: var(--yarn-text-heading);
 }
 .ydir__dims-all {
-  color: var(--yarn-action);
-  font-size: var(--yarn-fs-14);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--yarn-touch);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-13);
   font-weight: 500;
   text-decoration: none;
+  white-space: nowrap;
 }
-.ydir__dims-all:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (min-width: 750px) {
+  .ydir__dims-all {
+    gap: var(--yarn-space-2);
+    font-size: var(--yarn-fs-15);
+  }
 }
 
 .ydir__panels {

@@ -161,7 +161,7 @@
           <section class="ydir__dims" aria-labelledby="DirDimsHeading-{{ section.id }}">
             <div class="ydir__dims-head">
               <h2 id="DirDimsHeading-{{ section.id }}">{{ 'yarn_collection.directory_by_dim' | t }}</h2>
-              <a class="ydir__dims-all" href="{{ dir_yarn.url }}">{{ 'yarn_collection.directory_view_all_yarn' | t: n: dir_yarn.all_products_count }}</a>
+              <a class="ydir__dims-all" href="{{ dir_yarn.url }}"><span>{{ 'yarn_collection.directory_view_all_yarn' | t: n: dir_yarn.all_products_count }}</span>{% render 'yarn-all-arrow' %}</a>
             </div>
             <div class="ydir__panels">
               <div class="ydir__panel">
