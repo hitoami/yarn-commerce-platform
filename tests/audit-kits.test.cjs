@@ -292,7 +292,8 @@ test('KIT-7: interactive links on kit PDP and list meet 44px (--yarn-touch) touc
   ]) {
     assert.match(pdpCss, selector, `Missing 44px touch target in yarn-kit-pdp.css: ${selector}`);
   }
-  assert.match(kitCss, /\.yk-list\s+\.ycb-crumbs\s+a\s*\{[^}]*min-height:\s*var\(--yarn-touch\)/);
+  const filterCss = read('assets/yarn-filter-bar.css');
+  assert.match(filterCss, /\.ycb-crumbs\s+a\s*\{[^}]*min-height:\s*var\(--yarn-touch\)/);
 });
 
 test('KIT-8: no-tools and self-supply note renders clean separated markup without swallowed whitespace across all 3 locales', async () => {

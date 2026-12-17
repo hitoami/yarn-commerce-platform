@@ -94,6 +94,8 @@ function makeFakeElement(tag, attrs = {}) {
     getBoundingClientRect() { return { top: 100, bottom: 144, left: 20, right: 160 }; },
     append(...nodes) {
       for (const n of nodes) {
+        const idx = el.children.indexOf(n);
+        if (idx !== -1) el.children.splice(idx, 1);
         el.children.push(n);
         if (n && typeof n === 'object') n.parentElement = el;
       }
@@ -127,14 +129,17 @@ test('COL-1: scrim specificity beats base.css div:empty, mobile popovers include
   assert.match(mob, /\.yfb__pop-head--sort\s*\{\s*display:\s*flex;\s*\}/);
   assert.match(mob, /overscroll-behavior:\s*contain;/);
 
-  // Filter menus (group + price_stock) and all sort popovers expose explicit close buttons using shared yarn-close-button (accessibility.close)
+  // Filter menus (group + price_stock) and all sort popovers (collection, all-catalog, and search) expose explicit close buttons via shared snippets
   const closeSnippet = read('snippets/yarn-close-button.liquid');
+  const sortSnippet = read('snippets/yarn-sort-menu.liquid');
+  const searchLiquid = read('sections/yarn-search.liquid');
   assert.match(closeSnippet, /'accessibility\.close'\s*\|\s*t/);
   assert.equal((menusLiquid.match(/data-yfb-close/g) || []).length, 2);
   assert.equal((menusLiquid.match(/render 'yarn-close-button'[^%]*data-yfb-close/g) || []).length, 2);
-  assert.match(browseLiquid, /yfb__pop-head--sort[\s\S]*?render 'yarn-close-button'[^%]*data-yfb-close/);
-  assert.equal((allLiquid.match(/yfb__pop-head--sort/g) || []).length, 2);
-  assert.equal((allLiquid.match(/data-yfb-close/g) || []).length, 2);
+  assert.match(sortSnippet, /yfb__pop-head--sort[\s\S]*?render 'yarn-close-button'[^%]*data-yfb-close/);
+  assert.equal((browseLiquid.match(/render 'yarn-sort-menu'/g) || []).length, 1);
+  assert.equal((allLiquid.match(/render 'yarn-sort-menu'/g) || []).length, 2);
+  assert.equal((searchLiquid.match(/render 'yarn-sort-menu'/g) || []).length, 1);
 });
 
 test('COL-1 & COL-6 runtime: YarnFilterBar scrim absorbs clicks, close button returns focus, and scroll fade classes update dynamically', () => {
@@ -428,6 +433,7 @@ test('COL-8: /collections/all implements WAI-ARIA tablist keyboard nav, roving t
     },
   };
   sandbox.window.document = sandbox.document;
+  vm.runInNewContext(read('assets/yarn-filter-bar.js'), sandbox, { filename: 'assets/yarn-filter-bar.js' });
   vm.runInNewContext(allJs, sandbox, { filename: 'assets/yarn-all-catalog.js' });
 
   // Initial state: YacTab-all active
@@ -474,10 +480,14 @@ test('COL-8: /collections/all implements WAI-ARIA tablist keyboard nav, roving t
 });
 
 test('COL-9: zero-stock toggle disables stockButton when 0 in-stock items match and not currently selected', () => {
+  const filterBarJs = read('assets/yarn-filter-bar.js');
   const browseJs = read('assets/yarn-collection-browse.js');
   const allJs = read('assets/yarn-all-catalog.js');
-  assert.match(browseJs, /stockButton\.disabled = stockN === 0 && !state\.inStock;/);
-  assert.match(allJs, /stockButton\.disabled = sn === 0 && !yarnState\.inStock;/);
+  const searchJs = read('assets/yarn-search.js');
+  assert.match(filterBarJs, /stockButton\.disabled = stockN === 0 && !inStock;/);
+  assert.match(browseJs, /renderPriceStockMenu\(/);
+  assert.match(allJs, /renderPriceStockMenu\(/);
+  assert.match(searchJs, /renderPriceStockMenu\(/);
 });
 
 test('COL-3 & COL-9 runtime: empty-clear clears state.entry out of 0-result deadlock and 0-stock disables stock toggle', () => {
@@ -551,6 +561,7 @@ test('COL-3 & COL-9 runtime: empty-clear clears state.entry out of 0-result dead
     },
   };
   sandbox.window.document = sandbox.document;
+  vm.runInNewContext(read('assets/yarn-filter-bar.js'), sandbox, { filename: 'assets/yarn-filter-bar.js' });
   vm.runInNewContext(browseJs, sandbox, { filename: 'assets/yarn-collection-browse.js' });
 
   // Initially entered ?ycb_fiber=cotton -> 0 matching items -> empty state shown, stockButton disabled (0 available)
@@ -569,4 +580,115 @@ test('COL-3 & COL-9 runtime: empty-clear clears state.entry out of 0-result dead
   assert.equal(historyUrls[historyUrls.length - 1], '/collections/yarn');
   // Still 0 in-stock items (only item is sold out), so stockButton stays disabled
   assert.equal(stockButton.disabled, true);
+});
+
+test('COL-10: browse head, wave edge, kit checks, sort menu and facet engine are shared across catalog & search pages', () => {
+  const waveEdge = read('snippets/yarn-wave-edge.liquid');
+  const browseHead = read('snippets/yarn-browse-head.liquid');
+  const sortMenu = read('snippets/yarn-sort-menu.liquid');
+  const kitChecks = read('snippets/yarn-kit-checks.liquid');
+  const browseLiquid = read('sections/yarn-collection-browse.liquid');
+  const kitListLiquid = read('sections/yarn-kit-list.liquid');
+  const allLiquid = read('snippets/yarn-all-catalog.liquid');
+  const dirLiquid = read('sections/main-list-collections.liquid');
+  const searchLiquid = read('sections/yarn-search.liquid');
+
+  // Single wave edge SVG referenced only via yarn-browse-head
+  assert.match(waveEdge, /class="yfb-wave-head__edge"/);
+  assert.match(browseHead, /render 'yarn-wave-edge'/);
+  for (const file of [browseLiquid, kitListLiquid, allLiquid, dirLiquid]) {
+    assert.match(file, /render 'yarn-browse-head'/);
+    assert.doesNotMatch(file, /<svg class="yfb-wave-head__edge"/);
+  }
+
+  // Shared kit checks reused in kit-list (1) and all-catalog (2)
+  assert.match(kitChecks, /yarn_project\.kit_list_check_balls/);
+  assert.equal((kitListLiquid.match(/render 'yarn-kit-checks'/g) || []).length, 1);
+  assert.equal((allLiquid.match(/render 'yarn-kit-checks'/g) || []).length, 2);
+
+  // Shared sort menu uses aria-current and never overrides summary text with aria-label
+  assert.match(sortMenu, /aria-current="true"/);
+  assert.doesNotMatch(sortMenu, /yfb__trigger--sort"[^>]*aria-label=/);
+  assert.equal((browseLiquid.match(/render 'yarn-sort-menu'/g) || []).length, 1);
+  assert.equal((allLiquid.match(/render 'yarn-sort-menu'/g) || []).length, 2);
+  assert.equal((searchLiquid.match(/render 'yarn-sort-menu'/g) || []).length, 1);
+
+  // Shared 2/3/4 col grid lives in yarn-filter-bar.css and is reused by search & kit-list
+  const filterCss = read('assets/yarn-filter-bar.css');
+  assert.match(filterCss, /\.ycb-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(searchLiquid, /class="ycb-grid yd-search__grid"/);
+  assert.match(kitListLiquid, /class="ycb-grid yx-project-picks yk-list__grid"/);
+});
+
+test('COL-11 runtime: /collections/all persists sort_by in URL and restores it on load and popstate', () => {
+  const allJs = read('assets/yarn-all-catalog.js');
+  const winListeners = new Map();
+  const historyUrls = [];
+  const sortLabel = makeFakeElement('span', { dataset: { t: 'Sort: __N__' } });
+  const optManual = makeFakeElement('button', { dataset: { yfbSortOpt: 'manual', yfbSortTarget: 'yarn', sortName: 'Featured' } });
+  const optAsc = makeFakeElement('button', { dataset: { yfbSortOpt: 'price-ascending', yfbSortTarget: 'yarn', sortName: 'Low to high' } });
+  const optDesc = makeFakeElement('button', { dataset: { yfbSortOpt: 'price-descending', yfbSortTarget: 'yarn', sortName: 'High to low' } });
+  const sortMenu = makeFakeElement('details', { dataset: { yfbMenu: 'sort', yfbSortMenu: 'yarn' } });
+  sortMenu.querySelector = (sel) => (sel === '[data-yfb-sort-label]' ? sortLabel : null);
+  sortMenu.querySelectorAll = (sel) => (sel === '[data-yfb-sort-opt]' ? [optManual, optAsc, optDesc] : []);
+
+  const yarnGrid = makeFakeElement('ul', { dataset: { yacStep: '12', yacTotal: '2' } });
+  const itemA = makeFakeElement('li', { dataset: { yacYarnItem: 'a', yacOrder: '1', yacFacets: ' fiber:wool ', yacPrice: '1200', yacAvailable: 'true', yacCreated: '100' } });
+  const itemB = makeFakeElement('li', { dataset: { yacYarnItem: 'b', yacOrder: '2', yacFacets: ' fiber:cotton ', yacPrice: '400', yacAvailable: 'true', yacCreated: '200' } });
+  yarnGrid.append(itemA, itemB);
+
+  const section = makeFakeElement('section', { dataset: { yac: '', yacTab: 'yarn', yacNeedsFull: 'false' } });
+  section.querySelector = (sel) => ({
+    '[data-yac-yarn-grid]': yarnGrid,
+    '[data-yfb-sort-menu="yarn"]': sortMenu,
+  }[sel] || null);
+  section.querySelectorAll = (sel) => ({
+    '[data-yfb-sort-opt]': [optManual, optAsc, optDesc],
+    '[data-yfb-menu]': [sortMenu],
+  }[sel] || []);
+
+  const loc = { pathname: '/collections/all', search: '?tab=yarn&sort_by=price-ascending' };
+  const sandbox = {
+    AbortController,
+    URLSearchParams,
+    window: {
+      location: loc,
+      history: {
+        pushState: (_s, _t, u) => { historyUrls.push(u); loc.search = u.includes('?') ? u.slice(u.indexOf('?')) : ''; },
+        replaceState: (_s, _t, u) => { historyUrls.push(u); loc.search = u.includes('?') ? u.slice(u.indexOf('?')) : ''; },
+      },
+      addEventListener: (t, fn) => {
+        if (!winListeners.has(t)) winListeners.set(t, []);
+        winListeners.get(t).push(fn);
+      },
+      matchMedia: () => ({ matches: true }),
+    },
+    document: {
+      documentElement: { lang: 'en' },
+      querySelectorAll: (sel) => (sel === '[data-yac]' ? [section] : []),
+      addEventListener: () => {},
+      createElement: (tag) => makeFakeElement(tag),
+    },
+  };
+  sandbox.window.document = sandbox.document;
+  vm.runInNewContext(read('assets/yarn-filter-bar.js'), sandbox, { filename: 'assets/yarn-filter-bar.js' });
+  vm.runInNewContext(allJs, sandbox, { filename: 'assets/yarn-all-catalog.js' });
+
+  // Initial load restores sort_by=price-ascending -> itemB (400) before itemA (1200)
+  assert.equal(optAsc.getAttribute('aria-current'), 'true');
+  assert.equal(sortLabel.textContent, 'Sort: Low to high');
+  assert.deepEqual(yarnGrid.children.map((n) => n.dataset.yacYarnItem), ['b', 'a']);
+
+  // Clicking price-descending updates URL and order -> itemA (1200) before itemB (400)
+  optDesc.dispatchEvent({ type: 'click' });
+  assert.equal(historyUrls[historyUrls.length - 1], '/collections/all?tab=yarn&sort_by=price-descending');
+  assert.equal(optDesc.getAttribute('aria-current'), 'true');
+  assert.equal(sortLabel.textContent, 'Sort: High to low');
+  assert.deepEqual(yarnGrid.children.map((n) => n.dataset.yacYarnItem), ['a', 'b']);
+
+  // popstate back to manual restores original order and aria-current
+  loc.search = '?tab=yarn';
+  for (const fn of winListeners.get('popstate') || []) fn();
+  assert.equal(optManual.getAttribute('aria-current'), 'true');
+  assert.deepEqual(yarnGrid.children.map((n) => n.dataset.yacYarnItem), ['a', 'b']);
 });

@@ -28,7 +28,7 @@
     {%- assign grp_key = 'yarn_collection.facet_group_' | append: grp -%}
     {%- assign grp_label = grp_key | t -%}
   {%- endif -%}
-  <details class="yfb__menu" data-yfb-menu="{{ grp }}" data-ycb-row="{{ grp }}">
+  <details class="yfb__menu" data-yfb-menu="{{ grp }}">
     <summary class="yfb__trigger">
       <span class="yfb__trigger-label">{{ grp_label }}</span>
       <span class="yfb__trigger-count" data-yfb-menu-count hidden></span>
@@ -45,13 +45,13 @@
       <div class="yfb__pop-list">
         {%- for val in vals -%}
           {%- assign val_key = 'yarn_collection.facet_' | append: grp | append: '_' | append: val -%}
-          <button class="yfb__opt" type="button" data-ycb-opt="{{ grp }}:{{ val }}" data-yfb-opt="{{ grp }}:{{ val }}" aria-pressed="false">
+          <button class="yfb__opt" type="button" data-yfb-opt="{{ grp }}:{{ val }}" aria-pressed="false">
             <span class="yfb__opt-left">
               <span class="yfb__check" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
               {%- render 'yarn-facet-icon', group: grp, value: val, uid: yfb_uid -%}
               <span class="yfb__opt-name">{{ val_key | t }}</span>
             </span>
-            <span class="yfb__opt-count" data-ycb-opt-count data-yfb-opt-count></span>
+            <span class="yfb__opt-count" data-yfb-opt-count></span>
           </button>
         {%- endfor -%}
       </div>

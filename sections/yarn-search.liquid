@@ -24,10 +24,6 @@
   assign search_yarn_next = ''
   assign search_categories = ''
   assign search_filter_uid = 'SearchFilter-' | append: section.id
-  assign sort_rel_label = 'yarn_collection.sort_relevance' | t
-  assign sort_pa_label = 'yarn_collection.sort_price_ascending' | t
-  assign sort_pd_label = 'yarn_collection.sort_price_descending' | t
-  assign sort_new_label = 'yarn_collection.sort_created_descending' | t
 -%}
 {%- if yarn_collection != blank -%}
   {%- paginate yarn_collection.products by 250 -%}
@@ -156,7 +152,7 @@
       {%- endif -%}
     {%- endcapture -%}
     {%- capture search_yarn_grid -%}
-      <div class="yd-search__grid" data-search-catalog="yarn">
+      <div class="ycb-grid yd-search__grid" data-search-catalog="yarn">
         {%- for search_product in yarn_collection.products -%}
           {%- assign search_is_beginner = false -%}
           {%- if search_beginner_handles contains search_product.handle -%}{%- assign search_is_beginner = true -%}{%- endif -%}
@@ -187,11 +183,9 @@
   data-group-color="{{ 'yarn_collection.facet_group_color' | t }}"
   data-group-fiber="{{ 'yarn_collection.facet_group_fiber' | t }}"
   data-group-works="{{ 'yarn_collection.nav_works' | t }}"
-  data-group-grams="{{ 'yarn_collection.facet_group_grams' | t }}"
-  data-group-feature="{{ 'yarn_collection.facet_group_feature' | t }}"
   data-label-stock="{{ 'yarn_collection.in_stock_only' | t }}"
-  data-label-price="{{ 'yarn_collection.price' | t }}"
-  data-label-remove="{{ 'accessibility.close' | t }}">
+  data-label-remove="{{ 'accessibility.close' | t }}"
+  data-label-clear="{{ 'yarn_collection.clear_all' | t }}">
   <div class="yd-search__hero">
     <div class="yd-search__top">
       <header class="yd-search__bar">
@@ -245,47 +239,11 @@
         {%- render 'yarn-filter-menus', uid: search_filter_uid -%}
       </div>
       <div class="yfb__meta">
-        <p class="yfb__count" data-search-count aria-live="polite" data-template="{{ 'yarn_discovery.result_line' | t: count: '[count]', query: '[query]' }}" data-short-template="{{ 'yarn_collection.count_all' | t: n: '[count]' }}" hidden></p>
-        <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort">
-          <summary class="yfb__trigger yfb__trigger--sort">
-            <span data-search-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__N__' }}">{{ 'yarn_collection.sort_option' | t: name: sort_rel_label }}</span>
-            <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </summary>
-          <div class="yfb__popover">
-            <div class="yfb__pop-list">
-              <button class="yfb__opt" type="button" data-search-sort-opt="" data-sort-name="{{ sort_rel_label }}" aria-pressed="true">
-                <span class="yfb__opt-left">
-                  <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <span class="yfb__opt-name">{{ sort_rel_label }}</span>
-                </span>
-              </button>
-              <button class="yfb__opt" type="button" data-search-sort-opt="price-ascending" data-sort-name="{{ sort_pa_label }}" aria-pressed="false">
-                <span class="yfb__opt-left">
-                  <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <span class="yfb__opt-name">{{ sort_pa_label }}</span>
-                </span>
-              </button>
-              <button class="yfb__opt" type="button" data-search-sort-opt="price-descending" data-sort-name="{{ sort_pd_label }}" aria-pressed="false">
-                <span class="yfb__opt-left">
-                  <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <span class="yfb__opt-name">{{ sort_pd_label }}</span>
-                </span>
-              </button>
-              <button class="yfb__opt" type="button" data-search-sort-opt="created-descending" data-sort-name="{{ sort_new_label }}" aria-pressed="false">
-                <span class="yfb__opt-left">
-                  <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                  <span class="yfb__opt-name">{{ sort_new_label }}</span>
-                </span>
-              </button>
-            </div>
-          </div>
-        </details>
+        <p class="yfb__count" data-search-count-wrap aria-live="polite" hidden><span data-search-count data-template="{{ 'yarn_discovery.result_line' | t: count: '[count]', query: '[query]' }}" data-short-template="{{ 'yarn_collection.count_all' | t: n: '[count]' }}"></span> · {{ 'yarn_collection.tax_included' | t }}</p>
+        {%- render 'yarn-sort-menu', keys: 'relevance,price-ascending,price-descending,created-descending', current: 'relevance', mode: 'button', target: 'search' -%}
       </div>
     </div>
-    <div class="yfb__active" data-search-active hidden>
-      <div class="yfb__filters" data-search-active-tags></div>
-      <button class="yfb__clear" type="button" data-search-clear-filters>{{ 'yarn_collection.clear_all' | t }}</button>
-    </div>
+    <div class="yfb__active" data-search-active hidden></div>
   </div>
 
   <p class="yd-search__status" data-search-loading role="status" hidden>{{ 'yarn_project.loading' | t }}</p>
@@ -329,7 +287,7 @@
             <a class="yd-search__group-link" href="{{ yarn_collection.url }}"><span>{{ 'yarn_discovery.browse_yarns_link' | t }}</span>{% render 'yarn-all-arrow' %}</a>
           {%- endif -%}
         </div>
-        <div class="yd-search__grid yd-search__grid--browse">{{ search_browse_yarns }}</div>
+        <div class="ycb-grid yd-search__grid yd-search__grid--browse">{{ search_browse_yarns }}</div>
       </section>
     {%- endif -%}
     {%- if search_browse_kits != blank -%}
@@ -410,7 +368,7 @@
           <a class="yd-search__group-link" href="{{ finished_collection.url }}"><span>{{ 'yarn_discovery.all_finished' | t }}</span>{% render 'yarn-all-arrow' %}</a>
         </div>
         {% paginate finished_collection.products by 250 %}
-          <div class="yd-search__grid" data-search-catalog="finished">
+          <div class="ycb-grid yd-search__grid" data-search-catalog="finished">
             {%- for search_product in finished_collection.products -%}
               {%- render 'yarn-search-product', search_product: search_product, group: 'finished', beginner_handles: search_beginner_handles -%}
             {%- endfor -%}

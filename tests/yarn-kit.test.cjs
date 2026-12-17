@@ -332,9 +332,14 @@ test('2026-12-16: kit catalog page unifies wave header, desktop+mobile value str
   const kitCss = read('assets/yarn-kit.css');
   const kitsTpl = JSON.parse(read('templates/page.kits.json').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
 
-  assert.match(listLiquid, /yfb-wave-head/);
-  assert.match(listLiquid, /ycb-crumbs/);
+  const browseHead = read('snippets/yarn-browse-head.liquid');
+  assert.match(listLiquid, /render 'yarn-browse-head'/);
+  assert.match(listLiquid, /render 'yarn-kit-checks'/);
+  assert.match(browseHead, /yfb-wave-head/);
+  assert.match(browseHead, /ycb-crumbs/);
   assert.match(listLiquid, /yk-list__checks/);
+  assert.doesNotMatch(kitCss, /\.yk-list\s*\{[^}]*padding-top:/);
+  assert.doesNotMatch(kitCss, /\.yk-list\s*\{[^}]*padding-block:\s*var\(--yarn-space-5\)/);
   assert.match(read('snippets/yarn-project-pick-card.liquid'), /render 'yarn-favorite-button'[\s\S]*modifier: 'yx-card-fav'/);
   assert.match(read('snippets/yarn-project-pick-card.liquid'), /render 'yarn-kit-card-cart'/);
   assert.match(listLiquid, /'yarn_collection\.count_all' \| t: n: kl_shown/);

@@ -155,8 +155,14 @@ test('search filter price bands are localized, active tags carry aria-label, and
   assert.match(menus, /'yarn_collection\.price_band_high'\s*\|\s*t/);
   const liquid = fs.readFileSync(path.join(__dirname, '../sections/yarn-search.liquid'), 'utf8');
   assert.match(liquid, /data-label-remove=/);
+  assert.match(liquid, /'yarn_collection\.tax_included'\s*\|\s*t/);
+  assert.match(liquid, /render 'yarn-sort-menu'/);
+  assert.doesNotMatch(liquid, /data-group-grams=|data-group-feature=/);
   const js = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.js'), 'utf8');
-  assert.match(js, /btn\.setAttribute\('aria-label',/);
+  const filterBarJs = fs.readFileSync(path.join(__dirname, '../assets/yarn-filter-bar.js'), 'utf8');
+  assert.match(js, /renderActiveTags\(/);
+  assert.match(filterBarJs, /btn\.setAttribute\('aria-label',/);
+  assert.match(js, /const hideYarnFacets = this\.state\.group === 'kit' \|\| this\.state\.group === 'finished'/);
   const css = fs.readFileSync(path.join(__dirname, '../assets/yarn-search.css'), 'utf8');
   assert.match(css, /\.yd-search__action\s*\{[^}]*background:\s*var\(--yarn-action\)/);
   assert.match(css, /\.yd-search__action:hover\s*\{[^}]*background:\s*var\(--yarn-action-strong\)/);
@@ -169,4 +175,81 @@ test('search normalizes katakana and hiragana interchangeably', () => {
   assert.equal(matchesEntity(mohair, queryState('モヘア')), true);
   assert.equal(matchesEntity(mohair, queryState('うーる')), true);
   assert.equal(categoryForQuery('ぐらでーしょん', categories)?.name, '段染渐变');
+});
+
+test('2026-12-17: search hides yarn-only facet menus on kit/finished tabs and renders unprefixed price tags', () => {
+  const mk = (tag, opts = {}) => {
+    const classes = new Set();
+    const attrs = new Map();
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      hidden: Boolean(opts.hidden),
+      disabled: false,
+      textContent: opts.textContent || '',
+      dataset: { ...(opts.dataset || {}) },
+      children: [],
+      classList: {
+        toggle: (n, f) => {
+          const on = f === undefined ? !classes.has(n) : Boolean(f);
+          if (on) classes.add(n); else classes.delete(n);
+        },
+        contains: (n) => classes.has(n),
+      },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      addEventListener(t, fn) { (listeners.get(t) || listeners.set(t, []).get(t)).push(fn); },
+      append(...nodes) { el.children.push(...nodes); },
+      replaceChildren(...nodes) { el.children = [...nodes]; },
+      querySelector: opts.querySelector || (() => null),
+      querySelectorAll: () => [],
+    };
+    return el;
+  };
+
+  const origDoc = global.document;
+  global.document = {
+    documentElement: { lang: 'zh-CN' },
+    createElement: (tag) => mk(tag),
+    createTextNode: (text) => ({ textContent: String(text) }),
+  };
+  try {
+    const menus = ['thick', 'color', 'fiber', 'works', 'price_stock', 'sort'].map((key) => mk('details', { dataset: { yfbMenu: key } }));
+    const priceNameEl = mk('span', { textContent: '¥500–1499' });
+    const priceBtn = mk('button', {
+      dataset: { yfbPrice: 'filter.v.price.gte=500&filter.v.price.lte=1499' },
+      querySelector: (sel) => (sel === '.yfb__opt-name' ? priceNameEl : null),
+    });
+    const activeWrap = mk('div');
+
+    const search = new YarnDiscoverySearch();
+    search.dataset = { groupThick: '粗细', groupColor: '花色', groupFiber: '材质', groupWorks: '想织什么', labelStock: '仅看现货', labelRemove: '关闭', labelClear: '清除全部' };
+    search.toolbar = mk('div');
+    search.menus = menus;
+    search.optButtons = [];
+    search.stockButton = null;
+    search.priceButtons = [priceBtn];
+    search.activeWrap = activeWrap;
+    search.cards = [];
+    search.entities = new Map();
+    search.clearAllFilters = () => {};
+
+    // Kit tab hides all 4 yarn-only menus and keeps price_stock visible; active price tag has no "价格：" prefix
+    search.state = { ...queryState('围巾'), group: 'kit', price: 'filter.v.price.gte=500&filter.v.price.lte=1499' };
+    search.updateFilterUI(new Set());
+    for (const key of ['thick', 'color', 'fiber', 'works']) {
+      assert.equal(menus.find((m) => m.dataset.yfbMenu === key).hidden, true, `${key} should hide on kit tab`);
+    }
+    assert.equal(menus.find((m) => m.dataset.yfbMenu === 'price_stock').hidden, false);
+    assert.equal(activeWrap.children[0].children[0].textContent, '¥500–1499');
+
+    // Switching back to yarn tab restores all 4 yarn-only menus
+    search.state = { ...queryState('围巾'), group: 'yarn' };
+    search.updateFilterUI(new Set());
+    for (const key of ['thick', 'color', 'fiber', 'works']) {
+      assert.equal(menus.find((m) => m.dataset.yfbMenu === key).hidden, false, `${key} should show on yarn tab`);
+    }
+  } finally {
+    global.document = origDoc;
+  }
 });

@@ -1,14 +1,25 @@
 (function () {
-  // #149 + 2026-11-21: results are grouped as yarn / kit / finished with unified 6-pill facet/price/stock filtering and sorting.
+  // #149 + 2026-11-21: results are grouped as yarn / kit / finished with unified capsule facet/price/stock filtering and sorting.
+  // Shared facet state, price matching, option counting and tag rendering come from assets/yarn-filter-bar.js (YarnFacetState).
+  const F = (typeof window !== 'undefined' && window.YarnFacetState)
+    || (typeof require === 'function' ? require('./yarn-filter-bar.js') : null);
+  if (!F) return;
+
+  const {
+    FACET_ALLOWED,
+    FACET_GROUPS,
+    noFacets: emptyFacets,
+    priceParamFromSearch,
+    matchesItem,
+    compareItems: compareEntities,
+    colonForLang,
+    updateMenuBadge,
+    renderPriceStockMenu,
+    renderActiveTags,
+  } = F;
+
   const GROUPS = ['yarn', 'kit', 'finished'];
   const BROWSE_MODES = ['favorites'];
-  const FACET_ALLOWED = {
-    thick: ['fine', 'medium', 'chunky'],
-    color: ['solid', 'variegated'],
-    fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
-    works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll'],
-  };
-  const FACET_GROUPS = Object.keys(FACET_ALLOWED);
   const SORT_VALUES = ['price-ascending', 'price-descending', 'created-descending'];
   // In the「全部」view the yarn group previews this many cards; the rest stay one tap away on the「毛线」tab.
   const YARN_PREVIEW = 8;
@@ -18,31 +29,6 @@
       .normalize('NFC')
       .replace(/[\u30A1-\u30F6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
       .toLocaleLowerCase().replace(/\s+/g, ' ').trim();
-  }
-
-  function emptyFacets() {
-    return Object.fromEntries(FACET_GROUPS.map((group) => [group, []]));
-  }
-
-  const priceBandCache = new Map();
-  function parsePriceBand(band) {
-    if (!band) return null;
-    if (priceBandCache.has(band)) return priceBandCache.get(band);
-    const p = new URLSearchParams(band);
-    const gte = p.has('filter.v.price.gte') ? Number(p.get('filter.v.price.gte')) : null;
-    const lte = p.has('filter.v.price.lte') ? Number(p.get('filter.v.price.lte')) : null;
-    const result = gte == null && lte == null ? null : { gte: Number.isFinite(gte) ? gte : null, lte: Number.isFinite(lte) ? lte : null };
-    priceBandCache.set(band, result);
-    return result;
-  }
-
-  function priceParamFromSearch(params) {
-    const out = new URLSearchParams();
-    const gte = params.get('filter.v.price.gte');
-    const lte = params.get('filter.v.price.lte');
-    if (gte !== null && gte !== '' && Number.isFinite(Number(gte))) out.set('filter.v.price.gte', String(Number(gte)));
-    if (lte !== null && lte !== '' && Number.isFinite(Number(lte))) out.set('filter.v.price.lte', String(Number(lte)));
-    return out.toString();
   }
 
   function stateFromSearch(search) {
@@ -114,26 +100,7 @@
   function entityKey(entity) { return `${entity.type}:${entity.id}`; }
 
   function matchesFacets(entity, state) {
-    const facets = state.facets || {};
-    const needsFacet = Boolean(state.beginner || FACET_GROUPS.some((group) => (facets[group] || []).length > 0));
-    if (needsFacet) {
-      const tokens = entity.facets || '';
-      if (!tokens.trim()) return false;
-      if (state.beginner && !tokens.includes(' beginner:yes ')) return false;
-      for (const group of FACET_GROUPS) {
-        const chosen = facets[group] || [];
-        if (chosen.length && !chosen.some((value) => tokens.includes(` ${group}:${value} `))) return false;
-      }
-    }
-    if (state.stock && entity.available === false) return false;
-    const range = parsePriceBand(state.price);
-    if (range) {
-      const price = entity.price;
-      if (price == null || !Number.isFinite(price) || price <= 0) return false;
-      if (range.gte != null && price < range.gte) return false;
-      if (range.lte != null && price > range.lte) return false;
-    }
-    return true;
+    return matchesItem(entity, state, null, { requirePositivePrice: true });
   }
 
   function matchesEntity(entity, state, favorites = new Set(), preNormalizedTerms = null) {
@@ -177,23 +144,6 @@
       created: Number(card.dataset.created || 0),
       order,
     };
-  }
-
-  function compareEntities(a, b, sort) {
-    if (sort === 'price-ascending') {
-      const pa = a.price && a.price > 0 ? a.price : Number.POSITIVE_INFINITY;
-      const pb = b.price && b.price > 0 ? b.price : Number.POSITIVE_INFINITY;
-      return pa - pb || a.order - b.order;
-    }
-    if (sort === 'price-descending') {
-      const pa = a.price && a.price > 0 ? a.price : -1;
-      const pb = b.price && b.price > 0 ? b.price : -1;
-      return pb - pa || a.order - b.order;
-    }
-    if (sort === 'created-descending') {
-      return (b.created || 0) - (a.created || 0) || a.order - b.order;
-    }
-    return a.order - b.order;
   }
 
   function paginationUrl(value, currentHref, sectionId) {
@@ -253,12 +203,11 @@
       this.hotRow = this.querySelector('[data-search-hot]');
       this.tabs = Array.from(this.querySelectorAll('[data-search-tab]'));
       this.toolbar = this.querySelector('[data-search-toolbar]');
+      this.countWrap = this.querySelector('[data-search-count-wrap]');
       this.count = this.querySelector('[data-search-count]');
-      this.sortLabel = this.querySelector('[data-search-sort-label]');
-      this.sortOptions = Array.from(this.querySelectorAll('[data-search-sort-opt]'));
+      this.sortLabel = this.querySelector('[data-yfb-sort-label]');
+      this.sortOptions = Array.from(this.querySelectorAll('[data-yfb-sort-opt]'));
       this.activeWrap = this.querySelector('[data-search-active]');
-      this.activeTags = this.querySelector('[data-search-active-tags]');
-      this.clearFiltersButton = this.querySelector('[data-search-clear-filters]');
       this.menus = Array.from(this.querySelectorAll('[data-yfb-menu]'));
       this.optButtons = Array.from(this.querySelectorAll('[data-yfb-opt]'));
       this.stockButton = this.querySelector('[data-yfb-stock]');
@@ -300,7 +249,16 @@
       }));
       this.tabs.forEach((tab) => listen(tab, 'click', () => {
         if (tab.disabled) return;
-        this.setState({ ...this.state, group: tab.dataset.searchTab, browse: this.state.browse });
+        const nextGroup = tab.dataset.searchTab;
+        const dropYarnFacets = nextGroup === 'kit' || nextGroup === 'finished';
+        this.filterBar?.closeAll();
+        this.setState({
+          ...this.state,
+          group: nextGroup,
+          browse: this.state.browse,
+          facets: dropYarnFacets ? emptyFacets() : this.state.facets,
+          beginner: dropYarnFacets ? false : this.state.beginner,
+        });
       }));
       listen(this.showAll, 'click', () => {
         this.setState({ ...this.state, group: 'yarn' });
@@ -308,29 +266,14 @@
         this.focusGroupTab('yarn');
       });
       this.sortOptions.forEach((button) => listen(button, 'click', () => {
-        const menu = button.closest('[data-yfb-menu]');
-        if (menu) menu.open = false;
-        this.setState({ ...this.state, sort: button.dataset.searchSortOpt || '' });
+        this.filterBar?.closeAll();
+        this.setState({ ...this.state, sort: button.dataset.yfbSortOpt || '' });
       }));
-      const filterBar = window.YarnFilterBar?.bind(this, {
+      this.filterBar = window.YarnFilterBar?.bind(this, {
         menus: this.menus,
         scroller: this.toolbar?.querySelector('.yfb__bar > .yfb__filters'),
         signal,
       });
-      if (!filterBar) {
-        this.menus.forEach((menu) => {
-          listen(menu, 'toggle', () => {
-            if (!menu.open) return;
-            this.menus.forEach((other) => { if (other !== menu) other.open = false; });
-          });
-        });
-        listen(document, 'click', (event) => {
-          if (!event.target.closest('.yfb__menu')) this.menus.forEach((menu) => { menu.open = false; });
-        });
-        listen(document, 'keydown', (event) => {
-          if (event.key === 'Escape') this.menus.forEach((menu) => { menu.open = false; });
-        });
-      }
       this.optButtons.forEach((button) => listen(button, 'click', () => this.toggleFacet(button.dataset.yfbOpt)));
       listen(this.stockButton, 'click', () => this.setState({ ...this.state, stock: !this.state.stock }));
       this.priceButtons.forEach((button) => listen(button, 'click', () => {
@@ -338,9 +281,8 @@
         this.setState({ ...this.state, price: nextPrice });
       }));
       this.querySelectorAll('[data-yfb-reset]').forEach((button) => listen(button, 'click', () => this.resetMenu(button.dataset.yfbReset)));
-      const clearAllFilters = () => this.setState({ ...this.state, facets: emptyFacets(), beginner: false, stock: false, price: '' });
-      listen(this.clearFiltersButton, 'click', clearAllFilters);
-      listen(this.emptyClear, 'click', clearAllFilters);
+      this.clearAllFilters = () => this.setState({ ...this.state, facets: emptyFacets(), beginner: false, stock: false, price: '' });
+      listen(this.emptyClear, 'click', this.clearAllFilters);
       listen(this.querySelector('[data-favorites-login-button]'), 'click', () => window.YarnFavorites?.showLogin());
       listen(window, 'popstate', () => { this.state = stateFromSearch(window.location.search); this.present(); });
       listen(document, 'yarn:favorites-changed', () => { if (this.state.browse === 'favorites' && this.presentationReady) this.render(); });
@@ -437,8 +379,9 @@
       this.tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.searchTab === this.state.group)));
       const currentSort = this.state.sort || '';
       this.sortOptions.forEach((button) => {
-        const activeSort = (button.dataset.searchSortOpt || '') === currentSort;
-        button.setAttribute('aria-pressed', String(activeSort));
+        const activeSort = (button.dataset.yfbSortOpt || '') === currentSort;
+        if (activeSort) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
         if (activeSort && this.sortLabel) {
           this.sortLabel.textContent = (this.sortLabel.dataset.t || '__N__').replace('__N__', button.dataset.sortName || '');
         }
@@ -463,7 +406,8 @@
       if (this.toolbar) this.toolbar.hidden = !active;
       this.browsePanel.hidden = active;
       this.count.textContent = '';
-      this.count.hidden = true;
+      if (this.countWrap) this.countWrap.hidden = true;
+      else this.count.hidden = true;
       this.loading.hidden = !active;
       if (!active) { this.updateTabCounts(null); window.YarnFavorites?.render?.(); return; }
       try {
@@ -519,6 +463,9 @@
         if (matchesEntity(entity, baseQueryState, favorites, terms)) baseEntities.push(entity);
       }
 
+      // Hide yarn-only facet menus on kit / finished tabs so shoppers never see 4 all-zero disabled pills.
+      const hideYarnFacets = this.state.group === 'kit' || this.state.group === 'finished';
+
       this.optButtons.forEach((button) => {
         const [group, value] = String(button.dataset.yfbOpt || '').split(':');
         const active = group === 'beginner' ? this.state.beginner : (this.state.facets[group] || []).includes(value);
@@ -532,45 +479,32 @@
         button.disabled = n === 0 && !active;
       });
 
-      if (this.stockButton) {
-        this.stockButton.setAttribute('aria-pressed', String(this.state.stock));
-        const n = baseEntities.filter((entity) => matchesFacets(entity, { ...this.state, stock: true })).length;
-        const countEl = this.stockButton.querySelector('[data-yfb-stock-count]');
-        if (countEl) countEl.textContent = `(${n})`;
-        this.stockButton.disabled = n === 0 && !this.state.stock;
-      }
-
-      this.priceButtons.forEach((button) => {
-        const band = button.dataset.yfbPrice;
-        const active = this.state.price === band;
-        button.setAttribute('aria-pressed', String(active));
-        const n = baseEntities.filter((entity) => matchesFacets(entity, { ...this.state, price: band })).length;
-        const countEl = button.querySelector('[data-yfb-price-count]');
-        if (countEl) countEl.textContent = `(${n})`;
-        button.disabled = n === 0 && !active;
-      });
-
       this.menus.forEach((menu) => {
         const key = menu.dataset.yfbMenu;
         if (key === 'sort') return;
-        let selected = 0;
-        if (key === 'price_stock') selected = (this.state.stock ? 1 : 0) + (this.state.price ? 1 : 0);
-        else selected = this.state.facets[key]?.length || 0;
-        menu.classList.toggle('has-active', selected > 0);
-        const badge = menu.querySelector('[data-yfb-menu-count]');
-        if (badge) {
-          badge.hidden = selected === 0;
-          badge.textContent = selected ? `· ${selected}` : '';
+        if (key === 'price_stock') {
+          renderPriceStockMenu({
+            menu,
+            items: baseEntities,
+            state: this.state,
+            stockButton: this.stockButton,
+            priceButtons: this.priceButtons,
+            requirePositivePrice: true,
+          });
+          return;
         }
-        const selectedEl = menu.querySelector('[data-yfb-selected]');
-        if (selectedEl) selectedEl.textContent = (selectedEl.dataset.t || '').replace('__N__', String(selected));
+        menu.hidden = hideYarnFacets;
+        const selected = this.state.facets[key]?.length || 0;
+        updateMenuBadge(menu, selected);
       });
 
-      if (!this.activeWrap || !this.activeTags) return;
+      this.filterBar?.syncScrollerFade?.();
+
+      if (!this.activeWrap) return;
       const tags = [];
       const groupName = (g) => this.dataset[`group${g[0].toUpperCase()}${g.slice(1)}`] || '';
       const optLabel = (token) => this.optButtons.find((b) => b.dataset.yfbOpt === token)?.querySelector('.yfb__opt-name')?.textContent.trim() || token;
-      const colon = /^en/i.test(document.documentElement.lang) ? ': ' : '：';
+      const colon = colonForLang();
       for (const group of FACET_GROUPS) {
         for (const value of this.state.facets[group] || []) {
           const token = `${group}:${value}`;
@@ -585,24 +519,15 @@
       }
       if (this.state.price) {
         const priceName = this.priceButtons.find((b) => b.dataset.yfbPrice === this.state.price)?.querySelector('.yfb__opt-name')?.textContent.trim() || this.state.price;
-        tags.push({ text: `${this.dataset.labelPrice || ''}${colon}${priceName}`, remove: () => this.setState({ ...this.state, price: '' }) });
+        tags.push({ text: priceName, remove: () => this.setState({ ...this.state, price: '' }) });
       }
-      const removeLabel = this.dataset.labelRemove || '';
-      this.activeTags.replaceChildren(...tags.map((item) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'yfb__tag';
-        btn.setAttribute('aria-label', removeLabel ? `${item.text} · ${removeLabel}` : item.text);
-        btn.append(document.createTextNode(item.text));
-        const x = document.createElement('span');
-        x.className = 'yfb__tag-x';
-        x.setAttribute('aria-hidden', 'true');
-        x.textContent = '×';
-        btn.append(x);
-        btn.addEventListener('click', item.remove);
-        return btn;
-      }));
-      this.activeWrap.hidden = tags.length === 0;
+      renderActiveTags({
+        container: this.activeWrap,
+        tags,
+        removeLabel: this.dataset.labelRemove || '',
+        clearLabel: this.dataset.labelClear || '',
+        onClearAll: this.clearAllFilters,
+      });
     }
 
     render() {
@@ -670,7 +595,8 @@
         if (this.state.q && !filtered) renderTemplate(this.emptyTitle, this.emptyTitle.dataset.queryTemplate, { query: this.state.q }, ['query']);
         else this.emptyTitle.textContent = this.emptyTitle.dataset.title;
       }
-      this.count.hidden = noResults;
+      if (this.countWrap) this.countWrap.hidden = noResults;
+      else this.count.hidden = noResults;
       if (!noResults) {
         const shortTpl = this.count.dataset.shortTemplate;
         if (shortTpl) this.count.textContent = fill(shortTpl, { count: total });

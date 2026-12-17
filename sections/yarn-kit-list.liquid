@@ -32,38 +32,27 @@
   {%- if kl_shown == 0 -%}{%- assign kl_video_all = false -%}{%- endif -%}
 {%- endcapture -%}
 <section class="yk-list{% if kl_video_all %} yk-list--tutorial-all{% endif %}">
-  <div class="yfb-wave-head">
-    <div class="yfb-wave-head__inner">
-      <nav class="ycb-crumbs" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
-        <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
-        <span aria-hidden="true">/</span>
-        <span aria-current="page">{{ kl_title | escape }}</span>
-      </nav>
-      <header class="ycb-head yk-list__head">
-        <h1 class="ycb-head__title">{{ kl_title | escape }}</h1>
-        {%- if kl_note != blank -%}<p class="ycb-head__intro">{{ kl_note | escape }}</p>{%- endif -%}
-        <ul class="yk-check yk-list__checks" role="list">
-          <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_list_check_balls' | t }}</span></li>
-          {%- if kl_video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
-          <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
-        </ul>
-      </header>
-      {%- if kl_shown > 0 -%}
-        <div class="yfb ycb-bar">
-          <div class="yfb__bar yfb__bar--no-filters">
-            <div class="yfb__meta">
-              <p class="yfb__count" role="status">{{ 'yarn_collection.count_all' | t: n: kl_shown }} · {{ 'yarn_collection.tax_included' | t }}</p>
-            </div>
+  {%- capture kl_head_extra -%}
+    {%- render 'yarn-kit-checks', video_all: kl_video_all, class: 'yk-list__checks yk-check--pill' -%}
+  {%- endcapture -%}
+  {%- capture kl_slot -%}
+    {%- if kl_shown > 0 -%}
+      <div class="yfb ycb-bar">
+        <div class="yfb__bar yfb__bar--no-filters">
+          <div class="yfb__meta">
+            <p class="yfb__count" role="status">{{ 'yarn_collection.count_all' | t: n: kl_shown }} · {{ 'yarn_collection.tax_included' | t }}</p>
           </div>
         </div>
-      {%- endif -%}
-    </div>
-    <svg class="yfb-wave-head__edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V16C1220 40 980 40 720 20C460 0 220 0 0 24V0Z" fill="currentColor"/></svg>
-  </div>
+      </div>
+    {%- endif -%}
+  {%- endcapture -%}
+  {%- assign kl_title_safe = kl_title | escape -%}
+  {%- assign kl_note_safe = kl_note | escape -%}
+  {%- render 'yarn-browse-head', title: kl_title_safe, intro: kl_note_safe, head_class: 'yk-list__head', head_extra: kl_head_extra, slot: kl_slot -%}
 
   <div class="ycb__body">
     {%- if kl_cards contains 'yx-project-pick' -%}
-      <div class="yx-project-picks yk-list__grid">{{ kl_cards }}</div>
+      <div class="ycb-grid yx-project-picks yk-list__grid">{{ kl_cards }}</div>
       <div class="ycb-more">
         <p class="ycb-more__status">{{ 'yarn_collection.shown' | t: shown: kl_shown, total: kl_shown }}</p>
       </div>
