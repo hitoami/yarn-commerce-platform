@@ -74,6 +74,8 @@
 .yarn-cart-spare__add:focus-visible, .yarn-cart-addon__add:focus-visible, .yarn-cart-addon a:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
 /* Issue 297：抽屉只上下滚动；矮屏时滚动换到 .drawer__inner，一并裁掉横向。 */
 .cart-drawer cart-drawer-items, .cart-drawer .drawer__inner { overflow-x: clip; }
+/* 滚动容器贴齐抽屉左右边缘，使滚动条落在 15px 留白里，不压住商品总价与凑单卡片；使用暖沙细滚动条。 */
+.cart-drawer cart-drawer-items:not(.is-empty) { margin-inline: -1.5rem; padding-inline: 1.5rem; scrollbar-width: thin; scrollbar-color: var(--yarn-scrollbar-thumb) transparent; }
 .cart-item:not(.cart-item__nested-line) .cart-item__image-container { border-radius: var(--yarn-radius-media); background: var(--yarn-bg-sunken); }
 .cart-item .cart-item__image { display: block; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--yarn-radius-media); background: var(--yarn-bg-sunken); }
 .cart-item:not(.cart-item__nested-line) .cart-item__image { width: 100%; }
