@@ -48,7 +48,7 @@
   endif
 -%}
 
-<section class="ycb yac" data-yac data-yac-tab="all" data-section-id="{{ section.id }}" data-yac-needs-full="{% if yac_yarn_total > 8 or yac_finished_total > 8 %}true{% else %}false{% endif %}" data-yac-fallback-url="{{ yac_yarn_url }}">
+<section class="ycb yac" data-yac data-yac-tab="all" data-section-id="{{ section.id }}" data-yac-needs-full="{% if yac_yarn_total > 8 or yac_finished_total > 8 %}true{% else %}false{% endif %}" data-yac-fallback-url="{{ yac_yarn_url }}" data-yac-finished-fallback-url="{{ yac_finished_url }}">
   <script>
     (function () {
       var tab = new URLSearchParams(location.search).get('tab');

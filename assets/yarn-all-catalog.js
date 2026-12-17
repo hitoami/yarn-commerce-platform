@@ -203,6 +203,7 @@
     let activeFetchCtrl = null;
     let activeFetchPromise = null;
     const fallbackUrl = section.dataset.yacFallbackUrl || '/collections/yarn';
+    const finishedFallbackUrl = section.dataset.yacFinishedFallbackUrl || '/collections/finished-goods';
 
     const filterBar = window.YarnFilterBar?.bind(section, {
       menus,
@@ -311,7 +312,7 @@
         } catch (err) {
           if (!timedOut && (reqCtrl.signal.aborted || err?.name === 'AbortError')) return false;
           if (fallbackOnError) {
-            window.location.assign(fallbackUrl);
+            window.location.assign(currentTab === 'finished' ? finishedFallbackUrl : fallbackUrl);
           }
           return false;
         } finally {
