@@ -24,6 +24,7 @@
 ## 样式与检查
 
 - 颜色只用 `yarn-design-tokens.css` 的变量；CSS 注释里写 `Issue 243`，不要写 `#243`（会被当成颜色值）。
+- **禁止裸箭头链接/按钮**：所有「查看全部 / 跳转引导」文字链统一用 `{% render 'yarn-all-arrow' %}`（行内/页脚传 `size: 'sm'`，样式由 `assets/yarn-foundation.css` 统一管），禁止在 Liquid 模板或 `locales/*.json` 里写裸 `→` / `↗` 或裸 `icon-arrow.svg` 文字链；胶囊按钮内不加字符箭头（`tests/yarn-home-view-all.test.cjs` 自动拦截）。
 - 页头 schema 只能有一个 `link_list` 设置。
 
 ## 自查与截图

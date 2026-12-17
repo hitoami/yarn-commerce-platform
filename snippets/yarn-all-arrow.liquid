@@ -1,8 +1,9 @@
 {%- comment -%}
-  首页及分区标题行「查看全部」右侧的陶土圆钮轻箭（方案 B，2026-12-17 确认）。
-  颜色、圆底翻白与悬停态由父链接样式（.yx-picks__all / .yarn-faq-chat__all）通过 CSS 变量控制。
+  全站「查看全部 / 跳转引导」文字链统一的陶土圆钮轻箭（方案 B，2026-12-17 确认）。
+  参数：size（可选 'sm' 用于页脚、下拉菜单、卡片内等紧凑场景；默认用于区块标题行）。
+  颜色、圆底翻白与悬停态由 assets/yarn-foundation.css 通过 --yx-all-arrow-* 变量统一控制。
 {%- endcomment -%}
-<span class="yx-all-arrow" aria-hidden="true">
+<span class="yx-all-arrow{% if size == 'sm' %} yx-all-arrow--sm{% endif %}" aria-hidden="true">
   <svg width="12" height="12" viewBox="0 0 16 16" fill="none" focusable="false">
     <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>

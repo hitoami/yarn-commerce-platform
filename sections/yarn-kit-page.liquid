@@ -425,9 +425,9 @@
               {%- unless cw_ok -%}
                 <div class="yk-shortage-actions">
                   {%- if short_variant != blank -%}
-                    <a class="yk-shortage-link" href="{{ short_variant.url }}" data-proof-content>{{ 'yarn_project.kit_view_single_yarn' | t }}（{{ short_variant.title | escape }}）→</a>
+                    <a class="yk-shortage-link" href="{{ short_variant.url }}" data-proof-content><span>{{ 'yarn_project.kit_view_single_yarn' | t }}（{{ short_variant.title | escape }}）</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
                   {%- endif -%}
-                  <a class="yk-shortage-link" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'yarn_project.kit_ask_restock' | t }} →</a>
+                  <a class="yk-shortage-link" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}><span>{{ 'yarn_project.kit_ask_restock' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
                 </div>
               {%- endunless -%}
             </div>
@@ -445,7 +445,7 @@
               </a>
             {%- endif -%}
             <p class="yk-page__status" data-kit-status role="status" aria-live="polite" hidden></p>
-            <a class="yk-page__cart-link" data-kit-cart href="{{ routes.cart_url }}" hidden>{{ 'yarn_project.kit_view_cart' | t }} →</a>
+            <a class="yk-page__cart-link" data-kit-cart href="{{ routes.cart_url }}" hidden><span>{{ 'yarn_project.kit_view_cart' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
           </div>
         {%- endif -%}
 
@@ -458,7 +458,7 @@
         <section class="yk-pdp-section yk-video" aria-labelledby="KitVideo-{{ section.id }}">
           <div class="yk-video__head">
             <h2 id="KitVideo-{{ section.id }}">{{ 'yarn_project.kit_video_heading' | t }}</h2>
-            <a class="yk-video__ext" href="{{ kit_video_url | escape }}" target="_blank" rel="noopener noreferrer">{{ 'yarn_project.kit_video_open' | t }} →</a>
+            <a class="yk-video__ext" href="{{ kit_video_url | escape }}" target="_blank" rel="noopener noreferrer"><span>{{ 'yarn_project.kit_video_open' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
           </div>
           <yarn-kit-video data-video-id="{{ yt_id | escape }}" data-video-title="{{ kit_title | escape }} - {{ 'yarn_project.kit_video_heading' | t }}">
             <div class="yk-video__frame" data-kit-video-frame>

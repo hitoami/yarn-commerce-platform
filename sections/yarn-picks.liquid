@@ -116,7 +116,7 @@
         {%- comment -%}留空时用官方 LINE（与品牌区同一个链接）。{%- endcomment -%}
         {%- assign teaser_link = section.settings.teaser_link | default: 'https://lin.ee/p5xrDGo' -%}
         {%- if teaser_cta != blank -%}
-          <a class="yx-teaser__link" href="{{ teaser_link }}" target="_blank" rel="noopener">{{ teaser_cta | escape }} <span aria-hidden="true">→</span></a>
+          <a class="yx-teaser__link" href="{{ teaser_link }}" target="_blank" rel="noopener"><span>{{ teaser_cta | escape }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
         {%- endif -%}
       </div>
     </div>

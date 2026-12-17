@@ -152,7 +152,7 @@
           {{ featured_thumb | image_url: width: 160 | image_tag: widths: '100, 160', sizes: '50px', loading: 'eager', class: 'yig-hub__featured-thumb', alt: '' }}
           <span class="yig-hub__featured-copy">
             <strong>{{ 'yarn_ig.featured_badge' | t }}{% if featured_title != blank %} · {{ featured_title | truncate: 24 | escape }}{% endif %}</strong>
-            <span>{{ featured_sub }} →</span>
+            <span class="yig-hub__featured-sub"><span>{{ featured_sub }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</span>
           </span>
         </button>
       {%- endif -%}
@@ -169,7 +169,7 @@
     {%- endif -%}
 
     <div class="yig-hub__links">
-      <a class="yig-btn-primary" href="{{ yarn_col_url }}">{{ 'yarn_ig.browse_all_yarn' | t }} →</a>
+      <a class="yig-btn-primary" href="{{ yarn_col_url }}">{{ 'yarn_ig.browse_all_yarn' | t }}</a>
       <a class="yig-btn-outline" href="{{ kits_url }}">{{ 'yarn_ig.browse_kits' | t }}</a>
       {%- if has_line -%}
         <a class="yig-btn-social" href="{{ line_url | escape }}" target="_blank" rel="noopener noreferrer">

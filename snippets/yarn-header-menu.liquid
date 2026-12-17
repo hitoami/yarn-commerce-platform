@@ -82,7 +82,7 @@
                 <div class="yarn-mega__inner">
                   {%- comment -%}#355（用户 2026-11-14）：面板不要标题和「第一次织毛线」入口，只留「查看全部毛线」。{%- endcomment -%}
                   <div class="yarn-mega__head">
-                    <a class="yarn-mega__all" href="{{ link.url | escape }}">{{ 'yarn_project.entries_view_all' | t }}<span aria-hidden="true"> →</span></a>
+                    <a class="yarn-mega__all" href="{{ link.url | escape }}"><span>{{ 'yarn_project.entries_view_all' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
                   </div>
                   <div class="yarn-mega__groups">
                     {%- for nav_group in yarn_nav_groups -%}

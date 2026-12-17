@@ -326,7 +326,7 @@
         <div class="yd-search__group-head">
           <h2 id="SearchBrowseYarns-{{ section.id }}">{{ 'yarn_discovery.browse_yarns_title' | t }}</h2>
           {%- if yarn_collection != blank -%}
-            <a class="yd-search__group-link" href="{{ yarn_collection.url }}">{{ 'yarn_discovery.browse_yarns_link' | t }}</a>
+            <a class="yd-search__group-link" href="{{ yarn_collection.url }}"><span>{{ 'yarn_discovery.browse_yarns_link' | t }}</span>{% render 'yarn-all-arrow' %}</a>
           {%- endif -%}
         </div>
         <div class="yd-search__grid yd-search__grid--browse">{{ search_browse_yarns }}</div>
@@ -336,7 +336,7 @@
       <section class="yd-search__browse-kits" aria-labelledby="SearchBrowseKits-{{ section.id }}">
         <div class="yd-search__group-head">
           <h2 id="SearchBrowseKits-{{ section.id }}">{{ 'yarn_discovery.browse_kits_title' | t }}</h2>
-          <a class="yd-search__group-link" href="{{ kits_url }}">{{ 'yarn_discovery.all_kits' | t }}</a>
+          <a class="yd-search__group-link" href="{{ kits_url }}"><span>{{ 'yarn_discovery.all_kits' | t }}</span>{% render 'yarn-all-arrow' %}</a>
         </div>
         <div class="yd-search__kits">{{ search_browse_kits }}</div>
       </section>
@@ -346,7 +346,7 @@
     <section class="yd-search__group" data-search-group="yarn" aria-labelledby="SearchYarn-{{ section.id }}">
       <div class="yd-search__group-head">
         <h2 id="SearchYarn-{{ section.id }}">{{ 'yarn_discovery.group_yarn' | t }} <span class="yd-search__group-count" data-search-group-count="yarn"></span></h2>
-        <a class="yd-search__group-link" href="{{ yarn_collection.url }}" data-search-category-link data-template="{{ 'yarn_discovery.category_link' | t: name: '[name]' }}" hidden></a>
+        <a class="yd-search__group-link" href="{{ yarn_collection.url }}" data-search-category-link data-template="{{ 'yarn_discovery.category_link' | t: name: '[name]' }}" hidden><span data-search-category-label></span>{% render 'yarn-all-arrow' %}</a>
       </div>
       {%- if yarn_collection != blank -%}
         {{ search_yarn_grid }}
@@ -357,7 +357,7 @@
     <section class="yd-search__group" data-search-group="kit" aria-labelledby="SearchKits-{{ section.id }}">
       <div class="yd-search__group-head">
         <h2 id="SearchKits-{{ section.id }}">{{ 'yarn_discovery.group_kit' | t }} <span class="yd-search__group-count" data-search-group-count="kit"></span></h2>
-        <a class="yd-search__group-link" href="{{ kits_url }}">{{ 'yarn_discovery.all_kits' | t }}</a>
+        <a class="yd-search__group-link" href="{{ kits_url }}"><span>{{ 'yarn_discovery.all_kits' | t }}</span>{% render 'yarn-all-arrow' %}</a>
       </div>
       {%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条。{%- endcomment -%}
       <div class="yd-search__kits" data-search-catalog="kit">
@@ -407,7 +407,7 @@
       <section class="yd-search__group" data-search-group="finished" aria-labelledby="SearchFinished-{{ section.id }}">
         <div class="yd-search__group-head">
           <h2 id="SearchFinished-{{ section.id }}">{{ 'yarn_discovery.group_finished' | t }} <span class="yd-search__group-count" data-search-group-count="finished"></span></h2>
-          <a class="yd-search__group-link" href="{{ finished_collection.url }}">{{ 'yarn_discovery.all_finished' | t }}</a>
+          <a class="yd-search__group-link" href="{{ finished_collection.url }}"><span>{{ 'yarn_discovery.all_finished' | t }}</span>{% render 'yarn-all-arrow' %}</a>
         </div>
         {% paginate finished_collection.products by 250 %}
           <div class="yd-search__grid" data-search-catalog="finished">

@@ -139,7 +139,7 @@
               <h2 class="yx-collection-preparing__title">{{ 'yarn_project.collection_preparing_title' | t }}</h2>
               <p class="yx-collection-preparing__text">{{ 'yarn_project.collection_preparing_text' | t }}</p>
               {%- if collection.handle != 'yarn' and collections['yarn'] != blank -%}
-                <a class="yx-collection-preparing__link" href="{{ collections['yarn'].url }}">{{ 'yarn_project.collection_preparing_link' | t }} <span aria-hidden="true">→</span></a>
+                <a class="yx-collection-preparing__link" href="{{ collections['yarn'].url }}">{{ 'yarn_project.collection_preparing_link' | t }}</a>
               {%- endif -%}
             </div>
           {%- elsif collection.products.size == 0 -%}

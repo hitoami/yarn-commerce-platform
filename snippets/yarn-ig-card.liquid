@@ -119,7 +119,7 @@
         {%- if p_note != blank -%}
           <span class="yig-card__meta yig-card__meta--product">{{ p_note | escape }}</span>
         {%- else -%}
-          <span class="yig-card__meta">{{ 'yarn_ig.open_post' | t }} →</span>
+          <span class="yig-card__meta">{{ 'yarn_ig.open_post' | t }}</span>
         {%- endif -%}
       {%- elsif card_variant == 'row' -%}
         {%- if p_note != blank -%}
@@ -128,9 +128,9 @@
       {%- elsif first_prod != blank -%}
         <span class="yig-card__meta yig-card__meta--product"><span class="yig-card__meta-name">{{ first_prod_name | escape }}</span><span class="yig-card__meta-price"> · {{ first_prod.price | money | strip_html }}</span></span>
       {%- elsif is_video -%}
-        <span class="yig-card__meta">{{ 'yarn_ig.browse_beginner' | t }} →</span>
+        <span class="yig-card__meta">{{ 'yarn_ig.browse_beginner' | t }}</span>
       {%- else -%}
-        <span class="yig-card__meta">{{ 'yarn_ig.ask_line_fallback' | t }} →</span>
+        <span class="yig-card__meta">{{ 'yarn_ig.ask_line_fallback' | t }}</span>
       {%- endif -%}
     </span>
     <span class="visually-hidden"> — {{ 'yarn_ig.open_post' | t }}</span>

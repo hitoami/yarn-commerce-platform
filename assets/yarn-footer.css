@@ -114,28 +114,21 @@
 .yarn-footer__contact-link {
   display: inline-flex;
   align-items: center;
-  gap: var(--yarn-space-2);
+  gap: 6px;
   min-height: var(--yarn-touch);
-  color: var(--yarn-action);
+  color: var(--yarn-text-heading);
   font-size: var(--yarn-fs-13);
   font-weight: 500;
   line-height: var(--yarn-lh-heading);
   text-decoration: none;
 }
 
-.yarn-footer__contact-link:hover {
-  color: var(--yarn-action-strong);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
-
-.yarn-footer__mail-icon,
-.yarn-footer__arrow-icon,
-.yarn-footer__arrow-icon svg {
+.yarn-footer__mail-icon {
   display: block;
   flex: none;
   width: 15px;
   height: 15px;
+  color: var(--yarn-action);
 }
 
 .yarn-footer__contact-meta {

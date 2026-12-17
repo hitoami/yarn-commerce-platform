@@ -51,7 +51,7 @@
         <span class="yx-project-pick__yarn" data-proof-content>{{ kit_sub_text | escape }}</span>
       {%- endif -%}
     </span>
-    <span class="yx-project-pick__cta">{{ 'yarn_pdp.works_cta' | t }}</span>
+    <span class="yx-project-pick__cta"><span>{{ 'yarn_pdp.works_cta' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</span>
   </span>
 </a>
 {%- else -%}

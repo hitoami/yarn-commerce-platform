@@ -153,8 +153,7 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-status__panel { display: flex; gap: 10px; padding: 14px; border-radius: 12px; background: var(--yarn-bg-band); }
 .yp-status__panel .svg-wrapper { flex: none; width: 20px; height: 20px; color: var(--yarn-action); }
 .yp-status__panel p { margin: 0; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-14); line-height: 1.65; }
-.yp-status__link { display: inline-block; margin-top: 4px; color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; text-decoration: none; }
-.yp-status__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.yp-status__link { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--yarn-text-heading); font-size: var(--yarn-fs-14); font-weight: 500; text-decoration: none; }
 .yp-status--sold-out {
   gap: 14px; padding: 18px 20px;
   border: 1px solid var(--yarn-border-subtle); border-radius: 16px;
@@ -433,7 +432,7 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
 .yp-yarn-works .yx-project-pick__sub { grid-column: 1 / -1; order: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--yarn-text-muted); font-size: var(--yarn-fs-13); line-height: 1.4; }
 .yp-yarn-works .yx-project-pick__tutorial { display: none; }
 .yp-yarn-works .yx-project-pick__meta { grid-column: 1; order: 3; margin-top: var(--yarn-space-1); color: var(--yarn-accent); font-size: var(--yarn-fs-16); font-weight: 500; line-height: 1.35; }
-.yp-yarn-works .yx-project-pick__cta { grid-column: 2; order: 4; margin-top: var(--yarn-space-1); white-space: nowrap; color: var(--yarn-action); font-size: var(--yarn-fs-13); font-weight: 500; line-height: 1.4; }
+.yp-yarn-works .yx-project-pick__cta { grid-column: 2; order: 4; display: inline-flex; align-items: center; gap: 6px; margin-top: var(--yarn-space-1); white-space: nowrap; color: var(--yarn-text-heading); font-size: var(--yarn-fs-13); font-weight: 500; line-height: 1.4; }
 .yp-trust .yarn-spot, .yp-trust li.yp-trust__desktop, .yp-trust small { display: none; }
 .yp-trust__text { display: grid; }
 

@@ -106,7 +106,7 @@
         <span class="yarn-guide__starter-title">{{ starter_title | escape }}</span>
         {%- if starter_text != blank -%}<span class="yarn-guide__starter-sub">{{ starter_text | escape }}</span>{%- endif -%}
       </span>
-      {%- if starter_label != blank -%}<span class="yarn-guide__starter-cta">{{ starter_label | escape }} <span aria-hidden="true">→</span></span>{%- endif -%}
+      {%- if starter_label != blank -%}<span class="yarn-guide__starter-cta"><span>{{ starter_label | escape }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</span>{%- endif -%}
     </a>
   {%- endif -%}
 </section>

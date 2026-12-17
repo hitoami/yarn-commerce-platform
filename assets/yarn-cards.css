@@ -100,7 +100,7 @@
 .yx-product-card--row .yx-product-card__badge { padding: 2px 8px; white-space: nowrap; }
 .yx-product-card--row .yx-product-card__body { min-width: 0; padding: 0; }
 .yx-product-card--row .yx-product-card__price { margin-top: 0; }
-.yx-product-card__more { margin-top: 2px; color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; line-height: 1.4; }
+.yx-product-card__more { display: inline-flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--yarn-text-heading); font-size: var(--yarn-fs-14); font-weight: 500; line-height: 1.4; }
 @media (min-width: 750px) {
   .yx-product-card--row { gap: 20px; }
   .yx-product-card--row .yx-product-card__media { width: 140px; }
@@ -137,8 +137,7 @@
 .yx-content-card__body .yx-badge { margin-bottom: 10px; }
 .yx-content-card__title { font-family: var(--yarn-display); font-size: var(--yarn-fs-24); font-weight: 500; line-height: 1.35; margin: 0 0 8px; color: var(--yarn-text-heading); }
 .yx-content-card__text { font-size: var(--yarn-fs-16); color: var(--yarn-text-muted); line-height: 1.6; margin: 0 0 10px; }
-.yx-content-card__link { display: inline-flex; align-items: center; min-height: var(--yarn-touch); color: var(--yarn-accent); font-size: var(--yarn-fs-16); }
-.yx-content-card:hover .yx-content-card__link { text-decoration: underline; text-underline-offset: 4px; }
+.yx-content-card__link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--yarn-touch); color: var(--yarn-text-heading); font-size: var(--yarn-fs-16); }
 .yx-content-card:not(:has(.yx-content-card__media)) { grid-template-columns: 1fr; }
 /* Cross-category exits remain distinguishable from saleable product cards. */
 .yx-exit { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: center; padding: 20px; background: var(--yarn-action-subtle-bg); border: 1px solid var(--yarn-accent); border-radius: var(--yarn-card-radius); color: var(--yarn-text-heading); }
@@ -190,8 +189,7 @@
 .yx-teaser__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; }
 .yx-teaser__tag { padding: 2px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-butter); color: var(--yarn-text-warm); font-size: var(--yarn-fs-12); font-weight: 500; line-height: 1.6; }
 .yx-teaser__text p { margin: 0; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-14); line-height: 1.6; }
-.yx-teaser__link { display: inline-flex; align-items: center; gap: 0.3em; min-height: var(--yarn-touch); color: var(--yarn-action); font-size: var(--yarn-fs-14); font-weight: 500; text-decoration: none; }
-.yx-teaser__link:hover { color: var(--yarn-action-strong); text-decoration: underline; text-underline-offset: 4px; }
+.yx-teaser__link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--yarn-touch); color: var(--yarn-text-heading); font-size: var(--yarn-fs-14); font-weight: 500; text-decoration: none; }
 @media (min-width: 750px) {
   .yx-teaser { grid-template-columns: 320px minmax(0, 1fr); align-items: center; }
   .yx-teaser__media { aspect-ratio: 16 / 10; height: 100%; }
@@ -537,10 +535,9 @@
 .yx-quick-add__submit:hover:not(:disabled) { background: var(--yarn-action-strong); }
 .yx-quick-add__submit:disabled { background: var(--yarn-border-disabled); color: var(--yarn-text-muted); cursor: not-allowed; }
 .yx-quick-add__details {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--yarn-touch);
-  color: var(--yarn-action); font-size: var(--yarn-fs-13); font-weight: 500; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--yarn-touch);
+  color: var(--yarn-text-heading); font-size: var(--yarn-fs-13); font-weight: 500; text-decoration: none;
 }
-.yx-quick-add__details:hover { text-decoration: underline; text-underline-offset: 3px; }
 .yx-quick-add :is(button, a, input):focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
 @media (max-width: 749px) {
   .yx-quick-add {

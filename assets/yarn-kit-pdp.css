@@ -383,12 +383,12 @@
 .yk-shortage-link {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: var(--yarn-touch);
   font-size: var(--yarn-fs-13);
   font-weight: 500;
-  color: var(--yarn-action);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--yarn-text-heading);
+  text-decoration: none;
 }
 
 /* 主 CTA：与商品页奶油胶囊按钮 100% 一致 */
@@ -446,13 +446,13 @@
 .yk-page__cart-link {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: var(--yarn-touch);
   margin-top: var(--yarn-space-1);
   font-size: var(--yarn-fs-13);
   font-weight: 500;
-  color: var(--yarn-action);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  color: var(--yarn-text-heading);
+  text-decoration: none;
 }
 
 /* 同款成品紧凑互链卡（与成品 PDP 上的「想自己织同款？」完全镜像一致） */
@@ -532,11 +532,12 @@
 .yk-video__ext {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: var(--yarn-touch);
   font-size: var(--yarn-fs-13);
-  color: var(--yarn-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  font-weight: 500;
+  color: var(--yarn-text-heading);
+  text-decoration: none;
 }
 .yk-video__frame {
   position: relative;
