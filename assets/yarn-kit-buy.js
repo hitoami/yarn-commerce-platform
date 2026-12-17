@@ -149,13 +149,25 @@ class YarnKitPage extends HTMLElement {
 
   async refreshDrawerSections(drawer) {
     if (!drawer || typeof drawer.getSectionsToRender !== 'function') return;
-    const ids = drawer.getSectionsToRender().map((s) => s.id).join(',');
-    const res = await fetch(`${window.location.pathname}?sections=${encodeURIComponent(ids)}`, {
-      headers: { Accept: 'application/json' },
+    const required = drawer.getSectionsToRender();
+    const ids = required.map((s) => s.id).join(',');
+    // Omit `Accept: application/json`: Shopify content-negotiates /pages/kits/* to page JSON and ignores ?sections=.
+    const res = await fetch(`${window.location.pathname || '/'}?sections=${encodeURIComponent(ids)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
     }).catch(() => null);
     if (!res || !res.ok) return;
     const sections = await res.json().catch(() => null);
-    if (sections && typeof drawer.renderContents === 'function') {
+    if (
+      !sections ||
+      typeof sections !== 'object' ||
+      !required.every((s) => typeof sections[s.id] === 'string' && sections[s.id].length > 0)
+    ) {
+      return;
+    }
+    if (typeof drawer.syncSections === 'function') {
+      drawer.syncSections(sections);
+    } else if (typeof drawer.renderContents === 'function') {
       drawer.classList?.remove('is-empty');
       drawer.renderContents({ sections });
     }
