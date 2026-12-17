@@ -79,7 +79,7 @@
     void heart.offsetWidth;
     const cls = saved ? 'is-popping' : 'is-unpopping';
     heart.classList.add(cls);
-    heart._yxPopTimer = setTimeout(() => heart.classList.remove(cls), 620);
+    heart._yxPopTimer = setTimeout(() => heart.classList.remove(cls), saved ? 620 : 320);
     if (saved) burstSparks(heart, 6);
   }
 
