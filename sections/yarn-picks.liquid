@@ -132,7 +132,7 @@
           <h2 id="Picks-{{ section.id }}">{{ picks_heading | escape }}</h2>
           {%- if picks_note != blank -%}<p class="yx-picks__note">{{ picks_note | escape }}</p>{%- endif -%}
         </div>
-        {%- if picks_all != blank -%}<a class="yx-picks__all" href="{{ picks_all }}">{{ picks_all_label }} →</a>{%- endif -%}
+        {%- if picks_all != blank -%}<a class="yx-picks__all" href="{{ picks_all }}"><span class="yx-picks__all-label">{{ picks_all_label }}</span>{% render 'yarn-all-arrow' %}</a>{%- endif -%}
       </div>
       {%- if picks_empty != blank -%}<p class="yx-picks__empty">{{ picks_empty | escape }}</p>{%- endif -%}
     </div>
@@ -151,7 +151,7 @@
         <h2 id="Picks-{{ section.id }}">{{ picks_heading | escape }}</h2>
         {%- if picks_note != blank -%}<p class="yx-picks__note">{{ picks_note | escape }}</p>{%- endif -%}
       </div>
-      {%- if picks_all != blank -%}<a class="yx-picks__all" href="{{ picks_all }}">{{ picks_all_label }} →</a>{%- endif -%}
+      {%- if picks_all != blank -%}<a class="yx-picks__all" href="{{ picks_all }}"><span class="yx-picks__all-label">{{ picks_all_label }}</span>{% render 'yarn-all-arrow' %}</a>{%- endif -%}
     </div>
     <div class="yx-picks__body{% if section.settings.exit_enabled %} yx-picks__body--with-exit{% endif %}">
     {%- if section.settings.exit_enabled -%}
