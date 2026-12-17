@@ -135,7 +135,9 @@ test('P1 runtime fluidity: Quick-Add timeout/uncertain/incremental DOM, Lightbox
   assert.match(cardJs, /isModifiedNav/);
 
   const allCatalogLiquid = read('snippets/yarn-all-catalog.liquid');
-  assert.match(allCatalogLiquid, /if current_page == 1/);
+  assert.match(allCatalogLiquid, /limit: 8/);
+  const allCatalogGrid = read('sections/yarn-all-catalog-grid.liquid');
+  assert.match(allCatalogGrid, /if current_page == 1/);
 
   const modalJs = read('assets/product-modal.js');
   assert.match(modalJs, /if \(clamped === this\.currentIndex\) return;/);

@@ -1,8 +1,10 @@
-{{ 'component-cart.css' | asset_url | stylesheet_tag }}
-{{ 'component-totals.css' | asset_url | stylesheet_tag }}
-{{ 'component-price.css' | asset_url | stylesheet_tag }}
-{{ 'component-discounts.css' | asset_url | stylesheet_tag }}
-{{ 'yarn-cart.css' | asset_url | stylesheet_tag }}
+{%- unless request.page_type == 'cart' -%}
+  {{ 'component-cart.css' | asset_url | stylesheet_tag }}
+  {{ 'component-totals.css' | asset_url | stylesheet_tag }}
+  {{ 'component-price.css' | asset_url | stylesheet_tag }}
+  {{ 'component-discounts.css' | asset_url | stylesheet_tag }}
+  {{ 'yarn-cart.css' | asset_url | stylesheet_tag }}
+{%- endunless -%}
 <script src="{{ 'yarn-cart.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'yarn-address-paste.js' | asset_url }}" defer="defer"></script>
 

@@ -1,0 +1,7 @@
+{
+  "kind": "derived-webp",
+  "date": "2026-12-16",
+  "source": "Derived from same-repo asset assets/season-2026aw-cover.jpg (see docs/design/approved/131-season-canvas.source.md)",
+  "processing": "cwebp -q 78 (1200×896, 203.2 KB → 120.7 KB)",
+  "scope": "本季主推专题页封面图（1200w 响应式档位）"
+}

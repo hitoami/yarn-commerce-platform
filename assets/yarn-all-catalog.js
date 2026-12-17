@@ -105,8 +105,17 @@
     return list;
   }
 
+  function buildGridSectionUrl(pathname, search) {
+    const params = new URLSearchParams();
+    const current = new URLSearchParams(search || '');
+    const previewId = current.get('preview_theme_id');
+    if (previewId) params.set('preview_theme_id', previewId);
+    params.set('section_id', 'yarn-all-catalog-grid');
+    return `${pathname || '/collections/all'}?${params.toString()}`;
+  }
+
   if (typeof module !== 'undefined') {
-    module.exports = { VALID_TABS, FACET_ALLOWED, readTab, parseBand, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems };
+    module.exports = { VALID_TABS, FACET_ALLOWED, readTab, parseBand, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems, buildGridSectionUrl };
   }
   if (typeof document === 'undefined') return;
 
@@ -144,7 +153,10 @@
     const yarnMoreEl = section.querySelector('[data-yac-yarn-more]');
     const yarnStatusEl = section.querySelector('[data-yac-yarn-status]');
     const yarnRevealBtn = section.querySelector('[data-yac-yarn-reveal]');
+    const yarnAllLinkEl = section.querySelector('[data-yac-yarn-all-link]');
     const finishedGrid = section.querySelector('[data-yac-finished-grid]');
+    const finishedMoreEl = section.querySelector('[data-yac-finished-more]');
+    const finishedStatusEl = section.querySelector('[data-yac-finished-status]');
 
     const labelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-yac-facet]'), (n) => [n.dataset.yacFacet, n.textContent.trim()]));
     const allowedTokens = new Set(Object.keys(labelMap));
@@ -154,7 +166,7 @@
     const priceBands = priceButtons.map((b) => b.dataset.yfbPrice);
     const stockButton = section.querySelector('[data-yfb-stock]');
 
-    const yarnItems = yarnGrid ? Array.from(yarnGrid.children, (li) => ({
+    const readYarnItem = (li) => ({
       li,
       handle: li.dataset.yacYarnItem || '',
       order: Number(li.dataset.yacOrder) || 0,
@@ -162,15 +174,17 @@
       price: li.dataset.yacPrice !== '' && li.dataset.yacPrice != null ? Number(li.dataset.yacPrice) : null,
       available: li.dataset.yacAvailable !== 'false',
       created: Number(li.dataset.yacCreated) || 0,
-    })) : [];
-
-    const finishedItems = finishedGrid ? Array.from(finishedGrid.children, (li) => ({
+    });
+    const readFinishedItem = (li) => ({
       li,
       handle: li.dataset.yacFinishedItem || '',
       order: Number(li.dataset.yacOrder) || 0,
       price: li.dataset.yacPrice !== '' && li.dataset.yacPrice != null ? Number(li.dataset.yacPrice) : null,
       created: Number(li.dataset.yacCreated) || 0,
-    })) : [];
+    });
+
+    let yarnItems = yarnGrid ? Array.from(yarnGrid.children, readYarnItem) : [];
+    let finishedItems = finishedGrid ? Array.from(finishedGrid.children, readFinishedItem) : [];
 
     const initParams = new URLSearchParams(window.location.search);
     let currentTab = readTab(initParams);
@@ -184,6 +198,13 @@
     let yarnSort = 'manual';
     let finishedSort = 'manual';
 
+    const needsFull = section.dataset.yacNeedsFull === 'true' && typeof fetch === 'function' && typeof DOMParser === 'function';
+    let fullLoaded = !needsFull;
+    let activeFetchCtrl = null;
+    let activeFetchPromise = null;
+    const fallbackUrl = section.dataset.yacFallbackUrl || '/collections/yarn';
+    const finishedFallbackUrl = section.dataset.yacFinishedFallbackUrl || '/collections/finished-goods';
+
     const filterBar = window.YarnFilterBar?.bind(section, {
       menus,
       scroller: section.querySelector('[data-yac-subbar="yarn"] [data-yfb-filters]'),
@@ -191,9 +212,129 @@
     });
 
     const emptyBase = { facets: noFacets(), beginner: false, inStock: false, priceBand: '' };
-    const baseCounts = countOptions(yarnItems, emptyBase);
+    let baseCounts = countOptions(yarnItems, emptyBase);
     const isYarnFiltered = () =>
       yarnState.beginner || facetsActive(yarnState.facets).length > 0 || Boolean(yarnState.inStock) || Boolean(yarnState.priceBand);
+
+    function abortPendingGridFetch() {
+      if (activeFetchCtrl) {
+        activeFetchCtrl.abort();
+        activeFetchCtrl = null;
+      }
+      activeFetchPromise = null;
+      yarnGrid?.removeAttribute('aria-busy');
+      finishedGrid?.removeAttribute('aria-busy');
+    }
+    signal.addEventListener('abort', abortPendingGridFetch, { once: true });
+
+    async function ensureFullGrid({ abortPrevious = false, fallbackOnError = true } = {}) {
+      if (fullLoaded) return true;
+      if (activeFetchPromise && !abortPrevious) return activeFetchPromise;
+      abortPendingGridFetch();
+      const reqCtrl = new AbortController();
+      activeFetchCtrl = reqCtrl;
+      const onParentAbort = () => reqCtrl.abort();
+      if (signal.aborted) reqCtrl.abort();
+      else signal.addEventListener('abort', onParentAbort, { once: true });
+      let timedOut = false;
+      const timeoutId = setTimeout(() => {
+        timedOut = true;
+        reqCtrl.abort();
+      }, 15000);
+      yarnGrid?.setAttribute('aria-busy', 'true');
+      finishedGrid?.setAttribute('aria-busy', 'true');
+      const run = (async () => {
+        try {
+          const url = buildGridSectionUrl(window.location.pathname, window.location.search);
+          const res = await fetch(url, {
+            credentials: 'same-origin',
+            signal: reqCtrl.signal,
+            headers: { Accept: 'text/html' },
+          });
+          if (!res.ok) throw new Error('All-catalog grid section failed');
+          const html = await res.text();
+          if (reqCtrl.signal.aborted) return false;
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          const fullYarnNodes = Array.from(doc.querySelectorAll('[data-yac-yarn-grid-full] > li'));
+          const fullFinishedNodes = Array.from(doc.querySelectorAll('[data-yac-finished-grid-full] > li'));
+          if (!fullYarnNodes.length && !fullFinishedNodes.length) {
+            throw new Error('All-catalog grid payload is empty');
+          }
+
+          if (yarnGrid && fullYarnNodes.length) {
+            const existingYarn = new Map(yarnItems.map((item) => [item.handle, item.li]));
+            const mergedYarn = [];
+            const toAppend = [];
+            fullYarnNodes.forEach((node) => {
+              const handle = node.dataset.yacYarnItem || '';
+              let li = existingYarn.get(handle);
+              if (li) {
+                li.dataset.yacOrder = node.dataset.yacOrder || li.dataset.yacOrder || '';
+              } else {
+                li = typeof document.importNode === 'function' ? document.importNode(node, true) : node;
+                toAppend.push(li);
+              }
+              mergedYarn.push(readYarnItem(li));
+            });
+            if (toAppend.length) yarnGrid.append(...toAppend);
+            yarnItems = mergedYarn;
+            baseCounts = countOptions(yarnItems, emptyBase);
+            lastYarnSortApplied = 'manual';
+            if (yarnAllLinkEl) {
+              const total = Number(yarnGrid.dataset.yacTotal) || yarnItems.length;
+              yarnAllLinkEl.hidden = yarnItems.length >= total;
+            }
+          }
+
+          if (finishedGrid && fullFinishedNodes.length) {
+            const existingFinished = new Map(finishedItems.map((item) => [item.handle, item.li]));
+            const mergedFinished = [];
+            const toAppend = [];
+            fullFinishedNodes.forEach((node) => {
+              const handle = node.dataset.yacFinishedItem || '';
+              let li = existingFinished.get(handle);
+              if (li) {
+                li.dataset.yacOrder = node.dataset.yacOrder || li.dataset.yacOrder || '';
+              } else {
+                li = typeof document.importNode === 'function' ? document.importNode(node, true) : node;
+                toAppend.push(li);
+              }
+              mergedFinished.push(readFinishedItem(li));
+            });
+            if (toAppend.length) finishedGrid.append(...toAppend);
+            finishedItems = mergedFinished;
+            lastFinishedSortApplied = 'manual';
+          }
+
+          fullLoaded = true;
+          window.YarnFavorites?.render?.();
+          return true;
+        } catch (err) {
+          if (!timedOut && (reqCtrl.signal.aborted || err?.name === 'AbortError')) return false;
+          if (fallbackOnError) {
+            window.location.assign(currentTab === 'finished' ? finishedFallbackUrl : fallbackUrl);
+          }
+          return false;
+        } finally {
+          clearTimeout(timeoutId);
+          signal.removeEventListener('abort', onParentAbort);
+          if (activeFetchCtrl === reqCtrl) {
+            activeFetchCtrl = null;
+            activeFetchPromise = null;
+            yarnGrid?.removeAttribute('aria-busy');
+            finishedGrid?.removeAttribute('aria-busy');
+          }
+        }
+      })();
+      activeFetchPromise = run;
+      return run;
+    }
+
+    async function loadAndRender({ sync = false, abortPrevious = false } = {}) {
+      const ready = await ensureFullGrid({ abortPrevious });
+      if (!ready) return;
+      render({ sync });
+    }
 
     function renderTabs() {
       section.setAttribute('data-yac-tab', currentTab);
@@ -398,6 +539,9 @@
         if (item.li.hidden) item.li.hidden = false;
         item.li.classList.toggle('yac-overview-extra', currentTab === 'all' && idx >= 8);
       });
+      if (finishedStatusEl) {
+        finishedStatusEl.textContent = fill(finishedMoreEl?.dataset.tShown, { S: sorted.length, T: sorted.length });
+      }
     }
 
     function syncUrl({ push = false } = {}) {
@@ -439,6 +583,11 @@
     function updateYarn(change) {
       yarnState = { ...yarnState, ...change };
       yarnLimit = yarnStep;
+      if (!fullLoaded) {
+        syncUrl({ push: false });
+        loadAndRender({ sync: false });
+        return;
+      }
       render();
     }
 
@@ -448,12 +597,25 @@
       currentTab = nextTab;
       yarnLimit = yarnStep;
       filterBar?.closeAll();
-      render({ push: true });
       if (scrollTop) {
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         section.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
       }
+      if (!fullLoaded && (nextTab === 'yarn' || nextTab === 'finished')) {
+        renderTabs();
+        syncUrl({ push: true });
+        loadAndRender({ sync: false, abortPrevious: true });
+        return;
+      }
+      if (!fullLoaded) abortPendingGridFetch();
+      render({ push: true });
     }
+
+    menus.forEach((menu) => {
+      menu.addEventListener('toggle', () => {
+        if (menu.open && !fullLoaded) loadAndRender({ sync: false });
+      }, { signal });
+    });
 
     tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.yacTabBtn), { signal });
@@ -513,9 +675,13 @@
       updateYarn({ facets: noFacets(), beginner: false, inStock: false, priceBand: '' });
     }, { signal });
 
-    yarnRevealBtn?.addEventListener('click', () => {
+    yarnRevealBtn?.addEventListener('click', async () => {
       const before = yarnLimit;
       yarnLimit += yarnStep;
+      if (!fullLoaded) {
+        const ready = await ensureFullGrid();
+        if (!ready) return;
+      }
       renderYarnList(yarnActiveEl?.querySelectorAll('.yfb__tag').length || 0);
       const matched = sortItems(yarnItems, yarnSort).filter((item) => matchesItem(item, yarnState));
       matched[before]?.li.querySelector('a')?.focus({ preventScroll: true });
@@ -537,9 +703,17 @@
         if (target === 'yarn') {
           yarnSort = key;
           yarnLimit = yarnStep;
+          if (!fullLoaded) {
+            loadAndRender({ sync: false });
+            return;
+          }
           renderYarnList(yarnActiveEl?.querySelectorAll('.yfb__tag').length || 0);
         } else if (target === 'finished') {
           finishedSort = key;
+          if (!fullLoaded) {
+            loadAndRender({ sync: false });
+            return;
+          }
           renderFinishedList();
         }
       }, { signal });
@@ -556,10 +730,40 @@
       };
       yarnLimit = yarnStep;
       filterBar?.closeAll();
+      if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
+        renderTabs();
+        loadAndRender({ sync: false });
+        return;
+      }
+      if (!fullLoaded) abortPendingGridFetch();
       render({ sync: false });
     }, { signal });
 
-    render({ sync: false });
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      abortPendingGridFetch();
+      const p = new URLSearchParams(window.location.search);
+      currentTab = readTab(p);
+      yarnState = {
+        facets: readFacets(p, allowedTokens),
+        beginner: p.get('ycb_beginner') === '1',
+        inStock: p.get(STOCK_KEY) === '1',
+        priceBand: activeBand(p, priceBands) || '',
+      };
+      if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
+        renderTabs();
+        loadAndRender({ sync: false, abortPrevious: true });
+        return;
+      }
+      render({ sync: false });
+    }, { signal });
+
+    if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
+      renderTabs();
+      loadAndRender({ sync: false });
+    } else {
+      render({ sync: false });
+    }
   }
 
   connect(document);

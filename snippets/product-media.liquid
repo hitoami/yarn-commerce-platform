@@ -15,19 +15,36 @@
 {% endcomment %}
 
 {%- if media.media_type == 'image' -%}
+  {%- liquid
+    assign media_w = media.preview_image.width | default: 0 | plus: 0
+    assign lightbox_srcset = ''
+    if media_w >= 550
+      assign lightbox_srcset = media.preview_image | image_url: width: 550 | append: ' 550w'
+    endif
+    if media_w >= 1100
+      assign part_1100 = media.preview_image | image_url: width: 1100 | append: ' 1100w'
+      assign lightbox_srcset = lightbox_srcset | append: ', ' | append: part_1100
+    endif
+    if media_w >= 1680
+      assign part_1680 = media.preview_image | image_url: width: 1680 | append: ' 1680w'
+      assign lightbox_srcset = lightbox_srcset | append: ', ' | append: part_1680
+    endif
+    if media_w >= 2200
+      assign part_2200 = media.preview_image | image_url: width: 2200 | append: ' 2200w'
+      assign lightbox_srcset = lightbox_srcset | append: ', ' | append: part_2200
+    endif
+    if media_w > 0 and media_w < 2200 and media_w != 550 and media_w != 1100 and media_w != 1680
+      assign part_orig = media.preview_image | image_url | append: ' ' | append: media_w | append: 'w'
+      if lightbox_srcset != blank
+        assign lightbox_srcset = lightbox_srcset | append: ', ' | append: part_orig
+      else
+        assign lightbox_srcset = part_orig
+      endif
+    endif
+  -%}
   <img
     class="global-media-settings global-media-settings--no-shadow{% if variant_image %} product__media-item--variant{% endif %}"
-    srcset="
-      {%- if media.preview_image.width >= 550 -%}{{ media.preview_image | image_url: width: 550 }} 550w,{%- endif -%}
-      {%- if media.preview_image.width >= 1100 -%}{{ media.preview_image | image_url: width: 1100 }} 1100w,{%- endif -%}
-      {%- if media.preview_image.width >= 1445 -%}{{ media.preview_image | image_url: width: 1445 }} 1445w,{%- endif -%}
-      {%- if media.preview_image.width >= 1680 -%}{{ media.preview_image | image_url: width: 1680 }} 1680w,{%- endif -%}
-      {%- if media.preview_image.width >= 2048 -%}{{ media.preview_image | image_url: width: 2048 }} 2048w,{%- endif -%}
-      {%- if media.preview_image.width >= 2200 -%}{{ media.preview_image | image_url: width: 2200 }} 2200w,{%- endif -%}
-      {%- if media.preview_image.width >= 2890 -%}{{ media.preview_image | image_url: width: 2890 }} 2890w,{%- endif -%}
-      {%- if media.preview_image.width >= 4096 -%}{{ media.preview_image | image_url: width: 4096 }} 4096w,{%- endif -%}
-      {{ media.preview_image | image_url }} {{ media.preview_image.width }}w
-    "
+    {% if lightbox_srcset != blank %}srcset="{{ lightbox_srcset }}"{% endif %}
     sizes="(min-width: 750px) calc(100vw - 22rem), 100vw"
     src="{{ media.preview_image | image_url: width: 1445 }}"
     alt="{{ media.alt | escape }}"

@@ -39,3 +39,97 @@ test('cart disclosure scripts load unconditionally and cart-drawer renders after
   assert.match(layout, /cart-disclosure-modal\.js[\s\S]*cart-disclosure-tooltip\.js/);
   assert.ok(layout.indexOf("{% sections 'footer-group' %}") < layout.indexOf("render 'cart-drawer'"));
 });
+
+test('homepage preloads yarn-cards.css after content_for_header via preload_tag without blocking hero paint', () => {
+  const cfh = layout.indexOf('{{ content_for_header }}');
+  const afterCfh = layout.slice(cfh);
+  assert.match(afterCfh, /if template\.name == 'index'[\s\S]*'yarn-cards\.css' \| asset_url \| preload_tag: as: 'style'/);
+  assert.doesNotMatch(layout.slice(0, cfh), /yarn-cards\.css/);
+  assert.doesNotMatch(layout, /<link[^>]+rel="preload"[^>]+yarn-cards\.css/);
+});
+
+test('/cart skips duplicate cart component stylesheets in theme.liquid while non-cart pages keep async loading', async () => {
+  const { Liquid } = require('liquidjs');
+  const cartCssBlock = layout.slice(
+    layout.indexOf("{%- unless template.name == 'cart' -%}"),
+    layout.indexOf('{%- if localization.available_countries.size')
+  );
+  const engine = new Liquid();
+  engine.registerFilter('asset_url', (file) => `/assets/${file}`);
+  engine.registerFilter('stylesheet_tag', (url) => `<link href="${url}" rel="stylesheet" type="text/css">`);
+
+  const cartHtml = await engine.parseAndRender(cartCssBlock, {
+    template: { name: 'cart' },
+    settings: { cart_type: 'drawer' },
+  });
+  assert.match(cartHtml, /component-cart-drawer\.css/);
+  for (const dup of ['component-cart.css', 'component-cart-items.css', 'component-totals.css', 'component-discounts.css', 'component-price.css']) {
+    assert.ok(!cartHtml.includes(dup), `/cart theme.liquid must not duplicate ${dup} (loaded by main-cart-items.liquid)`);
+  }
+
+  const indexHtml = await engine.parseAndRender(cartCssBlock, {
+    template: { name: 'index' },
+    settings: { cart_type: 'drawer' },
+  });
+  for (const sheet of ['component-cart-drawer.css', 'component-cart.css', 'component-cart-items.css', 'component-totals.css', 'component-discounts.css', 'component-price.css']) {
+    assert.match(indexHtml, new RegExp(`href="/assets/${sheet.replace('.', '\\.')}"\\s+media="print"\\s+onload="this\\.media='all'"`), `non-cart page keeps async ${sheet}`);
+  }
+});
+
+test('yarn-scroll-cat skips loading JS on mobile (<990px) and injects once on desktop or viewport change', () => {
+  const vm = require('node:vm');
+  const section = fs.readFileSync('sections/yarn-scroll-cat.liquid', 'utf8');
+  assert.doesNotMatch(section, /<script\s+src=/, 'scroll cat must not unconditionally emit a script tag');
+  assert.ok(section.indexOf('</yarn-scroll-cat>') < section.lastIndexOf('<script>'), 'inline loader runs after <yarn-scroll-cat> is parsed');
+
+  const rawLoader = section.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const loaderJs = rawLoader.replace(/\{\{\s*'yarn-scroll-cat\.js'\s*\|\s*asset_url\s*\|\s*json\s*\}\}/, '"/assets/yarn-scroll-cat.js"');
+
+  const runLoader = (initialMatches) => {
+    let matches = initialMatches;
+    let changeHandler = null;
+    const appended = [];
+    const sandbox = {
+      window: {
+        matchMedia: (q) => {
+          assert.equal(q, '(min-width: 990px)');
+          return {
+            get matches() { return matches; },
+            addEventListener(type, fn) { if (type === 'change') changeHandler = fn; },
+            removeEventListener(type, fn) { if (type === 'change' && changeHandler === fn) changeHandler = null; },
+          };
+        },
+      },
+      customElements: { get: () => undefined },
+      document: {
+        querySelector: () => (appended.length ? appended[0] : null),
+        createElement: (tag) => ({ tag, dataset: {} }),
+        head: { appendChild: (el) => appended.push(el) },
+      },
+    };
+    vm.runInNewContext(loaderJs, sandbox);
+    return {
+      appended,
+      enterDesktop() {
+        matches = true;
+        changeHandler?.();
+      },
+    };
+  };
+
+  // Mobile (<990px): 0 script injections initially; injects once when resized/rotated to desktop
+  const mobile = runLoader(false);
+  assert.equal(mobile.appended.length, 0);
+  mobile.enterDesktop();
+  assert.equal(mobile.appended.length, 1);
+  assert.equal(mobile.appended[0].src, '/assets/yarn-scroll-cat.js');
+  assert.equal(mobile.appended[0].defer, true);
+  // Firing again must not inject a second script
+  mobile.enterDesktop();
+  assert.equal(mobile.appended.length, 1);
+
+  // Desktop (>=990px): injects immediately once
+  const desktop = runLoader(true);
+  assert.equal(desktop.appended.length, 1);
+  assert.equal(desktop.appended[0].src, '/assets/yarn-scroll-cat.js');
+});

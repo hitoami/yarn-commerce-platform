@@ -5,18 +5,23 @@
   {% render 'cart-drawer' %}
 {% endcomment %}
 
-<link rel="stylesheet" href="{{ 'quantity-popover.css' | asset_url }}" media="print" onload="this.media='all'">
-<noscript>{{ 'quantity-popover.css' | asset_url | stylesheet_tag }}</noscript>
+{%- unless request.page_type == 'cart' -%}
+  <link rel="stylesheet" href="{{ 'quantity-popover.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>{{ 'quantity-popover.css' | asset_url | stylesheet_tag }}</noscript>
+{%- endunless -%}
 {%- if settings.cart_drawer_collection != blank -%}
   {{ 'component-card.css' | asset_url | stylesheet_tag }}
 {%- endif -%}
-<link rel="stylesheet" href="{{ 'yarn-cart.css' | asset_url }}" media="print" onload="this.media='all'">
-<noscript>{{ 'yarn-cart.css' | asset_url | stylesheet_tag }}</noscript>
-<script src="{{ 'yarn-cart.js' | asset_url }}" defer="defer"></script>
-<script src="{{ 'yarn-address-paste.js' | asset_url }}" defer="defer"></script>
+{%- unless request.page_type == 'cart' -%}
+  <link rel="stylesheet" href="{{ 'yarn-cart.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>{{ 'yarn-cart.css' | asset_url | stylesheet_tag }}</noscript>
+  <script src="{{ 'yarn-cart.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
 
 <script src="{{ 'cart.js' | asset_url }}" defer="defer"></script>
-<script src="{{ 'quantity-popover.js' | asset_url }}" defer="defer"></script>
+{%- unless request.page_type == 'cart' -%}
+  <script src="{{ 'quantity-popover.js' | asset_url }}" defer="defer"></script>
+{%- endunless -%}
 
 <style>
   .drawer {
@@ -29,7 +34,10 @@
   }
 </style>
 
-<cart-drawer class="drawer{% if cart == empty %} is-empty{% endif %}">
+<cart-drawer
+  class="drawer{% if cart == empty %} is-empty{% endif %}"
+  data-address-paste-src="{{ 'yarn-address-paste.js' | asset_url }}"
+>
   <div
     id="CartDrawer"
     class="cart-drawer"
@@ -150,9 +158,8 @@
                               class="cart-item__image"
                               src="{{ item.image | image_url: width: 300 }}"
                               alt="{{ item.image.alt | escape }}"
-                              loading="{% if forloop.index <= 4 %}eager{% else %}lazy{% endif %}"
+                              loading="lazy"
                               decoding="async"
-                              {% if forloop.index <= 4 %}fetchpriority="low"{% endif %}
                               width="150"
                               height="{{ 150 | divided_by: item.image.aspect_ratio | ceil }}"
                             >

@@ -93,12 +93,14 @@
     --shopify-account-dialog-position-top: var(--account-dialog-top, var(--header-height, 0px));
   }
 
-  shopify-account.header__icon:not(:defined) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 4.4rem;
-    height: 4.4rem;
+  @media screen and (min-width: 1340px) {
+    shopify-account.header__icon:not(:defined) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 4.4rem;
+      height: 4.4rem;
+    }
   }
 </style>
 
@@ -198,18 +200,22 @@
       {%- endif -%}
       {%- if section.settings.drawer_yarn_collection != blank -%}
         {%- if current_page and current_page > 1 -%}
-          {%- capture nav_facets -%}
-            {%- for nav_product in section.settings.drawer_yarn_collection.products -%}
-              {%- render 'yarn-facets', product: nav_product, beginner_handles: nav_beginner_handles -%}
-            {%- endfor -%}
-          {%- endcapture -%}
+          {%- for nav_product in section.settings.drawer_yarn_collection.products -%}
+            {%- capture nav_item_facets -%}{%- render 'yarn-facets', product: nav_product, beginner_handles: nav_beginner_handles -%}{%- endcapture -%}
+            {%- assign nav_facets = nav_facets | append: nav_item_facets -%}
+            {%- if nav_facets contains ' thick:fine ' and nav_facets contains ' thick:medium ' and nav_facets contains ' thick:chunky ' and nav_facets contains ' color:solid ' and nav_facets contains ' color:variegated ' and nav_facets contains ' fiber:wool ' and nav_facets contains ' fiber:wool_blend ' and nav_facets contains ' fiber:cotton ' and nav_facets contains ' fiber:synthetic ' and nav_facets contains ' works:sweater ' and nav_facets contains ' works:hat ' and nav_facets contains ' works:scarf ' and nav_facets contains ' works:blanket ' and nav_facets contains ' works:bag ' and nav_facets contains ' works:doll ' and nav_facets contains ' beginner:yes ' -%}
+              {%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
         {%- else -%}
           {%- paginate section.settings.drawer_yarn_collection.products by 250 -%}
-            {%- capture nav_facets -%}
-              {%- for nav_product in section.settings.drawer_yarn_collection.products -%}
-                {%- render 'yarn-facets', product: nav_product, beginner_handles: nav_beginner_handles -%}
-              {%- endfor -%}
-            {%- endcapture -%}
+            {%- for nav_product in section.settings.drawer_yarn_collection.products -%}
+              {%- capture nav_item_facets -%}{%- render 'yarn-facets', product: nav_product, beginner_handles: nav_beginner_handles -%}{%- endcapture -%}
+              {%- assign nav_facets = nav_facets | append: nav_item_facets -%}
+              {%- if nav_facets contains ' thick:fine ' and nav_facets contains ' thick:medium ' and nav_facets contains ' thick:chunky ' and nav_facets contains ' color:solid ' and nav_facets contains ' color:variegated ' and nav_facets contains ' fiber:wool ' and nav_facets contains ' fiber:wool_blend ' and nav_facets contains ' fiber:cotton ' and nav_facets contains ' fiber:synthetic ' and nav_facets contains ' works:sweater ' and nav_facets contains ' works:hat ' and nav_facets contains ' works:scarf ' and nav_facets contains ' works:blanket ' and nav_facets contains ' works:bag ' and nav_facets contains ' works:doll ' and nav_facets contains ' beginner:yes ' -%}
+                {%- break -%}
+              {%- endif -%}
+            {%- endfor -%}
           {%- endpaginate -%}
         {%- endif -%}
       {%- endif -%}

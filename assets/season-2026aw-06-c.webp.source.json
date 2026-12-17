@@ -1,0 +1,7 @@
+{
+  "kind": "derived-webp",
+  "date": "2026-12-16",
+  "source": "Derived from same-repo asset assets/season-2026aw-06-c.jpg (see docs/design/approved/131-season-canvas.source.md)",
+  "processing": "cwebp -q 78",
+  "scope": "本季主推专题页 06 成品图（WebP 压缩版）"
+}

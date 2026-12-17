@@ -75,3 +75,20 @@ test('Theme Check VariableName warnings are resolved in main-article and main-li
   assert.match(listCollections, /assign modulo_result = 28 \| modulo: section\.settings\.columns_desktop/);
   assert.match(listCollections, /if modulo_result == 0/);
 });
+
+test('homepage story cat video ships mobile MP4 + saveData gate, and list-collections fallback ships 450w/900w srcset', () => {
+  const story = fs.readFileSync('sections/hitoami-story.liquid', 'utf8');
+  assert.ok(fs.existsSync('assets/hitoami-shop-cats-mobile.mp4'), 'mobile cat video exists');
+  assert.ok(fs.existsSync('assets/hitoami-shop-cats-mobile.mp4.source.json'), 'mobile cat video source metadata exists');
+  assert.match(story, /data-src-mobile="\{\{\s*'hitoami-shop-cats-mobile\.mp4'\s*\|\s*asset_url\s*\}\}"/);
+  assert.match(story, /width="1280"\s+height="720"[^>]*preload="none"/);
+  assert.match(story, /matchMedia\('\(max-width: 749px\)'\)/);
+  assert.match(story, /navigator\.connection&&navigator\.connection\.saveData/);
+  assert.match(story, /if\(reduce\|\|saveData\)/);
+
+  const listCollections = fs.readFileSync('sections/main-list-collections.liquid', 'utf8');
+  assert.ok(fs.existsSync('assets/hitoami-finished-mobile-450.webp'), '450w finished fallback exists');
+  assert.ok(fs.existsSync('assets/hitoami-finished-mobile-450.webp.source.json'), '450w finished fallback source metadata exists');
+  assert.match(listCollections, /'hitoami-finished-mobile-450\.webp'\s*\|\s*asset_url\s*\}\}\s*450w,\s*\{\{\s*'hitoami-finished-mobile\.webp'\s*\|\s*asset_url\s*\}\}\s*900w/);
+  assert.match(listCollections, /sizes="\(min-width: 1200px\) 410px, \(min-width: 750px\) 32vw, 94vw"/);
+});
