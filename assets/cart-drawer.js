@@ -4,10 +4,15 @@ class CartDrawer extends HTMLElement {
   constructor() {
     super();
 
+    this._bfcacheToken = 0;
+    this._bfcacheAbort = null;
     this.addEventListener('keyup', (evt) => evt.code === 'Escape' && this.close());
     this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
     this.setHeaderCartIconAccessibility();
     this.scheduleAddressPastePreload();
+    if (typeof subscribe === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
+      this._cartUpdateUnsub = subscribe(PUB_SUB_EVENTS.cartUpdate, () => this.cancelBfcacheRefresh());
+    }
     window.addEventListener('pageshow', (event) => {
       if (!event.persisted) return;
       if (this.classList.contains('active')) this.close();
@@ -57,33 +62,72 @@ class CartDrawer extends HTMLElement {
     }
   }
 
+  cancelBfcacheRefresh() {
+    this._bfcacheToken = (this._bfcacheToken || 0) + 1;
+    this._bfcacheAbort?.abort();
+    this._bfcacheAbort = null;
+  }
+
+  syncSections(sections) {
+    if (!sections || typeof sections !== 'object') return false;
+    let updated = false;
+    const bubbleRaw = sections['cart-icon-bubble'];
+    if (typeof bubbleRaw === 'string' && bubbleRaw) {
+      const bubble = document.getElementById('cart-icon-bubble');
+      const bubbleHtml = this.getSectionInnerHTML(bubbleRaw, '.shopify-section');
+      if (bubble && bubbleHtml) {
+        bubble.innerHTML = bubbleHtml;
+        updated = true;
+      }
+    }
+    const drawerRaw = sections['cart-drawer'];
+    if (typeof drawerRaw === 'string' && drawerRaw) {
+      const drawerTarget = document.getElementById('CartDrawer');
+      const parsedDrawer = new DOMParser().parseFromString(drawerRaw, 'text/html');
+      const nextDrawerEl = parsedDrawer.querySelector('cart-drawer');
+      const nextInner = parsedDrawer.querySelector('#CartDrawer')?.innerHTML ?? null;
+      if (drawerTarget && nextInner) {
+        const snap = window.YarnCartUI?.snapshot(this);
+        drawerTarget.innerHTML = nextInner;
+        const isEmpty = Boolean(nextDrawerEl?.classList.contains('is-empty'));
+        this.classList.toggle('is-empty', isEmpty);
+        this.querySelector('.drawer__inner')?.classList.toggle('is-empty', isEmpty);
+        this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
+        window.YarnCartUI?.restore(this, snap);
+        if (this.classList.contains('active') && !this.contains(document.activeElement)) {
+          this.trapDrawerFocus();
+        }
+        if (!isEmpty) this.scheduleAddressPastePreload();
+        updated = true;
+      }
+    }
+    return updated;
+  }
+
   refreshOnBfcache() {
     if (typeof fetch !== 'function') return;
+    this.cancelBfcacheRefresh();
+    const token = this._bfcacheToken;
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    this._bfcacheAbort = ctrl;
     const base = window.location.pathname || '/';
-    fetch(`${base}?sections=cart-icon-bubble,cart-drawer`, {
+    const fetchOpts = {
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' },
-    })
+      cache: 'no-store',
+    };
+    if (ctrl) fetchOpts.signal = ctrl.signal;
+    // Omit `Accept: application/json`: Shopify content-negotiates /products/*, /collections/*,
+    // /pages/*, and /cart to resource JSON and ignores ?sections=.
+    fetch(`${base}?sections=cart-icon-bubble,cart-drawer`, fetchOpts)
       .then((res) => (res.ok ? res.json() : null))
       .then((sections) => {
-        if (!sections) return;
-        const bubble = document.getElementById('cart-icon-bubble');
-        const bubbleHtml = sections['cart-icon-bubble'] && this.getSectionInnerHTML(sections['cart-icon-bubble'], '.shopify-section');
-        if (bubble && bubbleHtml !== null) bubble.innerHTML = bubbleHtml;
-        const drawerTarget = document.getElementById('CartDrawer');
-        const parsedDrawer = sections['cart-drawer'] && new DOMParser().parseFromString(sections['cart-drawer'], 'text/html');
-        const nextDrawerEl = parsedDrawer?.querySelector('cart-drawer');
-        const nextInner = parsedDrawer?.querySelector('#CartDrawer')?.innerHTML ?? null;
-        if (drawerTarget && nextInner !== null) {
-          drawerTarget.innerHTML = nextInner;
-          const isEmpty = Boolean(nextDrawerEl?.classList.contains('is-empty'));
-          this.classList.toggle('is-empty', isEmpty);
-          this.querySelector('.drawer__inner')?.classList.toggle('is-empty', isEmpty);
-          this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
-          if (!isEmpty) this.scheduleAddressPastePreload();
-        }
+        if (ctrl?.signal.aborted || token !== this._bfcacheToken) return;
+        this.syncSections(sections);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (this._bfcacheAbort === ctrl) this._bfcacheAbort = null;
+      });
   }
 
   setHeaderCartIconAccessibility() {
@@ -210,6 +254,7 @@ class CartDrawer extends HTMLElement {
   }
 
   renderContents(parsedState) {
+    this.cancelBfcacheRefresh();
     const snap = window.YarnCartUI?.snapshot(this);
     this.classList.remove('is-empty');
     this.querySelector('.drawer__inner')?.classList.remove('is-empty');
@@ -220,9 +265,10 @@ class CartDrawer extends HTMLElement {
         ? document.querySelector(section.selector)
         : document.getElementById(section.id);
 
-      if (!sectionElement || !parsedState.sections?.[section.id]) return;
-      const nextHtml = this.getSectionInnerHTML(parsedState.sections[section.id], section.selector);
-      if (nextHtml !== null) sectionElement.innerHTML = nextHtml;
+      const rawHtml = parsedState?.sections?.[section.id];
+      if (!sectionElement || typeof rawHtml !== 'string' || !rawHtml) return;
+      const nextHtml = this.getSectionInnerHTML(rawHtml, section.selector);
+      if (nextHtml) sectionElement.innerHTML = nextHtml;
     });
 
     window.YarnCartUI?.restore(this, snap);
@@ -234,6 +280,7 @@ class CartDrawer extends HTMLElement {
   }
 
   getSectionInnerHTML(html, selector = '.shopify-section') {
+    if (typeof html !== 'string' || !html) return null;
     return new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.innerHTML ?? null;
   }
 

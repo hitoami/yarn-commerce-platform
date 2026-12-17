@@ -207,7 +207,8 @@ function showCartUndo(surface, snapshot, cartItemsInstance, fallbackFocusEl, foc
                   ? document.querySelector(section.selector)
                   : document.getElementById(section.id);
                 if (el && drawer.getSectionInnerHTML) {
-                  el.innerHTML = drawer.getSectionInnerHTML(data.sections[section.id], section.selector);
+                  const nextHtml = drawer.getSectionInnerHTML(data.sections[section.id], section.selector);
+                  if (nextHtml) el.innerHTML = nextHtml;
                 }
               });
             }
@@ -675,6 +676,7 @@ class CartItems extends CartItemsBase {
   }
 
   getSectionInnerHTML(html, selector) {
+    if (typeof html !== 'string' || !html) return null;
     return new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.innerHTML ?? null;
   }
 
