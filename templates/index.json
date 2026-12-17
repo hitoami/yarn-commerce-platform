@@ -140,27 +140,6 @@
         "color_scheme": "scheme-1"
       }
     },
-    "season": {
-      "type": "yarn-season-feature",
-      "disabled": true,
-      "settings": {
-        "source_image": true,
-        "image": "shopify://shop_images/731400c7c342d78c02d88d23c6a08a2b.jpg",
-        "label": "",
-        "label_zh": "",
-        "label_en": "",
-        "heading": "この季節、\n編みたい色。",
-        "heading_zh": "这一季，\n想织的颜色。",
-        "heading_en": "This season,\ncolours to knit.",
-        "text": "店で選んだ今季の毛糸。ひと玉ごとに、色の物語があります。",
-        "text_zh": "店里挑选的当季毛线，每一团都有自己的颜色故事。",
-        "text_en": "Yarns we picked for the season, each ball with its own colour story.",
-        "link": "/pages/season?view=season",
-        "link_label": "今季の特集を読む",
-        "link_label_zh": "阅读本季专题",
-        "link_label_en": "Read this season's feature"
-      }
-    },
     "picks-beginner": {
       "type": "yarn-picks",
       "settings": {
@@ -888,7 +867,6 @@
     "hero",
     "sale-picks",
     "picks-featured",
-    "season",
     "picks-beginner",
     "project-picks",
     "picks-finished",

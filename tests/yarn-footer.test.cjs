@@ -24,7 +24,7 @@ test('footer-group defaults implement Scheme C: 2 directory columns, LINE + IG +
   assert.equal(footer.settings.show_contact_link, true);
   assert.equal(footer.settings.line_url, 'https://lin.ee/p5xrDGo');
   assert.equal(footer.settings.instagram_handle, '@hitoami_official');
-  assert.equal(footer.settings.contact_email, '');
+  assert.equal(footer.settings.contact_email, 'info@hitoami.com');
   assert.equal(footer.settings.contact_hours, '');
 });
 

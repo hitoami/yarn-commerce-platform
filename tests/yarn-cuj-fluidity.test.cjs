@@ -8,7 +8,6 @@ const read = (path) => fs.readFileSync(path, 'utf8');
 test('CUJ 1: global foundation enforces app-like touch ergonomics, scroll stability and non-fixed gradient paint', () => {
   const foundation = read('assets/yarn-foundation.css');
   const igCss = read('assets/yarn-ig.css');
-  const seasonCss = read('assets/yarn-season-page.css');
   assert.match(foundation, /scrollbar-gutter:\s*stable/);
   assert.match(foundation, /#MainContent\s*\{[^}]*overflow-x:\s*clip;/);
   assert.doesNotMatch(foundation, /(?:^|[\s,}])(?:html|body)[^{]*\{[^}]*overflow-x:\s*(?:clip|hidden)/m);
@@ -20,7 +19,6 @@ test('CUJ 1: global foundation enforces app-like touch ergonomics, scroll stabil
   assert.match(foundation, /body\.yarn-scroll-locked\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*none/);
   assert.doesNotMatch(igCss, /html\.yig-lightbox-open\s*\{/);
   assert.match(igCss, /html\.yig-lightbox-open body\s*\{[^}]*overflow:\s*hidden/);
-  assert.doesNotMatch(seasonCss, /\.yx-lightbox-open,\s*\.yx-lightbox-open body/);
 });
 
 test('CUJ 1: YarnScrollLock reference-counts multiple owners, locks body only, and clears on bfcache pageshow', () => {

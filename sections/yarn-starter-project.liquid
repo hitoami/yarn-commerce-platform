@@ -39,7 +39,7 @@
               loading: 'lazy',
               widths: '420, 640, 900, 1200, 1400',
               sizes: '(min-width: 990px) 52vw, 100vw',
-              alt: starter_product.featured_media.alt
+              alt: starter_product.featured_media.alt | default: starter_product.title
           }}
         {% else %}
           <div class="yarn-starter__placeholder" aria-hidden="true">

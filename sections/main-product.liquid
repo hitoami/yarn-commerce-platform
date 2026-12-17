@@ -300,7 +300,11 @@
                         {%- endif -%}
                       {%- else -%}
                         {%- if product.selected_or_first_available_variant.inventory_policy == 'continue' -%}
-                          <span class="svg-wrapper" style="color: rgb(62, 214, 96)">
+                          {%- comment -%}
+                            当前日本现货采用正库存+deny，海外仓调货采用 0 库存+continue。
+                            已知限制：Liquid inventory_quantity 为全仓汇总，若未来海外仓录入正库存，需改用商品 metafield 区分发货地。
+                          {%- endcomment -%}
+                          <span class="svg-wrapper" style="color: rgb(238, 148, 65)">
                             {{- 'icon-inventory-status.svg' | inline_asset_content -}}
                           </span>
                           {{- 'products.product.inventory_out_of_stock_continue_selling' | t -}}

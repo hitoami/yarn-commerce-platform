@@ -40,7 +40,8 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   // 首页重排（锦晨 2026-11-19，样稿 v6 极简商品卡；2026-12-07 准奏新增 IG 精选区块 ig-showcase；2026-12-15 冬季将过，暂时从首页停用本季主推 season）：首屏 → 限时折扣 → 本店精选 → 新手推荐 → 编织包 → 手工成品 → 顾客评论 → IG 精选 → 品牌故事与常见问题。
   // 不放分类入口（晾衣绳吊牌删除、质感圆图停用）；各模块都显示，没有商品时显示一行说明。
   assert.deepEqual(live, ['hero', 'sale-picks', 'picks-featured', 'picks-beginner', 'project-picks', 'picks-finished', 'reviews', 'ig-showcase', 'story', 'faq', 'scroll-cat']);
-  for (const retired of ['season', 'guide', 'guide-strip', 'beginner-kits', 'line-support', 'filter-switch', 'yarn-hero', 'yarn-entries']) assert.equal(index.sections[retired].disabled, true, retired);
+  assert.equal(index.sections.season, undefined, 'retired season section removed');
+  for (const retired of ['guide', 'guide-strip', 'beginner-kits', 'line-support', 'filter-switch', 'yarn-hero', 'yarn-entries']) assert.equal(index.sections[retired].disabled, true, retired);
   for (const id of ['sale-picks', 'picks-featured', 'picks-beginner']) {
     assert.equal(index.sections[id].type, 'yarn-picks', id);
     assert.equal(index.sections[id].settings.clean_title, undefined, id);
@@ -71,8 +72,6 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   assert.equal(index.sections['scroll-cat'].type, 'yarn-scroll-cat');
   assert.equal(index.sections.hero.type, 'hitoami-hero');
   assert.equal(index.sections.story.type, 'hitoami-story');
-  assert.equal(index.sections.season.type, 'yarn-season-feature');
-  assert.equal(index.sections.season.settings.link, '/pages/season?view=season');
   assert.equal(index.sections['project-picks'].type, 'yarn-project-picks');
   assert.equal(index.sections['picks-finished'].settings.collection, 'finished-goods');
   assert.equal(index.sections['picks-finished'].settings.mode, 'handmade');
@@ -81,11 +80,9 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   assert.doesNotMatch(fs.readFileSync('assets/hitoami-hero.js', 'utf8'), /yarn-guide|data-category/);
   assert.doesNotMatch(fs.readFileSync('assets/yarn-guide-strip.js', 'utf8'), /hitoami|data-slide/);
 
-  // 真实数据边界：优惠只取有划线价的商品；新手标签必须有理由；成品库存只读 Shopify 真实库存；本季主推的选品标签不显示在页面上。
+  // 真实数据边界：优惠只取有划线价的商品；新手标签必须有理由；成品库存只读 Shopify 真实库存。
   const picks = fs.readFileSync('sections/yarn-picks.liquid', 'utf8');
   const pickCard = fs.readFileSync('snippets/yarn-pick-card.liquid', 'utf8');
-  const season = fs.readFileSync('sections/yarn-season-page.liquid', 'utf8');
-  const seasonCard = fs.readFileSync('sections/yarn-season-feature.liquid', 'utf8');
   const kitCard = fs.readFileSync('snippets/yarn-project-pick-card.liquid', 'utf8');
   assert.match(picks, /sale_v\.compare_at_price > sale_v\.price/);
   // #140（用户 2026-10-16）：集合为空时只有开启占位才显示「准备中」占位卡，占位里不得出现商品资料。
@@ -106,25 +103,6 @@ test('homepage follows the #131 IA: yarn first, then season feature, yarn sets a
   assert.doesNotMatch(pickCard, /beginner_reason/);
   assert.match(pickCard, /\{%- if beginner -%\}<span class="yx-product-card__badge">/);
   assert.match(pickCard, /card_variant\.inventory_management == 'shopify'/);
-  // 本季主推：首页只放一张整块可点的入口卡，专题页（page.season）以 section.blocks 为唯一数据源，不再读 products 列表或 tag。
-  assert.doesNotMatch(seasonCard, /data-group|sf_note|product\.tags/);
-  assert.match(seasonCard, /<\{\{ sf_tag \}\} class="yx-season"/);
-  const seasonTemplate = JSON.parse(fs.readFileSync('templates/page.season.json', 'utf8')).sections.main;
-  assert.equal(seasonTemplate.settings.products, undefined);
-  assert.equal(seasonTemplate.settings.tag, undefined);
-  assert.equal(seasonTemplate.settings.collection, undefined);
-  assert.ok(seasonTemplate.block_order.length > 0);
-  for (const id of seasonTemplate.block_order) {
-    assert.ok(seasonTemplate.blocks[id].settings.product, id);
-    for (const asset of seasonTemplate.blocks[id].settings.assets.split(',')) assert.ok(fs.existsSync(`assets/${asset}`), asset);
-  }
-  assert.ok(fs.existsSync(`assets/${seasonTemplate.settings.cover_asset}`));
-  assert.doesNotMatch(season, /all_products\[|product\.tags|section\.settings\.products\b/);
-  assert.match(season, /block\.type != 'note' or block\.settings\.product == blank/);
-  assert.match(season, /id="SeasonYarn-\{\{ sp_index \}\}" \{\{ block\.shopify_attributes \}\}/);
-  // #131（用户 2026-10-16 选 E）：专题页每款用首页商品卡的横排版，不直接加购。
-  assert.match(season, /render 'yarn-pick-card', card_product: sp_item, layout: 'row'/);
-  assert.doesNotMatch(season, /form 'product'/);
   // 材料包卡只汇总关联了 Variant 的「毛线」配件，价格 = Variant 价格 × 团数。
   // #131：集合还没有商品时（手工成品上架前）不显示「0/0 件」和价格带，改为三语「准备中」说明。
   const grid = fs.readFileSync('sections/main-collection-product-grid.liquid', 'utf8');

@@ -161,3 +161,12 @@ test('search filter price bands are localized, active tags carry aria-label, and
   assert.match(css, /\.yd-search__action\s*\{[^}]*background:\s*var\(--yarn-action\)/);
   assert.match(css, /\.yd-search__action:hover\s*\{[^}]*background:\s*var\(--yarn-action-strong\)/);
 });
+
+test('search normalizes katakana and hiragana interchangeably', () => {
+  const mohair = { type: 'product', id: '9', group: 'yarn', title: 'エアリーモヘア ヤーン', summary: 'ふんわりウール', tags: '' };
+  assert.equal(matchesEntity(mohair, queryState('もへあ')), true);
+  assert.equal(matchesEntity(mohair, queryState('やーん')), true);
+  assert.equal(matchesEntity(mohair, queryState('モヘア')), true);
+  assert.equal(matchesEntity(mohair, queryState('うーる')), true);
+  assert.equal(categoryForQuery('ぐらでーしょん', categories)?.name, '段染渐变');
+});
