@@ -692,8 +692,10 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
   const globalJs = read('assets/global.js');
   assert.match(globalJs, /html\.dataset\.inputModality\s*=\s*'pointer'/);
   assert.match(globalJs, /html\.dataset\.inputModality\s*=\s*'keyboard'/);
-  assert.match(globalJs, /--vvt/);
-  assert.match(globalJs, /visualViewport\.addEventListener\('scroll'/);
+  assert.match(globalJs, /--vvh-sheet/);
+  assert.doesNotMatch(globalJs, /--vvt/);
+  assert.doesNotMatch(globalJs, /--vvh'/);
+  assert.doesNotMatch(globalJs, /visualViewport\.addEventListener\('scroll'/);
 
   // Shared close-button snippet reused across drawers, popovers, dialogs, and lightboxes
   const closeSnippet = read('snippets/yarn-close-button.liquid');
@@ -712,11 +714,14 @@ test('[Issue 500] mobile PDP heart aligns inside peek slide, lightboxes constrai
     assert.match(read(tpl), /render 'yarn-close-button'/, `${tpl} must reuse yarn-close-button`);
   }
 
-  // Smart-paste coarse-pointer expand avoids forcing soft keyboard jump
+  // Smart-paste coarse-pointer expand avoids forcing soft keyboard jump; cart drawer stays full-height without fighting iOS WebKit visualViewport
   const addrJs = read('assets/yarn-address-paste.js');
   assert.match(addrJs, /\(pointer:\s*coarse\)/);
   assert.match(addrJs, /input\.focus\(\{\s*preventScroll:\s*true\s*\}\)/);
   const drawerCss = read('assets/component-cart-drawer.css');
-  assert.match(drawerCss, /top:\s*var\(--vvt,\s*0px\);/);
-  assert.match(cartCss, /html\[data-keyboard-open='true'\][^{]*\.drawer__footer\s*\{\s*display:\s*none;\s*\}/);
+  assert.doesNotMatch(drawerCss, /var\(--vvt/);
+  assert.doesNotMatch(drawerCss, /var\(--vvh/);
+  assert.match(drawerCss, /@media screen and \(max-height:\s*480px\) and \(min-width:\s*600px\)/);
+  assert.doesNotMatch(cartCss, /html\[data-keyboard-open='true'\]/);
+  assert.match(cartCss, /@media screen and \(max-height:\s*500px\) and \(max-width:\s*749px\)[\s\S]*\.drawer__footer\s*\{\s*display:\s*none;\s*\}/);
 });

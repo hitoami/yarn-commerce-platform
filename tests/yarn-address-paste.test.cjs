@@ -753,3 +753,118 @@ test('non-/cart pages lazy-load yarn-address-paste.js on drawer open or idle whe
   assert.equal(returning.appendedScripts.length, 1);
   assert.equal(returning.appendedScripts[0].src, '/assets/yarn-address-paste.js');
 });
+
+test('iOS Paste guidance visibility and coarse-pointer denied-paste / clear never force-focus keyboard', async () => {
+  const vm = require('node:vm');
+  const scriptSrc = fs.readFileSync('assets/yarn-address-paste.js', 'utf8');
+
+  for (const file of ['locales/ja.json', 'locales/zh-CN.json', 'locales/en.default.json']) {
+    const raw = fs.readFileSync(file, 'utf8');
+    assert.match(raw, /"addr_ios_paste_note":\s*"[^"]+"/, `${file} must define addr_ios_paste_note`);
+  }
+
+  function createEnv({ userAgent, coarse }) {
+    const listeners = {};
+    const makeEl = (attrs = {}) => ({
+      dataset: { ...(attrs.dataset || {}) },
+      hidden: Boolean(attrs.hidden),
+      value: '',
+      textContent: '',
+      focused: false,
+      scrolled: false,
+      attributes: {},
+      setAttribute(k, v) { this.attributes[k] = String(v); },
+      focus() { this.focused = true; },
+      scrollIntoView() { this.scrolled = true; },
+      closest(sel) { return attrs.closest?.[sel] || null; },
+    });
+
+    const widget = makeEl({
+      dataset: {
+        yarnAddrPaste: 'drawer',
+        addrState: 'collapsed',
+        hasSavedAddr: '0',
+        msgClipboardDenied: 'denied-msg',
+      },
+    });
+    const rawInput = makeEl({ closest: { '[data-yarn-addr-paste]': widget } });
+    const statusEl = makeEl();
+    const iosNoteEl = makeEl({ hidden: true });
+    const expandBtn = makeEl({ closest: { '[data-yarn-addr-paste]': widget } });
+    const pasteBtn = makeEl({ closest: { '[data-yarn-addr-paste]': widget } });
+    const clearBtn = makeEl({ closest: { '[data-yarn-addr-paste]': widget } });
+    expandBtn.closest = (s) => (s === '[data-addr-expand]' ? expandBtn : s === '[data-yarn-addr-paste]' ? widget : null);
+    pasteBtn.closest = (s) => (s === '[data-addr-paste-btn]' ? pasteBtn : s === '[data-yarn-addr-paste]' ? widget : null);
+    clearBtn.closest = (s) => (s === '[data-addr-clear]' ? clearBtn : s === '[data-yarn-addr-paste]' ? widget : null);
+
+    const map = {
+      '[data-addr-input]': rawInput,
+      '[data-addr-status]': statusEl,
+      '[data-addr-ios-note]': iosNoteEl,
+      '[data-addr-expand]': expandBtn,
+    };
+    widget.querySelector = (sel) => map[sel] || null;
+
+    const sandbox = {
+      console,
+      URL,
+      URLSearchParams,
+      setTimeout,
+      clearTimeout,
+      fetch: async () => ({ ok: true, json: async () => ({ token: 'tok-ios' }) }),
+      sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      navigator: {
+        userAgent,
+        platform: 'iPhone',
+        maxTouchPoints: coarse ? 5 : 0,
+        clipboard: { readText: async () => { throw new Error('denied'); } },
+      },
+      window: {
+        matchMedia: (q) => ({ matches: coarse && q === '(pointer: coarse)' }),
+        addEventListener() {},
+        routes: { cart_url: '/cart' },
+      },
+      document: {
+        readyState: 'complete',
+        activeElement: null,
+        querySelector: () => null,
+        querySelectorAll: (sel) => (sel === '[data-yarn-addr-paste]' ? [widget] : []),
+        addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
+      },
+    };
+    sandbox.self = sandbox.window;
+    vm.runInNewContext(scriptSrc, sandbox, { filename: 'assets/yarn-address-paste.js' });
+    const click = async (target) => {
+      for (const fn of listeners.click || []) await fn({ target });
+    };
+    return { widget, rawInput, statusEl, iosNoteEl, expandBtn, pasteBtn, clearBtn, click };
+  }
+
+  // iOS touch device: shows iOS Paste note in empty state, denied clipboard & clear do NOT force-focus textarea
+  const ios = createEnv({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15',
+    coarse: true,
+  });
+  await ios.click(ios.expandBtn);
+  assert.equal(ios.iosNoteEl.hidden, false, 'iOS note should be visible when expanded on iOS');
+  assert.equal(ios.rawInput.focused, false, 'expand on touch should not force-focus textarea');
+
+  await ios.click(ios.pasteBtn);
+  assert.equal(ios.rawInput.focused, false, 'denied clipboard on touch must not force-open iOS keyboard');
+  assert.equal(ios.statusEl.textContent, 'denied-msg');
+
+  await ios.click(ios.clearBtn);
+  assert.equal(ios.rawInput.focused, false, 'clear on touch must not force-open iOS keyboard');
+  assert.equal(ios.widget.scrolled, true);
+
+  // Desktop non-iOS: keeps iOS note hidden, denied clipboard focuses textarea
+  const desktop = createEnv({
+    userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
+    coarse: false,
+  });
+  await desktop.click(desktop.expandBtn);
+  assert.equal(desktop.iosNoteEl.hidden, true, 'iOS note must stay hidden on desktop');
+  desktop.rawInput.focused = false;
+  await desktop.click(desktop.pasteBtn);
+  assert.equal(desktop.rawInput.focused, true, 'denied clipboard on desktop should still focus textarea');
+});

@@ -627,7 +627,8 @@
     "addr_collapse_btn": "閉じる",
     "removed_notice": "{{ title }} をカートから削除しました",
     "undo_remove": "元に戻す",
-    "undo_error": "元に戻せませんでした。商品ページから再度追加してください。"
+    "undo_error": "元に戻せませんでした。商品ページから再度追加してください。",
+    "addr_ios_paste_note": "iPhoneではシステムの「ペースト」確認が表示されるので、もう一度タップしてください。"
   },
   "yarn_pdp": {
     "trust_line_note": "配色や必要量の相談も",
