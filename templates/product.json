@@ -31,10 +31,10 @@
         "shopping-note": {
           "type": "text",
           "settings": {
-            "text": "配送地域・送料は確認中です",
+            "text": "本州・四国・九州は税込¥8,800以上で送料無料（日本国内配送・ヤマト運輸）",
             "text_style": "body",
-            "text_zh": "配送地区与费用确认中",
-            "text_en": "Delivery areas and fees are being confirmed"
+            "text_zh": "本州・四国・九州含税满 ¥8,800 免邮（仅限日本国内・雅玛多运输）",
+            "text_en": "Free shipping over ¥8,800 (Honshu/Shikoku/Kyushu · Japan domestic via Yamato Transport)"
           }
         },
         "description": {
@@ -87,9 +87,9 @@
             "heading_zh": "配送与运费",
             "heading_en": "Shipping",
             "icon": "truck",
-            "content": "<p>配送地域・送料は現在確認中です。ご購入前にお問い合わせください。</p>",
-            "content_zh": "<p>配送地区与费用尚在确认中。购买前请先咨询。</p>",
-            "content_en": "<p>Delivery areas and fees are being confirmed. Please contact us before purchasing.</p>",
+            "content": "<p>日本国内への発送に対応しています（ヤマト運輸）。税込¥8,800以上のご注文で送料無料（北海道・離島は¥10,000以上／沖縄は¥12,000以上）。国内在庫は2〜5営業日、海外倉庫発送は7〜10営業日が目安です。重量別の送料詳細は配送案内ページをご確認ください。</p>",
+            "content_zh": "<p>仅限日本国内配送（ヤマト運輸／雅玛多运输）。含税满 ¥8,800 免邮（本州・四国・九州；北海道・离岛满 ¥10,000／冲绳满 ¥12,000）。日本国内仓 2–5 个工作日送达，海外仓发货 7–10 个工作日送达。按重计费详情请查看配送说明页。</p>",
+            "content_en": "<p>We ship within Japan via Yamato Transport. Free shipping on orders over ¥8,800 incl. tax for Honshu, Shikoku &amp; Kyushu (¥10,000+ for Hokkaido &amp; remote islands; ¥12,000+ for Okinawa). Delivery takes 2–5 business days from our Japan warehouse or 7–10 business days from our overseas warehouse. See our Shipping page for weight-based rates.</p>",
             "page": ""
           }
         },
@@ -100,9 +100,9 @@
             "heading_zh": "退换货",
             "heading_en": "Returns",
             "icon": "return",
-            "content": "<p>不良品やお届け間違いは、商品到着後7日以内にご連絡ください。お客様都合による返品条件は正式公開までに確定します。</p>",
-            "content_zh": "<p>如遇商品瑕疵或错发,请在收到商品后 7 日内联系我们。因个人原因的退货条件将在正式公开前确定。</p>",
-            "content_en": "<p>If an item arrives damaged or incorrect, please contact us within 7 days of delivery. Return conditions for other cases will be finalised before public launch.</p>",
+            "content": "<p>商品到着後7日以内に、お問い合わせフォームよりご連絡ください。未使用・未開封の商品に限り返品・交換を承ります。色味やイメージ違い、ご使用・加工後の商品は対象外です。不良・誤送・破損の場合の返送料は当店負担となります。</p>",
+            "content_zh": "<p>请在收货后 7 日内通过联系表单申请，仅限未使用、未开封商品办理退换。色差、个人观感差异及已使用/加工商品不支持退换；瑕疵、错发或运输破损的退回运费由本店承担。</p>",
+            "content_en": "<p>Please contact us via our contact form within 7 days of delivery. Returns and exchanges are accepted for unused, unopened items only; color/impression differences and used or processed items are not eligible. We cover return shipping for defective, incorrect, or damaged items.</p>",
             "page": ""
           }
         }
