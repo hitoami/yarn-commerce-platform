@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { VALID_TABS, readTab, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems, buildGridSectionUrl } = require('../assets/yarn-all-catalog.js');
+const { VALID_TABS, VALID_SORTS, readTab, readSort, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems, buildGridSectionUrl } = require('../assets/yarn-all-catalog.js');
 
 test('bespoke catalog icons exist in yarn-facet-icon with zero raw colors', () => {
   const iconLiquid = fs.readFileSync('snippets/yarn-facet-icon.liquid', 'utf8');
@@ -74,6 +74,12 @@ test('yarn-all-catalog.js parses tabs, filters yarn facets, and sorts determinis
   assert.equal(readTab(new URLSearchParams('tab=kit')), 'kit');
   assert.equal(readTab(new URLSearchParams('tab=finished')), 'finished');
   assert.equal(readTab(new URLSearchParams('tab=invalid')), 'all');
+  assert.deepEqual(VALID_SORTS, ['manual', 'price-ascending', 'price-descending', 'created-descending']);
+  assert.equal(readSort(new URLSearchParams('')), 'manual');
+  assert.equal(readSort(new URLSearchParams('sort_by=price-ascending')), 'price-ascending');
+  assert.equal(readSort(new URLSearchParams('sort_by=price-descending')), 'price-descending');
+  assert.equal(readSort(new URLSearchParams('sort_by=created-descending')), 'created-descending');
+  assert.equal(readSort(new URLSearchParams('sort_by=unknown')), 'manual');
 
   const bands = ['filter.v.price.lte=499', 'filter.v.price.gte=500&filter.v.price.lte=1499', 'filter.v.price.gte=1500'];
   assert.equal(activeBand(new URLSearchParams('filter.v.price.gte=500&filter.v.price.lte=1499'), bands), bands[1]);
@@ -224,6 +230,7 @@ test('yarn-all-catalog.js defers full grid fetch on overview, aborts on rapid ta
       },
     };
     sandbox.window.document = sandbox.document;
+    vm.runInNewContext(fs.readFileSync('assets/yarn-filter-bar.js', 'utf8'), sandbox, { filename: 'assets/yarn-filter-bar.js' });
     vm.runInNewContext(allJs, sandbox, { filename: 'assets/yarn-all-catalog.js' });
     return { tabs, yarnGrid, yarnCountEl, fetchCalls, assignedUrls, winListeners };
   }

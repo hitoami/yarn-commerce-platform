@@ -23,22 +23,9 @@
 -%}
 
 <div class="ydir">
-  <div class="yfb-wave-head">
-    <div class="yfb-wave-head__inner">
-      <header class="ydir__head">
-        <nav class="ydir__crumb" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
-          <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
-          <span aria-hidden="true">/</span>
-          <span>{{ 'yarn_collection.directory_title' | t }}</span>
-        </nav>
-        <h1 class="ydir__title">{{ 'yarn_collection.directory_title' | t }}</h1>
-        <p class="ydir__lead">{{ 'yarn_collection.directory_lead' | t }}</p>
-      </header>
-    </div>
-    <svg class="yfb-wave-head__edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0,0 L1440,0 L1440,14 C1220,38 1020,2 720,22 C420,40 220,4 0,24 Z" fill="currentColor"/>
-    </svg>
-  </div>
+  {%- assign dir_title = 'yarn_collection.directory_title' | t -%}
+  {%- assign dir_lead = 'yarn_collection.directory_lead' | t -%}
+  {%- render 'yarn-browse-head', title: dir_title, intro: dir_lead, head_class: 'ydir__head' -%}
 
   <div class="ydir__main">
     {%- if section.blocks.size > 0 -%}

@@ -1,4 +1,4 @@
-/* 统一单行胶囊下拉筛选、浮层勾选、已选奶油胶囊、胶囊排序与暖色波浪页头（搜索页 / 目录页 / Collection 共用）。 */
+/* 统一单行胶囊下拉筛选、浮层勾选、已选奶油胶囊、胶囊排序、共享网格与暖色波浪页头（搜索页 / 目录页 / Collection / 材料包共用）。 */
 .yfb-wave-head {
   position: relative;
   width: 100%;
@@ -18,6 +18,71 @@
   background: var(--yarn-bg-page);
   pointer-events: none;
 }
+
+/* 共享页头面包屑、居中标题与状态徽章（44px 触控热区） */
+.ycb-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: var(--yarn-space-2);
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-12);
+  line-height: 1.5;
+}
+.ycb-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--yarn-touch);
+  margin-block: -12px;
+  padding-inline: var(--yarn-space-1);
+  color: inherit;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .ycb-crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.ycb-head {
+  display: grid;
+  justify-items: center;
+  gap: var(--yarn-space-2);
+  margin-bottom: var(--yarn-space-4);
+  text-align: center;
+}
+.ycb-head__title {
+  margin: 0;
+  color: var(--yarn-text-heading);
+  font-family: var(--yarn-display);
+  font-size: var(--yarn-fs-32);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.ycb-head__intro,
+.ycb-head__intro p {
+  max-width: 44em;
+  margin: 0;
+  color: var(--yarn-text-secondary);
+  font-size: var(--yarn-fs-15);
+  line-height: 1.7;
+  text-wrap: balance;
+}
+.ycb-badge {
+  padding: 3px 10px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-tint-butter);
+  color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+}
+
+/* 共享 2 / 3 / 4 列响应式商品网格（类目页 / 全部商品 / 材料包 / 搜索页共用） */
+.ycb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px var(--yarn-space-4);
+}
+.ycb-grid__item { min-width: 0; }
 
 .yfb {
   display: grid;
@@ -324,6 +389,8 @@
 @media (max-width: 749px) {
   .yfb-wave-head { padding-top: var(--yarn-space-4); }
   .yfb-wave-head__edge { height: 24px; }
+  .ycb-head__title { font-size: var(--yarn-fs-24); }
+  .ycb-head__intro, .ycb-head__intro p { font-size: var(--yarn-fs-14); }
   .yfb__bar {
     display: flex;
     flex-direction: column;
@@ -408,5 +475,21 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     box-shadow: 0 20px 48px -8px var(--yarn-overlay);
+  }
+}
+
+@media (min-width: 750px) {
+  .ycb-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--yarn-space-6) var(--yarn-space-5);
+  }
+}
+
+@media (min-width: 990px) {
+  .ycb-head__title { font-size: var(--yarn-fs-40); }
+  .ycb-head__intro, .ycb-head__intro p { font-size: var(--yarn-fs-15); }
+  .ycb-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 40px var(--yarn-space-5);
   }
 }

@@ -1,0 +1,61 @@
+{%- comment -%}
+  共享胶囊排序下拉菜单（毛线/成品目录、全部商品总目录、总搜索页共用）。
+  参数：
+  - keys：逗号分隔的排序键列表（如 'manual,best-selling,price-ascending,price-descending,created-descending'）
+  - current：当前选中的排序键（默认取列表第一项）
+  - mode：'link'（渲染 <a> 以支持无 JS 降级跳转）或 'button'（默认，前端排序）
+  - base_url：mode == 'link' 时的基础路径（如 collection.url）
+  - target：可选目标标识（如 'yarn' / 'finished' / 'search'）
+{%- endcomment -%}
+{%- liquid
+  assign sort_key_list = keys | default: 'manual,price-ascending,price-descending,created-descending' | split: ','
+  assign sort_current = current | default: sort_key_list.first
+  assign sort_mode = mode | default: 'button'
+  assign sort_current_locale_key = 'yarn_collection.sort_' | append: sort_current | replace: '-', '_'
+  assign sort_current_name = sort_current_locale_key | t
+-%}
+<details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort"{% if target != blank %} data-yfb-sort-menu="{{ target }}"{% endif %}>
+  <summary class="yfb__trigger yfb__trigger--sort">
+    <span data-yfb-sort-label data-t="{{ 'yarn_collection.sort_option' | t: name: '__N__' }}">{{ 'yarn_collection.sort_option' | t: name: sort_current_name }}</span>
+    <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </summary>
+  <div class="yfb__popover">
+    <div class="yfb__pop-head yfb__pop-head--sort">
+      <span>{{ 'yarn_collection.sort' | t }}</span>
+      {%- render 'yarn-close-button', class: 'yfb__pop-close', data_attr: 'data-yfb-close' -%}
+    </div>
+    <div class="yfb__pop-list">
+      {%- for key in sort_key_list -%}
+        {%- liquid
+          assign opt_locale_key = 'yarn_collection.sort_' | append: key | replace: '-', '_'
+          assign opt_name = opt_locale_key | t
+          assign opt_value = key
+          if key == 'relevance'
+            assign opt_value = ''
+          endif
+          assign opt_active = false
+          if key == sort_current
+            assign opt_active = true
+          elsif key == 'relevance' and sort_current == blank
+            assign opt_active = true
+          endif
+        -%}
+        {%- if sort_mode == 'link' -%}
+          <a class="yfb__opt" href="{{ base_url }}?sort_by={{ key }}" data-yfb-sort-opt="{{ opt_value }}" data-sort-name="{{ opt_name }}"{% if target != blank %} data-yfb-sort-target="{{ target }}"{% endif %}{% if opt_active %} aria-current="true"{% endif %}>
+            <span class="yfb__opt-left">
+              <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="yfb__opt-name">{{ opt_name }}</span>
+            </span>
+          </a>
+        {%- else -%}
+          <button class="yfb__opt" type="button" data-yfb-sort-opt="{{ opt_value }}" data-sort-name="{{ opt_name }}"{% if target != blank %} data-yfb-sort-target="{{ target }}"{% endif %}{% if opt_active %} aria-current="true"{% endif %}>
+            <span class="yfb__opt-left">
+              <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="yfb__opt-name">{{ opt_name }}</span>
+            </span>
+          </button>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+</details>

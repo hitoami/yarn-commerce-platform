@@ -1,78 +1,39 @@
 /* 毛线目录（Woobles 轻下拉胶囊 + 暖色波浪页头）：
    与 Header 1:1 对齐的 5 个下拉胶囊（粗细 / 花色 / 材质 / 想织什么 / 价格与现货）；
-   入口所在组自动隐去，同一组内多选取并集，不同组取交集；价格区间与「仅看现货」即时筛选并同步 URL 参数。 */
+   入口所在组自动隐去，同一组内多选取并集，不同组取交集；价格区间与「仅看现货」即时筛选并同步 URL 参数。
+   筛选纯逻辑与弹层控制复用 assets/yarn-filter-bar.js（YarnFacetState / YarnFilterBar）。 */
 (() => {
-  const PRICE_KEYS = ['filter.v.price.gte', 'filter.v.price.lte'];
-  const STOCK_KEY = 'filter.v.availability';
+  const F = (typeof window !== 'undefined' && window.YarnFacetState)
+    || (typeof require === 'function' ? require('./yarn-filter-bar.js') : null);
+  if (!F) return;
 
-  function applyBand(params, band) {
-    const next = new URLSearchParams(params);
-    PRICE_KEYS.forEach((key) => next.delete(key));
-    new URLSearchParams(band || '').forEach((value, key) => { if (PRICE_KEYS.includes(key)) next.set(key, value); });
-    next.delete('ycb_price');
-    next.delete('page');
-    return next;
-  }
+  const {
+    FACET_ALLOWED,
+    FACET_GROUPS,
+    PRICE_KEYS,
+    STOCK_KEY,
+    noFacets,
+    facetsActive,
+    isAllowedFacet,
+    parseBand,
+    matchesPrice,
+    applyBand,
+    activeBand,
+    readFacets,
+    matches,
+    matchesItem,
+    countOptions,
+    fillTemplate: fill,
+    colonForLang,
+    updateMenuBadge,
+    renderPriceStockMenu,
+    renderActiveTags,
+    renderNearMatches,
+  } = F;
 
-  function activeBand(params, bands) {
-    const same = (band) => PRICE_KEYS.every((key) => {
-      const a = params.get(key);
-      const b = new URLSearchParams(band).get(key);
-      return a === null || b === null ? a === b : Number(a) === Number(b);
-    });
-    return bands.find(same) ?? null;
-  }
-
-  const bandCache = new Map();
-  function parseBand(band) {
-    if (!band) return null;
-    if (bandCache.has(band)) return bandCache.get(band);
-    const p = new URLSearchParams(band);
-    const result = {
-      gte: p.has('filter.v.price.gte') ? Number(p.get('filter.v.price.gte')) : null,
-      lte: p.has('filter.v.price.lte') ? Number(p.get('filter.v.price.lte')) : null,
-    };
-    bandCache.set(band, result);
-    return result;
-  }
-
-  function matchesPrice(price, band) {
-    const range = parseBand(band);
-    if (!range) return true;
-    if (price == null || Number.isNaN(price)) return false;
-    if (range.gte !== null && price < range.gte) return false;
-    if (range.lte !== null && price > range.lte) return false;
-    return true;
-  }
-
-  const FACET_ALLOWED = {
-    thick: ['fine', 'medium', 'chunky'],
-    color: ['solid', 'variegated'],
-    fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
-    works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll'],
-  };
-  const FACET_GROUPS = Object.keys(FACET_ALLOWED);
   const ENTRY_NONE_KEY = 'ycb_entry';
   const STATE_KEYS = ['ycb_beginner', ENTRY_NONE_KEY, ...FACET_GROUPS.map((group) => `ycb_${group}`)];
   const RETIRED_KEYS = ['ycb_view', 'ycb_here', 'ycb_weight', 'ycb_cmp', 'ycb_grams', 'ycb_feature'];
-  const VALUE = /^[a-z_]{1,24}$/;
-  const noFacets = () => Object.fromEntries(FACET_GROUPS.map((group) => [group, []]));
-
-  function isAllowedFacet(group, value, allowed = null) {
-    if (!VALUE.test(value)) return false;
-    if (allowed instanceof Set && allowed.size > 0) return allowed.has(`${group}:${value}`);
-    if (group === 'beginner') return value === 'yes';
-    return Boolean(FACET_ALLOWED[group]?.includes(value));
-  }
-
-  function readFacets(params, allowed = null) {
-    return Object.fromEntries(FACET_GROUPS.map((group) => {
-      const values = (params.get(`ycb_${group}`) || '').split(',').filter((value) => isAllowedFacet(group, value, allowed));
-      return [group, [...new Set(values)]];
-    }));
-  }
-  const facetsActive = (facets) => FACET_GROUPS.filter((group) => facets[group]?.length);
-  const hasToken = (tokens, token) => ` ${tokens} `.includes(` ${token} `);
 
   function readEntry(params, allowed = null) {
     if (params.get(ENTRY_NONE_KEY) === 'none') return '';
@@ -94,34 +55,6 @@
     };
   }
   const isFiltered = (state) => state.beginner || facetsActive(state.facets).length > 0 || Boolean(state.inStock) || Boolean(state.priceBand);
-
-  function matches(tokens, state, skip = null) {
-    if (skip !== 'beginner' && state.beginner && !hasToken(tokens, 'beginner:yes')) return false;
-    return facetsActive(state.facets).every((group) => group === skip || state.facets[group].some((value) => hasToken(tokens, `${group}:${value}`)));
-  }
-
-  function matchesItem(item, state, skip = null) {
-    if (!matches(item.tokens, state, skip)) return false;
-    if (skip !== 'stock' && state.inStock && !item.available) return false;
-    if (skip !== 'price' && state.priceBand && !matchesPrice(item.price, state.priceBand)) return false;
-    return true;
-  }
-
-  function countOptions(tokenList, state) {
-    const counts = { all: 0, 'beginner:yes': 0 };
-    tokenList.forEach((entry) => {
-      const isObj = entry && typeof entry === 'object';
-      const tokens = isObj ? entry.tokens : entry;
-      const ok = (skip) => (isObj ? matchesItem(entry, state, skip) : matches(tokens, state, skip));
-      if (ok(null)) counts.all += 1;
-      if (ok('beginner') && hasToken(tokens, 'beginner:yes')) counts['beginner:yes'] += 1;
-      FACET_GROUPS.forEach((group) => {
-        if (!ok(group)) return;
-        ` ${tokens} `.split(' ').filter((token) => token.startsWith(`${group}:`)).forEach((token) => { counts[token] = (counts[token] || 0) + 1; });
-      });
-    });
-    return counts;
-  }
 
   function writeState(params, state) {
     const next = new URLSearchParams(params);
@@ -146,9 +79,6 @@
 
   if (typeof module !== 'undefined') module.exports = { FACET_ALLOWED, applyBand, activeBand, parseBand, matchesPrice, readFacets, readState, writeState, matches, matchesItem, countOptions, isFiltered, readEntry, needsImmediateRest };
   if (typeof document === 'undefined') return;
-
-  const el = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text != null ? { textContent: text } : {});
-  const fill = (template, values) => Object.entries(values).reduce((text, [key, value]) => text.replace(`__${key}__`, value), template || '');
 
   function connect(root) {
     root.querySelectorAll('[data-ycb]').forEach((section) => {
@@ -205,32 +135,18 @@
       scroller: section.querySelector('[data-yfb-filters]'),
       signal,
     });
-    if (!filterBar) {
-      menus.forEach((menu) => {
-        menu.addEventListener('toggle', () => {
-          if (!menu.open) return;
-          menus.forEach((other) => { if (other !== menu) other.open = false; });
-        }, { signal });
-      });
-      document.addEventListener('click', (event) => {
-        if (!event.target.closest('[data-yfb-menu]')) menus.forEach((m) => { m.open = false; });
-      }, { signal });
-      document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') menus.forEach((m) => { m.open = false; });
-      }, { signal });
-    }
 
-    section.querySelectorAll('[data-ycb-sort-opt]').forEach((link) => link.addEventListener('click', (event) => {
+    section.querySelectorAll('[data-yfb-sort-opt]').forEach((link) => link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
       let next = writeState(new URLSearchParams(window.location.search), state);
       if (state.inStock) next.set(STOCK_KEY, '1'); else next.delete(STOCK_KEY);
       if (state.priceBand) next = applyBand(next, state.priceBand);
       else PRICE_KEYS.forEach((k) => next.delete(k));
-      next.set('sort_by', link.dataset.ycbSortOpt || 'manual');
+      next.set('sort_by', link.dataset.yfbSortOpt || 'manual');
       next.delete('page');
       window.location.assign(`${window.location.pathname}?${next}`);
-    }));
+    }, { signal }));
 
     if (!grid) return;
 
@@ -384,36 +300,13 @@
         const key = menu.dataset.yfbMenu;
         if (key === 'sort') return;
         if (key === 'price_stock') {
-          let pickedInMenu = 0;
-          if (stockButton) {
-            stockButton.setAttribute('aria-pressed', String(Boolean(state.inStock)));
-            if (state.inStock) pickedInMenu += 1;
-            const stockN = items.filter((item) => matchesItem(item, state, 'stock') && item.available).length;
-            stockButton.disabled = stockN === 0 && !state.inStock;
-            const sc = stockButton.querySelector('[data-yfb-stock-count]');
-            if (sc) sc.textContent = `(${stockN})`;
-          }
-          priceButtons.forEach((btn) => {
-            const on = state.priceBand === btn.dataset.yfbPrice;
-            btn.setAttribute('aria-pressed', String(on));
-            if (on) pickedInMenu += 1;
-            const pn = items.filter((item) => matchesItem(item, state, 'price') && matchesPrice(item.price, btn.dataset.yfbPrice)).length;
-            btn.disabled = pn === 0 && !on;
-            const pc = btn.querySelector('[data-yfb-price-count]');
-            if (pc) pc.textContent = `(${pn})`;
-          });
-          menu.classList.toggle('has-active', pickedInMenu > 0);
-          const badge = menu.querySelector('[data-yfb-menu-count]');
-          if (badge) { badge.hidden = pickedInMenu === 0; badge.textContent = pickedInMenu ? `· ${pickedInMenu}` : ''; }
-          const sel = menu.querySelector('[data-yfb-selected]');
-          if (sel) sel.textContent = fill(sel.dataset.t, { N: pickedInMenu });
+          renderPriceStockMenu({ menu, items, state, stockButton, priceButtons });
           return;
         }
-
         let shown = 0;
         let pickedInMenu = 0;
-        menu.querySelectorAll('[data-ycb-opt]').forEach((button) => {
-          const opt = button.dataset.ycbOpt;
+        menu.querySelectorAll('[data-yfb-opt]').forEach((button) => {
+          const opt = button.dataset.yfbOpt;
           const [group, value] = opt.split(':');
           const on = group === 'beginner' ? state.beginner : state.facets[group]?.includes(value);
           button.hidden = group === entryGroup() || ((baseCounts[opt] || 0) === 0 && !on);
@@ -422,59 +315,49 @@
           const n = counts[opt] || 0;
           button.setAttribute('aria-pressed', String(Boolean(on)));
           button.disabled = n === 0 && !on;
-          const cntEl = button.querySelector('[data-ycb-opt-count]');
+          const cntEl = button.querySelector('[data-yfb-opt-count]');
           if (cntEl) cntEl.textContent = `(${n})`;
         });
         menu.hidden = key === entryGroup() || shown === 0;
-        menu.classList.toggle('has-active', pickedInMenu > 0);
-        const badge = menu.querySelector('[data-yfb-menu-count]');
-        if (badge) { badge.hidden = pickedInMenu === 0; badge.textContent = pickedInMenu ? `· ${pickedInMenu}` : ''; }
-        const sel = menu.querySelector('[data-yfb-selected]');
-        if (sel) sel.textContent = fill(sel.dataset.t, { N: pickedInMenu });
+        updateMenuBadge(menu, pickedInMenu);
       });
     }
 
     function renderActive() {
-      active.querySelectorAll('[data-ycb-tag], [data-ycb-clear]').forEach((node) => node.remove());
-      const tag = (text, clear) => {
-        const button = el('button', 'yfb__tag', text);
-        button.type = 'button';
-        button.dataset.ycbTag = '';
-        button.append(el('span', 'yfb__tag-x', '×'));
-        button.setAttribute('aria-label', `${text} · ${active.dataset.tRemove || ''}`);
-        button.addEventListener('click', clear);
-        active.append(button);
-      };
+      const tags = [];
       if (state.beginner && state.entry !== 'beginner:yes') {
-        tag(label('beginner:yes'), () => update({ beginner: false }));
+        tags.push({ text: label('beginner:yes'), remove: () => update({ beginner: false }) });
       }
-      const colon = /^en/i.test(document.documentElement.lang) ? ': ' : '：';
+      const colon = colonForLang();
       facetsActive(state.facets).forEach((group) => state.facets[group].forEach((value) => {
         if (`${group}:${value}` === state.entry) return;
         const g = groupLabel(group);
         const v = label(`${group}:${value}`);
         if (!v) return;
-        tag(g ? `${g}${colon}${v}` : v, () => update({ facets: { ...state.facets, [group]: state.facets[group].filter((x) => x !== value) } }));
+        tags.push({
+          text: g ? `${g}${colon}${v}` : v,
+          remove: () => update({ facets: { ...state.facets, [group]: state.facets[group].filter((x) => x !== value) } }),
+        });
       }));
       if (state.inStock) {
         const stockLabel = active.dataset.tStock || stockButton?.querySelector('.yfb__opt-name')?.textContent.trim() || '';
-        tag(stockLabel, () => update({ inStock: false }));
+        tags.push({ text: stockLabel, remove: () => update({ inStock: false }) });
       }
       if (state.priceBand) {
         const pb = priceButtons.find((b) => b.dataset.yfbPrice === state.priceBand);
         const pLabel = pb?.querySelector('.yfb__opt-name')?.textContent.trim() || state.priceBand;
-        tag(pLabel, () => update({ priceBand: '' }));
+        tags.push({ text: pLabel, remove: () => update({ priceBand: '' }) });
       }
-      const picked = active.querySelectorAll('[data-ycb-tag]').length;
-      if (picked) {
-        const clear = el('button', 'yfb__clear', active.dataset.tClear || '');
-        clear.type = 'button';
-        clear.dataset.ycbClear = '';
-        clear.addEventListener('click', () => update(entryOnly()));
-        active.append(clear);
-      }
-      active.hidden = !active.children.length;
-      return picked;
+      return renderActiveTags({
+        container: active,
+        tags,
+        removeLabel: active?.dataset.tRemove || '',
+        clearLabel: active?.dataset.tClear || '',
+        onClearAll: () => update(entryOnly()),
+        tagAttr: 'data-ycb-tag',
+        clearAttr: 'data-ycb-clear',
+        preserveExisting: true,
+      });
     }
 
     function entryOnly() {
@@ -507,27 +390,7 @@
       if (status) status.textContent = fill(more?.dataset.tShown, { S: shown, T: matched.length });
       if (reveal) reveal.hidden = shown >= matched.length;
       if (count) count.textContent = fill(count.dataset.t, { N: matched.length });
-      renderNear(matched, picked);
-    }
-
-    function renderNear(matched, picked) {
-      if (!near) return;
-      nearGrid.replaceChildren();
-      if (!picked || matched.length >= 4) { near.hidden = true; return; }
-      const taken = new Set(matched.map((item) => item.handle));
-      const refinedGroups = facetsActive(state.facets).filter((group) => group !== entryGroup());
-      if (state.beginner && state.entry !== 'beginner:yes') refinedGroups.push('beginner');
-      if (state.inStock) refinedGroups.push('stock');
-      if (state.priceBand) refinedGroups.push('price');
-      const relaxed = items.filter((item) => !taken.has(item.handle) && refinedGroups.some((group) => matchesItem(item, state, group))).slice(0, 4);
-      relaxed.forEach((item) => {
-        const copy = item.li.cloneNode(true);
-        copy.hidden = false;
-        copy.removeAttribute('data-ycb-item');
-        nearGrid.append(copy);
-      });
-      near.hidden = relaxed.length === 0;
-      if (relaxed.length > 0) window.YarnFavorites?.render?.();
+      renderNearMatches({ nearEl: near, nearGrid, items, matched, state, picked, entryGroup: entryGroup(), itemAttr: 'data-ycb-item' });
     }
 
     function syncUrl({ push = false } = {}) {
@@ -587,7 +450,7 @@
       renderList(active.querySelectorAll('[data-ycb-tag]').length);
       const first = items.filter((item) => matchesItem(item, state))[before];
       first?.li.querySelector('a')?.focus({ preventScroll: true });
-    });
+    }, { signal });
 
     section.querySelectorAll('[data-ycb-circle]').forEach((link) => link.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -606,31 +469,31 @@
       }
       filterBar ? filterBar.closeAll() : menus.forEach((m) => { m.open = false; });
       update({ facets, beginner, entry, inStock: false, priceBand: '' }, { push: true });
-    }));
+    }, { signal }));
 
-    section.querySelectorAll('[data-ycb-opt]').forEach((button) => button.addEventListener('click', () => {
-      const [group, value] = button.dataset.ycbOpt.split(':');
+    section.querySelectorAll('[data-yfb-opt]').forEach((button) => button.addEventListener('click', () => {
+      const [group, value] = button.dataset.yfbOpt.split(':');
       if (group === 'beginner') { update({ beginner: !state.beginner }); return; }
       const values = state.facets[group] || [];
       update({ facets: { ...state.facets, [group]: values.includes(value) ? values.filter((v) => v !== value) : [...values, value] } });
-    }));
+    }, { signal }));
 
-    stockButton?.addEventListener('click', () => update({ inStock: !state.inStock }));
+    stockButton?.addEventListener('click', () => update({ inStock: !state.inStock }), { signal });
     priceButtons.forEach((btn) => btn.addEventListener('click', () => {
       update({ priceBand: state.priceBand === btn.dataset.yfbPrice ? '' : btn.dataset.yfbPrice });
-    }));
+    }, { signal }));
 
     section.querySelectorAll('[data-yfb-reset]').forEach((btn) => btn.addEventListener('click', () => {
       const grp = btn.dataset.yfbReset;
       if (grp === 'price_stock') { update({ inStock: false, priceBand: '' }); return; }
       update({ facets: { ...state.facets, [grp]: [] } });
-    }));
+    }, { signal }));
 
     section.querySelector('[data-ycb-empty-clear]')?.addEventListener('click', (event) => {
       if (section.querySelector('[data-ycb-shop-tag]')) return;
       event.preventDefault();
       update({ facets: noFacets(), beginner: false, entry: '', inStock: false, priceBand: '' });
-    });
+    }, { signal });
 
     section.querySelectorAll('[data-ycb-load-retry]').forEach((button) => button.addEventListener('click', async () => {
       const restoreFocus = document.activeElement === button;
@@ -643,7 +506,7 @@
         const next = complete ? grid.querySelector('li:not([hidden]) a') : button;
         next?.focus({ preventScroll: true });
       }
-    }));
+    }, { signal }));
 
     render();
     const currentCircle = section.querySelector('.ycb-circle.is-current');

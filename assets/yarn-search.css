@@ -66,7 +66,6 @@
 @media (hover: hover) {
   .yd-search__group-link:hover { color: var(--yarn-action); text-decoration: none; }
 }
-.yd-search__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yarn-space-5) var(--yarn-space-4); }
 .yd-search__item { position: relative; min-width: 0; }
 .yd-search__more { display: flex; align-items: center; justify-content: center; width: 100%; min-height: var(--yarn-touch); margin-top: var(--yarn-space-5); padding: var(--yarn-space-2) var(--yarn-space-5); border: 1px solid var(--yarn-border-control); border-radius: var(--yarn-radius-pill); background: var(--yarn-bg-surface); color: var(--yarn-text-heading); font-size: var(--yarn-fs-15); font-weight: 500; cursor: pointer; }
 .yd-search__more:hover { background: var(--yarn-action-subtle-hover); }
@@ -133,7 +132,6 @@
 }
 
 @media (min-width: 750px) {
-  .yd-search__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--yarn-space-6) var(--yarn-space-5); }
   .yd-search__themes { gap: 16px; }
   .yd-search__theme-card { grid-template-columns: 60px minmax(0, 1fr); gap: 12px; padding: 12px 14px; }
   .yd-search__theme-photo { width: 60px; height: 60px; border-radius: var(--yarn-card-radius); }
@@ -163,7 +161,6 @@
   .yd-search__group-head h2 { font-size: var(--yarn-fs-24); }
   .yd-search__group-count { font-size: var(--yarn-fs-20); }
   .yd-search__group-link { gap: var(--yarn-space-2); font-size: var(--yarn-fs-15); }
-  .yd-search__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px var(--yarn-space-5); }
   .yd-search__more { width: auto; margin-inline: auto; }
   .yd-search__kits { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--yarn-space-5); }
   .yd-search__kits .yd-search__item { border: 1px solid var(--yarn-border-card); border-radius: var(--yarn-radius-panel); background: var(--yarn-bg-surface); }

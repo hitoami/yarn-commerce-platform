@@ -63,3 +63,21 @@ test('homepage story cat video ships mobile MP4 + saveData gate, and list-collec
   assert.match(listCollections, /'hitoami-finished-mobile-450\.webp'\s*\|\s*asset_url\s*\}\}\s*450w,\s*\{\{\s*'hitoami-finished-mobile\.webp'\s*\|\s*asset_url\s*\}\}\s*900w/);
   assert.match(listCollections, /sizes="\(min-width: 1200px\) 410px, \(min-width: 750px\) 32vw, 94vw"/);
 });
+
+test('theme source files contain zero unresolved git merge conflict markers', () => {
+  const path = require('node:path');
+  const dirs = ['assets', 'sections', 'snippets', 'templates', 'layout', 'locales', 'scripts'];
+  const textExt = /\.(liquid|css|js|cjs|mjs|json|svg)$/i;
+  const markerRe = /^(<{7}|={7}|>{7})(?:\s|$)/m;
+  const hits = [];
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (textExt.test(entry.name) && markerRe.test(fs.readFileSync(full, 'utf8'))) hits.push(full);
+    }
+  };
+  dirs.forEach(walk);
+  assert.deepEqual(hits, [], `发现未解决的合并冲突标记：\n${hits.join('\n')}`);
+});
