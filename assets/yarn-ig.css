@@ -353,15 +353,14 @@ body:has(.hitoami-hero--catalog) .yig-home {
   gap: 3px;
 }
 
+/* 全站 IG 卡片标题与关联商品名完整展示全部文字，不截断省略号。 */
 .yig-card__title {
+  display: block;
   color: var(--yarn-text-heading);
   font-size: var(--yarn-fs-13);
   font-weight: 500;
   line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .yig-card__meta {
@@ -369,54 +368,26 @@ body:has(.hitoami-hero--catalog) .yig-home {
   font-size: var(--yarn-fs-12);
   font-weight: 500;
   line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .yig-card__meta--product {
-  display: flex;
-  align-items: baseline;
+  display: block;
   min-width: 0;
   color: var(--yarn-action);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .yig-card__meta-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: inline;
+  white-space: normal;
 }
 
 .yig-card__meta-price {
   flex: none;
   white-space: nowrap;
-}
-
-/* 首页 IG 卡片标题与关联商品名完整展示全部文字，不截断省略号。 */
-.yig-home .yig-card__title {
-  display: block;
-  -webkit-line-clamp: unset;
-  -webkit-box-orient: initial;
-  overflow: visible;
-  text-overflow: clip;
-  overflow-wrap: anywhere;
-}
-
-.yig-home .yig-card__meta--product {
-  display: block;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.yig-home .yig-card__meta-name {
-  display: inline;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
 }
 
 .yig-empty-note {
@@ -602,11 +573,9 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-card--pdp .yig-card__meta--product {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .yig-card--row {
@@ -976,9 +945,7 @@ body:has(.hitoami-hero--catalog) .yig-home {
   font-size: var(--yarn-fs-13);
   font-weight: 500;
   line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .yig-lightbox__m-info span {
@@ -1239,14 +1206,12 @@ body:has(.hitoami-hero--catalog) .yig-home {
 }
 
 .yig-lightbox__prod-info strong {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: block;
   color: var(--yarn-text-heading);
   font-size: var(--yarn-fs-14);
   font-weight: 500;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .yig-lightbox__prod-spec {
