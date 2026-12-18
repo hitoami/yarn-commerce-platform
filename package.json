@@ -20,6 +20,7 @@
     "shopify": "shopify",
     "tokens": "node scripts/color-tokens.cjs",
     "proof": "npm run verify && node scripts/proof.cjs",
+    "ios:repro": "node scripts/ios-sim-repro.cjs",
     "patrol": "node scripts/ui-patrol.cjs"
   }
 }

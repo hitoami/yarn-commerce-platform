@@ -195,13 +195,13 @@ test('PDP related products reuse homepage yarn-pick-card and keep recommendation
   assert.match(globalJs, /this\.innerHTML = recommendations\.innerHTML;\s*window\.YarnFavorites\?\.render\?\.\(\);/);
 });
 
-test('cards and kit yarn rows render full Shopify product.title without splitting and clamp overflow via CSS', () => {
+test('cards render full Shopify product.title without splitting or clamping while kit yarn rows still clamp', () => {
   const pickCard = read('snippets/yarn-pick-card.liquid');
   const kitCard = read('snippets/yarn-project-pick-card.liquid');
   const cardsCss = read('assets/yarn-cards.css');
   assert.doesNotMatch(pickCard, /split:\s*'】'|split:\s*'｜'|split:\s*'\|'/);
   assert.doesNotMatch(kitCard, /split:\s*'】'|split:\s*'｜'|split:\s*'\|'/);
-  assert.match(cardsCss, /\.yx-product-card__title[\s\S]*-webkit-line-clamp:\s*2/);
+  assert.doesNotMatch(cardsCss, /\.yx-product-card__title[^{]*\{[^}]*-webkit-line-clamp/);
   assert.match(cardsCss, /\.yx-project-pick__yarn[\s\S]*-webkit-line-clamp:\s*2/);
 });
 
