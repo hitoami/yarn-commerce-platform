@@ -2,8 +2,76 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const zlib = require('node:zlib');
 
 const read = (file) => fs.readFileSync(file, 'utf8');
+
+function readPngMetaAndCorners(file) {
+  const buf = fs.readFileSync(file);
+  assert.deepEqual(buf.subarray(0, 8), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), `${file} must be a valid PNG`);
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = -1;
+  const idatChunks = [];
+  while (offset < buf.length) {
+    const len = buf.readUInt32BE(offset);
+    const type = buf.subarray(offset + 4, offset + 8).toString('ascii');
+    const data = buf.subarray(offset + 8, offset + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+    } else if (type === 'IDAT') {
+      idatChunks.push(data);
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset += 12 + len;
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 0;
+  const raw = zlib.inflateSync(Buffer.concat(idatChunks));
+  const stride = width * bpp;
+  const rows = [];
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    const row = Buffer.alloc(stride);
+    const prev = y > 0 ? rows[y - 1] : Buffer.alloc(stride);
+    for (let i = 0; i < stride; i++) {
+      const x = raw[y * (stride + 1) + 1 + i];
+      const a = i >= bpp ? row[i - bpp] : 0;
+      const b = prev[i];
+      const c = i >= bpp ? prev[i - bpp] : 0;
+      let val = x;
+      if (filter === 1) val = (x + a) & 0xff;
+      else if (filter === 2) val = (x + b) & 0xff;
+      else if (filter === 3) val = (x + ((a + b) >> 1)) & 0xff;
+      else if (filter === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        const pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+        val = (x + pr) & 0xff;
+      }
+      row[i] = val;
+    }
+    rows.push(row);
+  }
+  const pixelAt = (px, py) => [...rows[py].subarray(px * bpp, px * bpp + bpp)];
+  return {
+    width,
+    height,
+    colorType,
+    corners: [
+      pixelAt(0, 0),
+      pixelAt(width - 1, 0),
+      pixelAt(0, height - 1),
+      pixelAt(width - 1, height - 1),
+    ],
+    center: pixelAt(Math.floor(width / 2), Math.floor(height / 2)),
+  };
+}
 
 test('P0-1: yarn-collection-browse defines priceBands before popstate and avoids bare AbortSignal.timeout', () => {
   const src = read('assets/yarn-collection-browse.js');
@@ -48,18 +116,45 @@ test('P0-4: Chinese and Japanese locale files contain no known mistranslations',
   assert.doesNotMatch(ja.recipient.form.collapsed, /ギフトカードカード/);
 });
 
-test('P0-5: settings_data configures yarn_line_url and theme.liquid provides favicon, apple-touch-icon, theme-color, and safe speculationrules', () => {
+test('P0-5: settings_data configures yarn_line_url and theme.liquid provides transparent favicon, apple-touch-icon, theme-color, and safe speculationrules', () => {
   const settings = read('config/settings_data.json');
   assert.match(settings, /"yarn_line_url":\s*"https:\/\/lin\.ee\/p5xrDGo"/);
   assert.ok(fs.existsSync('assets/hitoami-favicon-32.png'));
   assert.ok(fs.existsSync('assets/hitoami-favicon-32.png.source.json'));
+  assert.ok(fs.existsSync('assets/hitoami-favicon-96.png'));
+  assert.ok(fs.existsSync('assets/hitoami-favicon-96.png.source.json'));
   assert.ok(fs.existsSync('assets/hitoami-apple-touch-icon.png'));
   assert.ok(fs.existsSync('assets/hitoami-apple-touch-icon.png.source.json'));
+
+  for (const [file, expectedSize] of [
+    ['assets/hitoami-favicon-32.png', 32],
+    ['assets/hitoami-favicon-96.png', 96],
+  ]) {
+    const png = readPngMetaAndCorners(file);
+    assert.equal(png.width, expectedSize, `${file} width`);
+    assert.equal(png.height, expectedSize, `${file} height`);
+    assert.equal(png.colorType, 6, `${file} must be RGBA with alpha channel`);
+    for (const corner of png.corners) {
+      assert.equal(corner[3], 0, `${file} corners must be transparent (no solid box background)`);
+    }
+    assert.equal(png.center[3], 255, `${file} center logo mark must remain opaque`);
+  }
+
+  const appleIcon = readPngMetaAndCorners('assets/hitoami-apple-touch-icon.png');
+  assert.equal(appleIcon.width, 180);
+  assert.equal(appleIcon.height, 180);
+  assert.equal(appleIcon.colorType, 2, 'apple-touch-icon must stay opaque RGB for iOS home screen');
 
   const layout = read('layout/theme.liquid');
   assert.match(layout, /<meta name="theme-color" content="#fffdfa">/);
   assert.match(layout, /hitoami-favicon-32\.png/);
+  assert.match(layout, /hitoami-favicon-96\.png/);
   assert.match(layout, /hitoami-apple-touch-icon\.png/);
+  for (const fallbackFile of ['layout/password.liquid', 'templates/gift_card.liquid']) {
+    const src = read(fallbackFile);
+    assert.match(src, /hitoami-favicon-32\.png/, `${fallbackFile} fallback 32px favicon`);
+    assert.match(src, /hitoami-favicon-96\.png/, `${fallbackFile} fallback 96px favicon`);
+  }
   assert.match(layout, /<script type="speculationrules">/);
   assert.match(layout, /"prefetch":/);
   assert.doesNotMatch(layout, /"prerender":/, 'must not prerender to avoid polluting PageViewEvent');
