@@ -22,7 +22,7 @@ UI / UX 工作读取本文件。范围、数据归属与生产授权以根目录
 - 点击流程写进 `proof`，不要临时写浏览器脚本：在 `scripts/proof.config.cjs` 给页面加 `flows`（点哪里、等什么、数几个，写法见 `scripts/proof.cjs` 开头），`npm run proof` 首屏截图后逐个跑，截图进报告。`proof` 已经按语言设好浏览器、过滤了本地预览固有的平台报错；临时脚本两样都没有，曾把语言转址误判成泄漏。
   - 断言只写「有」和「变了」（如「选细后仍有商品」「有商品被筛掉」），不写死款数，商品会变。
   - 先等页面给出「载入完」的信号再点（如面板里的款数出现），否则会和异步载入抢跑，结果时过时不过。
-- Safari 引擎：`npm run proof -- --browser webkit`。第一次要下载 WebKit（`node node_modules/playwright-core/cli.js install webkit`，约百 MB），下载前先问锦晨。它只模拟 Safari 的渲染，不等于真机。
+- Safari 引擎：`npm run proof -- --browser webkit`。第一次要下载 WebKit（`node node_modules/playwright-core/cli.js install webkit`，约百 MB），下载前先问锦晨。它只模拟 Safari 的渲染，不等于真机。涉及真实 iOS WebKit 问题（`position: fixed`、抽屉/弹层裁切、`visualViewport`、iOS UA 专属 UI）直接跑 `npm run ios:repro -- --preview <theme_id>`（详见 `scripts/ios-sim-repro.cjs` 与 `docs/agents/pitfalls.md`），输出 `.proof/ios-sim/report.json` 与模拟器实机截图。
 - 只打开与本次改动相关的截图；不看整页长图（读取时会被缩到一两百像素宽）。对照视觉稿时同视口并排看；上下文压缩后先重新打开视觉稿与 Issue。
 - 「内容层混语言」来自 Shopify 后台内容（商品名、描述、菜单等），归 #60 / #68，不阻塞主题改动；新写的主题文案若被列进这一节，说明选择器写宽了，改 `scripts/proof.config.cjs`。
 - `npm run proof` 不覆盖的仍需手动看：手机展开菜单、页脚与当前页语言一致，不把缺失译文的英文回退当通过；交互流程（筛选、规格、加减购物车）按改动范围实点。

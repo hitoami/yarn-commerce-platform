@@ -3,10 +3,9 @@
   z-index: 1000;
   left: 0;
   top: 0;
-  top: var(--vvt, 0px);
   width: 100%;
   height: 100%;
-  height: var(--vvh, 100dvh);
+  height: 100dvh;
   display: flex;
   justify-content: flex-end;
   overflow: hidden;
@@ -24,7 +23,6 @@
   position: relative;
   z-index: 1;
   height: 100%;
-  height: var(--vvh, 100dvh);
   width: 40rem;
   max-width: calc(100% - 3rem);
   padding: 0 1.5rem;
@@ -151,12 +149,10 @@ cart-drawer-items.is-empty + .drawer__footer {
 cart-drawer {
   position: fixed;
   top: 0;
-  top: var(--vvt, 0px);
   left: 0;
   width: 100%;
   height: 100%;
   height: 100dvh;
-  height: var(--vvh, 100dvh);
 }
 
 .cart-drawer {
@@ -232,7 +228,8 @@ cart-drawer-items {
   }
 }
 
-@media screen and (max-height: 480px) {
+/* Only swap scroll container on genuine landscape short screens, never portrait soft-keyboard viewports (where width > height would also match orientation: landscape). */
+@media screen and (max-height: 480px) and (min-width: 600px) {
   cart-drawer-items {
     overflow: visible;
   }

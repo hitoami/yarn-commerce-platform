@@ -72,7 +72,9 @@ window.YarnScrollLock = (() => {
   document.addEventListener('keydown', setKeyboard, true);
 })();
 
-/* Keep drawers and bottom sheets visible above the iOS virtual keyboard (100dvh does not shrink for soft keyboards). */
+/* Keep bottom sheets (Quick-Add) sized within the visible area above the iOS virtual keyboard.
+   Full-height drawers stay at layout viewport height and let iOS WebKit handle keyboard panning natively
+   instead of chasing visualViewport.offsetTop/height (which fights WebKit and causes runaway jumps). */
 if (window.visualViewport) {
   let vvRaf = 0;
   const syncVisualViewport = () => {
@@ -80,27 +82,19 @@ if (window.visualViewport) {
     const vv = window.visualViewport;
     if (!vv) return;
     const root = document.documentElement;
-    // Ignore pinch-zoom (scale > 1) so zooming in does not shrink drawers or sheets.
+    // Ignore pinch-zoom (scale > 1) so zooming in does not shrink sheets.
     const keyboardOpen = (!vv.scale || vv.scale <= 1.01) && window.innerHeight - vv.height > 80;
     if (keyboardOpen) {
       const h = Math.max(260, Math.round(vv.height));
-      const top = Math.max(0, Math.round(vv.offsetTop || 0));
-      root.style.setProperty('--vvh', `${h}px`);
-      root.style.setProperty('--vvt', `${top}px`);
       root.style.setProperty('--vvh-sheet', `${Math.max(240, Math.round(h * 0.92))}px`);
-      root.dataset.keyboardOpen = 'true';
     } else {
-      root.style.removeProperty('--vvh');
-      root.style.removeProperty('--vvt');
       root.style.removeProperty('--vvh-sheet');
-      delete root.dataset.keyboardOpen;
     }
   };
   const scheduleVv = () => {
     if (!vvRaf) vvRaf = window.requestAnimationFrame(syncVisualViewport);
   };
   window.visualViewport.addEventListener('resize', scheduleVv, { passive: true });
-  window.visualViewport.addEventListener('scroll', scheduleVv, { passive: true });
 }
 
 function getFocusableElements(container) {

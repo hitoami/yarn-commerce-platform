@@ -95,8 +95,10 @@
 }
 .cart-drawer .drawer__header .drawer__close { top: 50%; transform: translateY(-50%); }
 .cart-drawer .cart-drawer__warnings .drawer__close { top: 10px; right: 0; }
-/* 移动端软键盘打开且正在编辑抽屉内地址/备注时，临时让出底部结算栏避免抽屉高度压缩跳动（Issue 500）。 */
-html[data-keyboard-open='true'] cart-drawer:has(cart-drawer-items :is(input, textarea):focus) .drawer__footer { display: none; }
+/* 仅在移动端浏览器因软键盘实际缩小布局视口（如 iOS Chrome / Android Chrome）且聚焦抽屉内输入框时，让出底部结算栏避免滚动区被压扁；不触发 iOS Safari（其布局视口保持全高）。 */
+@media screen and (max-height: 500px) and (max-width: 749px) {
+  cart-drawer:has(cart-drawer-items :is(input, textarea):focus) .drawer__footer { display: none; }
+}
 .yarn-cart-drawer__view-link { display: inline-flex; flex: none; align-items: center; min-height: var(--yarn-touch); margin-left: auto; color: var(--yarn-action); font-size: var(--yarn-fs-13); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .yarn-cart-drawer__view-link:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; border-radius: 4px; }
 cart-items .title-wrapper-with-link a { display: inline-flex; align-items: center; min-height: var(--yarn-touch); }
@@ -404,6 +406,13 @@ cart-items .title-wrapper-with-link a { display: inline-flex; align-items: cente
   font-size: var(--yarn-fs-12);
   line-height: 1.4;
 }
+.yarn-addr-card__ios-note {
+  margin: 0;
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-12);
+  line-height: 1.45;
+}
+.yarn-addr-card__ios-note[hidden] { display: none; }
 .yarn-addr-card__status {
   margin: 0;
   padding: var(--yarn-space-2) var(--yarn-space-3);
