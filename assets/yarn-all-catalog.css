@@ -269,8 +269,7 @@
 .yac-kit-card .yx-project-pick { height: 100%; }
 .yac-kit-card .yx-project-pick__media { aspect-ratio: 1; }
 .yac-kit-card .yx-project-pick__media img { object-fit: cover; }
-.yac-kit-card .yx-project-pick__head { flex-wrap: nowrap; align-items: baseline; }
-.yac-kit-card .yx-project-pick__title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.yac-kit-card .yx-project-pick__head { flex-wrap: wrap; align-items: baseline; }
 
 .yac-kit-guide {
   grid-column: 1 / -1;

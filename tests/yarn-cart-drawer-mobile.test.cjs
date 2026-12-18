@@ -45,7 +45,8 @@ test('mobile titles are visually clamped to 2 lines without changing Shopify lin
   assert.doesNotMatch(titleLink, /truncate|slice:|truncatewords/);
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   assert.match(yarnCartCss, /#main-cart-items \.cart-item__name\s*\{[^}]*-webkit-line-clamp:\s*2;[^}]*line-break:\s*strict;/);
-  assert.match(yarnCartCss, /^\.yarn-cart-addon__text > span\s*\{[^}]*-webkit-line-clamp:\s*2;/m);
+  const addonTitleRule = yarnCartCss.match(/^\.yarn-cart-addon__text > span\s*\{([^}]*)\}/m)?.[1] || '';
+  assert.doesNotMatch(addonTitleRule, /line-clamp/);
   assert.match(yarnCartCss, /\.yarn-cart-addon:not\(:only-child\)\s*\{\s*width:\s*min\(84%, 304px\);\s*\}/);
 });
 
