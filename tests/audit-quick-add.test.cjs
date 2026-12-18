@@ -495,6 +495,11 @@ test('[QA-4] touch targets meet 44px (--yarn-touch) with PDP-parity circular swa
 
   const oosSummaryRule = css.match(/\.yx-quick-add__oos-summary\s*\{([^}]*)\}/)?.[1] || '';
   assert.match(oosSummaryRule, /min-height:\s*var\(--yarn-touch\);/);
+  assert.match(css, /\.yx-quick-add__oos-summary \.yx-quick-add__oos-caret \.icon-caret[\s\S]*?position:\s*static;/);
+
+  const submitRule = css.match(/\.yx-quick-add__submit\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(submitRule, /gap:\s*5px;/);
+  assert.match(read('snippets/yarn-card-quick-add.liquid'), /data-qa-sheet\s+tabindex="-1"\s+autofocus/);
 
   const qtyBtnRule = css.match(/\.yx-card-buy__qty button\s*\{([^}]*)\}/)?.[1] || '';
   assert.match(qtyBtnRule, /width:\s*var\(--yarn-touch\);/);

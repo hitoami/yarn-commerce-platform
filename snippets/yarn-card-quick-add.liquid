@@ -33,7 +33,7 @@
   data-kit-limit-template="{{ 'yarn_project.kit_cart_limit_hit' | t: name: '[name]', in_cart: '[in_cart]', need: '[need]' }}"
 >
   <span hidden data-qa-caret-tpl>{{- 'icon-caret.svg' | inline_asset_content -}}</span>
-  <div class="yx-quick-add__sheet" data-qa-sheet>
+  <div class="yx-quick-add__sheet" data-qa-sheet tabindex="-1" autofocus>
     <div class="yx-quick-add__head">
       <div class="yx-quick-add__thumb" data-qa-thumb hidden></div>
       <div class="yx-quick-add__meta">

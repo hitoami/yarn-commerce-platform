@@ -512,7 +512,7 @@
     if (!els?.submitLabel) return;
     if (els.submitTotal) {
       els.submitLabel.textContent = label || '';
-      els.submitTotal.textContent = total ? ` · ${total}` : '';
+      els.submitTotal.textContent = total ? `· ${total}` : '';
       els.submitTotal.hidden = !total;
     } else {
       els.submitLabel.textContent = total ? `${label} · ${total}` : (label || '');
