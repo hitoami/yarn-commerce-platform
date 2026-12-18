@@ -1,0 +1,45 @@
+{%- comment -%}
+  共享暖色波浪页头壳（毛线目录 / 手织成品 / 材料包列表 / 全部商品总目录 / 商品导览共用）。
+  参数：
+  - title（必填，调用方对非 | t 的原始文本先 | escape，避免 | t 二次转义）
+  - intro（可选副标题文本，调用方对非 | t 文本先 | escape）或 intro_html（可选富文本副标题，如 collection.description）
+  - dynamic_entry（可选布尔，用于毛线目录首屏入口标题/说明动态切换所需的 data-ycb-title / data-ycb-lead）
+  - badge（可选状态徽章，如「准备中」）
+  - head_class（可选 header 附加类名）
+  - crumbs_html（可选自定义面包屑内部 HTML；留空时默认渲染「首页 / title」）
+  - head_extra（可选，渲染在 header 内部的扩展内容，如材料包要点清单）
+  - slot（可选，渲染在 header 之后、波浪之上的页面特色槽位与筛选条）
+{%- endcomment -%}
+<div class="yfb-wave-head">
+  <div class="yfb-wave-head__inner">
+    <nav class="ycb-crumbs" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
+      {%- if crumbs_html != blank -%}
+        {{ crumbs_html }}
+      {%- else -%}
+        <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ title }}</span>
+      {%- endif -%}
+    </nav>
+    <header class="ycb-head{% if head_class != blank %} {{ head_class }}{% endif %}">
+      <h1 class="ycb-head__title"{% if dynamic_entry %} data-ycb-title{% endif %}>{{ title }}</h1>
+      {%- if badge != blank -%}
+        <span class="ycb-badge">{{ badge }}</span>
+      {%- endif -%}
+      {%- if dynamic_entry -%}
+        <div class="ycb-head__intro" data-ycb-lead{% if intro_html == blank %} hidden{% endif %}>{{ intro_html }}</div>
+      {%- elsif intro_html != blank -%}
+        <div class="ycb-head__intro">{{ intro_html }}</div>
+      {%- elsif intro != blank -%}
+        <p class="ycb-head__intro">{{ intro }}</p>
+      {%- endif -%}
+      {%- if head_extra != blank -%}
+        {{ head_extra }}
+      {%- endif -%}
+    </header>
+    {%- if slot != blank -%}
+      {{ slot }}
+    {%- endif -%}
+  </div>
+  {%- render 'yarn-wave-edge' -%}
+</div>

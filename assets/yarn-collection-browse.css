@@ -1,18 +1,9 @@
-/* 毛线目录（2026-11-20 Woobles 轻下拉胶囊 + 暖色波浪页头）。筛选与波浪页头见 yarn-filter-bar.css，商品卡见 yarn-cards.css。 */
+/* 毛线目录（2026-11-20 Woobles 轻下拉胶囊 + 暖色波浪页头）。共享页头、筛选与 2/3/4 列网格见 yarn-filter-bar.css，商品卡见 yarn-cards.css。 */
 .ycb { padding-bottom: var(--yarn-space-7); color: var(--yarn-text-primary); scroll-margin-top: var(--header-height, 84px); }
 .ycb__body { width: min(var(--yarn-commerce-max), calc(100% - 2 * var(--yarn-gutter))); margin: 0 auto; }
 .ycb :is(a, button, select, input):focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: var(--yarn-focus-offset); }
 .ycb ul { margin: 0; padding: 0; list-style: none; }
 .ycb [hidden] { display: none !important; }
-
-.ycb-crumbs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: var(--yarn-space-2); color: var(--yarn-text-muted); font-size: var(--yarn-fs-12); line-height: 1.5; }
-.ycb-crumbs a { color: inherit; text-decoration: none; }
-.ycb-crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
-
-.ycb-head { display: grid; justify-items: center; gap: var(--yarn-space-2); text-align: center; margin-bottom: var(--yarn-space-4); }
-.ycb-head__title { margin: 0; color: var(--yarn-text-heading); font-family: var(--yarn-display); font-size: var(--yarn-fs-32); font-weight: 500; line-height: 1.25; }
-.ycb-head__intro, .ycb-head__intro p { max-width: 44em; margin: 0; color: var(--yarn-text-secondary); font-size: var(--yarn-fs-15); line-height: 1.7; text-wrap: balance; }
-.ycb-badge { padding: 3px 10px; border-radius: var(--yarn-radius-pill); background: var(--yarn-tint-butter); color: var(--yarn-text-primary); font-size: var(--yarn-fs-12); font-weight: 500; }
 
 /* 圆图 / 手绘图标徽章：同组分类居中横排，当前项暖奶油底 + 陶土色外圈。手机一排横滑。 */
 .ycb-circles { display: none; margin-bottom: var(--yarn-space-5); }
@@ -34,7 +25,6 @@
   .ycb-circle:hover .ycb-circle__name { text-decoration: underline; text-underline-offset: 3px; }
   .ycb-circle:hover .ycb-circle__photo--icon { background: var(--yarn-action-subtle-bg); }
   .ycb-more__button:hover, .ycb-exit:hover { background: var(--yarn-action-subtle-hover); }
-  .ycb-crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
 }
 .ycb-circle.is-current { color: var(--yarn-action); font-weight: 500; }
 .ycb-circle.is-current .ycb-circle__photo { background: var(--yarn-action-subtle-bg); box-shadow: 0 0 0 2px var(--yarn-bg-band), 0 0 0 4px var(--yarn-action); }
@@ -43,8 +33,7 @@
 .ycb-sort { margin: 0; }
 
 /* 商品网格、「放宽一个条件」与「显示更多」 */
-.ycb-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px var(--yarn-space-4); padding-top: var(--yarn-space-4); }
-.ycb-grid__item { min-width: 0; }
+.ycb .ycb-grid { padding-top: var(--yarn-space-4); }
 .ycb-grid .yx-product-card__media img { object-fit: cover; }
 .ycb-grid:not(.ycb-grid--handmade) .yx-card-meta { display: none; }
 .ycb-grid:not(.ycb-grid--handmade) .yx-product-card__spec-colors { display: inline; }
@@ -72,13 +61,7 @@
 .ycb-placeholder__bar--short { width: 45%; }
 .ycb-exits { display: flex; flex-wrap: wrap; gap: var(--yarn-space-2); }
 
-@media (max-width: 749px) {
-  .ycb-head__title { font-size: var(--yarn-fs-24); }
-  .ycb-head__intro, .ycb-head__intro p { font-size: var(--yarn-fs-14); }
-}
-
 @media (min-width: 750px) {
-  .ycb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--yarn-space-6) var(--yarn-space-5); }
   .ycb-grid--placeholder .ycb-placeholder:nth-child(n + 3) { display: grid; }
   .ycb-more__button { width: auto; }
   .ycb-circles ul { justify-content: center; flex-wrap: wrap; margin-inline: 0; padding-inline: 2px; overflow: visible; gap: var(--yarn-space-5); }
@@ -89,9 +72,6 @@
 
 @media (min-width: 990px) {
   .ycb { padding-bottom: 72px; }
-  .ycb-head__title { font-size: var(--yarn-fs-40); }
-  .ycb-head__intro, .ycb-head__intro p { font-size: var(--yarn-fs-15); }
-  .ycb-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px var(--yarn-space-5); }
 }
 
 /* Failed requests keep existing products visible and offer an explicit retry. */

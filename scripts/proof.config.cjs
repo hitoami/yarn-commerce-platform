@@ -35,9 +35,9 @@ module.exports = {
       // #394：统一单行胶囊下拉筛选条，展开「粗细」，选「轻柔细线」，选中的显示为可清除标签。
       { key: 'refine', label: '细筛', steps: [
         { click: '[data-yfb-menu="thick"] > summary' },
-        { waitFor: '[data-yfb-menu="thick"][open] [data-ycb-opt="thick:fine"]' },
-        { click: '[data-yfb-menu="thick"] [data-ycb-opt="thick:fine"]' },
-        { waitFor: '[data-ycb-opt="thick:fine"][aria-pressed="true"]' },
+        { waitFor: '[data-yfb-menu="thick"][open] [data-yfb-opt="thick:fine"]' },
+        { click: '[data-yfb-menu="thick"] [data-yfb-opt="thick:fine"]' },
+        { waitFor: '[data-yfb-opt="thick:fine"][aria-pressed="true"]' },
         { expect: '.yfb__tag', minimum: 1, label: '可清除的粗细标签' },
         { expect: '.ycb-grid .yx-product-card', minimum: 1, label: '选「轻柔细线」后仍有商品' },
         { expect: '[data-ycb-grid] > li[hidden]', present: true, minimum: 1, label: '其他粗细的商品被筛掉' },

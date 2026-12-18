@@ -93,22 +93,6 @@
 .yac[data-yac-tab='finished'] [data-yac-subbar='finished'] { display: grid; }
 
 .yac-kit-checks-wrap { display: flex; justify-content: center; }
-.yac-kit-checks {
-  display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 6px 18px;
-  max-width: 100%;
-  margin: 0;
-  padding: 9px 18px;
-  border: 1px solid var(--yarn-border-subtle);
-  border-radius: var(--yarn-radius-pill);
-  background: var(--yarn-bg-surface);
-}
-.yac-kit-checks .yk-check__row { align-items: center; gap: 6px; font-size: var(--yarn-fs-13); }
-.yac-kit-checks .yk-check__row .svg-wrapper,
-.yac-kit-checks .yk-check__row .svg-wrapper svg { width: 15px; height: 15px; margin-top: 0; }
 
 /* 视图状态切换：默认「全部」展示三类分组摘要，单类页签展示该类完整列表 */
 .yac[data-yac-tab='all'] .yac-overview-extra { display: none; }
@@ -371,8 +355,6 @@
   .yac-tab__icon { width: 20px; height: 20px; flex: none; }
   .yac-tab__icon .yfi { width: 18px; height: 16px; }
   .yac-tab__count { flex: none; }
-  .yac-kit-checks { gap: 6px 12px; padding: 9px 14px; border-radius: var(--yarn-radius-panel); }
-  .yac-kit-checks .yk-check__row { font-size: var(--yarn-fs-12); }
   .yac-group--divided { margin-top: var(--yarn-space-6); padding-top: var(--yarn-space-5); }
   .yac-group__head { gap: 8px 12px; margin-bottom: var(--yarn-space-3); }
   .yac-group__icon { width: 40px; height: 40px; }

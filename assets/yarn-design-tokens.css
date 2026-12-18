@@ -60,7 +60,7 @@ html { font-synthesis-weight: none; }
   .yp-component--yarn .yp-component__heading h4, .yd-search h2, .yd-search__bar h1, .yd-search__theme-name,
   .yarn-support-page .main-page-title,
   .yarn-home-guide--cat .yarn-faq-chat__bubble h3, .yarn-home-guide--cat .yarn-faq-chat__line-title,
-  .ydir__title, .ydir__cat-title, .ydir__dims-head h2, .ydir__panel-title,
+  .ydir__cat-title, .ydir__dims-head h2, .ydir__panel-title,
   .yac-group__title, .yac-kit-guide__title,
   .yig-profile__handle, .yig-hub__heading, .yig-pdp__title, .yig-lightbox__m-title, .yig-lightbox__title
 ) {

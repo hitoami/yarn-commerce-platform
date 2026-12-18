@@ -1,108 +1,46 @@
 /* 全部商品总目录页（/collections/all）交互：
-   - 4 态分类切换（全部 / 毛线 / 材料包 / 手织成品），同步 URL ?tab= 参数与面包屑；
+   - 4 态分类切换（全部 / 毛线 / 材料包 / 手织成品），同步 URL ?tab= 与 ?sort_by= 参数及面包屑；
    - 毛线页签：5 组手绘胶囊下拉筛选（粗细 / 花色 / 材质 / 想织什么 / 价格与现货）、动态款数、已选奶油胶囊、放宽一个条件与前端排序/展开；
    - 手织成品页签：前端排序（推荐 / 价格升序 / 价格降序 / 最新上架）；
-   - 复用 window.YarnFilterBar 统一处理浮层定位、遮罩、滚动锁与 Esc 返回焦点。 */
+   - 复用 assets/yarn-filter-bar.js（YarnFacetState / YarnFilterBar）统一处理筛选引擎、浮层定位、遮罩、滚动锁与 Esc 返回焦点。 */
 (() => {
-  const VALID_TABS = ['all', 'yarn', 'kit', 'finished'];
-  const FACET_ALLOWED = {
-    thick: ['fine', 'medium', 'chunky'],
-    color: ['solid', 'variegated'],
-    fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
-    works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll'],
-  };
-  const FACET_GROUPS = Object.keys(FACET_ALLOWED);
-  const PRICE_KEYS = ['filter.v.price.gte', 'filter.v.price.lte'];
-  const STOCK_KEY = 'filter.v.availability';
-  const VALUE = /^[a-z_]{1,24}$/;
-  const noFacets = () => Object.fromEntries(FACET_GROUPS.map((g) => [g, []]));
+  const F = (typeof window !== 'undefined' && window.YarnFacetState)
+    || (typeof require === 'function' ? require('./yarn-filter-bar.js') : null);
+  if (!F) return;
 
-  function isAllowedFacet(group, value, allowed = null) {
-    if (!VALUE.test(value)) return false;
-    if (allowed instanceof Set && allowed.size > 0) return allowed.has(`${group}:${value}`);
-    return Boolean(FACET_ALLOWED[group]?.includes(value));
-  }
+  const {
+    FACET_ALLOWED,
+    FACET_GROUPS,
+    PRICE_KEYS,
+    STOCK_KEY,
+    noFacets,
+    facetsActive,
+    parseBand,
+    matchesPrice,
+    activeBand,
+    readFacets,
+    matchesItem,
+    countOptions,
+    sortItems,
+    fillTemplate: fill,
+    colonForLang,
+    updateMenuBadge,
+    renderPriceStockMenu,
+    renderActiveTags,
+    renderNearMatches,
+  } = F;
+
+  const VALID_TABS = ['all', 'yarn', 'kit', 'finished'];
+  const VALID_SORTS = ['manual', 'price-ascending', 'price-descending', 'created-descending'];
 
   function readTab(params) {
     const raw = params.get('tab');
     return VALID_TABS.includes(raw) ? raw : 'all';
   }
 
-  function parseBand(band) {
-    if (!band) return null;
-    const p = new URLSearchParams(band);
-    return {
-      gte: p.has('filter.v.price.gte') ? Number(p.get('filter.v.price.gte')) : null,
-      lte: p.has('filter.v.price.lte') ? Number(p.get('filter.v.price.lte')) : null,
-    };
-  }
-
-  function matchesPrice(price, band) {
-    const range = parseBand(band);
-    if (!range) return true;
-    if (price == null || Number.isNaN(price)) return false;
-    if (range.gte !== null && price < range.gte) return false;
-    if (range.lte !== null && price > range.lte) return false;
-    return true;
-  }
-
-  function activeBand(params, bands) {
-    const same = (band) => PRICE_KEYS.every((key) => {
-      const a = params.get(key);
-      const b = new URLSearchParams(band).get(key);
-      return a === null || b === null ? a === b : Number(a) === Number(b);
-    });
-    return bands.find(same) ?? null;
-  }
-
-  function readFacets(params, allowed = null) {
-    return Object.fromEntries(FACET_GROUPS.map((group) => {
-      const values = (params.get(`ycb_${group}`) || '').split(',').filter((v) => isAllowedFacet(group, v, allowed));
-      return [group, [...new Set(values)]];
-    }));
-  }
-
-  const hasToken = (tokens, token) => ` ${tokens} `.includes(` ${token} `);
-  const facetsActive = (facets) => FACET_GROUPS.filter((g) => facets[g]?.length);
-
-  function matchesItem(item, state, skip = null) {
-    if (skip !== 'beginner' && state.beginner && !hasToken(item.tokens, 'beginner:yes')) return false;
-    const facetOk = facetsActive(state.facets).every(
-      (group) => group === skip || state.facets[group].some((val) => hasToken(item.tokens, `${group}:${val}`))
-    );
-    if (!facetOk) return false;
-    if (skip !== 'stock' && state.inStock && !item.available) return false;
-    if (skip !== 'price' && state.priceBand && !matchesPrice(item.price, state.priceBand)) return false;
-    return true;
-  }
-
-  function countOptions(items, state) {
-    const counts = { all: 0, 'beginner:yes': 0 };
-    items.forEach((item) => {
-      if (matchesItem(item, state, null)) counts.all += 1;
-      if (matchesItem(item, state, 'beginner') && hasToken(item.tokens, 'beginner:yes')) counts['beginner:yes'] += 1;
-      FACET_GROUPS.forEach((group) => {
-        if (!matchesItem(item, state, group)) return;
-        ` ${item.tokens} `.split(' ').filter((t) => t.startsWith(`${group}:`)).forEach((token) => {
-          counts[token] = (counts[token] || 0) + 1;
-        });
-      });
-    });
-    return counts;
-  }
-
-  function sortItems(items, sortKey) {
-    const list = [...items];
-    if (sortKey === 'price-ascending') {
-      list.sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity) || a.order - b.order);
-    } else if (sortKey === 'price-descending') {
-      list.sort((a, b) => (b.price ?? -Infinity) - (a.price ?? -Infinity) || a.order - b.order);
-    } else if (sortKey === 'created-descending') {
-      list.sort((a, b) => (b.created || 0) - (a.created || 0) || a.order - b.order);
-    } else {
-      list.sort((a, b) => a.order - b.order);
-    }
-    return list;
+  function readSort(params) {
+    const raw = params.get('sort_by');
+    return VALID_SORTS.includes(raw) ? raw : 'manual';
   }
 
   function buildGridSectionUrl(pathname, search) {
@@ -115,12 +53,9 @@
   }
 
   if (typeof module !== 'undefined') {
-    module.exports = { VALID_TABS, FACET_ALLOWED, readTab, parseBand, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems, buildGridSectionUrl };
+    module.exports = { VALID_TABS, VALID_SORTS, FACET_ALLOWED, readTab, readSort, parseBand, matchesPrice, activeBand, readFacets, matchesItem, countOptions, sortItems, buildGridSectionUrl };
   }
   if (typeof document === 'undefined') return;
-
-  const el = (tag, className, text) => Object.assign(document.createElement(tag), className ? { className } : {}, text != null ? { textContent: text } : {});
-  const fill = (tpl, vals) => Object.entries(vals).reduce((s, [k, v]) => s.replace(`__${k}__`, v), tpl || '');
 
   function connect(root) {
     root.querySelectorAll('[data-yac]').forEach((section) => {
@@ -195,8 +130,9 @@
       priceBand: activeBand(initParams, priceBands) || '',
     };
     let yarnLimit = yarnStep;
-    let yarnSort = 'manual';
-    let finishedSort = 'manual';
+    const initSort = readSort(initParams);
+    let yarnSort = currentTab === 'yarn' ? initSort : 'manual';
+    let finishedSort = currentTab === 'finished' ? initSort : 'manual';
 
     const needsFull = section.dataset.yacNeedsFull === 'true' && typeof fetch === 'function' && typeof DOMParser === 'function';
     let fullLoaded = !needsFull;
@@ -215,6 +151,25 @@
     let baseCounts = countOptions(yarnItems, emptyBase);
     const isYarnFiltered = () =>
       yarnState.beginner || facetsActive(yarnState.facets).length > 0 || Boolean(yarnState.inStock) || Boolean(yarnState.priceBand);
+
+    function syncSortMenuUI(target, sortKey) {
+      const menu = section.querySelector(`[data-yfb-sort-menu="${target}"]`);
+      if (!menu) return;
+      let activeName = '';
+      menu.querySelectorAll('[data-yfb-sort-opt]').forEach((opt) => {
+        const isCurrent = (opt.dataset.yfbSortOpt || 'manual') === sortKey;
+        if (isCurrent) {
+          opt.setAttribute('aria-current', 'true');
+          activeName = opt.dataset.sortName || opt.querySelector('.yfb__opt-name')?.textContent.trim() || '';
+        } else {
+          opt.removeAttribute('aria-current');
+        }
+      });
+      const labelNode = menu.querySelector('[data-yfb-sort-label]');
+      if (labelNode && activeName) {
+        labelNode.textContent = fill(labelNode.dataset.t, { N: activeName });
+      }
+    }
 
     function abortPendingGridFetch() {
       if (activeFetchCtrl) {
@@ -368,35 +323,13 @@
         const key = menu.dataset.yfbMenu;
         if (key === 'sort') return;
         if (key === 'price_stock') {
-          let picked = 0;
-          if (stockButton) {
-            stockButton.setAttribute('aria-pressed', String(Boolean(yarnState.inStock)));
-            if (yarnState.inStock) picked += 1;
-            const sn = yarnItems.filter((item) => matchesItem(item, yarnState, 'stock') && item.available).length;
-            stockButton.disabled = sn === 0 && !yarnState.inStock;
-            const sc = stockButton.querySelector('[data-yfb-stock-count]');
-            if (sc) sc.textContent = `(${sn})`;
-          }
-          priceButtons.forEach((btn) => {
-            const on = yarnState.priceBand === btn.dataset.yfbPrice;
-            btn.setAttribute('aria-pressed', String(on));
-            if (on) picked += 1;
-            const pn = yarnItems.filter((item) => matchesItem(item, yarnState, 'price') && matchesPrice(item.price, btn.dataset.yfbPrice)).length;
-            btn.disabled = pn === 0 && !on;
-            const pc = btn.querySelector('[data-yfb-price-count]');
-            if (pc) pc.textContent = `(${pn})`;
-          });
-          menu.classList.toggle('has-active', picked > 0);
-          const badge = menu.querySelector('[data-yfb-menu-count]');
-          if (badge) { badge.hidden = picked === 0; badge.textContent = picked ? `· ${picked}` : ''; }
-          const sel = menu.querySelector('[data-yfb-selected]');
-          if (sel) sel.textContent = fill(sel.dataset.t, { N: picked });
+          renderPriceStockMenu({ menu, items: yarnItems, state: yarnState, stockButton, priceButtons });
           return;
         }
         let shown = 0;
         let picked = 0;
-        menu.querySelectorAll('[data-ycb-opt]').forEach((btn) => {
-          const opt = btn.dataset.ycbOpt;
+        menu.querySelectorAll('[data-yfb-opt]').forEach((btn) => {
+          const opt = btn.dataset.yfbOpt;
           const [grp, val] = opt.split(':');
           const on = grp === 'beginner' ? yarnState.beginner : yarnState.facets[grp]?.includes(val);
           btn.hidden = (baseCounts[opt] || 0) === 0 && !on;
@@ -405,60 +338,49 @@
           const n = counts[opt] || 0;
           btn.setAttribute('aria-pressed', String(Boolean(on)));
           btn.disabled = n === 0 && !on;
-          const cnt = btn.querySelector('[data-ycb-opt-count]');
+          const cnt = btn.querySelector('[data-yfb-opt-count]');
           if (cnt) cnt.textContent = `(${n})`;
         });
         menu.hidden = shown === 0;
-        menu.classList.toggle('has-active', picked > 0);
-        const badge = menu.querySelector('[data-yfb-menu-count]');
-        if (badge) { badge.hidden = picked === 0; badge.textContent = picked ? `· ${picked}` : ''; }
-        const sel = menu.querySelector('[data-yfb-selected]');
-        if (sel) sel.textContent = fill(sel.dataset.t, { N: picked });
+        updateMenuBadge(menu, picked);
       });
     }
 
     function renderYarnActive() {
       if (!yarnActiveEl) return 0;
-      yarnActiveEl.replaceChildren();
-      const addTag = (text, onRemove) => {
-        const btn = el('button', 'yfb__tag', text);
-        btn.type = 'button';
-        btn.append(el('span', 'yfb__tag-x', '×'));
-        btn.setAttribute('aria-label', `${text} · ${yarnActiveEl.dataset.tRemove || ''}`);
-        btn.addEventListener('click', onRemove);
-        yarnActiveEl.append(btn);
-      };
+      const tags = [];
       if (yarnState.beginner) {
-        addTag(labelMap['beginner:yes'] || '', () => updateYarn({ beginner: false }));
+        tags.push({ text: labelMap['beginner:yes'] || '', remove: () => updateYarn({ beginner: false }) });
       }
-      const colon = /^en/i.test(document.documentElement.lang) ? ': ' : '：';
+      const colon = colonForLang();
       facetsActive(yarnState.facets).forEach((grp) => {
         yarnState.facets[grp].forEach((val) => {
           const g = groupLabelMap[grp] || '';
           const v = labelMap[`${grp}:${val}`] || '';
           if (!v) return;
-          addTag(g ? `${g}${colon}${v}` : v, () => updateYarn({
-            facets: { ...yarnState.facets, [grp]: yarnState.facets[grp].filter((x) => x !== val) },
-          }));
+          tags.push({
+            text: g ? `${g}${colon}${v}` : v,
+            remove: () => updateYarn({
+              facets: { ...yarnState.facets, [grp]: yarnState.facets[grp].filter((x) => x !== val) },
+            }),
+          });
         });
       });
       if (yarnState.inStock) {
-        addTag(yarnActiveEl.dataset.tStock || '', () => updateYarn({ inStock: false }));
+        tags.push({ text: yarnActiveEl.dataset.tStock || '', remove: () => updateYarn({ inStock: false }) });
       }
       if (yarnState.priceBand) {
         const pb = priceButtons.find((b) => b.dataset.yfbPrice === yarnState.priceBand);
         const pLabel = pb?.querySelector('.yfb__opt-name')?.textContent.trim() || yarnState.priceBand;
-        addTag(pLabel, () => updateYarn({ priceBand: '' }));
+        tags.push({ text: pLabel, remove: () => updateYarn({ priceBand: '' }) });
       }
-      const count = yarnActiveEl.children.length;
-      if (count) {
-        const clear = el('button', 'yfb__clear', yarnActiveEl.dataset.tClear || '');
-        clear.type = 'button';
-        clear.addEventListener('click', () => updateYarn({ facets: noFacets(), beginner: false, inStock: false, priceBand: '' }));
-        yarnActiveEl.append(clear);
-      }
-      yarnActiveEl.hidden = count === 0;
-      return count;
+      return renderActiveTags({
+        container: yarnActiveEl,
+        tags,
+        removeLabel: yarnActiveEl.dataset.tRemove || '',
+        clearLabel: yarnActiveEl.dataset.tClear || '',
+        onClearAll: () => updateYarn({ facets: noFacets(), beginner: false, inStock: false, priceBand: '' }),
+      });
     }
 
     let lastYarnSortApplied = 'manual';
@@ -504,27 +426,15 @@
       if (yarnRevealBtn) yarnRevealBtn.hidden = shown >= matched.length;
       if (yarnCountEl) yarnCountEl.textContent = fill(yarnCountEl.dataset.t, { N: matched.length });
 
-      if (yarnNearEl && yarnNearGrid) {
-        yarnNearGrid.replaceChildren();
-        if (!picked || matched.length >= 4) {
-          yarnNearEl.hidden = true;
-        } else {
-          const taken = new Set(matched.map((item) => item.handle));
-          const activeGroups = facetsActive(yarnState.facets);
-          if (yarnState.beginner) activeGroups.push('beginner');
-          if (yarnState.inStock) activeGroups.push('stock');
-          if (yarnState.priceBand) activeGroups.push('price');
-          const relaxed = sorted.filter((item) => !taken.has(item.handle) && activeGroups.some((g) => matchesItem(item, yarnState, g))).slice(0, 4);
-          relaxed.forEach((item) => {
-            const copy = item.li.cloneNode(true);
-            copy.hidden = false;
-            copy.removeAttribute('data-yac-yarn-item');
-            yarnNearGrid.append(copy);
-          });
-          yarnNearEl.hidden = relaxed.length === 0;
-          if (relaxed.length > 0) window.YarnFavorites?.render?.();
-        }
-      }
+      renderNearMatches({
+        nearEl: yarnNearEl,
+        nearGrid: yarnNearGrid,
+        items: sorted,
+        matched,
+        state: yarnState,
+        picked,
+        itemAttr: 'data-yac-yarn-item',
+      });
     }
 
     function renderFinishedList() {
@@ -558,6 +468,9 @@
             if (PRICE_KEYS.includes(k)) params.set(k, v);
           });
         }
+        if (yarnSort && yarnSort !== 'manual') params.set('sort_by', yarnSort);
+      } else if (currentTab === 'finished') {
+        if (finishedSort && finishedSort !== 'manual') params.set('sort_by', finishedSort);
       }
       const nextUrl = `${window.location.pathname}${params.size ? `?${params}` : ''}`;
       const curUrl = `${window.location.pathname}${window.location.search}`;
@@ -567,6 +480,8 @@
 
     function render({ sync = true, push = false } = {}) {
       renderTabs();
+      syncSortMenuUI('yarn', yarnSort);
+      syncSortMenuUI('finished', finishedSort);
       if (currentTab === 'all' || currentTab === 'yarn') {
         const counts = isYarnFiltered() ? countOptions(yarnItems, yarnState) : baseCounts;
         renderYarnMenus(counts);
@@ -647,9 +562,9 @@
       switchTab('all', { scrollTop: true });
     }, { signal });
 
-    section.querySelectorAll('[data-ycb-opt]').forEach((btn) => {
+    section.querySelectorAll('[data-yfb-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const [grp, val] = btn.dataset.ycbOpt.split(':');
+        const [grp, val] = btn.dataset.yfbOpt.split(':');
         if (grp === 'beginner') { updateYarn({ beginner: !yarnState.beginner }); return; }
         const cur = yarnState.facets[grp] || [];
         updateYarn({ facets: { ...yarnState.facets, [grp]: cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val] } });
@@ -687,29 +602,25 @@
       matched[before]?.li.querySelector('a')?.focus({ preventScroll: true });
     }, { signal });
 
-    section.querySelectorAll('[data-yac-sort-opt]').forEach((btn) => {
+    section.querySelectorAll('[data-yfb-sort-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const target = btn.dataset.yacSortTarget;
-        const key = btn.dataset.yacSortOpt || 'manual';
-        const menu = section.querySelector(`[data-yac-sort-menu="${target}"]`);
-        menu?.querySelectorAll('[data-yac-sort-opt]').forEach((opt) => {
-          if (opt === btn) opt.setAttribute('aria-current', 'true');
-          else opt.removeAttribute('aria-current');
-        });
-        const labelNode = menu?.querySelector('[data-yac-sort-label]');
-        const optName = btn.querySelector('.yfb__opt-name')?.textContent.trim() || '';
-        if (labelNode && optName) labelNode.textContent = fill(labelNode.dataset.t, { NAME: optName });
+        const target = btn.dataset.yfbSortTarget;
+        const key = btn.dataset.yfbSortOpt || 'manual';
         filterBar?.closeAll();
         if (target === 'yarn') {
-          yarnSort = key;
+          yarnSort = VALID_SORTS.includes(key) ? key : 'manual';
           yarnLimit = yarnStep;
+          syncSortMenuUI('yarn', yarnSort);
+          syncUrl({ push: false });
           if (!fullLoaded) {
             loadAndRender({ sync: false });
             return;
           }
           renderYarnList(yarnActiveEl?.querySelectorAll('.yfb__tag').length || 0);
         } else if (target === 'finished') {
-          finishedSort = key;
+          finishedSort = VALID_SORTS.includes(key) ? key : 'manual';
+          syncSortMenuUI('finished', finishedSort);
+          syncUrl({ push: false });
           if (!fullLoaded) {
             loadAndRender({ sync: false });
             return;
@@ -719,7 +630,7 @@
       }, { signal });
     });
 
-    window.addEventListener('popstate', () => {
+    function restoreFromUrl({ abortPrevious = false } = {}) {
       const p = new URLSearchParams(window.location.search);
       currentTab = readTab(p);
       yarnState = {
@@ -728,38 +639,33 @@
         inStock: p.get(STOCK_KEY) === '1',
         priceBand: activeBand(p, priceBands) || '',
       };
+      const nextSort = readSort(p);
+      yarnSort = currentTab === 'yarn' ? nextSort : 'manual';
+      finishedSort = currentTab === 'finished' ? nextSort : 'manual';
       yarnLimit = yarnStep;
       filterBar?.closeAll();
       if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
         renderTabs();
-        loadAndRender({ sync: false });
+        syncSortMenuUI('yarn', yarnSort);
+        syncSortMenuUI('finished', finishedSort);
+        loadAndRender({ sync: false, abortPrevious });
         return;
       }
       if (!fullLoaded) abortPendingGridFetch();
       render({ sync: false });
-    }, { signal });
+    }
 
+    window.addEventListener('popstate', () => restoreFromUrl(), { signal });
     window.addEventListener('pageshow', (event) => {
       if (!event.persisted) return;
       abortPendingGridFetch();
-      const p = new URLSearchParams(window.location.search);
-      currentTab = readTab(p);
-      yarnState = {
-        facets: readFacets(p, allowedTokens),
-        beginner: p.get('ycb_beginner') === '1',
-        inStock: p.get(STOCK_KEY) === '1',
-        priceBand: activeBand(p, priceBands) || '',
-      };
-      if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
-        renderTabs();
-        loadAndRender({ sync: false, abortPrevious: true });
-        return;
-      }
-      render({ sync: false });
+      restoreFromUrl({ abortPrevious: true });
     }, { signal });
 
     if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
       renderTabs();
+      syncSortMenuUI('yarn', yarnSort);
+      syncSortMenuUI('finished', finishedSort);
       loadAndRender({ sync: false });
     } else {
       render({ sync: false });

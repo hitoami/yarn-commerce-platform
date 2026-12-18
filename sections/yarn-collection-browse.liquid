@@ -37,7 +37,8 @@
       assign cb_shop_filtered = true
     endif
   endfor
-  assign cb_sort_keys = 'manual,best-selling,price-ascending,price-descending,created-descending' | split: ','
+  assign cb_sort_keys_str = 'manual,best-selling,price-ascending,price-descending,created-descending'
+  assign cb_sort_keys = cb_sort_keys_str | split: ','
   assign cb_sort = collection.sort_by | default: collection.default_sort_by
   unless cb_sort_keys contains cb_sort
     assign cb_sort = 'manual'
@@ -47,6 +48,10 @@
     assign cb_display_title = 'yarn_collection.nav_finished' | t
   elsif collection.handle == 'yarn'
     assign cb_display_title = 'yarn_collection.directory_yarn_group' | t
+  endif
+  assign cb_badge = ''
+  if cb_preparing
+    assign cb_badge = 'yarn_collection.preparing_badge' | t
   endif
   assign cb_step = section.settings.products_per_page
 
@@ -68,179 +73,152 @@
   assign cb_token_rows = cb_tokens | split: '|'
 -%}
 <section class="ycb" data-ycb data-section-id="{{ section.id }}">
-  <div class="yfb-wave-head">
-    <div class="yfb-wave-head__inner">
-      <nav class="ycb-crumbs" aria-label="{{ 'yarn_collection.breadcrumb' | t }}">
-        <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
-        <span aria-hidden="true">/</span>
-        <a href="{{ collection.url }}" data-ycb-crumb-parent data-default="{{ cb_display_title }}" data-works="{{ 'yarn_collection.nav_works' | t }}">{{ cb_display_title }}</a>
-        <span data-ycb-crumb-entry hidden><span aria-hidden="true">/</span> <span aria-current="page" data-ycb-crumb-label></span></span>
-      </nav>
-      <header class="ycb-head">
-        <h1 class="ycb-head__title" data-ycb-title>{{ cb_display_title }}</h1>
-        {%- if cb_preparing -%}
-          <span class="ycb-badge">{{ 'yarn_collection.preparing_badge' | t }}</span>
-        {%- endif -%}
-        <div class="ycb-head__intro" data-ycb-lead{% if collection.description == blank %} hidden{% endif %}>{{ collection.description }}</div>
-      </header>
-      {%- comment -%}入口的标题、说明：JS 按网址里的入口换上；同一份也用来给圆图配图。{%- endcomment -%}
-      <template data-ycb-entries>
-        {%- for block in section.blocks -%}
-          {%- if block.type != 'entry' -%}{%- continue -%}{%- endif -%}
-          {%- capture cb_entry_title -%}{%- render 'yarn-setting-text', settings: block.settings, key: 'title' -%}{%- endcapture -%}
-          {%- capture cb_entry_lead -%}{%- render 'yarn-setting-text', settings: block.settings, key: 'lead', allow_blank: true -%}{%- endcapture -%}
-          <p data-entry="{{ block.settings.filter }}" data-title="{{ cb_entry_title | escape }}">{{ cb_entry_lead | escape }}</p>
-        {%- endfor -%}
-      </template>
-      <script>
-        (function () {
-          var section = document.currentScript.closest('[data-ycb]');
-          var params = new URLSearchParams(location.search);
-          if (params.get('ycb_entry') === 'none') return;
-          var allowed = {
-            thick: ['fine', 'medium', 'chunky'],
-            color: ['solid', 'variegated'],
-            fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
-            works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll']
-          };
-          var first = Array.from(params).find(function (pair) {
-            return pair[0] === 'ycb_beginner' || (pair[0].indexOf('ycb_') === 0 && Object.prototype.hasOwnProperty.call(allowed, pair[0].slice(4)));
-          });
-          if (!first) return;
-          var entry = '';
-          if (first[0] === 'ycb_beginner') {
-            if (first[1] !== '1') return;
-            entry = 'beginner:yes';
-          } else {
-            var g = first[0].slice(4);
-            if (!allowed[g] || allowed[g].indexOf(first[1]) === -1) return;
-            entry = g + ':' + first[1];
-          }
-          var grp = entry.split(':')[0];
-          var isWorksNav = grp === 'works' || grp === 'beginner';
-          section.setAttribute('data-ycb-group', isWorksNav ? 'works' : grp);
-          var parentCrumb = section.querySelector('[data-ycb-crumb-parent]');
-          if (parentCrumb && isWorksNav && parentCrumb.dataset.works) parentCrumb.textContent = parentCrumb.dataset.works;
-          if (isWorksNav) {
-            var yarnNav = document.querySelector('.yarn-mega > .header__menu-item');
-            var worksNav = document.getElementById('YarnHeaderMenu-works');
-            if (yarnNav) yarnNav.classList.remove('header__active-menu-item');
-            if (worksNav) worksNav.classList.add('header__active-menu-item');
-          }
-          var node = section.querySelector('[data-ycb-entries]').content.querySelector('[data-entry="' + entry + '"]');
-          if (!node) return;
-          var title = section.querySelector('[data-ycb-title]');
-          var lead = section.querySelector('[data-ycb-lead]');
-          title.setAttribute('data-default', title.textContent);
-          lead.setAttribute('data-default', lead.innerHTML);
-          title.textContent = node.dataset.title;
-          lead.textContent = node.textContent;
-          lead.hidden = !node.textContent.trim();
-        })();
-      </script>
+  {%- capture cb_crumbs_html -%}
+    <a href="{{ routes.root_url }}">{{ 'yarn_collection.home' | t }}</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ collection.url }}" data-ycb-crumb-parent data-default="{{ cb_display_title }}" data-works="{{ 'yarn_collection.nav_works' | t }}">{{ cb_display_title }}</a>
+    <span data-ycb-crumb-entry hidden><span aria-hidden="true">/</span> <span aria-current="page" data-ycb-crumb-label></span></span>
+  {%- endcapture -%}
+  {%- capture cb_head_slot -%}
+    {%- comment -%}入口的标题、说明：JS 按网址里的入口换上；同一份也用来给圆图配图。{%- endcomment -%}
+    <template data-ycb-entries>
+      {%- for block in section.blocks -%}
+        {%- if block.type != 'entry' -%}{%- continue -%}{%- endif -%}
+        {%- capture cb_entry_title -%}{%- render 'yarn-setting-text', settings: block.settings, key: 'title' -%}{%- endcapture -%}
+        {%- capture cb_entry_lead -%}{%- render 'yarn-setting-text', settings: block.settings, key: 'lead', allow_blank: true -%}{%- endcapture -%}
+        <p data-entry="{{ block.settings.filter }}" data-title="{{ cb_entry_title | escape }}">{{ cb_entry_lead | escape }}</p>
+      {%- endfor -%}
+    </template>
+    <script>
+      (function () {
+        var section = document.currentScript.closest('[data-ycb]');
+        var params = new URLSearchParams(location.search);
+        if (params.get('ycb_entry') === 'none') return;
+        var allowed = {
+          thick: ['fine', 'medium', 'chunky'],
+          color: ['solid', 'variegated'],
+          fiber: ['wool', 'wool_blend', 'cotton', 'synthetic'],
+          works: ['sweater', 'hat', 'scarf', 'blanket', 'bag', 'doll']
+        };
+        var first = Array.from(params).find(function (pair) {
+          return pair[0] === 'ycb_beginner' || (pair[0].indexOf('ycb_') === 0 && Object.prototype.hasOwnProperty.call(allowed, pair[0].slice(4)));
+        });
+        if (!first) return;
+        var entry = '';
+        if (first[0] === 'ycb_beginner') {
+          if (first[1] !== '1') return;
+          entry = 'beginner:yes';
+        } else {
+          var g = first[0].slice(4);
+          if (!allowed[g] || allowed[g].indexOf(first[1]) === -1) return;
+          entry = g + ':' + first[1];
+        }
+        var grp = entry.split(':')[0];
+        var isWorksNav = grp === 'works' || grp === 'beginner';
+        section.setAttribute('data-ycb-group', isWorksNav ? 'works' : grp);
+        var parentCrumb = section.querySelector('[data-ycb-crumb-parent]');
+        if (parentCrumb && isWorksNav && parentCrumb.dataset.works) parentCrumb.textContent = parentCrumb.dataset.works;
+        if (isWorksNav) {
+          var yarnNav = document.querySelector('.yarn-mega > .header__menu-item');
+          var worksNav = document.getElementById('YarnHeaderMenu-works');
+          if (yarnNav) yarnNav.classList.remove('header__active-menu-item');
+          if (worksNav) worksNav.classList.add('header__active-menu-item');
+        }
+        var node = section.querySelector('[data-ycb-entries]').content.querySelector('[data-entry="' + entry + '"]');
+        if (!node) return;
+        var title = section.querySelector('[data-ycb-title]');
+        var lead = section.querySelector('[data-ycb-lead]');
+        title.setAttribute('data-default', title.textContent);
+        lead.setAttribute('data-default', lead.innerHTML);
+        title.textContent = node.dataset.title;
+        lead.textContent = node.textContent;
+        lead.hidden = !node.textContent.trim();
+      })();
+    </script>
 
-      {%- unless cb_empty or cb_handmade -%}
-        {%- assign cb_circle_groups = 'works:beginner:yes,works:sweater,works:hat,works:scarf,works:blanket,works:bag,works:doll|color:color:solid,color:variegated|thick:thick:fine,thick:medium,thick:chunky|fiber:fiber:wool,fiber:wool_blend,fiber:cotton,fiber:synthetic' | split: '|' -%}
-        <div class="ycb-switch">
-          {%- for cb_circle_def in cb_circle_groups -%}
-            {%- assign cb_circle_group = cb_circle_def | split: ':' | first -%}
-            {%- assign cb_circle_prefix = cb_circle_group | append: ':' -%}
-            {%- assign cb_circle_pairs = cb_circle_def | remove_first: cb_circle_prefix | split: ',' -%}
-            {%- assign cb_group_key = 'yarn_collection.facet_group_' | append: cb_circle_group -%}
-            {%- assign cb_group_name = cb_group_key | t -%}
-            {%- assign cb_icon_uid = 'YcbCircle-' | append: cb_circle_group -%}
-            <nav class="ycb-circles" data-ycb-circles="{{ cb_circle_group }}" aria-label="{{ 'yarn_collection.switch_by' | t: group: cb_group_name }}">
-              <ul role="list">
-                <li>
-                  <a class="ycb-circle ycb-circle--all is-current" href="{{ collection.url }}" data-ycb-circle="all" aria-current="page">
-                    <span class="ycb-circle__photo ycb-circle__photo--icon">{%- render 'yarn-facet-icon', group: 'all', value: 'all', uid: cb_icon_uid -%}</span>
-                    <span class="ycb-circle__name">{{ 'yarn_collection.all_yarn' | t }}</span>
-                    <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' }}">{{ 'yarn_collection.count' | t: n: collection.all_products_count }}</span>
+    {%- unless cb_empty or cb_handmade -%}
+      {%- assign cb_circle_groups = 'works:beginner:yes,works:sweater,works:hat,works:scarf,works:blanket,works:bag,works:doll|color:color:solid,color:variegated|thick:thick:fine,thick:medium,thick:chunky|fiber:fiber:wool,fiber:wool_blend,fiber:cotton,fiber:synthetic' | split: '|' -%}
+      <div class="ycb-switch">
+        {%- for cb_circle_def in cb_circle_groups -%}
+          {%- assign cb_circle_group = cb_circle_def | split: ':' | first -%}
+          {%- assign cb_circle_prefix = cb_circle_group | append: ':' -%}
+          {%- assign cb_circle_pairs = cb_circle_def | remove_first: cb_circle_prefix | split: ',' -%}
+          {%- assign cb_group_key = 'yarn_collection.facet_group_' | append: cb_circle_group -%}
+          {%- assign cb_group_name = cb_group_key | t -%}
+          {%- assign cb_icon_uid = 'YcbCircle-' | append: cb_circle_group -%}
+          <nav class="ycb-circles" data-ycb-circles="{{ cb_circle_group }}" aria-label="{{ 'yarn_collection.switch_by' | t: group: cb_group_name }}">
+            <ul role="list">
+              <li>
+                <a class="ycb-circle ycb-circle--all is-current" href="{{ collection.url }}" data-ycb-circle="all" aria-current="page">
+                  <span class="ycb-circle__photo ycb-circle__photo--icon">{%- render 'yarn-facet-icon', group: 'all', value: 'all', uid: cb_icon_uid -%}</span>
+                  <span class="ycb-circle__name">{{ 'yarn_collection.all_yarn' | t }}</span>
+                  <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' }}">{{ 'yarn_collection.count' | t: n: collection.all_products_count }}</span>
+                </a>
+              </li>
+              {%- for cb_filter in cb_circle_pairs -%}
+                {%- assign cb_parts = cb_filter | split: ':' -%}
+                {%- assign cb_item_group = cb_parts[0] -%}
+                {%- assign cb_value = cb_parts[1] -%}
+                {%- assign cb_token = ' ' | append: cb_filter | append: ' ' -%}
+                {%- assign cb_n = 0 -%}
+                {%- for cb_row in cb_token_rows -%}
+                  {%- if cb_row contains cb_token -%}
+                    {%- assign cb_n = cb_n | plus: 1 -%}
+                  {%- endif -%}
+                {%- endfor -%}
+                {%- if cb_item_group == 'beginner' -%}
+                  {%- assign cb_query = 'ycb_beginner=1' -%}
+                  {%- assign cb_value_key = 'yarn_collection.beginner' -%}
+                {%- else -%}
+                  {%- assign cb_query = 'ycb_' | append: cb_item_group | append: '=' | append: cb_value -%}
+                  {%- assign cb_value_key = 'yarn_collection.facet_' | append: cb_item_group | append: '_' | append: cb_value -%}
+                {%- endif -%}
+                <li{% if cb_n == 0 %} hidden{% endif %}>
+                  <a class="ycb-circle" href="{{ collection.url }}?{{ cb_query }}" data-ycb-circle="{{ cb_filter }}">
+                    <span class="ycb-circle__photo ycb-circle__photo--icon">{%- render 'yarn-facet-icon', group: cb_item_group, value: cb_value, uid: cb_icon_uid -%}</span>
+                    <span class="ycb-circle__name">{{ cb_value_key | t }}</span>
+                    <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' }}">{{ 'yarn_collection.count' | t: n: cb_n }}</span>
                   </a>
                 </li>
-                {%- for cb_filter in cb_circle_pairs -%}
-                  {%- assign cb_parts = cb_filter | split: ':' -%}
-                  {%- assign cb_item_group = cb_parts[0] -%}
-                  {%- assign cb_value = cb_parts[1] -%}
-                  {%- assign cb_token = ' ' | append: cb_filter | append: ' ' -%}
-                  {%- assign cb_n = 0 -%}
-                  {%- for cb_row in cb_token_rows -%}
-                    {%- if cb_row contains cb_token -%}
-                      {%- assign cb_n = cb_n | plus: 1 -%}
-                    {%- endif -%}
-                  {%- endfor -%}
-                  {%- if cb_item_group == 'beginner' -%}
-                    {%- assign cb_query = 'ycb_beginner=1' -%}
-                    {%- assign cb_value_key = 'yarn_collection.beginner' -%}
-                  {%- else -%}
-                    {%- assign cb_query = 'ycb_' | append: cb_item_group | append: '=' | append: cb_value -%}
-                    {%- assign cb_value_key = 'yarn_collection.facet_' | append: cb_item_group | append: '_' | append: cb_value -%}
-                  {%- endif -%}
-                  <li{% if cb_n == 0 %} hidden{% endif %}>
-                    <a class="ycb-circle" href="{{ collection.url }}?{{ cb_query }}" data-ycb-circle="{{ cb_filter }}">
-                      <span class="ycb-circle__photo ycb-circle__photo--icon">{%- render 'yarn-facet-icon', group: cb_item_group, value: cb_value, uid: cb_icon_uid -%}</span>
-                      <span class="ycb-circle__name">{{ cb_value_key | t }}</span>
-                      <span class="ycb-circle__count" data-ycb-circle-count data-t="{{ 'yarn_collection.count' | t: n: '__N__' }}">{{ 'yarn_collection.count' | t: n: cb_n }}</span>
-                    </a>
-                  </li>
-                {%- endfor -%}
-              </ul>
-            </nav>
+              {%- endfor -%}
+            </ul>
+          </nav>
+        {%- endfor -%}
+      </div>
+    {%- endunless -%}
+
+    {%- unless cb_empty -%}
+      <div class="yfb ycb-bar" data-ycb-refine>
+        <div class="yfb__bar{% if cb_handmade %} yfb__bar--no-filters{% endif %}">
+          {%- unless cb_handmade -%}
+            <div class="yfb__filters" data-yfb-filters>
+              {%- render 'yarn-filter-menus', uid: 'CollectionBar', blocks: section.blocks -%}
+            </div>
+          {%- endunless -%}
+          <div class="yfb__meta">
+            <p class="yfb__count" role="status"><span data-ycb-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' }}">{{ 'yarn_collection.count_all' | t: n: collection.products_count }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
+            {%- render 'yarn-sort-menu', keys: cb_sort_keys_str, current: cb_sort, mode: 'link', base_url: collection.url, target: 'collection' -%}
+          </div>
+        </div>
+        <div class="yfb__active" data-ycb-active data-t-clear="{{ 'yarn_collection.clear_all' | t }}" data-t-remove="{{ 'accessibility.close' | t }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t }}"{% unless cb_shop_filtered %} hidden{% endunless %}>
+          {%- for filter in collection.filters -%}
+            {%- unless cb_cat_params contains filter.param_name -%}{%- continue -%}{%- endunless -%}
+            {%- for value in filter.active_values -%}
+              <a class="yfb__tag" href="{{ value.url_to_remove }}" aria-label="{{ value.label | escape }} · {{ 'accessibility.close' | t }}" data-ycb-shop-tag>{{ value.label | escape }} <span class="yfb__tag-x">×</span></a>
+            {%- endfor -%}
           {%- endfor -%}
         </div>
-      {%- endunless -%}
-
-      {%- unless cb_empty -%}
-        <div class="yfb ycb-bar" data-ycb-refine>
-          <div class="yfb__bar{% if cb_handmade %} yfb__bar--no-filters{% endif %}">
-            {%- unless cb_handmade -%}
-              <div class="yfb__filters" data-yfb-filters>
-                {%- render 'yarn-filter-menus', uid: 'CollectionBar', blocks: section.blocks -%}
-              </div>
-            {%- endunless -%}
-            <div class="yfb__meta">
-              <p class="yfb__count" role="status"><span data-ycb-count data-t="{{ 'yarn_collection.count_all' | t: n: '__N__' }}">{{ 'yarn_collection.count_all' | t: n: collection.products_count }}</span> · {{ 'yarn_collection.tax_included' | t }}</p>
-              {%- assign cb_current_sort_key = 'yarn_collection.sort_' | append: cb_sort | replace: '-', '_' -%}
-              {%- assign cb_current_sort_name = cb_current_sort_key | t -%}
-              <details class="yfb__menu yfb__menu--sort" data-yfb-menu="sort">
-                <summary class="yfb__trigger yfb__trigger--sort">
-                  <span>{{ 'yarn_collection.sort_option' | t: name: cb_current_sort_name }}</span>
-                  <svg class="yfb__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </summary>
-                <div class="yfb__popover">
-                  <div class="yfb__pop-head yfb__pop-head--sort">
-                    <span>{{ 'yarn_collection.sort' | t }}</span>
-                    {%- render 'yarn-close-button', class: 'yfb__pop-close', data_attr: 'data-yfb-close' -%}
-                  </div>
-                  <div class="yfb__pop-list">
-                    {%- for key in cb_sort_keys -%}
-                      {%- assign cb_option_key = 'yarn_collection.sort_' | append: key | replace: '-', '_' -%}
-                      {%- assign cb_option_name = cb_option_key | t -%}
-                      <a class="yfb__opt" href="{{ collection.url }}?sort_by={{ key }}" data-ycb-sort-opt="{{ key }}"{% if key == cb_sort %} aria-current="true"{% endif %}>
-                        <span class="yfb__opt-left">
-                          <span class="yfb__check yfb__check--radio" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M2.5 6.2L5 8.7L9.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                          <span class="yfb__opt-name">{{ cb_option_name }}</span>
-                        </span>
-                      </a>
-                    {%- endfor -%}
-                  </div>
-                </div>
-              </details>
-            </div>
-          </div>
-          <div class="yfb__active" data-ycb-active data-t-clear="{{ 'yarn_collection.clear_all' | t }}" data-t-remove="{{ 'accessibility.close' | t }}" data-t-stock="{{ 'yarn_collection.in_stock_only' | t }}"{% unless cb_shop_filtered %} hidden{% endunless %}>
-            {%- for filter in collection.filters -%}
-              {%- unless cb_cat_params contains filter.param_name -%}{%- continue -%}{%- endunless -%}
-              {%- for value in filter.active_values -%}
-                <a class="yfb__tag" href="{{ value.url_to_remove }}" aria-label="{{ value.label | escape }} · {{ 'accessibility.close' | t }}" data-ycb-shop-tag>{{ value.label | escape }} <span class="yfb__tag-x">×</span></a>
-              {%- endfor -%}
-            {%- endfor -%}
-          </div>
-        </div>
-      {%- endunless -%}
-    </div>
-    <svg class="yfb-wave-head__edge" viewBox="0 0 1440 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V16C1220 40 980 40 720 20C460 0 220 0 0 24V0Z" fill="currentColor"/></svg>
-  </div>
+      </div>
+    {%- endunless -%}
+  {%- endcapture -%}
+  {%- render 'yarn-browse-head',
+    title: cb_display_title,
+    intro_html: collection.description,
+    dynamic_entry: true,
+    badge: cb_badge,
+    crumbs_html: cb_crumbs_html,
+    slot: cb_head_slot
+  -%}
 
   <div class="ycb__body">
   {%- if cb_empty -%}

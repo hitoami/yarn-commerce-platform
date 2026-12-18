@@ -1,0 +1,11 @@
+{%- comment -%}
+  共享材料包 3 条核心要点清单（材料包列表页 / 全部商品材料包 Tab 与导购卡共用）。
+  参数：
+  - video_all：布尔，是否全部材料包均含视频教程
+  - class：可选附加类名（如 'yk-list__checks yk-check--pill'、'yk-check--pill'、'yac-kit-guide__checks'）
+{%- endcomment -%}
+<ul class="yk-check{% if class != blank %} {{ class }}{% endif %}" role="list">
+  <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_list_check_balls' | t }}</span></li>
+  {%- if video_all -%}<li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_tutorial' | t }}</span></li>{%- endif -%}
+  <li class="yk-check__row"><span class="svg-wrapper" aria-hidden="true">{{ 'icon-checkmark.svg' | inline_asset_content }}</span><span>{{ 'yarn_project.kit_check_no_tools' | t }}</span></li>
+</ul>

@@ -66,8 +66,8 @@ test('2026-11-20: the top chips and the hand-feel map are gone; entry head, circ
   assert.match(section, /<template data-ycb-entries>/);
   assert.match(section, /data-ycb-circles="\{\{ cb_circle_group \}\}"/);
   assert.match(section, /render 'yarn-filter-menus'/);
-  assert.match(menus, /data-ycb-row="\{\{ grp \}\}"/);
-  assert.match(menus, /data-ycb-opt="\{\{ grp \}\}:\{\{ val \}\}"/);
+  assert.match(menus, /data-yfb-menu="\{\{ grp \}\}"/);
+  assert.match(menus, /data-yfb-opt="\{\{ grp \}\}:\{\{ val \}\}"/);
   assert.match(section, /data-ycb-near/);
   const nav = fs.readFileSync('snippets/yarn-nav-facet-links.liquid', 'utf8');
   for (const [group, values] of Object.entries({ thick: 'fine,medium,chunky', color: 'solid,variegated', fiber: 'wool,wool_blend,cotton,synthetic', works: 'sweater,hat,scarf,blanket,bag,doll' })) {
