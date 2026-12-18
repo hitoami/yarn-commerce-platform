@@ -1,6 +1,7 @@
 {% comment %}
   全站共享的商品卡快速加购弹层（单页只渲染一次，位于 layout/theme.liquid）。
   - 多款式商品（如多色毛线）：点击卡片右下角加购按钮后在当前页直接选色/款式与数量并加购，无需离开列表页。
+  - 色号样式、20 色折叠与缺货分组与详情页（snippets/product-variant-picker.liquid）保持一致。
   - 多配色材料包（knit_kit）：在当前页直接选配色并一键加购所需真实毛线。
   - 使用原生 <dialog> top-layer，不受横向滚动容器裁剪（iOS Safari 安全）。
   - 所有文案经 Theme locales 的 | t 输出，不写死语言。
@@ -15,6 +16,7 @@
   data-adding-label="{{ 'yarn_project.kit_adding' | t }}"
   data-added-label="{{ 'yarn_project.card_added' | t }}"
   data-sold-out-label="{{ 'products.product.sold_out' | t }}"
+  data-variant-unavailable-label="{{ 'products.product.variant_sold_out_or_unavailable' | t }}"
   data-qty-label="{{ 'products.product.quantity.label' | t }}"
   data-qty-dec="{{ 'products.product.quantity.decrease' | t: product: '__TITLE__' }}"
   data-qty-inc="{{ 'products.product.quantity.increase' | t: product: '__TITLE__' }}"
@@ -30,7 +32,8 @@
   data-kit-oos-tag="{{ 'yarn_project.kit_sold_out' | t }}"
   data-kit-limit-template="{{ 'yarn_project.kit_cart_limit_hit' | t: name: '[name]', in_cart: '[in_cart]', need: '[need]' }}"
 >
-  <div class="yx-quick-add__sheet" data-qa-sheet>
+  <span hidden data-qa-caret-tpl>{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+  <div class="yx-quick-add__sheet" data-qa-sheet tabindex="-1" autofocus>
     <div class="yx-quick-add__head">
       <div class="yx-quick-add__thumb" data-qa-thumb hidden></div>
       <div class="yx-quick-add__meta">
@@ -48,9 +51,30 @@
     <p class="yx-quick-add__error" role="alert" data-qa-error hidden></p>
 
     <div class="yx-quick-add__foot">
-      <button class="yx-quick-add__submit" type="button" data-qa-submit disabled>
-        <span data-qa-submit-label>{{ 'products.product.add_to_cart' | t }}</span>
-      </button>
+      <div class="yx-quick-add__buy-row">
+        <div class="yx-card-buy__qty" data-qa-qty hidden>
+          <button type="button" data-qa-qty-dec aria-label="{{ 'products.product.quantity.label' | t }}" disabled>
+            <svg viewBox="0 0 12 2" aria-hidden="true"><path d="M1 1h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+          <input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            max="99"
+            value="1"
+            data-qa-qty-input
+            aria-label="{{ 'products.product.quantity.label' | t }}"
+            disabled
+          >
+          <button type="button" data-qa-qty-inc aria-label="{{ 'products.product.quantity.label' | t }}" disabled>
+            <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <button class="yx-quick-add__submit" type="button" data-qa-submit disabled>
+          <span data-qa-submit-label>{{ 'products.product.add_to_cart' | t }}</span>
+          <span class="yx-quick-add__submit-total" data-qa-submit-total hidden></span>
+        </button>
+      </div>
       <a class="yx-quick-add__details" href="#" data-qa-details>
         <span>{{ 'yarn_project.card_view_details' | t }}</span>
         {%- render 'yarn-all-arrow', size: 'sm' -%}
