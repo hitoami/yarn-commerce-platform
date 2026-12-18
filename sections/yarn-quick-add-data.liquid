@@ -1,0 +1,189 @@
+{%- comment -%}
+  快速加购弹层（#YarnQuickAddDialog）按需商品数据段：
+  由 assets/yarn-card-actions.js 通过 ?section_id=yarn-quick-add-data 拉取，
+  与详情页 snippets/product-variant-picker.liquid 复用同一套原生 swatch / 折叠 / 缺货分组判定，
+  所有 | t 本地化文案通过 HTML data 属性输出（浏览器解析自动解码实体，不塞入 JSON）。
+{%- endcomment -%}
+{%- if product != blank -%}
+  {%- liquid
+    assign qa_variants_overflow = false
+    if product.variants_count != blank and product.variants_count > product.variants.size
+      assign qa_variants_overflow = true
+    endif
+    assign qa_featured_img = ''
+    if product.featured_image != blank
+      assign qa_featured_img = product.featured_image | image_url: width: 240
+    endif
+  -%}
+  <div data-qa-payload>
+    {%- for option in product.options_with_values -%}
+      {%- liquid
+        assign opt_name_lc = option.name | downcase
+        assign is_color_opt = false
+        if opt_name_lc contains '色' or opt_name_lc contains 'color' or opt_name_lc contains 'colour' or opt_name_lc contains 'カラー'
+          assign is_color_opt = true
+        elsif option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
+          assign is_color_opt = true
+        endif
+
+        assign swatch_count = option.values | map: 'swatch' | compact | size
+        assign picker_type = 'button'
+        if swatch_count > 0
+          assign picker_type = 'swatch'
+        endif
+
+        assign cur_opt_idx = forloop.index0
+        assign other_opts_single = true
+        for other_opt in product.options_with_values
+          if forloop.index0 != cur_opt_idx and other_opt.values.size > 1
+            assign other_opts_single = false
+            break
+          endif
+        endfor
+
+        assign avail_count = 0
+        assign unavail_count = 0
+        assign color_group_mode = 'none'
+        if is_color_opt and other_opts_single
+          for val in option.values
+            if val.available
+              assign avail_count = avail_count | plus: 1
+            else
+              assign unavail_count = unavail_count | plus: 1
+            endif
+          endfor
+          if avail_count > 0 and unavail_count > 0
+            assign color_group_mode = 'split'
+          elsif avail_count == 0 and unavail_count > 0
+            assign color_group_mode = 'all_unavailable'
+          endif
+        endif
+
+        assign fold_total = 0
+        assign fold_oos = false
+        if is_color_opt
+          if color_group_mode == 'all_unavailable' and unavail_count > 10
+            assign fold_total = unavail_count
+            assign fold_oos = true
+          elsif color_group_mode == 'split' and avail_count > 20
+            assign fold_total = avail_count
+          elsif color_group_mode == 'none' and option.values.size > 20
+            assign fold_total = option.values.size
+          endif
+        endif
+      -%}
+      {%- liquid
+        assign use_pdp_color_label = false
+        if picker_type == 'button'
+          if option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
+            assign use_pdp_color_label = true
+          endif
+        endif
+        assign use_default_opt_label = false
+        if use_pdp_color_label == false
+          if option.name == '选项' or option.name == 'オプション' or option.name == 'Option'
+            assign use_default_opt_label = true
+          endif
+        endif
+      -%}
+      <span
+        hidden
+        data-qa-opt-meta="{{ option.position }}"
+        data-opt-label="{%- if use_pdp_color_label -%}{{ 'yarn_pdp.color_label' | t }}{%- elsif use_default_opt_label -%}{{ 'yarn_project.option_default' | t }}{%- else -%}{{ option.name | escape }}{%- endif -%}"
+        {%- if fold_total > 0 %}
+          data-expand-label="{%- if fold_oos -%}{{ 'yarn_pdp.swatches_expand_oos' | t: count: fold_total }}{%- else -%}{{ 'yarn_pdp.swatches_expand_all' | t: count: fold_total }}{%- endif -%}"
+          data-collapse-label="{{ 'yarn_pdp.swatches_collapse' | t }}"
+        {%- endif -%}
+        {%- if color_group_mode == 'split' and unavail_count > 0 %}
+          data-oos-label="{{ 'yarn_pdp.oos_colors_toggle' | t: count: unavail_count }}"
+        {%- endif -%}
+      ></span>
+    {%- endfor -%}
+
+    {%- capture qa_json -%}
+      {
+        "id": {{ product.id | json }},
+        "handle": {{ product.handle | json }},
+        "title": {{ product.title | json }},
+        "price": {{ product.price | json }},
+        "compare_at_price": {{ product.compare_at_price | json }},
+        "available": {{ product.available | json }},
+        "variants_overflow": {{ qa_variants_overflow | json }},
+        "featured_image": {{ qa_featured_img | json }},
+        "options": [
+          {%- for option in product.options_with_values -%}
+            {%- liquid
+              assign opt_name_lc = option.name | downcase
+              assign is_color_opt = false
+              if opt_name_lc contains '色' or opt_name_lc contains 'color' or opt_name_lc contains 'colour' or opt_name_lc contains 'カラー'
+                assign is_color_opt = true
+              elsif option.name == '选项' or option.name == 'オプション' or option.name == 'Option' or option.name == 'Title'
+                assign is_color_opt = true
+              endif
+              assign swatch_count = option.values | map: 'swatch' | compact | size
+              assign picker_type = 'button'
+              if swatch_count > 0
+                assign picker_type = 'swatch'
+              endif
+              assign hide_single = false
+              if option.values.size == 1 and is_color_opt == false
+                assign hide_single = true
+              endif
+            -%}
+            {
+              "position": {{ option.position | json }},
+              "raw_name": {{ option.name | json }},
+              "picker_type": {{ picker_type | json }},
+              "is_color": {{ is_color_opt | json }},
+              "hide_single": {{ hide_single | json }},
+              "values": [
+                {%- for val in option.values -%}
+                  {%- liquid
+                    assign sw_bg = ''
+                    assign sw_fp = ''
+                    if picker_type == 'swatch'
+                      if val.swatch.image
+                        assign sw_img_url = val.swatch.image | image_url: width: 96
+                        assign sw_bg = 'url("' | append: sw_img_url | append: '")'
+                        if val.swatch.image.presentation.focal_point
+                          assign sw_fp = val.swatch.image.presentation.focal_point
+                        endif
+                      elsif val.swatch.color
+                        assign sw_bg = 'rgb(' | append: val.swatch.color.rgb | append: ')'
+                      endif
+                    endif
+                  -%}
+                  {
+                    "value": {{ val | json }},
+                    "swatch_bg": {{ sw_bg | json }},
+                    "swatch_focal_point": {{ sw_fp | json }}
+                  }{%- unless forloop.last -%},{%- endunless -%}
+                {%- endfor -%}
+              ]
+            }{%- unless forloop.last -%},{%- endunless -%}
+          {%- endfor -%}
+        ],
+        "variants": [
+          {%- for variant in product.variants -%}
+            {%- assign v_img_src = '' -%}
+            {%- if variant.featured_image != blank -%}
+              {%- assign v_img_src = variant.featured_image | image_url: width: 240 -%}
+            {%- endif -%}
+            {
+              "id": {{ variant.id | json }},
+              "option1": {{ variant.option1 | json }},
+              "option2": {{ variant.option2 | json }},
+              "option3": {{ variant.option3 | json }},
+              "available": {{ variant.available | json }},
+              "price": {{ variant.price | json }},
+              "compare_at_price": {{ variant.compare_at_price | json }},
+              "featured_image": {%- if v_img_src != blank -%}{ "src": {{ v_img_src | json }} }{%- else -%}null{%- endif -%}
+            }{%- unless forloop.last -%},{%- endunless -%}
+          {%- endfor -%}
+        ]
+      }
+    {%- endcapture -%}
+    {%- capture qa_slash_esc -%}\u003c/{%- endcapture -%}
+    <script type="application/json" data-qa-product-json>{{ qa_json | replace: '</', qa_slash_esc }}</script>
+  </div>
+{%- endif -%}

@@ -427,6 +427,10 @@
   }
 
   // ---- Shared Quick-Add Sheet (<dialog id="YarnQuickAddDialog">) ----
+  // Keep fold thresholds aligned with snippets/product-variant-picker.liquid (guarded by tests/audit-quick-add.test.cjs).
+  const SWATCH_FOLD_LIMIT = 20;
+  const SWATCH_FOLD_OOS_LIMIT = 10;
+
   const quickAdd = {
     trigger: null,
     controller: null,
@@ -460,9 +464,15 @@
       body: dialog.querySelector('[data-qa-body]'),
       note: dialog.querySelector('[data-qa-note]'),
       error: dialog.querySelector('[data-qa-error]'),
+      qtyWrap: dialog.querySelector('[data-qa-qty]'),
+      qtyDec: dialog.querySelector('[data-qa-qty-dec]'),
+      qtyInput: dialog.querySelector('[data-qa-qty-input]'),
+      qtyInc: dialog.querySelector('[data-qa-qty-inc]'),
       submit: dialog.querySelector('[data-qa-submit]'),
       submitLabel: dialog.querySelector('[data-qa-submit-label]'),
+      submitTotal: dialog.querySelector('[data-qa-submit-total]'),
       details: dialog.querySelector('[data-qa-details]'),
+      caretTpl: dialog.querySelector('[data-qa-caret-tpl]'),
     };
   }
 
@@ -470,6 +480,43 @@
     if (!els?.error) return;
     els.error.textContent = msg || '';
     els.error.hidden = !msg;
+  }
+
+  function qaSyncStepper(els, { visible, disabled, title = '' }) {
+    if (!els?.qtyWrap) return;
+    els.qtyWrap.hidden = !visible;
+    if (!visible) {
+      els.qtyWrap.inert = false;
+      if (els.qtyDec) els.qtyDec.disabled = true;
+      if (els.qtyInc) els.qtyInc.disabled = true;
+      if (els.qtyInput) els.qtyInput.disabled = true;
+      return;
+    }
+    const locked = Boolean(disabled || quickAdd.submitting);
+    els.qtyWrap.inert = Boolean(quickAdd.submitting);
+    if (els.qtyDec) {
+      els.qtyDec.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyDec, title, '-'));
+      els.qtyDec.disabled = locked || quickAdd.qty <= 1;
+    }
+    if (els.qtyInc) {
+      els.qtyInc.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyInc, title, '+'));
+      els.qtyInc.disabled = locked || quickAdd.qty >= 99;
+    }
+    if (els.qtyInput) {
+      els.qtyInput.disabled = locked;
+      if (els.qtyInput.value !== String(quickAdd.qty)) els.qtyInput.value = String(quickAdd.qty);
+    }
+  }
+
+  function qaSetSubmitText(els, label, total = '') {
+    if (!els?.submitLabel) return;
+    if (els.submitTotal) {
+      els.submitLabel.textContent = label || '';
+      els.submitTotal.textContent = total ? ` · ${total}` : '';
+      els.submitTotal.hidden = !total;
+    } else {
+      els.submitLabel.textContent = total ? `${label} · ${total}` : (label || '');
+    }
   }
 
   function qaClose() {
@@ -483,6 +530,7 @@
     quickAdd.productRefs = null;
     quickAdd.kitRefs = null;
     if (els?.body) els.body.inert = false;
+    if (els?.qtyWrap) els.qtyWrap.inert = false;
     if (els?.dialog.open) els.dialog.close();
   }
 
@@ -496,8 +544,8 @@
     let img = els.thumb.querySelector('img');
     if (!img) {
       img = document.createElement('img');
-      img.width = 68;
-      img.height = 68;
+      img.width = 80;
+      img.height = 80;
       img.loading = 'eager';
       img.decoding = 'async';
       els.thumb.appendChild(img);
@@ -507,7 +555,7 @@
     els.thumb.hidden = false;
   }
 
-  function qaOpenDialog(els, { title, url, image, price, was }) {
+  function qaOpenDialog(els, { title, url, image, price, was, showQty = false }) {
     quickAdd.uncertain = false;
     quickAdd.renderedKey = '';
     quickAdd.productRefs = null;
@@ -529,6 +577,8 @@
     }
     if (els.note) { els.note.textContent = ''; els.note.hidden = true; }
     qaSetError(els, '');
+    qaSyncStepper(els, { visible: showQty, disabled: true, title });
+    qaSetSubmitText(els, els.dialog.dataset.addLabel || '');
     if (els.submit) els.submit.disabled = true;
     if (!els.dialog.open) {
       els.dialog.showModal();
@@ -553,101 +603,370 @@
     });
   }
 
+  function isOptionValueAnyAvailable(product, optIndex, value) {
+    return (product.variants || []).some((v) => v.available && v[`option${optIndex + 1}`] === value);
+  }
+
+  function findOptionVariantImage(product, optIndex, value) {
+    const variants = product.variants || [];
+    const match = variants.find((v) => v[`option${optIndex + 1}`] === value && v.featured_image?.src);
+    return match?.featured_image?.src || '';
+  }
+
+  function parseQuickAddSectionHtml(html) {
+    if (!html || typeof html !== 'string' || typeof DOMParser !== 'function') return null;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const jsonEl = doc.querySelector('[data-qa-product-json]');
+    if (!jsonEl || !jsonEl.textContent) return null;
+    let data;
+    try {
+      data = JSON.parse(jsonEl.textContent);
+    } catch {
+      return null;
+    }
+    if (!data || !Array.isArray(data.variants)) return null;
+    const metaByPos = new Map();
+    doc.querySelectorAll('[data-qa-opt-meta]').forEach((el) => {
+      const pos = Number(el.getAttribute('data-qa-opt-meta') || 0);
+      if (!pos) return;
+      metaByPos.set(pos, {
+        label: el.getAttribute('data-opt-label') || '',
+        expandLabel: el.getAttribute('data-expand-label') || '',
+        collapseLabel: el.getAttribute('data-collapse-label') || '',
+        oosLabel: el.getAttribute('data-oos-label') || '',
+      });
+    });
+    const options = Array.isArray(data.options)
+      ? data.options.map((opt, idx) => {
+        const meta = metaByPos.get(Number(opt.position || idx + 1)) || {};
+        return {
+          ...opt,
+          name: meta.label || opt.raw_name || opt.name || '',
+          expandLabel: meta.expandLabel || '',
+          collapseLabel: meta.collapseLabel || '',
+          oosLabel: meta.oosLabel || '',
+        };
+      })
+      : [];
+    return { ...data, options, _qaRich: true };
+  }
+
+  async function fetchQuickAddProduct(handle, signal) {
+    const encoded = encodeURIComponent(handle);
+    const sectionUrl = `${rootBase()}products/${encoded}?section_id=yarn-quick-add-data`;
+    const sectionRes = await fetch(sectionUrl, {
+      headers: { Accept: 'text/html' },
+      signal,
+    });
+    let allowFallback = false;
+    if (sectionRes.ok) {
+      if (typeof sectionRes.text === 'function') {
+        const parsed = parseQuickAddSectionHtml(await sectionRes.text());
+        if (parsed) return parsed;
+      }
+      allowFallback = true;
+    } else if (sectionRes.status === 404) {
+      allowFallback = true;
+    }
+    if (!allowFallback) throw new Error('load_failed');
+
+    const jsRes = await fetch(`${rootBase()}products/${encoded}.js`, {
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    if (!jsRes.ok) throw new Error('load_failed');
+    const product = await jsRes.json();
+    return { ...product, _qaRich: false };
+  }
+
+  function qaCreateCaret(els, extraClass) {
+    const wrap = document.createElement('span');
+    wrap.className = `svg-wrapper ${extraClass}`;
+    wrap.setAttribute('aria-hidden', 'true');
+    if (els.caretTpl && els.caretTpl.innerHTML) {
+      wrap.innerHTML = els.caretTpl.innerHTML;
+    } else {
+      wrap.innerHTML = '<svg viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1l4 4 4-4"/></svg>';
+    }
+    return wrap;
+  }
+
+  function scrollBodyToEl(body, targetEl, stickyLabel) {
+    if (!body || !targetEl || typeof body.getBoundingClientRect !== 'function' || typeof targetEl.getBoundingClientRect !== 'function') return;
+    const bodyRect = body.getBoundingClientRect();
+    const targetRect = targetEl.getBoundingClientRect();
+    if (!bodyRect || !targetRect) return;
+    const stickyHeight = stickyLabel && typeof stickyLabel.getBoundingClientRect === 'function'
+      ? (stickyLabel.getBoundingClientRect().height || 0)
+      : 0;
+    const relTop = targetRect.top - bodyRect.top + body.scrollTop;
+    const nextTop = Math.max(0, relTop - stickyHeight - 8);
+    if (targetRect.top < bodyRect.top + stickyHeight || targetRect.bottom > bodyRect.bottom) {
+      body.scrollTop = nextTop;
+    }
+  }
+
   function buildQuickAddProductDom(els, product) {
     els.body.innerHTML = '';
     const optionColon = els.dialog.dataset.optionColon ?? ': ';
-    const productTitle = (product.title || els.title?.textContent || '').trim();
+    const unavailSrText = els.dialog.dataset.variantUnavailableLabel || els.dialog.dataset.soldOutLabel || '';
     const options = Array.isArray(product.options) ? product.options : [];
+    const isRich = Boolean(product._qaRich);
     const optionGroups = [];
+    let initialScrollTarget = null;
+
     options.forEach((opt, optIdx) => {
-      const optName = typeof opt === 'string' ? opt : opt.name;
-      const values = Array.isArray(opt.values)
+      const optName = typeof opt === 'string' ? opt : (opt.name || opt.raw_name || '');
+      const rawValues = Array.isArray(opt.values)
         ? opt.values
         : [...new Set((product.variants || []).map((v) => v[`option${optIdx + 1}`]).filter(Boolean))];
-      if (values.length <= 1) return;
+      const values = rawValues.map((item) => (typeof item === 'string' ? { value: item } : item));
+      if ((isRich && opt.hide_single) || values.length <= 1) return;
 
-      const group = document.createElement('div');
+      const otherOptionsSingle = options.every((other, i) => {
+        if (i === optIdx) return true;
+        const otherVals = Array.isArray(other.values)
+          ? other.values
+          : [...new Set((product.variants || []).map((v) => v[`option${i + 1}`]).filter(Boolean))];
+        return otherVals.length <= 1;
+      });
+      const isColor = isRich && Boolean(opt.is_color);
+      const isSwatch = isRich && opt.picker_type === 'swatch';
+
+      let colorGroupMode = 'none';
+      let availValues = values;
+      let oosValues = [];
+      if (isRich && isColor && otherOptionsSingle) {
+        availValues = [];
+        oosValues = [];
+        values.forEach((item) => {
+          if (isOptionValueAnyAvailable(product, optIdx, item.value)) {
+            availValues.push(item);
+          } else {
+            oosValues.push(item);
+          }
+        });
+        if (availValues.length > 0 && oosValues.length > 0) {
+          colorGroupMode = 'split';
+        } else if (availValues.length === 0 && oosValues.length > 0) {
+          colorGroupMode = 'all_unavailable';
+        }
+      }
+
+      let foldLimit = 0;
+      if (isRich && isColor && opt.expandLabel) {
+        if (colorGroupMode === 'all_unavailable' && oosValues.length > SWATCH_FOLD_OOS_LIMIT) {
+          foldLimit = SWATCH_FOLD_OOS_LIMIT;
+        } else if (colorGroupMode === 'split' && availValues.length > SWATCH_FOLD_LIMIT) {
+          foldLimit = SWATCH_FOLD_LIMIT;
+        } else if (colorGroupMode === 'none' && values.length > SWATCH_FOLD_LIMIT) {
+          foldLimit = SWATCH_FOLD_LIMIT;
+        }
+      }
+
+      const mainValues = colorGroupMode === 'split' ? availValues : values;
+      const initialVal = quickAdd.selectedOptions[optIdx] || '';
+      const initialMainIdx = mainValues.findIndex((item) => item.value === initialVal);
+      const selectedBeyondLimit = foldLimit > 0 && initialMainIdx >= foldLimit;
+      const selectedIsOos = colorGroupMode === 'split' && oosValues.some((item) => item.value === initialVal);
+
+      const group = document.createElement('fieldset');
       group.className = 'yx-quick-add__group';
+      if (colorGroupMode === 'split') group.classList.add('yx-quick-add__group--split');
+      if (colorGroupMode === 'all_unavailable') group.classList.add('yx-quick-add__group--all-out');
+
+      const legend = document.createElement('legend');
+      legend.className = 'visually-hidden';
+      legend.textContent = optName;
+
       const label = document.createElement('p');
       label.className = 'yx-quick-add__label';
+      label.setAttribute('aria-hidden', 'true');
       const nameSpan = document.createElement('span');
       nameSpan.textContent = `${optName}${optionColon}`;
       const valStrong = document.createElement('strong');
       label.append(nameSpan, valStrong);
 
-      const pills = document.createElement('div');
-      pills.className = 'yx-quick-add__pills';
-      const pillRefs = [];
-      values.forEach((val) => {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = 'yx-quick-add__pill';
-        pill.textContent = val;
-        pill.addEventListener('click', () => {
-          if (quickAdd.submitting) return;
+      const listContainer = document.createElement('div');
+      listContainer.className = isSwatch ? 'yx-quick-add__swatches' : 'yx-quick-add__pills';
+
+      const radioName = `yx-qa-opt-${optIdx}`;
+      const itemRefs = [];
+      let itemSeq = 0;
+
+      const makeOptionControl = (item, inOosGroup) => {
+        const val = item.value;
+        const inputId = `YarnQaOpt-${optIdx}-${itemSeq++}`;
+        const input = document.createElement('input');
+        input.type = 'radio';
+        input.className = 'yx-quick-add__radio';
+        input.id = inputId;
+        input.name = radioName;
+        input.value = val;
+
+        const lbl = document.createElement('label');
+        lbl.setAttribute('for', inputId);
+        lbl.setAttribute('title', val);
+
+        if (isSwatch) {
+          lbl.className = 'yx-quick-add__swatch-label';
+          const circle = document.createElement('span');
+          circle.className = 'yx-quick-add__swatch-circle';
+          const swatch = document.createElement('span');
+          if (item.swatch_bg) {
+            swatch.className = 'swatch';
+            if (swatch.style?.setProperty) {
+              swatch.style.setProperty('--swatch--background', item.swatch_bg);
+              if (item.swatch_focal_point) {
+                swatch.style.setProperty('--swatch-focal-point', item.swatch_focal_point);
+              }
+            }
+          } else {
+            swatch.className = 'swatch swatch--unavailable';
+          }
+          circle.appendChild(swatch);
+          const valueText = document.createElement('span');
+          valueText.className = 'yx-quick-add__swatch-value';
+          valueText.textContent = val;
+          lbl.append(circle, valueText);
+        } else {
+          lbl.className = 'yx-quick-add__pill';
+          if (isRich) {
+            const vImg = findOptionVariantImage(product, optIdx, val);
+            if (vImg) {
+              lbl.classList.add('yx-quick-add__pill--photo');
+              const photoWrap = document.createElement('span');
+              photoWrap.className = 'yx-quick-add__pill-photo';
+              photoWrap.setAttribute('aria-hidden', 'true');
+              const photoImg = document.createElement('img');
+              photoImg.src = optimizeThumbUrl(vImg, 56);
+              photoImg.width = 28;
+              photoImg.height = 28;
+              photoImg.loading = 'lazy';
+              photoImg.decoding = 'async';
+              photoImg.alt = '';
+              photoWrap.appendChild(photoImg);
+              lbl.appendChild(photoWrap);
+            }
+          }
+          const textSpan = document.createElement('span');
+          textSpan.textContent = val;
+          lbl.appendChild(textSpan);
+        }
+
+        const unavailSpan = document.createElement('span');
+        unavailSpan.className = 'visually-hidden';
+        unavailSpan.textContent = unavailSrText;
+        unavailSpan.hidden = true;
+        lbl.appendChild(unavailSpan);
+
+        input.addEventListener('change', () => {
+          if (quickAdd.submitting) {
+            renderQuickAddProduct(els);
+            return;
+          }
           quickAdd.selectedOptions[optIdx] = val;
-          // If current combo is unavailable, snap later options to the first available match for this choice.
-          const exact = resolveVariant(product, quickAdd.selectedOptions);
-          if (!exact || !exact.available) {
-            const fallback = (product.variants || []).find((v) =>
-              v.available && v[`option${optIdx + 1}`] === val
-            );
-            if (fallback) {
-              quickAdd.selectedOptions = options.map((_, i) => fallback[`option${i + 1}`]);
+          if (!otherOptionsSingle) {
+            const exact = resolveVariant(product, quickAdd.selectedOptions);
+            if (!exact || !exact.available) {
+              const fallback = (product.variants || []).find((v) =>
+                v.available && v[`option${optIdx + 1}`] === val
+              );
+              if (fallback) {
+                quickAdd.selectedOptions = options.map((_, i) => fallback[`option${i + 1}`]);
+              }
             }
           }
           qaSetError(els, '');
           renderQuickAddProduct(els);
         });
-        pills.appendChild(pill);
-        pillRefs.push({ pill, val });
-      });
-      group.append(label, pills);
+
+        itemRefs.push({ input, label: lbl, unavailSpan, val, inOosGroup });
+        if ((selectedBeyondLimit || selectedIsOos) && val === initialVal && !initialScrollTarget) {
+          initialScrollTarget = { targetEl: lbl, stickyLabel: label };
+        }
+        return [input, lbl];
+      };
+
+      if (foldLimit > 0) {
+        mainValues.slice(0, foldLimit).forEach((item) => {
+          listContainer.append(...makeOptionControl(item, false));
+        });
+        const extra = document.createElement('div');
+        extra.className = 'yx-quick-add__swatches-extra';
+        extra.id = `YarnQaSwatchesExtra-${optIdx}`;
+        extra.hidden = !selectedBeyondLimit;
+        mainValues.slice(foldLimit).forEach((item) => {
+          extra.append(...makeOptionControl(item, false));
+        });
+        listContainer.appendChild(extra);
+
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'yx-quick-add__swatches-toggle';
+        toggle.setAttribute('aria-expanded', String(selectedBeyondLimit));
+        toggle.setAttribute('aria-controls', extra.id);
+        toggle.setAttribute('data-qa-swatch-toggle', '');
+
+        const moreSpan = document.createElement('span');
+        moreSpan.setAttribute('data-swatch-more', '');
+        moreSpan.textContent = opt.expandLabel;
+        moreSpan.hidden = selectedBeyondLimit;
+
+        const lessSpan = document.createElement('span');
+        lessSpan.setAttribute('data-swatch-less', '');
+        lessSpan.textContent = opt.collapseLabel || '';
+        lessSpan.hidden = !selectedBeyondLimit;
+
+        toggle.append(moreSpan, lessSpan, qaCreateCaret(els, 'yx-quick-add__swatches-caret'));
+        toggle.addEventListener('click', () => {
+          if (quickAdd.submitting) return;
+          const nextExpanded = extra.hidden;
+          extra.hidden = !nextExpanded;
+          toggle.setAttribute('aria-expanded', String(nextExpanded));
+          moreSpan.hidden = nextExpanded;
+          lessSpan.hidden = !nextExpanded;
+          if (!nextExpanded) {
+            scrollBodyToEl(els.body, toggle, label);
+          }
+        });
+        listContainer.appendChild(toggle);
+      } else {
+        mainValues.forEach((item) => {
+          listContainer.append(...makeOptionControl(item, false));
+        });
+      }
+
+      group.append(legend, label, listContainer);
+
+      if (colorGroupMode === 'split' && oosValues.length > 0 && opt.oosLabel) {
+        const oosDetails = document.createElement('details');
+        oosDetails.className = 'yx-quick-add__oos';
+        oosDetails.setAttribute('data-qa-oos-group', '');
+        if (selectedIsOos) oosDetails.open = true;
+
+        const summary = document.createElement('summary');
+        summary.className = 'yx-quick-add__oos-summary';
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'yx-quick-add__oos-title';
+        titleSpan.textContent = opt.oosLabel;
+        summary.append(titleSpan, qaCreateCaret(els, 'yx-quick-add__oos-caret'));
+
+        const oosList = document.createElement('div');
+        oosList.className = isSwatch ? 'yx-quick-add__oos-list' : 'yx-quick-add__oos-list yx-quick-add__oos-list--pills';
+        oosValues.forEach((item) => {
+          oosList.append(...makeOptionControl(item, true));
+        });
+
+        oosDetails.append(summary, oosList);
+        group.appendChild(oosDetails);
+      }
+
       els.body.appendChild(group);
-      optionGroups.push({ optIdx, valStrong, pillRefs });
+      optionGroups.push({ optIdx, valStrong, itemRefs, otherOptionsSingle, isRich });
     });
 
-    // Quantity row
-    const qtyRow = document.createElement('div');
-    qtyRow.className = 'yx-quick-add__qty-row';
-    const qtyLabel = document.createElement('span');
-    qtyLabel.className = 'yx-quick-add__label';
-    qtyLabel.textContent = els.dialog.dataset.qtyLabel || '';
-    const stepper = document.createElement('div');
-    stepper.className = 'yx-card-buy__qty';
-    const dec = document.createElement('button');
-    dec.type = 'button';
-    dec.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyDec, productTitle, '-'));
-    dec.innerHTML = '<svg viewBox="0 0 12 2" aria-hidden="true"><path d="M1 1h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    const qtyInput = document.createElement('input');
-    qtyInput.type = 'number';
-    qtyInput.inputMode = 'numeric';
-    qtyInput.min = '1';
-    qtyInput.max = '99';
-    qtyInput.setAttribute('aria-label', els.dialog.dataset.qtyLabel || '');
-    const inc = document.createElement('button');
-    inc.type = 'button';
-    inc.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyInc, productTitle, '+'));
-    inc.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1v10M1 6h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
-    dec.addEventListener('click', () => {
-      if (quickAdd.submitting) return;
-      quickAdd.qty = Math.max(1, quickAdd.qty - 1);
-      renderQuickAddProduct(els);
-    });
-    inc.addEventListener('click', () => {
-      if (quickAdd.submitting) return;
-      quickAdd.qty = Math.min(99, quickAdd.qty + 1);
-      renderQuickAddProduct(els);
-    });
-    qtyInput.addEventListener('change', () => {
-      if (quickAdd.submitting) return;
-      quickAdd.qty = Math.min(99, Math.max(1, Math.floor(Number(qtyInput.value)) || 1));
-      renderQuickAddProduct(els);
-    });
-    stepper.append(dec, qtyInput, inc);
-    qtyRow.append(qtyLabel, stepper);
-    els.body.appendChild(qtyRow);
-    return { optionGroups, dec, qtyInput, inc };
+    return { optionGroups, initialScrollTarget };
   }
 
   function renderQuickAddProduct(els) {
@@ -673,32 +992,45 @@
     }
 
     const key = `product:${product.id || product.handle || ''}`;
+    let justBuilt = false;
     if (quickAdd.renderedKey !== key || !quickAdd.productRefs) {
       quickAdd.renderedKey = key;
       quickAdd.kitRefs = null;
       quickAdd.productRefs = buildQuickAddProductDom(els, product);
+      justBuilt = true;
     }
 
-    const { optionGroups, dec, qtyInput, inc } = quickAdd.productRefs;
-    optionGroups.forEach(({ optIdx, valStrong, pillRefs }) => {
+    const { optionGroups, initialScrollTarget } = quickAdd.productRefs;
+    optionGroups.forEach(({ optIdx, valStrong, itemRefs, otherOptionsSingle, isRich }) => {
       valStrong.textContent = quickAdd.selectedOptions[optIdx] || '';
-      pillRefs.forEach(({ pill, val }) => {
-        pill.setAttribute('aria-pressed', String(quickAdd.selectedOptions[optIdx] === val));
-        pill.disabled = !isOptionValueAvailable(product, optIdx, val, quickAdd.selectedOptions);
+      itemRefs.forEach(({ input, label, unavailSpan, val }) => {
+        const isSelected = quickAdd.selectedOptions[optIdx] === val;
+        input.checked = isSelected;
+        const available = isOptionValueAvailable(product, optIdx, val, quickAdd.selectedOptions);
+        const allowOosClick = isRich;
+        input.disabled = allowOosClick ? false : !available;
+        label.classList.toggle('is-unavailable', !available && otherOptionsSingle);
+        label.classList.toggle('is-combo-unavailable', !available && !otherOptionsSingle);
+        if (unavailSpan) unavailSpan.hidden = available;
       });
     });
 
-    dec.disabled = quickAdd.qty <= 1;
-    inc.disabled = quickAdd.qty >= 99;
-    if (qtyInput.value !== String(quickAdd.qty)) qtyInput.value = String(quickAdd.qty);
+    if (justBuilt && initialScrollTarget) {
+      requestAnimationFrame(() => {
+        scrollBodyToEl(els.body, initialScrollTarget.targetEl, initialScrollTarget.stickyLabel);
+      });
+    }
 
     const canBuy = Boolean(variant && variant.available);
+    const productTitle = (product.title || els.title?.textContent || '').trim();
+    qaSyncStepper(els, { visible: true, disabled: !canBuy, title: productTitle });
+
     els.submit.disabled = !canBuy || quickAdd.submitting || quickAdd.uncertain;
     if (canBuy) {
       const total = formatMoney(variant.price * quickAdd.qty, fmt);
-      els.submitLabel.textContent = `${els.dialog.dataset.addLabel} · ${total}`;
+      qaSetSubmitText(els, els.dialog.dataset.addLabel || '', total);
     } else {
-      els.submitLabel.textContent = els.dialog.dataset.soldOutLabel || '';
+      qaSetSubmitText(els, els.dialog.dataset.soldOutLabel || '');
     }
   }
 
@@ -723,6 +1055,7 @@
       image: trigger.dataset.quickImage || '',
       price: trigger.dataset.quickPrice || '',
       was: trigger.dataset.quickWas || '',
+      showQty: true,
     });
 
     const loading = document.createElement('div');
@@ -732,12 +1065,13 @@
       '<div class="yx-quick-add__skeleton" aria-hidden="true">' +
         '<span class="yx-quick-add__skel-line"></span>' +
         '<div class="yx-quick-add__skel-pills">' +
-          '<span class="yx-quick-add__skel-pill"></span>' +
-          '<span class="yx-quick-add__skel-pill"></span>' +
-          '<span class="yx-quick-add__skel-pill"></span>' +
-          '<span class="yx-quick-add__skel-pill"></span>' +
+          '<span class="yx-quick-add__skel-swatch"></span>' +
+          '<span class="yx-quick-add__skel-swatch"></span>' +
+          '<span class="yx-quick-add__skel-swatch"></span>' +
+          '<span class="yx-quick-add__skel-swatch"></span>' +
+          '<span class="yx-quick-add__skel-swatch"></span>' +
+          '<span class="yx-quick-add__skel-swatch"></span>' +
         '</div>' +
-        '<span class="yx-quick-add__skel-row"></span>' +
       '</div>';
     const loadingText = document.createElement('p');
     loadingText.className = 'yx-quick-add__loading-text';
@@ -749,19 +1083,22 @@
     try {
       let product = productCache.get(handle);
       if (!product) {
-        const res = await fetch(`${rootBase()}products/${encodeURIComponent(handle)}.js`, {
-          headers: { Accept: 'application/json' },
-          signal: quickAdd.controller.signal,
-        });
-        if (!res.ok) throw new Error('load_failed');
-        product = await res.json();
+        product = await fetchQuickAddProduct(handle, quickAdd.controller.signal);
         productCache.set(handle, product);
       }
       if (!els.dialog.open || quickAdd.trigger !== trigger) return;
+      // shortcut: >250 variants exceed Liquid's product.variants window; redirect to PDP for full catalog.
+      if (product.variants_overflow) {
+        const fallbackUrl = trigger.dataset.quickUrl || trigger.href;
+        qaClose();
+        if (fallbackUrl) window.location.assign(fallbackUrl);
+        return;
+      }
       quickAdd.product = product;
       const targetId = Number(trigger.dataset.quickVariant || 0);
       const initial =
         (targetId && (product.variants || []).find((v) => v.id === targetId && v.available)) ||
+        (targetId && (product.variants || []).find((v) => v.id === targetId)) ||
         (product.variants || []).find((v) => v.available) ||
         product.variants?.[0];
       const optCount = Array.isArray(product.options) ? product.options.length : 1;
@@ -770,6 +1107,7 @@
     } catch (error) {
       if (error.name === 'AbortError') return;
       els.body.innerHTML = '';
+      qaSyncStepper(els, { visible: false, disabled: true });
       qaSetError(els, els.dialog.dataset.loadErrorLabel || '');
       els.submit.disabled = true;
     }
@@ -863,12 +1201,13 @@
     });
 
     const canBuy = Boolean(active.ready && Array.isArray(active.items) && active.items.length);
+    qaSyncStepper(els, { visible: false, disabled: true });
     els.submit.disabled = !canBuy || quickAdd.submitting || quickAdd.uncertain;
     if (canBuy) {
       const base = (els.dialog.dataset.kitAddTemplate || els.dialog.dataset.addLabel || '').replace('__N__', String(active.balls || 0));
-      els.submitLabel.textContent = active.price ? `${base} · ${active.price}` : base;
+      qaSetSubmitText(els, active.price ? `${base} · ${active.price}` : base);
     } else {
-      els.submitLabel.textContent = els.dialog.dataset.soldOutLabel || '';
+      qaSetSubmitText(els, els.dialog.dataset.soldOutLabel || '');
     }
   }
 
@@ -894,6 +1233,7 @@
       image: trigger.dataset.quickImage || '',
       price: trigger.dataset.quickPrice || '',
       was: '',
+      showQty: false,
     });
     renderQuickAddKit(els);
   }
@@ -906,8 +1246,14 @@
     const triggerSnapshot = quickAdd.trigger;
     els.submit.disabled = true;
     if (els.body) els.body.inert = true;
+    if (els.qtyWrap) els.qtyWrap.inert = true;
+    if (els.qtyDec) els.qtyDec.disabled = true;
+    if (els.qtyInc) els.qtyInc.disabled = true;
+    if (els.qtyInput) els.qtyInput.disabled = true;
     const prevLabel = els.submitLabel.textContent;
-    els.submitLabel.textContent = els.dialog.dataset.addingLabel || prevLabel;
+    const prevTotal = els.submitTotal ? els.submitTotal.textContent : '';
+    const prevTotalHidden = els.submitTotal ? els.submitTotal.hidden : true;
+    qaSetSubmitText(els, els.dialog.dataset.addingLabel || prevLabel);
     qaSetError(els, '');
 
     let uncertainLocked = false;
@@ -964,11 +1310,20 @@
       if (seq === quickAdd.submitSeq) {
         quickAdd.submitting = false;
         if (els.body) els.body.inert = false;
+        if (els.qtyWrap) els.qtyWrap.inert = false;
         if (els.dialog.open) {
           if (uncertainLocked) {
             // Outcome uncertain (5xx/timeout/network): keep submit disabled across option clicks to prevent duplicate adds.
             els.submit.disabled = true;
             els.submitLabel.textContent = prevLabel;
+            if (els.submitTotal) {
+              els.submitTotal.textContent = prevTotal;
+              els.submitTotal.hidden = prevTotalHidden;
+            }
+            if (quickAdd.mode === 'product') {
+              const title = (quickAdd.product?.title || els.title?.textContent || '').trim();
+              qaSyncStepper(els, { visible: true, disabled: !quickAdd.selectedVariant?.available, title });
+            }
           } else if (quickAdd.mode === 'product') {
             renderQuickAddProduct(els);
           } else if (quickAdd.mode === 'kit') {
@@ -987,6 +1342,22 @@
       if (event.target === dialog) qaClose();
       if (event.target.closest?.('[data-qa-close]')) qaClose();
       if (event.target.closest?.('[data-qa-submit]')) submitQuickAdd();
+      if (event.target.closest?.('[data-qa-qty-dec]')) {
+        if (quickAdd.submitting || quickAdd.mode !== 'product') return;
+        quickAdd.qty = Math.max(1, quickAdd.qty - 1);
+        renderQuickAddProduct(qaEls());
+      }
+      if (event.target.closest?.('[data-qa-qty-inc]')) {
+        if (quickAdd.submitting || quickAdd.mode !== 'product') return;
+        quickAdd.qty = Math.min(99, quickAdd.qty + 1);
+        renderQuickAddProduct(qaEls());
+      }
+    });
+    dialog.addEventListener('change', (event) => {
+      const input = event.target.closest?.('[data-qa-qty-input]');
+      if (!input || quickAdd.submitting || quickAdd.mode !== 'product') return;
+      quickAdd.qty = Math.min(99, Math.max(1, Math.floor(Number(input.value)) || 1));
+      renderQuickAddProduct(qaEls());
     });
     dialog.addEventListener('close', () => {
       window.YarnScrollLock?.unlock('quick-add');
@@ -1000,6 +1371,8 @@
       quickAdd.kitRefs = null;
       const bodyEl = dialog.querySelector('[data-qa-body]');
       if (bodyEl) bodyEl.inert = false;
+      const qtyEl = dialog.querySelector('[data-qa-qty]');
+      if (qtyEl) qtyEl.inert = false;
       const focusTarget = quickAdd.trigger;
       quickAdd.trigger = null;
       if (focusTarget && document.contains(focusTarget)) {
@@ -1058,6 +1431,7 @@
 
   window.addEventListener('pageshow', (event) => {
     if (!event.persisted) return;
+    productCache.clear();
     qaClose();
     document.querySelectorAll('[data-card-add], [data-kit-card-add], [data-card-quick-add], [data-kit-quick-add]').forEach((btn) => {
       clearTimeout(btn.yxTimer);
@@ -1070,6 +1444,14 @@
   });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatMoney, checkKitStock, formatQtyActionLabel, optimizeThumbUrl };
+    module.exports = {
+      formatMoney,
+      checkKitStock,
+      formatQtyActionLabel,
+      optimizeThumbUrl,
+      parseQuickAddSectionHtml,
+      SWATCH_FOLD_LIMIT,
+      SWATCH_FOLD_OOS_LIMIT,
+    };
   }
 })();
