@@ -1,0 +1,7 @@
+{
+  "kind": "derived brand favicon",
+  "date": "2026-12-18",
+  "source": "assets/hitoami-logo.webp（用户在 #140 提供的 hitoami 猫抱毛线球字标）",
+  "processing": "按连通域从原图精确提取完整猫抱毛线球图形（含动效弧线、剔除左右字母残片），保留外部透明通道并将毛线球内部线缝补白，LANCZOS 等比缩放为 96×96 透明底 RGBA PNG；未重画图形或改色",
+  "scope": "高分屏标签页、书签栏与搜索引擎（48px 倍数规范）透明底 Favicon 兜底"
+}
