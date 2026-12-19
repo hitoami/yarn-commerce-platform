@@ -9,7 +9,7 @@
 - 先看 `git status`。工作区里有别人未提交的改动或正在进行的分支时，另开 worktree 做，不覆盖别人的工作。
 - 在分支上改动（建议 `codex/<简短描述>`，有 Issue 时带上编号），合进 main 由锦晨决定。
 - Issue 可选：较大的功能、需要跨会话追踪的事情才建；小改动直接做。
-- 动 Theme 前扫一眼 `docs/agents/pitfalls.md`。做页面时参考 `DESIGN.md` 和 `docs/design/home-system.md`。
+- 动 Theme 前扫一眼 `docs/agents/pitfalls.md`。做页面时参考 `DESIGN.md` 和 `docs/design/home-system.md`。查 Shopify 后台或调用浏览器先看 `docs/harness/workflow.md`「浏览器操作」。
 - Claude Code、Codex 都可以做页面和样式，谁接到谁做完。
 - 不用裸 `git stash`（stash 在所有 worktree 间共享），临时保存用 WIP 提交。
 

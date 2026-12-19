@@ -29,6 +29,7 @@
 
 ## 自查与截图
 
+- **查 Shopify 后台与调用现成 Chrome 先看 `docs/harness/workflow.md`「浏览器操作」**：查商品/分仓/库存/翻译优先用 `npm run admin`；需要读已登录 Chrome 时，无 `Claude in Chrome` 扩展的会话可走已授权的 macOS AppleScript + `screencapture`，操作前必须先查 `CurrentPowerState`（黑屏锁屏时截屏必失败）并避开残留 `--headless` Chrome 副窗口。
 - **PR / 发布前验证优先用预览主题**：用 PR 预览评论里或 `shopify theme list` 中 `PR-<n>` 的主题 ID，跑 `npm run proof -- --preview <id>`，或用浏览器工具直接打开 `https://hitoami.com/?preview_theme_id=<id>`。不要对 `shopify theme dev` 做大量自动化请求（易触发 Cloudflare 429 挑战）；浏览器预览工具截图前标签页须可见（`open: true`）；遇 Cloudflare 挑战立即停止、不绕过。
 - `npm run proof` 的用法和坑见 `docs/agents/visual-review.md`。
 - **万一要自己写浏览器脚本**：设语言（Playwright `browser.newContext({ locale: 'ja-JP' | 'zh-CN' })`，无头浏览器默认英文，打开 `/zh` 会被转到 `/en`），并忽略 shop.app、shopifycloud 这类平台报错。

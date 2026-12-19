@@ -99,5 +99,26 @@ PR 简记对应 Issue、最终行为、实际检查及结果、适用设备 / �
 
 ## 浏览器操作
 
+### 查 Shopify 后台与调用浏览器的优先级
+
+1. **查后台结构化数据（商品 / 变体 / SKU / 库存 / 分仓 / 市场 / 翻译 / Metaobject）→ 优先用 `npm run admin`**：
+   - 不依赖 Chrome、不触发 Cloudflare、Mac 锁屏或手机远程发起任务也能稳定执行。
+   - `.env` 按 worktree 独立存放；按 `AGENTS.md` 规定**不得自行搜寻**其他目录凭证。当前 worktree 缺 `.env` 时直接请用户提供或授权复用已有 worktree 的路径，获授权后可用 `node --env-file=<path> scripts/shopify-admin.cjs '<query>'` 只读执行（不复制、不打印密钥）。
+   - 当前应用权限不含 `read_orders`、`read_shipping`、`read_themes`：查主题用 `npx shopify theme list --store tutaka-54.myshopify.com --json`；查订单、配送费率或已装 App 才走浏览器。
+2. **公开店面 / PR 预览页 → 用 `npm run proof -- --preview <id>` 或 T3 内置预览（`preview_*`）**：
+   - 不占用用户日常 Chrome。
+3. **需要查看用户已登录的现成 Chrome（Shopify 后台订单 / 配送 / App / 截图）**：
+   - **有 `Claude in Chrome` 扩展（MCP）时**：优先直接用扩展读 DOM 与截图。
+   - **无 `Claude in Chrome` 扩展时（如 T3 Code 中的 Gemini / Antigravity 或未挂载扩展的子会话）**：
+     - T3 内置预览（`preview_*`）默认未登录 Shopify 后台，会跳转登录页与 hCaptcha；遇到登录/验证立即停下，不要空转或尝试绕过。
+     - 若用户明确要求读本机已登录 Chrome，改用已授权的 **macOS AppleScript（`osascript`）+ 窗口截图（`screencapture -x -o -l <CGWindowNumber>`）** 路径：
+       1. **先做两项前置检查**（避免盲截报错）：
+          - **查屏幕是否亮着**：`ioreg -n IODisplayWrangler -r | grep -i CurrentPowerState`。若为 `0`（休眠/黑屏/锁屏），WindowServer 停止渲染，`screencapture` 必报 `could not create image from window`；此时直接告知用户亮屏解锁或改走 API，不反复重试。
+          - **按窗口标题精准定位主窗口**：不要盲目假设 `window 1` 就是目标窗口（后台可能残留 `--headless=new` Chrome 抓图进程抢占 `window 1`）。用 CoreGraphics `CGWindowListCopyWindowInfo` 按窗口名（如含 `Shopify`）拿到真实的 `CGWindowNumber`，并枚举 AppleScript 全部窗口定位目标窗口。
+       2. **只读、无痕操作**：在目标窗口末尾新建单个临时标签页访问只读后台页，等待页面渲染后截屏保存到本地被忽略的临时目录再用读图工具检查，**完成后立即关闭自己新建的临时标签页**。
+       3. **读 DOM 文本（可选）**：Chrome 需在菜单栏开启 `显示 (View) → 开发者 (Developer) → 允许来自 Apple 事件的 JavaScript`；未开启时仅通过窗口截图读取，不强行切设置。
+
+### 通用操作边界
+
 - Chrome 窗口在后台时，Shopify 后台不渲染，坐标点击和键盘输入也可能无效。先请用户把窗口切到前台；填表单时可直接按元素写值。
-- 付款、接受条款、人机验证由用户本人完成；代理填到这一步就停下。
+- 登录、付款、接受条款、人机验证（hCaptcha / Cloudflare）一律由用户本人完成；代理填到这一步就停下，绝不绕过。
