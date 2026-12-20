@@ -88,8 +88,8 @@
             "heading_en": "Shipping",
             "icon": "truck",
             "content": "<p>日本国内への配送に対応しています。本州・四国・九州は税込8,800円以上、北海道・離島は10,000円以上、沖縄は12,000円以上で送料無料です。送料や配送日数の詳細は配送ガイドをご確認ください。</p>",
-            "content_zh": "<p>仅支持日本国内配送。本州・四国・九州满 ¥8,800、北海道及离岛满 ¥10,000、冲绳满 ¥12,000 免运费。具体运费与配送时长请查看配送说明页。</p>",
-            "content_en": "<p>We ship within Japan. Free shipping on orders over ¥8,800 (Honshu, Shikoku &amp; Kyushu), ¥10,000 (Hokkaido &amp; remote islands), or ¥12,000 (Okinawa). See our shipping guide for full rates and delivery times.</p>",
+            "content_zh": "<p>仅支持日本国内配送。本州・四国・九州满 ¥8,800（含税）、北海道及离岛满 ¥10,000（含税）、冲绳满 ¥12,000（含税）免运费。具体运费与配送时长请查看配送说明页。</p>",
+            "content_en": "<p>We ship within Japan. Free shipping on orders of ¥8,800 or more (tax incl.) for Honshu, Shikoku &amp; Kyushu, ¥10,000 or more for Hokkaido &amp; remote islands, or ¥12,000 or more for Okinawa. See our shipping guide for full rates and delivery times.</p>",
             "page": ""
           }
         },
@@ -100,9 +100,9 @@
             "heading_zh": "退换货",
             "heading_en": "Returns",
             "icon": "return",
-            "content": "<p>不良品・誤送・配送中の破損は、商品到着後7日以内にお問い合わせフォームよりご連絡ください（返送料は当店負担）。発送前のキャンセルは無料です。発送後のお客様都合による返品・交換、色味の違い、ご使用・加工後の商品は承れません。</p>",
-            "content_zh": "<p>如遇商品瑕疵、错发或运输破损，请在收货后 7 日内通过联系表单告知（退货运费由本店承担）。发货前可免费取消；发货后因个人原因、色差或已使用/加工的商品暂不支持退换。</p>",
-            "content_en": "<p>For defective, incorrect, or damaged items, contact us within 7 days of delivery (return shipping covered by us). Cancellations before dispatch are free. Returns or exchanges after dispatch for change of mind, color differences, or used/opened yarn cannot be accepted.</p>",
+            "content": "<p>不良品・誤送・配送中の破損は、商品到着後7日以内にお問い合わせフォームよりご連絡ください（返送料は当店負担）。発送前のキャンセルは無料です。発送後のお客様都合や色味の違いによる返品・交換、ご使用・加工後の商品の返品・交換はお受けできません。</p>",
+            "content_zh": "<p>如遇商品瑕疵、错发或运输破损，请在收货后 7 日内通过联系表单告知（退货运费由本店承担）。发货前可免费取消；发货后因个人原因、色差或已使用/加工的商品不予退换。</p>",
+            "content_en": "<p>For defective, incorrect, or damaged items, contact us within 7 days of delivery (return shipping covered by us). Cancellations before dispatch are free. Returns or exchanges after dispatch for change of mind, color differences, or used or altered items (e.g. rewound or already started) cannot be accepted.</p>",
             "page": ""
           }
         }
