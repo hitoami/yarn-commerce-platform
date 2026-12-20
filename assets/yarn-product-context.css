@@ -557,6 +557,39 @@ product-info.yarn-product-page--finished .yk-pdp-badge--meta {
   }
 }
 
+/* 库存状态图标色与海外仓调货提示条（毛线与成品详情页共用，全用设计 token）。 */
+product-info.yarn-product-page .product__inventory .yp-inv-dot--in { color: var(--yarn-dot-sage); }
+product-info.yarn-product-page .product__inventory .yp-inv-dot--low { color: var(--yarn-accent); }
+product-info.yarn-product-page .product__inventory .yp-inv-dot--overseas { color: var(--yarn-action); }
+product-info.yarn-product-page .product__inventory .yp-inv-dot--out { color: var(--yarn-text-disabled); }
+product-info.yarn-product-page .product__inventory:has(.yp-overseas) {
+  display: flex;
+  visibility: visible;
+  margin-block: var(--yarn-space-3) 0;
+  padding: var(--yarn-space-3) var(--yarn-space-4);
+  border: 1px solid var(--yarn-cta-border);
+  border-radius: var(--yarn-card-radius);
+  background: var(--yarn-action-subtle-bg);
+  color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-13);
+  font-weight: 400;
+  line-height: 1.55;
+}
+product-info.yarn-product-page .yp-overseas {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--yarn-space-2);
+  width: 100%;
+}
+product-info.yarn-product-page .yp-overseas .svg-wrapper {
+  flex: none;
+  margin-top: 3px;
+}
+product-info.yarn-product-page .yp-overseas__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .swatch-input__label--labeled .swatch-input__circle,
   .yp-oos-group__caret,

@@ -129,7 +129,7 @@
       "inventory_low_stock": "Low stock",
       "inventory_low_stock_show_count": "Low stock: {{ quantity }} left",
       "inventory_out_of_stock": "Out of stock",
-      "inventory_out_of_stock_continue_selling": "Ships from overseas warehouse (7–10 business days)",
+      "inventory_out_of_stock_continue_selling": "Ships from our overseas warehouse — delivery takes longer than usual",
       "sku": "SKU",
       "on_sale": "Sale",
       "product_variants": "Product variants",
@@ -644,7 +644,6 @@
     "trust_free": "Free shipping over {{ amount }}",
     "trust_line": "Yarn help on LINE",
     "trust_staff": "Ask our staff",
-    "trust_ship": "Delivery areas and fees under review",
     "beginner_heading": "Good for beginners?",
     "per_ball": "/ ball",
     "per_ball_tax_included": "/ ball (tax incl.)",
@@ -712,7 +711,8 @@
     "swatches_expand_all": "Show all {{ count }} colors",
     "swatches_expand_oos": "View all {{ count }} color references",
     "swatches_collapse": "Show fewer colors",
-    "ig_tagline": "One Stitch, More Warmth."
+    "ig_tagline": "One Stitch, More Warmth.",
+    "overseas_short": "Overseas warehouse (longer delivery time)"
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",
