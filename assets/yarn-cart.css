@@ -298,6 +298,38 @@ cart-items .title-wrapper-with-link a { display: inline-flex; align-items: cente
   text-underline-offset: 3px;
 }
 
+/* 购物车行项海外仓调货提示（抽屉与 /cart 共享，全部使用设计 token） */
+.yarn-cart-overseas {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--yarn-space-1);
+  max-width: 100%;
+  margin: var(--yarn-space-2) 0 0;
+  padding: var(--yarn-space-1) var(--yarn-space-2);
+  border: 1px solid var(--yarn-cta-border);
+  border-radius: var(--yarn-card-radius);
+  background: var(--yarn-action-subtle-bg);
+  color: var(--yarn-text-primary);
+  font-size: var(--yarn-fs-12);
+  font-weight: 400;
+  line-height: 1.45;
+}
+.yarn-cart-overseas__dot {
+  flex: none;
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  color: var(--yarn-action);
+}
+.yarn-cart-overseas__dot svg {
+  width: 15px;
+  height: 15px;
+}
+.yarn-cart-overseas__dot .icon-inventory-status circle:first-of-type {
+  opacity: 0.3;
+}
+
 /* Scheme C (PR 469): warm-paper JP address paste helper inside cart content area + subtle checkout linkage hint. */
 .yarn-addr-card {
   margin: var(--yarn-space-4) 0 0;

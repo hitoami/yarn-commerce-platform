@@ -523,3 +523,11 @@ product-info.yarn-product-page--yarn .product__info-container > .product__descri
   }
 }
 
+/* 海外仓调货提示：日本桥现货与低库存继续隐藏，仅当内部渲染 .yp-overseas 时显示（手机与桌面共用，优先级压过上方所有隐藏规则）。 */
+product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > .product__inventory:has(.yp-overseas) {
+  display: flex;
+  visibility: visible;
+  grid-column: 1 / -1;
+  margin-block: var(--yarn-space-3) 0;
+}
+
