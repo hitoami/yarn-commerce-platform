@@ -1,0 +1,10 @@
+{%- comment -%}
+  海外仓调货变体的唯一判定入口（采用 capture 输出模式，命中输出 true，其余输出空）。
+  当前店铺规则：日本桥现货为正库存 + deny；海外仓调货为 0 库存（或负库存）+ continue（inventory_management == 'shopify'）。
+  已知限制：Liquid inventory_quantity 为全仓汇总，若未来海外仓录入正库存，需统一在此处切换为商品 metafield 判定。
+{%- endcomment -%}
+{%- liquid
+  if variant != blank and variant.inventory_management == 'shopify' and variant.inventory_policy == 'continue' and variant.inventory_quantity != nil and variant.inventory_quantity <= 0
+    echo 'true'
+  endif
+-%}

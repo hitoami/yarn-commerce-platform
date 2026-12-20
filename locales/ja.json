@@ -182,7 +182,7 @@
       "inventory_low_stock": "低在庫",
       "inventory_low_stock_show_count": "低在庫：残り{{ quantity }}個",
       "inventory_out_of_stock": "在庫切れ",
-      "inventory_out_of_stock_continue_selling": "お取り寄せ・7〜10営業日で発送",
+      "inventory_out_of_stock_continue_selling": "海外倉庫からのお取り寄せ品です。通常よりお届けに日数がかかります",
       "sku": "SKU",
       "volume_pricing": {
         "title": "量による価格",
@@ -712,7 +712,8 @@
     "swatches_expand_all": "すべての {{ count }} 色を見る",
     "swatches_expand_oos": "全 {{ count }} 色のカラー参考を見る",
     "swatches_collapse": "色を折りたたむ",
-    "ig_tagline": "One Stitch, More Warmth."
+    "ig_tagline": "One Stitch, More Warmth.",
+    "overseas_short": "海外倉庫よりお取り寄せ（お届けにお時間をいただきます）"
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",

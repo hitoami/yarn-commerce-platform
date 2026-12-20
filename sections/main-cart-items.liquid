@@ -198,6 +198,14 @@
                       {%- endif -%}
 
                       {%- render 'yarn-cart-kit', item: item -%}
+                      {%- capture item_overseas -%}{%- render 'yarn-variant-overseas', variant: item.variant -%}{%- endcapture -%}
+                      {%- assign item_overseas = item_overseas | strip -%}
+                      {%- if item_overseas == 'true' -%}
+                        <p class="yarn-cart-overseas">
+                          <span class="svg-wrapper yarn-cart-overseas__dot" aria-hidden="true">{{- 'icon-inventory-status.svg' | inline_asset_content -}}</span>
+                          <span>{{ 'yarn_pdp.overseas_short' | t }}</span>
+                        </p>
+                      {%- endif -%}
 
                       <ul class="discounts list-unstyled" role="list" aria-label="{{ 'customer.order.discount' | t }}">
                         {%- for discount in item.line_level_discount_allocations -%}

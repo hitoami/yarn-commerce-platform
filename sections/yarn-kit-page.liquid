@@ -304,6 +304,7 @@
               assign cw_balls = 0
               assign cw_price = 0
               assign short_variant = blank
+              assign cw_has_overseas = false
             -%}
             <div class="yk-cw-panel" data-kit-panel="{{ forloop.index }}"{% unless forloop.index == default_cw_index %} hidden{% endunless %}>
               {%- capture slot_rows -%}
@@ -363,6 +364,11 @@
                       assign yv_title = sy.product.title | append: '' | strip
                       assign yv_code = sy.title | append: '' | strip
                     -%}
+                    {%- capture slot_overseas -%}{%- render 'yarn-variant-overseas', variant: sy -%}{%- endcapture -%}
+                    {%- assign slot_overseas = slot_overseas | strip -%}
+                    {%- if slot_overseas == 'true' -%}
+                      {%- assign cw_has_overseas = true -%}
+                    {%- endif -%}
                     <li>
                       <a class="yk-yarn-tile yk-yarn-tile--recipe{% if slot_short %} yk-yarn-tile--short{% endif %}" href="{{ sy.url }}">
                         {%- if yv_img != blank -%}
@@ -382,6 +388,9 @@
                             <span class="yk-yarn-tile__short">{{ 'yarn_project.kit_shortage_row' | t: have: slot_have, need: demand }}</span>
                           {%- elsif sy.price > 0 -%}
                             <span class="yk-yarn-tile__price">{{ sy.price | money_without_trailing_zeros }} × {{ sq }} = {{ slot_sub | money_without_trailing_zeros }}</span>
+                          {%- endif -%}
+                          {%- if slot_overseas == 'true' -%}
+                            <span class="yk-yarn-tile__overseas">{{ 'yarn_pdp.overseas_short' | t }}</span>
                           {%- endif -%}
                         </span>
                         <span class="yk-yarn-tile__arrow" aria-hidden="true">→</span>
@@ -403,6 +412,13 @@
                   <span class="yk-page__price">{{ 'yarn_project.kit_not_on_sale' | t }}</span>
                 {%- endif -%}
               </div>
+
+              {%- if cw_has_overseas -%}
+                <p class="yk-overseas-notice">
+                  <span class="svg-wrapper yk-overseas-notice__dot" aria-hidden="true">{{- 'icon-inventory-status.svg' | inline_asset_content -}}</span>
+                  <span class="yk-overseas-notice__text">{{ 'products.product.inventory_out_of_stock_continue_selling' | t }}</span>
+                </p>
+              {%- endif -%}
 
               <div class="yk-pdp-contents">
                 <div class="yk-pdp-contents__head">
