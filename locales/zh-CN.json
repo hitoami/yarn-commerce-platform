@@ -271,14 +271,14 @@
     },
     "contact": {
       "form": {
-        "name": "名称",
+        "name": "姓名",
         "email": "电子邮件",
         "phone": "电话号码",
-        "comment": "评论",
+        "comment": "咨询内容",
         "send": "发送",
         "post_success": "感谢您联系我们。我们会尽快回复您。",
         "error_heading": "请调整以下内容：",
-        "title": "联系表"
+        "title": "联系表单"
       }
     },
     "404": {

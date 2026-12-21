@@ -271,10 +271,10 @@
     },
     "contact": {
       "form": {
-        "name": "名前",
+        "name": "お名前",
         "email": "メール",
         "phone": "電話番号",
-        "comment": "コメント",
+        "comment": "お問い合わせ内容",
         "send": "送信する",
         "post_success": "お問い合わせいただきありがとうございます。早急に返信いたします。",
         "error_heading": "以下を確認してください。",

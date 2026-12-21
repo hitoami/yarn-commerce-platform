@@ -146,6 +146,11 @@ module.exports = {
     { key: 'faq', path: '/pages/faq' },
     { key: 'about', path: '/pages/about' },
     { key: 'contact', path: '/pages/contact' },
+    // Shopify 政策页：纳入三语混语言巡检。
+    { key: 'shipping-policy', path: '/policies/shipping-policy' },
+    { key: 'refund-policy', path: '/policies/refund-policy' },
+    { key: 'terms-of-service', path: '/policies/terms-of-service' },
+    { key: 'privacy-policy', path: '/policies/privacy-policy' },
   ],
 
   // Shopify 内容层：商品、集合、作品、菜单等在后台维护的文字。混语言只报告，不判失败（归 #60 / #68）。
