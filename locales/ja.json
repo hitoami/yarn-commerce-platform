@@ -1295,6 +1295,12 @@
     "empty_note": "Instagram の最新投稿は @hitoami_official でご覧いただけます。",
     "ask_contact": "お問い合わせで相談",
     "ask_contact_short": "お問い合わせ",
-    "fallback_body_contact": "まずは編みやすいおすすめの毛糸をご覧いただくか、お問い合わせフォームからお気軽にご相談ください。"
+    "fallback_body_contact": "まずは編みやすいおすすめの毛糸をご覧いただくか、お問い合わせフォームからお気軽にご相談ください。",
+    "tag_has_kit": "同じキットあり",
+    "view_kit": "この編みキットを見る",
+    "view_kit_short": "キットを見る",
+    "used_kits": "この作品の編みキット",
+    "used_kits_and_yarns": "関連キット・毛糸",
+    "browse_yarn_short": "毛糸を探す"
   }
 }

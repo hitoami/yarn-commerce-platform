@@ -23,6 +23,7 @@
 -%}
 {%- capture grid_cards_html -%}
   {%- if raw_items != blank -%}
+    {%- comment -%}shortcut: 遍历 shop.metaobjects.ig_post.values 默认上限约 50 条，已发布条目控制在精选上限内。{%- endcomment -%}
     {%- for item in raw_items -%}
       {%- if valid_count >= ig_limit -%}{%- break -%}{%- endif -%}
       {%- liquid
@@ -38,21 +39,70 @@
           assign fallback_thumb = c_img
           assign fallback_title = item.caption.value
         endif
-        if first_prod_index == -1 and item.products.value != blank
-          assign first_pr = blank
-          for pr in item.products.value
-            if pr != blank and pr.id != blank and pr.url != blank and pr.title != blank
-              assign first_pr = pr
-              break
+        if first_prod_index == -1
+          assign found_first_kit = false
+          assign first_kit = nil
+          if item.kits != blank and item.kits.value != blank
+            for k in item.kits.value
+              if k != blank and k.system.url != blank and k.title.value != blank
+                assign first_kit = k
+                assign found_first_kit = true
+                break
+              endif
+            endfor
+          endif
+          if found_first_kit
+            capture fks_raw
+              render 'yarn-kit-summary', kit: first_kit
+            endcapture
+            assign fks_parts = fks_raw | strip | split: '::'
+            assign fk_state = fks_parts[0]
+            assign fk_min = fks_parts[1] | default: 0 | plus: 0
+            assign fk_max = fks_parts[2] | default: 0 | plus: 0
+            if fk_state == 'ready' and fk_min > 0
+              assign fk_price_str = fk_min | money_without_trailing_zeros
+              if fk_max > fk_min
+                assign fk_price = 'yarn_project.kit_price_from' | t: price: fk_price_str
+              else
+                assign fk_price = fk_price_str
+              endif
+            elsif fk_state == 'sold_out'
+              assign fk_price = 'yarn_project.kit_card_sold_out' | t
+            else
+              assign fk_price = 'yarn_project.kit_card_pending' | t
             endif
-          endfor
-          if first_pr != blank
             assign first_prod_index = valid_count
             assign featured_thumb = c_img
             assign featured_title = item.caption.value
-            assign pr_clean = first_pr.title | strip
-            assign pr_price = first_pr.price | money | strip_html
-            assign featured_sub = pr_clean | append: ' · ' | append: pr_price | escape
+            assign fk_clean = first_kit.title.value | append: '' | strip | escape
+            assign featured_sub = fk_clean | append: ' · ' | append: fk_price
+          elsif item.products.value != blank
+            assign found_first_pr = false
+            assign first_pr = nil
+            for pr in item.products.value
+              if pr != blank and pr.id != blank and pr.url != blank and pr.title != blank
+                assign first_pr = pr
+                assign found_first_pr = true
+                break
+              endif
+            endfor
+            if found_first_pr
+              assign first_prod_index = valid_count
+              assign featured_thumb = c_img
+              assign featured_title = item.caption.value
+              assign pr_clean = first_pr.title | strip | escape
+              assign pr_variant_price = first_pr.selected_or_first_available_variant.price | default: first_pr.price | default: 0
+              assign pr_min_price = first_pr.price_min | default: first_pr.price | default: pr_variant_price
+              if pr_variant_price <= 0
+                assign pr_price = 'yarn_project.kit_not_on_sale' | t
+              elsif first_pr.price_varies and pr_min_price > 0
+                assign pr_min_money = pr_min_price | money | strip_html
+                assign pr_price = 'yarn_project.kit_price_from' | t: price: pr_min_money
+              else
+                assign pr_price = pr_variant_price | money | strip_html
+              endif
+              assign featured_sub = pr_clean | append: ' · ' | append: pr_price
+            endif
           endif
         endif
       -%}
@@ -87,9 +137,18 @@
             assign first_prod_index = valid_count
             assign featured_thumb = c_img
             assign featured_title = item.settings.caption
-            assign pr_clean = prod_item.title | strip
-            assign pr_price = prod_item.price | money | strip_html
-            assign featured_sub = pr_clean | append: ' · ' | append: pr_price | escape
+            assign pr_clean = prod_item.title | strip | escape
+            assign pr_variant_price = prod_item.selected_or_first_available_variant.price | default: prod_item.price | default: 0
+            assign pr_min_price = prod_item.price_min | default: prod_item.price | default: pr_variant_price
+            if pr_variant_price <= 0
+              assign pr_price = 'yarn_project.kit_not_on_sale' | t
+            elsif prod_item.price_varies and pr_min_price > 0
+              assign pr_min_money = pr_min_price | money | strip_html
+              assign pr_price = 'yarn_project.kit_price_from' | t: price: pr_min_money
+            else
+              assign pr_price = pr_variant_price | money | strip_html
+            endif
+            assign featured_sub = pr_clean | append: ' · ' | append: pr_price
           endif
         endif
       -%}
@@ -227,7 +286,7 @@
         { "type": "video", "id": "video", "label": "短视频（Shopify 上传 MP4）" },
         { "type": "image_picker", "id": "cover", "label": "封面图（视频帖可留空）" },
         { "type": "textarea", "id": "caption", "label": "1 句说明" },
-        { "type": "product", "id": "product", "label": "关联毛线或材料包" },
+        { "type": "product", "id": "product", "label": "关联毛线 / 手工成品" },
         { "type": "text", "id": "note", "label": "选填 · 材料备注（如 约 3 团 · 钩针 5/0 号）" }
       ]
     }

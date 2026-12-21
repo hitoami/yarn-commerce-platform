@@ -35,7 +35,17 @@
   data-fallback-url="{{ localized_fallback_url | escape }}"
   data-i18n-view-yarn="{{ 'yarn_ig.view_yarn' | t }}"
   data-i18n-view-yarn-short="{{ 'yarn_ig.view_yarn_short' | t }}"
+  data-i18n-view-kit="{{ 'yarn_ig.view_kit' | t }}"
+  data-i18n-view-kit-short="{{ 'yarn_ig.view_kit_short' | t }}"
   data-i18n-browse-beginner="{{ 'yarn_ig.browse_beginner' | t }}"
+  data-i18n-browse-yarn-short="{{ 'yarn_ig.browse_yarn_short' | t }}"
+  data-i18n-used-yarns="{{ 'yarn_ig.used_yarns' | t }}"
+  data-i18n-used-kits="{{ 'yarn_ig.used_kits' | t }}"
+  data-i18n-used-kits-and-yarns="{{ 'yarn_ig.used_kits_and_yarns' | t }}"
+  data-i18n-kit-badge="{{ 'yarn_project.kit_badge_not_finished' | t }}"
+  data-i18n-kit-tag="{{ 'yarn_project.kit_badge' | t }}"
+  data-i18n-kit-sold-out="{{ 'yarn_project.kit_card_sold_out' | t }}"
+  data-i18n-kit-pending="{{ 'yarn_project.kit_card_pending' | t }}"
   data-i18n-fallback-title="{{ 'yarn_ig.fallback_title' | t }}"
   data-i18n-view-on-ig="{{ 'yarn_ig.view_on_ig_mobile' | t }}"
 >
@@ -135,7 +145,7 @@
 
           <div class="yig-lightbox__products-wrap" data-yig-products-wrap hidden>
             <div class="yig-lightbox__sec-head">
-              <span>{{ 'yarn_ig.used_yarns' | t }}</span>
+              <span data-yig-sec-head>{{ 'yarn_ig.used_yarns' | t }}</span>
             </div>
             <div class="yig-lightbox__products" data-yig-products></div>
             <div class="yig-lightbox__tools" data-yig-note-wrap hidden>

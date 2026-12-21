@@ -1,6 +1,6 @@
 # AGENTS.md
 
-日本市场毛线电商与手作平台，当前以 Shopify Theme 实现 MVP。网站卖**毛线**、**材料包**和**手工成品**三类商品；材料包是打包好的独立商品，本季主推是导向购买的内容页。产品范围见 `PRODUCT.md`，领域名称见 `CONTEXT.md`。
+日本市场毛线电商与手作平台，当前以 Shopify Theme 实现 MVP。网站卖**毛线**、**材料包**和**手工成品**三类；毛线与手工成品是独立库存商品，材料包是关联真实毛线的单一库存内容页（`knit_kit` Metaobject），本季主推是导向购买的内容页。产品范围见 `PRODUCT.md`，领域名称见 `CONTEXT.md`。
 
 本文件是所有 agent 工具（Codex、Claude Code 等）共用的规则入口。仓库技能放 `.agents/skills/`。
 

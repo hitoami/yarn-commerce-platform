@@ -8,6 +8,7 @@
 {%- liquid
   assign pdp_ig_limit = 6
   assign match_count = 0
+  # shortcut: 遍历 shop.metaobjects.ig_post.values 默认上限约 50 条，已发布条目控制在精选上限内。
   assign ig_posts = shop.metaobjects.ig_post.values
 -%}
 {%- capture pdp_ig_cards -%}
