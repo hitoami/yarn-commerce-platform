@@ -1,5 +1,5 @@
 {%- comment -%}
-  将 ig_post Metaobject 列表（6 字段：ig_url / video / cover / caption / products / note）
+  将 ig_post Metaobject 列表（ig_url / video / cover / caption / kits / products / note）
   或备用主题区块序列化为供 <yarn-ig-gallery> 灯箱消费的 JSON。
   参数：
     items             数组（ig_post Metaobject 或 section.blocks）
@@ -16,6 +16,7 @@
     render 'yarn-local-url', url: raw_fallback
   endcapture
   assign default_fallback = default_fallback | strip
+  assign tag_has_kit = 'yarn_ig.tag_has_kit' | t
   assign tag_has_yarn = 'yarn_ig.tag_has_yarn' | t
   assign tag_preview = 'yarn_ig.tag_preview' | t
   assign tag_course = 'yarn_ig.tag_course' | t
@@ -30,21 +31,28 @@
         if item.type != 'post'
           continue
         endif
+        assign p_id = item.id | default: emitted
         assign p_caption = item.settings.caption
         assign p_ig_url = item.settings.ig_url | default: settings.social_instagram_link
         assign p_video = item.settings.video
         assign p_cover = item.settings.cover
         assign p_note = item.settings.note
-        assign p_products = blank
+        assign p_products = nil
+        assign p_kits = nil
         assign p_single_prod = item.settings.product
       else
+        assign p_id = item.system.id | default: item.id | default: emitted
         assign p_caption = item.caption.value
         assign p_ig_url = item.ig_url.value | default: settings.social_instagram_link
         assign p_video = item.video.value
         assign p_cover = item.cover.value
         assign p_note = item.note.value
         assign p_products = item.products.value
-        assign p_single_prod = blank
+        assign p_kits = nil
+        if item.kits != blank
+          assign p_kits = item.kits.value
+        endif
+        assign p_single_prod = nil
       endif
 
       assign cover_img = p_cover
@@ -61,6 +69,15 @@
         assign is_video = true
       elsif p_ig_url contains '/reel/'
         assign is_video = true
+      endif
+
+      assign valid_kit_count = 0
+      if p_kits != blank
+        for k in p_kits
+          if k != blank and k.system.url != blank and k.title.value != blank
+            assign valid_kit_count = valid_kit_count | plus: 1
+          endif
+        endfor
       endif
 
       assign valid_product_count = 0
@@ -89,7 +106,9 @@
         continue
       endunless
 
-      if valid_product_count > 0
+      if valid_kit_count > 0
+        assign cat_label = tag_has_kit
+      elsif valid_product_count > 0
         assign cat_label = tag_has_yarn
       elsif is_video
         assign cat_label = tag_course
@@ -99,7 +118,7 @@
     -%}
     {%- if emitted > 0 -%},{%- endif -%}
     {
-      "id": {{ item.id | default: emitted | json }},
+      "id": {{ p_id | json }},
       "caption": {{ p_caption | default: '' | json }},
       "categoryLabel": {{ cat_label | json }},
       "igUrl": {{ p_ig_url | default: '' | json }},
@@ -116,6 +135,48 @@
         {%- endif -%}
       ],
       "products": [
+        {%- assign link_emitted = 0 -%}
+        {%- if p_kits != blank -%}
+          {%- for k in p_kits -%}
+            {%- if k == blank or k.system.url == blank or k.title.value == blank -%}{%- continue -%}{%- endif -%}
+            {%- liquid
+              capture ks_raw
+                render 'yarn-kit-summary', kit: k
+              endcapture
+              assign ks_parts = ks_raw | strip | split: '::'
+              assign k_state = ks_parts[0] | default: 'pending'
+              assign k_min_p = ks_parts[1] | default: 0 | plus: 0
+              assign k_max_p = ks_parts[2] | default: 0 | plus: 0
+              assign k_spec = ks_parts[4] | append: '' | strip
+              assign k_price = ''
+              if k_state == 'ready' and k_min_p > 0
+                assign k_min_str = k_min_p | money_without_trailing_zeros
+                if k_max_p > k_min_p
+                  assign k_price = 'yarn_project.kit_price_from' | t: price: k_min_str
+                else
+                  assign k_price = k_min_str
+                endif
+              endif
+              assign k_img = k.cover.value
+              assign k_img_url = ''
+              if k_img != blank
+                assign k_img_url = k_img | image_url: width: 240
+              endif
+              assign k_clean = k.title.value | append: '' | strip
+            -%}
+            {%- if link_emitted > 0 -%},{%- endif -%}
+            {
+              "kind": "kit",
+              "state": {{ k_state | json }},
+              "title": {{ k_clean | json }},
+              "url": {{ k.system.url | json }},
+              "price": {{ k_price | json }},
+              "imageUrl": {{ k_img_url | json }},
+              "spec": {{ k_spec | json }}
+            }
+            {%- assign link_emitted = link_emitted | plus: 1 -%}
+          {%- endfor -%}
+        {%- endif -%}
         {%- if item_mode == 'block' -%}
           {%- if p_single_prod != blank and p_single_prod.id != blank and p_single_prod.url != blank and p_single_prod.title != blank -%}
             {%- liquid
@@ -125,7 +186,7 @@
                 assign p_img_url = p_img | image_url: width: 240
               endif
               assign p_clean = p_single_prod.title | strip
-              assign p_variant_price = p_single_prod.selected_or_first_available_variant.price | default: p_single_prod.price
+              assign p_variant_price = p_single_prod.selected_or_first_available_variant.price | default: p_single_prod.price | default: 0
               assign p_min_price = p_single_prod.price_min | default: p_single_prod.price | default: p_variant_price
               if p_variant_price <= 0
                 assign p_price = 'yarn_project.kit_not_on_sale' | t
@@ -140,16 +201,18 @@
               endcapture
               assign p_spec = p_spec | strip
             -%}
+            {%- if link_emitted > 0 -%},{%- endif -%}
             {
+              "kind": "yarn",
               "title": {{ p_clean | json }},
               "url": {{ p_single_prod.url | json }},
               "price": {{ p_price | json }},
               "imageUrl": {{ p_img_url | json }},
               "spec": {{ p_spec | json }}
             }
+            {%- assign link_emitted = link_emitted | plus: 1 -%}
           {%- endif -%}
         {%- elsif p_products != blank -%}
-          {%- assign prod_emitted = 0 -%}
           {%- for prod in p_products -%}
             {%- if prod == blank or prod.id == blank or prod.url == blank or prod.title == blank -%}{%- continue -%}{%- endif -%}
             {%- liquid
@@ -159,7 +222,7 @@
                 assign p_img_url = p_img | image_url: width: 240
               endif
               assign p_clean = prod.title | strip
-              assign p_variant_price = prod.selected_or_first_available_variant.price | default: prod.price
+              assign p_variant_price = prod.selected_or_first_available_variant.price | default: prod.price | default: 0
               assign p_min_price = prod.price_min | default: prod.price | default: p_variant_price
               if p_variant_price <= 0
                 assign p_price = 'yarn_project.kit_not_on_sale' | t
@@ -174,15 +237,16 @@
               endcapture
               assign p_spec = p_spec | strip
             -%}
-            {%- if prod_emitted > 0 -%},{%- endif -%}
+            {%- if link_emitted > 0 -%},{%- endif -%}
             {
+              "kind": "yarn",
               "title": {{ p_clean | json }},
               "url": {{ prod.url | json }},
               "price": {{ p_price | json }},
               "imageUrl": {{ p_img_url | json }},
               "spec": {{ p_spec | json }}
             }
-            {%- assign prod_emitted = prod_emitted | plus: 1 -%}
+            {%- assign link_emitted = link_emitted | plus: 1 -%}
           {%- endfor -%}
         {%- endif -%}
       ]

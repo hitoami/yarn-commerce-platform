@@ -1295,6 +1295,12 @@
     "empty_note": "最新编织日常与教学短片可在 @hitoami_official 查看。",
     "ask_contact": "联系我们咨询",
     "ask_contact_short": "联系我们",
-    "fallback_body_contact": "可以先逛逛新手友好毛线，或通过联系表单向店员咨询配线建议。"
+    "fallback_body_contact": "可以先逛逛新手友好毛线，或通过联系表单向店员咨询配线建议。",
+    "tag_has_kit": "含同款材料包",
+    "view_kit": "去看同款材料包",
+    "view_kit_short": "看材料包",
+    "used_kits": "同款材料包",
+    "used_kits_and_yarns": "同款材料包与毛线",
+    "browse_yarn_short": "逛毛线"
   }
 }

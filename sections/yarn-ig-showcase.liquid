@@ -19,6 +19,7 @@
     assign avatar_src = section.settings.avatar | image_url: width: 160
   endif
 
+  # shortcut: 遍历 shop.metaobjects.ig_post.values 默认上限约 50 条，已发布条目控制在精选上限内。
   assign meta_items = shop.metaobjects.ig_post.values
   assign source_type = 'metaobject'
   assign raw_items = meta_items
@@ -195,7 +196,7 @@
         { "type": "video", "id": "video", "label": "短视频（Shopify 上传 MP4）" },
         { "type": "image_picker", "id": "cover", "label": "封面图（视频帖可留空）" },
         { "type": "textarea", "id": "caption", "label": "1 句说明" },
-        { "type": "product", "id": "product", "label": "关联毛线或材料包" },
+        { "type": "product", "id": "product", "label": "关联毛线 / 手工成品" },
         { "type": "text", "id": "note", "label": "选填 · 材料备注（如 约 3 团 · 钩针 5/0 号）" }
       ]
     }

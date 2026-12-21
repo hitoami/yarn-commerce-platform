@@ -22,7 +22,7 @@
 
 ---
 
-## 二、精简 6 字段数据结构（Shopify Metaobject `ig_post`）
+## 二、精简 7 字段数据结构（Shopify Metaobject `ig_post`）
 
 一份后台数据同时驱动 **首页精选、`/pages/ig`、精修版灯箱、毛线 PDP 自动反查** 四处联动，无需第三方 App 月费。
 
@@ -32,12 +32,14 @@
 | `video` | `file_reference` | 选填 | 上传 Reels MP4；Shopify 自动转 HLS 并生成首帧封面图，iOS Safari / LINE 秒播 |
 | `cover` | `file_reference` | 选填 | 纯图文帖传图；若已上传 `video` 可留空（也可上传以自定义封面） |
 | `caption` | `multi_line_text_field` | 建议填 | 1 句日文说明（直接作为标题/简介；中/英可在 Translate & Adapt 补，不补默认展示日文） |
-| `products` | `list.product_reference` | 选填 | 关联 0 个或多个在售毛线 / 材料包；关联后对应毛线 PDP 自动反查露出 |
+| `kits` | `list.metaobject_reference`（`knit_kit`） | 选填 | 关联 0 个或多个材料包（`knit_kit` Metaobject）；有材料包时卡片与灯箱优先展示并标示「编织材料包（非成品）」 |
+| `products` | `list.product_reference` | 选填 | 关联 0 个或多个在售毛线 / 手工成品；关联后对应商品 PDP 自动反查露出 |
 | `note` | `single_line_text_field` | 选填 | 1 行材料备注（如 `約3玉・かぎ針5/0号`），留空则不显示 |
 
-> **自动推导规则（省掉 5 个运营字段）**：
-> - 卡片角标：绑定了商品自动标「含同款线」，未绑定按视频/图文自动标「作品课程 / 作品展示」；
-> - `/pages/ig` 顶部主推横幅：自动取最新一条已绑定商品的帖子；
+> **自动推导规则（省掉运营字段）**：
+> - 卡片角标：绑定了材料包优先标「含同款材料包」，仅绑定毛线/成品标「含同款线」，未绑定按视频/图文自动标「作品课程 / 成品预告」；
+> - 材料包状态与价格：统一经 `snippets/yarn-kit-summary.liquid` 实时计算，零价商品与未开售/售罄材料包均不显示 ¥0；
+> - `/pages/ig` 顶部主推横幅：自动取首条已绑定材料包或毛线的帖子（若线上 `shop.metaobjects.ig_post.values` 按旧到新返回，需确认后加 `reverse`）；
 > - 未绑商品降级链接：统一引导至全部毛线目录 `/collections/yarn` 与官方 LINE。
 > - **混合视频策略**：优先传 MP4 走 Shopify 原生 HLS 播放器；历史无原片帖只填 `ig_url` + `cover`，灯箱打开后自动懒加载 Instagram Embed 兜底。
 
@@ -53,28 +55,57 @@
 5. **薄荷绿方巾与小玩偶图文**：绑定 `パールレース｜丝光珍珠蕾丝棉线`，补足棉线 PDP 的织片与配色实拍。
 
 ### 后续 IG 更新的同步机制（轻运营，不镜像刷屏）
-- **定位原则**：官网是「精选橱窗（保持 6–12 条常青/主推）」，不镜像同步每条 IG 日常；只有**能带货、教新手或质感极佳**的新帖才同步，每 1–2 周顺手补 1–2 条即可。
-- **一期（当前最稳 · 1 分钟手动）**：栗子发完重点 Reel 后，在 Shopify 后台 **Content → Metaobjects → Instagram 精选（`ig_post`）** 点 Add entry，拖入 MP4 + 贴 `ig_url` + 粘 1 句 `caption` + 勾 `products`，保存后全站 4 处自动更新。
-- **二期（放量可选 · 半自动/全自动）**：
-  - 半自动：后续可加一条 `npm run ig:sync` 批处理命令，集中导入目录里的 MP4 与链接清单；
-  - 全自动：绑定 Meta Business 后，可用 GitHub Actions 定时经 Instagram Graph API 拉取带专属标签（如 `#hitoami_shop`）的新 Reels 建为 Shopify `ig_post` 草稿，栗子只需进后台勾关联毛线并发布。
+- **定位原则**：官网是「精选橱窗（已发布控制在 12–24 条内，远低于 Liquid 50 条默认遍历上限）」，不镜像同步每条 IG 日常；只有**能带货、教新手或高互动爆款**的帖子才同步。
+- **一期（当前最稳 · 1 分钟手动）**：栗子发完重点 Reel 后，在 Shopify 后台 **Content → Metaobjects → Instagram 精选（`ig_post`）** 点 Add entry，拖入 MP4 + 贴 `ig_url` + 粘 1 句 `caption` + 勾 `kits`（材料包）或 `products`（毛线/成品），保存后全站联动自动更新。
+- **二期（已定方向 · 定时同步 Top 爆款进草稿箱）**：
+  - **默认状态**：新建条目一律存为 **Draft（草稿）**，由运营决定是否发布、关联商品或规划上新；
+  - **推荐数量（Best Practice）**：首次同步补齐全账号历史最热 **Top 12**（收藏 `saved` + 评论 + 转发 + 播放/点赞加权），后续每日滚动检查近 30 天内新冲进 **Top 12** 的帖子建草稿；前台已发布长期控制在 **12–24 条**（首页展示 8 条，`/pages/ig` 最多 24 条）；
+  - **幂等与防覆盖**：以 `handle = "ig-<shortcode>"` 走 `metaobjectUpsert` 天然去重，不需额外去重字段；仅在新建时设置 `DRAFT` 与初始 `caption`，已存在条目绝不覆盖运营手动改过的发布状态、`kits`、`products`、`note` 或翻译文案。
 
 ---
 
 ## 四、二期曝光放大路线图（一期跑通后推进）
 1. **SEO / GEO 教程沉淀**：把高频基础教学 Reels 沉淀为官网可被 Google 收录的日文图文教程页（`VideoObject` + `Product` + `Article` 结构化数据 + 购线卡）。
 2. **Meta Sales Channel（IG 商品标签）**：在 Shopify 绑定同一 Meta Business Portfolio、IG 商业号与 `hitoami.com`，开启贴文/Reels 商品标签直跳官网结账。
-3. **IG Bio 切换与多平台协同**：官网主盘就绪后，将 `@hitoami_official` Bio 改为 `hitoami.com/pages/ig`；优质图文同步分发 Pinterest 与 Threads。
+3. **IG Bio 切换与多平台协同**：官网主盘就绪后，将 `@hitoami_official` Bio 改为 `hitoami.com/pages/ig?utm_source=instagram&utm_medium=bio`；优质图文同步分发 Pinterest 与 Threads。
 
 ---
 
-## 五、Shopify 后台一次性初始化清单（需批准后 `--write` 执行）
+## 五、Shopify 后台变更清单（需批准后 `--write` 执行）
+
+### 5.1 为已有 `ig_post` 补加 `kits` 字段并更正 `products` 名称（2026-12-21）
+
+1. **只读查询 `ig_post` 与 `knit_kit` 定义 ID 及权限**：
+```bash
+npm run admin -- '{ ig: metaobjectDefinitionByType(type: "ig_post") { id fieldDefinitions { key name type { name } } } kit: metaobjectDefinitionByType(type: "knit_kit") { id access { storefront } } }'
+```
+2. **获批后写入（替换上方查询得到的 GID，加 `--write`）**：
+```bash
+npm run admin -- --write 'mutation {
+  metaobjectDefinitionUpdate(id: "<IG_POST_DEF_GID>", definition: {
+    fieldDefinitions: [
+      { create: {
+          key: "kits"
+          name: "关联材料包"
+          type: "list.metaobject_reference"
+          validations: [{ name: "metaobject_definition_id", value: "<KNIT_KIT_DEF_GID>" }]
+      } }
+      { update: { key: "products", name: "关联毛线 / 手工成品" } }
+    ]
+  }) {
+    metaobjectDefinition { id fieldDefinitions { key name validations { name value } } }
+    userErrors { field message code }
+  }
+}'
+```
+
+### 5.2 全新店铺一次性初始化参考（已建过则用 5.1 即可）
 
 1. **只读检查是否已存在同名定义与页面**：
 ```bash
 npm run admin -- '{ metaobjectDefinitionByType(type: "ig_post") { id type name } pages(first: 10, query: "handle:ig") { nodes { id handle title templateSuffix } } }'
 ```
-2. **获批后写入 6 字段 `ig_post` Metaobject 定义**（需加 `--write`）：
+2. **获批后写入 7 字段 `ig_post` Metaobject 定义**（需加 `--write`，`<KNIT_KIT_DEF_GID>` 为 `knit_kit` 定义 GID）：
 ```bash
 npm run admin -- --write 'mutation {
   metaobjectDefinitionCreate(definition: {
@@ -87,7 +118,8 @@ npm run admin -- --write 'mutation {
       { key: "video", name: "短视频（MP4）", type: "file_reference" }
       { key: "cover", name: "封面图（视频帖可留空）", type: "file_reference" }
       { key: "caption", name: "1 句说明", type: "multi_line_text_field" }
-      { key: "products", name: "关联毛线或材料包", type: "list.product_reference" }
+      { key: "kits", name: "关联材料包", type: "list.metaobject_reference", validations: [{ name: "metaobject_definition_id", value: "<KNIT_KIT_DEF_GID>" }] }
+      { key: "products", name: "关联毛线 / 手工成品", type: "list.product_reference" }
       { key: "note", name: "材料备注（选填）", type: "single_line_text_field" }
     ]
   }) {

@@ -1201,8 +1201,20 @@ body:has(.hitoami-hero--catalog) .yig-home {
 .yig-lightbox__prod-info {
   flex: 1 1 auto;
   display: grid;
+  justify-items: start;
   gap: 2px;
   min-width: 0;
+}
+
+.yig-lightbox__prod-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--yarn-radius-pill);
+  background: var(--yarn-cta-bg);
+  color: var(--yarn-text-on-cta);
+  font-size: var(--yarn-fs-12);
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .yig-lightbox__prod-info strong {
@@ -1223,6 +1235,12 @@ body:has(.hitoami-hero--catalog) .yig-home {
   color: var(--yarn-accent);
   font-size: var(--yarn-fs-15);
   font-weight: 500;
+}
+
+.yig-lightbox__prod-price--muted {
+  color: var(--yarn-text-muted);
+  font-size: var(--yarn-fs-13);
+  font-weight: 400;
 }
 
 .yig-lightbox__prod-chevron {
