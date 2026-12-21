@@ -96,6 +96,19 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
+      - name: Notify T3 Code on live patrol failure
+        if: steps.patrol.outputs.exit_code != '0' && steps.patrol.outputs.exit_code != '3' && inputs.preview_theme_id == ''
+        continue-on-error: true
+        env:
+          T3_PATROL_WEBHOOK_URL: ${{ secrets.T3_PATROL_WEBHOOK_URL }}
+          GITHUB_RUN_ID_VAL: ${{ github.run_id }}
+        run: |
+          if [[ -n "${T3_PATROL_WEBHOOK_URL:-}" ]]; then
+            curl -fsS -m 15 -X POST "${T3_PATROL_WEBHOOK_URL}" \
+              -H 'Content-Type: application/json' \
+              -d "{\"workflow\":\"ui-patrol\",\"run_id\":\"${GITHUB_RUN_ID_VAL}\"}" >/dev/null
+          fi
+
       - name: Fail job on real patrol failure (ignore INFRA_WARN exit 3)
         if: steps.patrol.outputs.exit_code != '0' && steps.patrol.outputs.exit_code != '3'
         run: |
