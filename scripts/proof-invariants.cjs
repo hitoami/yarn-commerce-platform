@@ -353,14 +353,90 @@ function evaluateIosClipRisk(snapshot) {
 function detectInfraBlock({ status, url = '', title = '', bodyText = '' } = {}) {
   if (status === 403 || status === 429) return { blocked: true, reason: `HTTP ${status}（限流或访问受限）` };
   const t = String(title || ''), u = String(url || ''), b = String(bodyText || '');
-  if (/just a moment|attention required!?\s*\|\s*cloudflare/i.test(t)) return { blocked: true, reason: `Cloudflare 挑战页（${t.slice(0, 60)}）` };
-  if (/\/cdn-cgi\/challenge-platform/i.test(u) || /\/cdn-cgi\/challenge-platform|cf-browser-verification|__cf_chl_|challenges\.cloudflare\.com\/turnstile/i.test(b)) {
+  if (/just a moment|attention required!?\s*\|\s*cloudflare|しばらくお待ちください|请稍候/i.test(t)) {
+    return { blocked: true, reason: `Cloudflare 挑战页（${t.slice(0, 60)}）` };
+  }
+  if (/\/cdn-cgi\/challenge-platform/i.test(u) || /\/cdn-cgi\/challenge-platform|cf-browser-verification|_cf_chl_|challenges\.cloudflare\.com\/turnstile|続行するには接続の確認が必要です/i.test(b)) {
     return { blocked: true, reason: '检测到 Cloudflare 挑战页' };
   }
   if (/\/challenge(?:[?#]|$)/i.test(u) || /shopify-challenge__container/i.test(b)) {
     return { blocked: true, reason: '检测到 Shopify 人机验证挑战页' };
   }
   return { blocked: false, reason: null };
+}
+
+function evaluatePerfBudget(metrics, budget = {}) {
+  if (!metrics || typeof metrics !== 'object') return { status: 'PASS', warnings: [] };
+  const warnings = [];
+  const kb = n => Math.round(n / 1024);
+  if (typeof metrics.cls === 'number' && typeof budget.maxCls === 'number' && metrics.cls > budget.maxCls) {
+    const src = metrics.clsSource ? `，首个偏移元素：${metrics.clsSource}` : '';
+    warnings.push(`页面跳动 CLS ${metrics.cls.toFixed(3)} 超预算（>${budget.maxCls}${src}）`);
+  }
+  if (typeof metrics.fontCount === 'number' && typeof budget.maxFontCount === 'number' && metrics.fontCount > budget.maxFontCount) {
+    warnings.push(`字体分片 ${metrics.fontCount} 个超预算（>${budget.maxFontCount}）`);
+  }
+  if (typeof metrics.fontBytes === 'number' && typeof budget.maxFontBytes === 'number' && metrics.fontBytes > budget.maxFontBytes) {
+    warnings.push(`字体体积 ${kb(metrics.fontBytes)}KB 超预算（>${kb(budget.maxFontBytes)}KB）`);
+  }
+  if (typeof metrics.themeJsBytes === 'number' && typeof budget.maxThemeJsBytes === 'number' && metrics.themeJsBytes > budget.maxThemeJsBytes) {
+    warnings.push(`主题 JS 体积 ${kb(metrics.themeJsBytes)}KB 超预算（>${kb(budget.maxThemeJsBytes)}KB）`);
+  }
+  if (typeof metrics.themeCssBytes === 'number' && typeof budget.maxThemeCssBytes === 'number' && metrics.themeCssBytes > budget.maxThemeCssBytes) {
+    warnings.push(`主题 CSS 体积 ${kb(metrics.themeCssBytes)}KB 超预算（>${kb(budget.maxThemeCssBytes)}KB）`);
+  }
+  // LCP 毫秒数仅记录趋势，不设阈值告警。
+  return { status: warnings.length ? 'WARN' : 'PASS', warnings };
+}
+
+function decodeHtmlEntities(text) {
+  return String(text || '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&#x27;/gi, "'");
+}
+
+const LEGAL_ENTITY_ALLOW = /H[・·.\s]*C[・·.\s]*L\s*株式会社|〒\s*\d{3}-\d{4}[^\n,。）)]*/g;
+
+function evaluateHtmlLangLeak(html, lang, detectLeakFn, { maxHits = 5 } = {}) {
+  const raw = String(html || '');
+  const mainMatch = raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  const scope = mainMatch ? mainMatch[1] : raw;
+  const stripped = scope
+    .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '\n')
+    .replace(/<\/(?:p|div|li|h[1-6]|tr|td|th|dt|dd|section|article|blockquote|label|button|a|span)>|<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ');
+  const chunks = decodeHtmlEntities(stripped)
+    .split(/\n+/)
+    .map(s => s.replace(LEGAL_ENTITY_ALLOW, ' ').replace(/\s+/g, ' ').trim())
+    .filter(s => s.length >= 2);
+  const hits = [];
+  const seen = new Set();
+  for (const chunk of chunks) {
+    const found = detectLeakFn(chunk, lang);
+    if (found && !seen.has(chunk)) {
+      seen.add(chunk);
+      hits.push({ found, text: chunk.slice(0, 60) });
+      if (hits.length >= maxHits) break;
+    }
+  }
+  return { status: hits.length ? 'WARN' : 'PASS', hits };
+}
+
+function evaluateZeroPriceTexts(texts = []) {
+  const hits = [];
+  for (const raw of texts) {
+    const s = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!s) continue;
+    // 匹配独立的 ¥0 / ￥0 / ¥0.00（排除 ¥10 / ¥500 等正常价格）
+    if (/(?:^|[^\d])[¥￥]\s*0(?:\.00)?(?=$|[^\d,.])/.test(s)) {
+      hits.push(s.slice(0, 60));
+    }
+  }
+  return { status: hits.length ? 'FAIL' : 'PASS', hits: [...new Set(hits)] };
 }
 
 function buildDeviceContextOptions(descriptor, browserLocale) {
@@ -390,12 +466,15 @@ module.exports = {
   computeDrawnRect,
   decodePng,
   detectInfraBlock,
+  evaluateHtmlLangLeak,
   evaluateImageAspect,
   evaluateInvariantA,
   evaluateIosClipRisk,
   evaluateLightboxImage,
   evaluateLightboxSwipe,
+  evaluatePerfBudget,
   evaluatePopupGeometry,
+  evaluateZeroPriceTexts,
   isSvgImage,
   mergeRetryResult,
   pickCenteredLightboxImage,
