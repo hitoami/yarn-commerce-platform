@@ -1,0 +1,46 @@
+{%- comment -%}
+  按 ig_post.hot_score（整数热度分）倒序输出逗号分隔的 handle 列表。
+  - hot_score 缺省或字段尚未建入后台时视为 0，依靠 rev_pos 稳定保序（与原始遍历顺序一致，零回归）。
+  - 配合 shop.metaobjects.ig_post[handle] 使用，确保首页（Top 8）、/pages/ig（Top 24）与灯箱 JSON 顺序 1:1 一致。
+  参数：items（shop.metaobjects.ig_post.values）
+{%- endcomment -%}
+{%- liquid
+  assign keyed = ''
+  if items != blank
+    for item in items
+      assign h = item.system.handle | append: '' | strip
+      if h == blank
+        continue
+      endif
+      assign raw_score = 0
+      if item.hot_score != blank and item.hot_score.value != blank
+        assign raw_score = item.hot_score.value | plus: 0
+      endif
+      if raw_score < 0
+        assign raw_score = 0
+      endif
+      if raw_score > 999999999
+        assign raw_score = 999999999
+      endif
+      assign pad_score = raw_score | prepend: '000000000' | slice: -9, 9
+      assign rev_pos = 999999 | minus: forloop.index0
+      assign pad_pos = rev_pos | prepend: '000000' | slice: -6, 6
+      assign entry = pad_score | append: ':' | append: pad_pos | append: ':' | append: h
+      if keyed != ''
+        assign keyed = keyed | append: '||'
+      endif
+      assign keyed = keyed | append: entry
+    endfor
+  endif
+  assign out = ''
+  if keyed != ''
+    assign sorted = keyed | split: '||' | sort | reverse
+    for entry in sorted
+      assign h = entry | split: ':' | last
+      if out != ''
+        assign out = out | append: ','
+      endif
+      assign out = out | append: h
+    endfor
+  endif
+-%}{{ out }}

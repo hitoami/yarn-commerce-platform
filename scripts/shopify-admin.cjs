@@ -96,7 +96,7 @@ const IGNORED_TRANSLATABLE_KEYS = new Set(['handle', 'product_type']);
 const NON_TRANSLATABLE_METAOBJECT_KEYS = {
   yarn_project: new Set(['category', 'difficulty', 'release_scope']),
   yarn_material: new Set(['supply', 'component_type']),
-  ig_post: new Set(['ig_url', 'video', 'cover', 'products', 'kits']),
+  ig_post: new Set(['ig_url', 'video', 'cover', 'products', 'kits', 'hot_score']),
 };
 
 // Narrative product/variant metafields maintained in Translate & Adapt

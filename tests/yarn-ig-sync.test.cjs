@@ -184,11 +184,13 @@ test('planSyncActions dedupes manually-named existing entries (ACTIVE or DRAFT),
     },
   ];
 
-  const plan = planSyncActions(ranked, existing, { maxNew: 1 });
+  const plan = planSyncActions(ranked, existing, { maxNew: 1, activeCap: 0 });
   assert.equal(plan.summary.existingTotal, 2);
   assert.equal(plan.summary.existingActive, 1);
   assert.equal(plan.summary.skippedExisting, 2);
   assert.equal(plan.summary.toCreate, 1);
+  assert.equal(plan.summary.toCreateDraft, 1);
+  assert.equal(plan.summary.toCreateActive, 0);
   assert.equal(plan.summary.deferred, 1);
 
   assert.equal(plan.actions[0].action, 'skip_existing');
@@ -196,8 +198,28 @@ test('planSyncActions dedupes manually-named existing entries (ACTIVE or DRAFT),
   assert.equal(plan.actions[1].action, 'skip_existing');
   assert.equal(plan.actions[1].existing.status, 'DRAFT');
   assert.equal(plan.actions[2].action, 'create_draft');
+  assert.equal(plan.actions[2].targetStatus, 'DRAFT');
   assert.equal(plan.actions[2].targetHandle, 'ig-brandnew012');
   assert.equal(plan.actions[3].action, 'defer_max_new');
+
+  // Under activeCap: fills remaining active slots as ACTIVE, then spills over to DRAFT;
+  // existing DRAFT is NEVER resurrected, and ACTIVE gets refresh_score only when hasHotScoreField=true
+  const planWithCap = planSyncActions(ranked, existing, {
+    maxNew: 5,
+    activeCap: 2,
+    hasHotScoreField: true,
+  });
+  assert.equal(planWithCap.summary.activeSlotsBefore, 1);
+  assert.equal(planWithCap.summary.toCreateActive, 1);
+  assert.equal(planWithCap.summary.toCreateDraft, 1);
+  assert.equal(planWithCap.summary.toRefreshScore, 1);
+  assert.equal(planWithCap.actions[0].action, 'refresh_score');
+  assert.equal(planWithCap.actions[1].action, 'skip_existing');
+  assert.equal(planWithCap.actions[1].existing.status, 'DRAFT');
+  assert.equal(planWithCap.actions[2].action, 'create_active');
+  assert.equal(planWithCap.actions[2].targetStatus, 'ACTIVE');
+  assert.equal(planWithCap.actions[3].action, 'create_draft');
+  assert.equal(planWithCap.actions[3].targetStatus, 'DRAFT');
 
   assert.equal(
     adminMetaobjectUrl('tutaka-54.myshopify.com', 'gid://shopify/Metaobject/689894916409'),
@@ -207,40 +229,63 @@ test('planSyncActions dedupes manually-named existing entries (ACTIVE or DRAFT),
   const md = formatMarkdownSummary({
     write: false,
     createdCount: 0,
-    options: { top: 12, windowDays: 30 },
-    summary: plan.summary,
-    results: plan.actions,
+    hasHotScoreField: false,
+    options: { top: 24, activeCap: 24, windowDays: 30 },
+    summary: planWithCap.summary,
+    results: [
+      ...planWithCap.actions,
+      {
+        rank: 5,
+        action: 'error',
+        error: 'Shopify file upload timeout',
+        warnings: ['视频转存失败'],
+        post: ranked[0],
+      },
+    ],
   });
   assert.match(md, /Dry-Run/);
-  assert.match(md, /计划新建草稿：1 条/);
-  assert.match(md, /计划建草稿/);
-  assert.match(md, /已存在 \(ACTIVE\)/);
+  assert.match(md, /计划自动发布：1 条/);
+  assert.match(md, /计划建草稿：1 条/);
+  assert.match(md, /错误：Shopify file upload timeout/);
+  assert.match(md, /注意：视频转存失败/);
   assert.match(md, /已存在 \(DRAFT\)/);
 });
 
-test('CLI parseArgs defaults to dry-run and GitHub workflow guards secrets and DRAFT-only creation', () => {
+test('CLI parseArgs defaults to dry-run and GitHub workflow guards secrets, weekly cron, and activeCap', () => {
   const def = parseArgs([]);
   assert.equal(def.write, false);
-  assert.equal(def.top, 12);
+  assert.equal(def.top, 24);
+  assert.equal(def.activeCap, 24);
   assert.equal(def.maxNew, 5);
 
-  const custom = parseArgs(['--write', '--top', '15', '--window-days', '30', '--max-new', '8', '--hashtag', '#hitoami_shop']);
+  const custom = parseArgs(['--write', '--top', '15', '--active-cap', '0', '--window-days', '30', '--max-new', '8', '--fetch-limit', '150', '--hashtag', '#hitoami_shop']);
   assert.equal(custom.write, true);
   assert.equal(custom.top, 15);
+  assert.equal(custom.activeCap, 0);
   assert.equal(custom.windowDays, 30);
   assert.equal(custom.maxNew, 8);
+  assert.equal(custom.fetchLimit, 150);
   assert.equal(custom.hashtag, '#hitoami_shop');
 
   const scriptSrc = fs.readFileSync('scripts/ig-sync-drafts.cjs', 'utf8');
-  assert.match(scriptSrc, /status:\s*'DRAFT'/);
-  assert.doesNotMatch(scriptSrc, /metaobjectUpdate|metaobjectUpsert/, 'sync script must never overwrite existing operator-managed entries');
+  assert.match(scriptSrc, /targetStatus === 'ACTIVE' \? 'ACTIVE' : 'DRAFT'/);
+  assert.doesNotMatch(scriptSrc, /metaobjectUpsert/, 'sync script must never upsert/overwrite existing entries');
+  // metaobjectUpdate is strictly restricted to hot_score field only (never passes capabilities)
+  const updateBlock = (scriptSrc.match(/async function updateExistingHotScore[\s\S]*?\n\}/)?.[0] || '').replace(/\/\/[^\n]*/g, '');
+  assert.ok(updateBlock, 'updateExistingHotScore exists');
+  assert.doesNotMatch(updateBlock, /capabilities/, 'hot_score refresh must never touch publishable status');
+  assert.match(updateBlock, /key:\s*'hot_score'/);
 
   const wf = fs.readFileSync('.github/workflows/ig-sync-drafts.yml', 'utf8');
   assert.match(wf, /cron:\s*'0 11 \* \* 1'/);
   assert.match(wf, /dry_run:/);
+  assert.match(wf, /active_cap:/);
+  assert.match(wf, /fetch_limit:/);
   assert.match(wf, /default:\s*true/);
   assert.match(wf, /IG_ACCESS_TOKEN/);
   assert.match(wf, /IN_TOP:\s*\$\{\{\s*inputs\.top/);
+  assert.match(wf, /IN_ACTIVE_CAP:\s*\$\{\{\s*inputs\.active_cap/);
+  assert.match(wf, /IN_FETCH_LIMIT:\s*\$\{\{\s*inputs\.fetch_limit/);
   assert.doesNotMatch(wf, /"--top"\s+"\$\{\{/, 'workflow must pass inputs through env vars to prevent shell injection');
   assert.match(wf, /scripts\/ig-sync-drafts\.cjs/);
   assert.match(scriptSrc, /stagedUploadsCreate/, 'videos must upload via stagedUploadsCreate');

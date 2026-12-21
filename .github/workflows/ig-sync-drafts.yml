@@ -1,8 +1,9 @@
-name: Instagram Top Posts to Shopify Drafts
+name: Instagram Top Posts to Shopify Sync
 
 on:
   schedule:
-    # 每周一 11:00 UTC（东京时间周一 20:00 / 北京时间周一 19:00）滚动检查近 30 天最火 Top 12，新建为 DRAFT 草稿
+    # 每周一 11:00 UTC（东京时间周一 20:00 / 北京时间周一 19:00）滚动同步：
+    # 现有已发布（ACTIVE）未达 24 条上限时自动发布补齐，满 24 条后新爆款自动转 DRAFT 草稿
     - cron: '0 11 * * 1'
   workflow_dispatch:
     inputs:
@@ -11,17 +12,25 @@ on:
         type: boolean
         default: true
       top:
-        description: '选入最火的前 N 条（推荐 12）'
+        description: '选入最火的前 N 条（推荐 24，匹配 /pages/ig 上限）'
         type: string
-        default: '12'
+        default: '24'
+      active_cap:
+        description: '全部 IG 精选自动发布上限（未满自动发布、满额转草稿；设 0 则全存草稿）'
+        type: string
+        default: '24'
       window_days:
-        description: '时间窗口天数（0 = 全账号历史 Top N，日常滚动推荐 30）'
+        description: '时间窗口天数（0 = 扫描历史，日常每周滚动推荐 30）'
         type: string
         default: '30'
       max_new:
-        description: '单次最多新建草稿数（首次历史补齐可设 12，日常推荐 5）'
+        description: '单次最多新建条目数（首次补齐可设 19 或 24，日常推荐 5）'
         type: string
         default: '5'
+      fetch_limit:
+        description: '从 IG 最多拉取最近多少条帖子参与排名（默认 100）'
+        type: string
+        default: '100'
 
 permissions:
   contents: read
@@ -83,12 +92,14 @@ jobs:
           fi
           echo "ready=true" >> "${GITHUB_OUTPUT}"
 
-      - name: Sync top Instagram posts as Shopify DRAFT entries
+      - name: Sync top Instagram posts to Shopify (auto-publish under cap, draft at cap)
         if: steps.creds.outputs.ready == 'true'
         env:
-          IN_TOP: ${{ inputs.top || '12' }}
+          IN_TOP: ${{ inputs.top || '24' }}
+          IN_ACTIVE_CAP: ${{ inputs.active_cap || '24' }}
           IN_WINDOW: ${{ inputs.window_days || '30' }}
           IN_MAX_NEW: ${{ inputs.max_new || '5' }}
+          IN_FETCH_LIMIT: ${{ inputs.fetch_limit || '100' }}
           IN_DRY_RUN: ${{ inputs.dry_run }}
           EVENT_NAME: ${{ github.event_name }}
         shell: bash
@@ -96,8 +107,10 @@ jobs:
           set -euo pipefail
           args=(
             "--top" "$IN_TOP"
+            "--active-cap" "$IN_ACTIVE_CAP"
             "--window-days" "$IN_WINDOW"
             "--max-new" "$IN_MAX_NEW"
+            "--fetch-limit" "$IN_FETCH_LIMIT"
             "--summary-file" "${GITHUB_STEP_SUMMARY}"
           )
           if [[ "$EVENT_NAME" == "schedule" || "$IN_DRY_RUN" == "false" ]]; then

@@ -1,18 +1,22 @@
 #!/usr/bin/env node
-// Instagram 最火 Top N 自动同步进 Shopify ig_post 草稿箱（二期）。
+// Instagram 最火 Top N 自动同步进 Shopify ig_post（二期：上限内自动发布 + 满额转草稿 + 热度分保鲜）。
 //
-// 安全默认：
-//   - 默认 dry-run（只读），加 --write 才上传 Shopify Files 并创建 DRAFT 条目。
-//   - 按 ig_url 里的 Instagram shortcode 严格去重，已存在的条目（无论 ACTIVE 还是 DRAFT，
-//     无论手动录入还是之前同步）一律跳过，绝不覆盖运营改过的状态、商品、材料包或文案。
-//   - 新建条目一律为 DRAFT（草稿），由运营在 Shopify 后台决定是否绑定材料包/毛线并发布。
+// 安全默认与核心规则：
+//   - 默认 dry-run（只读），加 --write 才上传 Shopify Files 并写入 Shopify。
+//   - 按 ig_url 里的 Instagram shortcode 严格去重：已存在的条目（无论 ACTIVE 还是运营手工下架的 DRAFT）
+//     绝不改状态、绝不覆盖运营勾选的材料包/毛线/备注/文案，也绝不复活已下架的帖子。
+//   - 当 Shopify 现有已发布（ACTIVE）条目数 < --active-cap（默认 24，匹配 /pages/ig 上限）：
+//     新进榜的爆款直接发布为 ACTIVE，填满全部 IG 精选；
+//   - 当现有 ACTIVE 条目数达到上限：新进榜的爆款自动存为 DRAFT（草稿），等运营审核决定是否替换旧帖。
+//   - 若后台 ig_post 已启用 hot_score 字段，同步会写入/刷新热度分（只更新 hot_score，不改状态与其他字段），
+//     首页（Top 8）与 /pages/ig（Top 24）按 hot_score 倒序自动把最火的作品浮到最前。
 //
 // 用法：
-//   npm run ig:sync                                   # 默认 dry-run，预览历史 Top 12
-//   npm run ig:sync -- --window-days 30 --top 12      # 预览近 30 天 Top 12
-//   npm run ig:sync -- --write --top 12 --max-new 5   # 写入最多 5 条新草稿
-//   npm run ig:sync -- --input ./sample-ig.json       # 用本地 JSON 离线演练
-//   npm run ig:sync -- --refresh-token                # 续期 60 天 Instagram 长期 Token
+//   npm run ig:sync                                               # 默认 dry-run，预览 Top 24
+//   npm run ig:sync -- --window-days 30 --top 24 --active-cap 24  # 预览近 30 天 Top 24
+//   npm run ig:sync -- --write --top 24 --active-cap 24 --max-new 5
+//   npm run ig:sync -- --input ./sample-ig.json                   # 本地 JSON 离线演练
+//   npm run ig:sync -- --refresh-token                            # 检查/续期 60 天 IG 长期 Token
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -25,7 +29,8 @@ const {
 } = require('./shopify-admin.cjs');
 
 const DEFAULT_API_BASE = 'https://graph.instagram.com/v22.0';
-const DEFAULT_TOP = 12;
+const DEFAULT_TOP = 24;
+const DEFAULT_ACTIVE_CAP = 24;
 const DEFAULT_MAX_NEW = 5;
 const DEFAULT_FETCH_LIMIT = 100;
 const DEFAULT_CAPTION_MAX = 140;
@@ -38,6 +43,7 @@ function parseArgs(argv) {
     json: false,
     refreshToken: false,
     top: DEFAULT_TOP,
+    activeCap: DEFAULT_ACTIVE_CAP,
     windowDays: 0,
     maxNew: DEFAULT_MAX_NEW,
     fetchLimit: DEFAULT_FETCH_LIMIT,
@@ -53,7 +59,11 @@ function parseArgs(argv) {
     else if (arg === '--json') opts.json = true;
     else if (arg === '--refresh-token') opts.refreshToken = true;
     else if (arg === '--top') opts.top = Math.max(1, Number(argv[++i]) || DEFAULT_TOP);
-    else if (arg === '--window-days') opts.windowDays = Math.max(0, Number(argv[++i]) || 0);
+    else if (arg === '--active-cap') {
+      const raw = argv[++i];
+      const n = Number(raw);
+      opts.activeCap = Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_ACTIVE_CAP;
+    } else if (arg === '--window-days') opts.windowDays = Math.max(0, Number(argv[++i]) || 0);
     else if (arg === '--max-new') opts.maxNew = Math.max(1, Number(argv[++i]) || DEFAULT_MAX_NEW);
     else if (arg === '--fetch-limit') opts.fetchLimit = Math.max(1, Number(argv[++i]) || DEFAULT_FETCH_LIMIT);
     else if (arg === '--min-score') opts.minScore = Math.max(0, Number(argv[++i]) || 0);
@@ -282,13 +292,18 @@ function buildExistingIndex(existingMetaobjects) {
     if (node.handle) handles.add(String(node.handle));
     const fields = Array.isArray(node.fields) ? node.fields : [];
     const igUrlField = fields.find((f) => f.key === 'ig_url');
+    const scoreField = fields.find((f) => f.key === 'hot_score');
     const parsed = extractShortcode(igUrlField?.value);
     const status = node.capabilities?.publishable?.status || 'UNKNOWN';
+    const hotScore = scoreField?.value !== undefined && scoreField?.value !== null && scoreField?.value !== ''
+      ? Number(scoreField.value)
+      : null;
     if (parsed) {
       byShortcode.set(parsed.shortcode, {
         id: node.id,
         handle: node.handle,
         status,
+        hotScore: Number.isFinite(hotScore) ? hotScore : null,
       });
     }
   }
@@ -297,36 +312,72 @@ function buildExistingIndex(existingMetaobjects) {
 }
 
 function planSyncActions(rankedCandidates, existingMetaobjects, options = {}) {
-  const { maxNew = DEFAULT_MAX_NEW } = options;
+  const {
+    maxNew = DEFAULT_MAX_NEW,
+    activeCap = DEFAULT_ACTIVE_CAP,
+    hasHotScoreField = false,
+  } = options;
   const { byShortcode, handles } = buildExistingIndex(existingMetaobjects);
   const usedHandles = new Set(handles);
+  const existingActive = (existingMetaobjects || []).filter(
+    (n) => n?.capabilities?.publishable?.status === 'ACTIVE'
+  ).length;
+  let activeSlotsRemaining = Math.max(0, activeCap - existingActive);
   const actions = [];
   let createCount = 0;
+  let createActiveCount = 0;
+  let createDraftCount = 0;
+  let refreshScoreCount = 0;
 
   for (let i = 0; i < rankedCandidates.length; i++) {
     const item = rankedCandidates[i];
     const rank = i + 1;
     const existing = byShortcode.get(item.shortcode);
     if (existing) {
-      actions.push({
-        rank,
-        action: 'skip_existing',
-        reason: `已在 Shopify 中（${existing.handle} · ${existing.status}）`,
-        existing,
-        post: item,
-      });
+      if (hasHotScoreField && existing.status === 'ACTIVE' && existing.hotScore !== item.score) {
+        refreshScoreCount++;
+        actions.push({
+          rank,
+          action: 'refresh_score',
+          reason: `更新已发布条目热度分（${existing.hotScore ?? '空'} → ${item.score}，不动状态与商品）`,
+          existing,
+          post: item,
+        });
+      } else {
+        actions.push({
+          rank,
+          action: 'skip_existing',
+          reason: `已在 Shopify 中（${existing.handle} · ${existing.status}）`,
+          existing,
+          post: item,
+        });
+      }
       continue;
     }
 
     if (createCount < maxNew) {
       const targetHandle = buildSafeHandle(item.shortcode, usedHandles);
       createCount++;
-      actions.push({
-        rank,
-        action: 'create_draft',
-        targetHandle,
-        post: item,
-      });
+      if (activeSlotsRemaining > 0) {
+        activeSlotsRemaining--;
+        createActiveCount++;
+        actions.push({
+          rank,
+          action: 'create_active',
+          targetStatus: 'ACTIVE',
+          targetHandle,
+          post: item,
+        });
+      } else {
+        createDraftCount++;
+        actions.push({
+          rank,
+          action: 'create_draft',
+          targetStatus: 'DRAFT',
+          targetHandle,
+          post: item,
+        });
+      }
     } else {
       actions.push({
         rank,
@@ -341,11 +392,14 @@ function planSyncActions(rankedCandidates, existingMetaobjects, options = {}) {
     actions,
     summary: {
       existingTotal: (existingMetaobjects || []).length,
-      existingActive: (existingMetaobjects || []).filter(
-        (n) => n?.capabilities?.publishable?.status === 'ACTIVE'
-      ).length,
+      existingActive,
+      activeCap,
+      activeSlotsBefore: Math.max(0, activeCap - existingActive),
       rankedCount: rankedCandidates.length,
       toCreate: createCount,
+      toCreateActive: createActiveCount,
+      toCreateDraft: createDraftCount,
+      toRefreshScore: refreshScoreCount,
       skippedExisting: actions.filter((a) => a.action === 'skip_existing').length,
       deferred: actions.filter((a) => a.action === 'defer_max_new').length,
     },
@@ -555,7 +609,37 @@ async function uploadVideoViaStagedUpload(gql, { sourceUrl, filename, alt }) {
   });
 }
 
-async function createDraftIgPost(gql, { targetHandle, post }) {
+async function checkIgPostHasHotScore(gql) {
+  try {
+    const data = await gql(`{ metaobjectDefinitionByType(type: "ig_post") { fieldDefinitions { key } } }`);
+    const keys = (data?.metaobjectDefinitionByType?.fieldDefinitions || []).map((f) => f.key);
+    return keys.includes('hot_score');
+  } catch {
+    return false;
+  }
+}
+
+async function updateExistingHotScore(gql, { id, score }) {
+  const mutation = `mutation($id: ID!, $metaobject: MetaobjectUpdateInput!) {
+    metaobjectUpdate(id: $id, metaobject: $metaobject) {
+      metaobject { id handle }
+      userErrors { field message code }
+    }
+  }`;
+  // 仅更新 hot_score 字段，不传 capabilities（不动发布状态）也不动其他任何字段
+  const res = (await gql(mutation, {
+    id,
+    metaobject: {
+      fields: [{ key: 'hot_score', value: String(Math.max(0, Math.round(score))) }],
+    },
+  })).metaobjectUpdate;
+  if (res?.userErrors?.length) {
+    throw new Error(`hot_score update failed: ${res.userErrors.map((e) => e.message).join('; ')}`);
+  }
+  return res.metaobject;
+}
+
+async function createIgPostEntry(gql, { targetHandle, targetStatus = 'DRAFT', post, hasHotScoreField = false }) {
   let videoFile = null;
   let coverFile = null;
   const warnings = [];
@@ -604,14 +688,16 @@ async function createDraftIgPost(gql, { targetHandle, post }) {
   }
 
   if (!videoFile && !coverFile) {
-    throw new Error(`帖子 ${post.shortcode} 既无可用视频也无可用封面，跳过建草稿`);
+    throw new Error(`帖子 ${post.shortcode} 既无可用视频也无可用封面，跳过写入`);
   }
 
   const fields = [{ key: 'ig_url', value: post.igUrl }];
   if (videoFile?.id) fields.push({ key: 'video', value: videoFile.id });
   if (coverFile?.id) fields.push({ key: 'cover', value: coverFile.id });
   if (post.cleanedCaption) fields.push({ key: 'caption', value: post.cleanedCaption });
+  if (hasHotScoreField) fields.push({ key: 'hot_score', value: String(Math.max(0, Math.round(post.score))) });
 
+  const status = targetStatus === 'ACTIVE' ? 'ACTIVE' : 'DRAFT';
   const mutation = `mutation($metaobject: MetaobjectCreateInput!) {
     metaobjectCreate(metaobject: $metaobject) {
       metaobject {
@@ -626,7 +712,7 @@ async function createDraftIgPost(gql, { targetHandle, post }) {
     metaobject: {
       type: 'ig_post',
       handle: targetHandle,
-      capabilities: { publishable: { status: 'DRAFT' } },
+      capabilities: { publishable: { status } },
       fields,
     },
   })).metaobjectCreate;
@@ -650,16 +736,23 @@ function adminMetaobjectUrl(store, metaobjectGid) {
 }
 
 function formatMarkdownSummary(report) {
-  const modeLabel = report.write ? '写入模式（仅建 DRAFT 草稿）' : 'Dry-Run 预览模式（未写入 Shopify）';
+  const activeCap = report.options?.activeCap ?? report.summary?.activeCap ?? DEFAULT_ACTIVE_CAP;
+  const modeLabel = report.write
+    ? `写入模式（已发布上限 ${activeCap} 条，未满自动发布、满额转 DRAFT 草稿）`
+    : `Dry-Run 预览模式（未写入 Shopify；已发布上限 ${activeCap} 条）`;
   const lines = [
-    `## Instagram Top ${report.options.top} 自动草稿同步报告`,
+    `## Instagram Top ${report.options.top} 自动同步报告`,
     '',
     `- 模式：${modeLabel}`,
-    `- 时间窗口：${report.options.windowDays > 0 ? `近 ${report.options.windowDays} 天` : '全账号历史'}`,
-    `- Shopify 现有 \`ig_post\`：共 ${report.summary.existingTotal} 条（其中已发布 ACTIVE ${report.summary.existingActive} 条）`,
-    `- 本次进榜：${report.summary.rankedCount} 条｜已存在跳过：${report.summary.skippedExisting} 条｜${report.write ? `新建草稿：${report.createdCount ?? 0}` : `计划新建草稿：${report.summary.toCreate}`} 条｜延后：${report.summary.deferred} 条`,
+    `- 时间窗口：${report.options.windowDays > 0 ? `近 ${report.options.windowDays} 天` : '全账号历史（受 --fetch-limit 限制）'}`,
+    `- Shopify 现有 \`ig_post\`：共 ${report.summary.existingTotal} 条（其中已发布 ACTIVE ${report.summary.existingActive} / 上限 ${activeCap} 条）`,
+    `- 本次进榜：${report.summary.rankedCount} 条｜已存在跳过：${report.summary.skippedExisting} 条｜${
+      report.write
+        ? `自动发布：${report.createdActiveCount ?? 0} 条｜新建草稿：${report.createdDraftCount ?? 0} 条｜刷新热度分：${report.refreshedScoreCount ?? 0} 条`
+        : `计划自动发布：${report.summary.toCreateActive ?? 0} 条｜计划建草稿：${report.summary.toCreateDraft ?? report.summary.toCreate ?? 0} 条｜计划刷新热度分：${report.summary.toRefreshScore ?? 0} 条`
+    }｜延后：${report.summary.deferred} 条`,
     '',
-    '| # | 状态 | 热度分 | 收藏 / 评论 / 转发 / 点赞 / 播放 | 说明预览 | 链接 |',
+    '| # | 状态 | 热度分 | 收藏 / 评论 / 转发 / 点赞 / 播放 | 说明预览 | 链接与备注 |',
     '|---:|---|---:|---|---|---|',
   ];
 
@@ -668,19 +761,32 @@ function formatMarkdownSummary(report) {
     const stats = `${p.saved} / ${p.comments} / ${p.shares} / ${p.likes} / ${p.views}`;
     const preview = (p.cleanedCaption || p.shortcode).replace(/\|/g, '\\|').slice(0, 36);
     let badge = row.action;
-    if (row.action === 'created_draft') badge = '🆕 已建草稿 (DRAFT)';
-    else if (row.action === 'create_draft') badge = '📝 计划建草稿';
+    if (row.action === 'created_active') badge = '🚀 已自动发布 (ACTIVE)';
+    else if (row.action === 'created_draft') badge = '🆕 已建草稿 (DRAFT)';
+    else if (row.action === 'create_active') badge = '📤 计划自动发布 (ACTIVE)';
+    else if (row.action === 'create_draft') badge = '📝 计划建草稿 (DRAFT)';
+    else if (row.action === 'refreshed_score') badge = '📈 已刷新热度分';
+    else if (row.action === 'refresh_score') badge = '📊 计划刷新热度分';
     else if (row.action === 'skip_existing') badge = `⏭️ 已存在 (${row.existing?.status || '-'})`;
     else if (row.action === 'defer_max_new') badge = '⏳ 延后至下次';
-    else if (row.action === 'error') badge = `❌ 失败`;
+    else if (row.action === 'error') badge = '❌ 失败';
 
-    const links = [`[IG](${p.igUrl})`];
-    if (row.adminUrl) links.push(`[Shopify 审核](${row.adminUrl})`);
-    lines.push(`| ${row.rank} | ${badge} | ${p.score} | ${stats} | ${preview} | ${links.join(' · ')} |`);
+    const notes = [`[IG](${p.igUrl})`];
+    if (row.adminUrl) notes.push(`[Shopify 审核](${row.adminUrl})`);
+    if (row.error) notes.push(`错误：${String(row.error).replace(/\|/g, '\\|')}`);
+    if (Array.isArray(row.warnings) && row.warnings.length) {
+      notes.push(`注意：${row.warnings.join('；').replace(/\|/g, '\\|')}`);
+    }
+    lines.push(`| ${row.rank} | ${badge} | ${p.score} | ${stats} | ${preview} | ${notes.join(' · ')} |`);
   }
 
   if (report.insightsFailedCount > 0) {
+    lines.push('');
     lines.push(`- ⚠️ 有 ${report.insightsFailedCount} 条帖子未能获取 Insights（收藏/转发/播放），已自动退化为点赞+评论计分`);
+  }
+  if (report.hasHotScoreField === false) {
+    lines.push('');
+    lines.push('- ℹ️ Shopify `ig_post` 尚未添加 `hot_score` 字段，本次未写入热度分（加字段后首页将自动按热度排序）');
   }
 
   return `${lines.join('\n')}\n`;
@@ -718,27 +824,72 @@ async function runSync(opts, { cwd = process.cwd(), env = process.env } = {}) {
 
   const shopifyEnv = loadEnv(cwd, { env });
   const gql = client(shopifyEnv.store, await getToken(shopifyEnv));
-  const existing = await fetchExistingIgPosts(gql);
-  const plan = planSyncActions(ranked, existing, { maxNew: opts.maxNew });
+  const [existing, hasHotScoreField] = await Promise.all([
+    fetchExistingIgPosts(gql),
+    checkIgPostHasHotScore(gql),
+  ]);
+  const plan = planSyncActions(ranked, existing, {
+    maxNew: opts.maxNew,
+    activeCap: opts.activeCap,
+    hasHotScoreField,
+  });
 
   const results = [];
   let createdCount = 0;
+  let createdActiveCount = 0;
+  let createdDraftCount = 0;
+  let refreshedScoreCount = 0;
 
   for (const item of plan.actions) {
-    if (!opts.write || item.action !== 'create_draft') {
+    if (!opts.write) {
       const existingUrl = item.existing?.id ? adminMetaobjectUrl(shopifyEnv.store, item.existing.id) : '';
       results.push({ ...item, ...(existingUrl ? { adminUrl: existingUrl } : {}) });
       continue;
     }
+
+    if (item.action === 'refresh_score' && hasHotScoreField && item.existing?.id) {
+      try {
+        await updateExistingHotScore(gql, { id: item.existing.id, score: item.post.score });
+        refreshedScoreCount++;
+        results.push({
+          ...item,
+          action: 'refreshed_score',
+          adminUrl: adminMetaobjectUrl(shopifyEnv.store, item.existing.id),
+        });
+      } catch (err) {
+        results.push({
+          ...item,
+          action: 'error',
+          error: err.message,
+          adminUrl: adminMetaobjectUrl(shopifyEnv.store, item.existing.id),
+        });
+      }
+      continue;
+    }
+
+    if (item.action !== 'create_active' && item.action !== 'create_draft') {
+      const existingUrl = item.existing?.id ? adminMetaobjectUrl(shopifyEnv.store, item.existing.id) : '';
+      results.push({ ...item, ...(existingUrl ? { adminUrl: existingUrl } : {}) });
+      continue;
+    }
+
     try {
-      const created = await createDraftIgPost(gql, item);
+      const created = await createIgPostEntry(gql, {
+        targetHandle: item.targetHandle,
+        targetStatus: item.targetStatus,
+        post: item.post,
+        hasHotScoreField,
+      });
       createdCount++;
+      const actualStatus = created.metaobject.capabilities?.publishable?.status || item.targetStatus;
+      if (actualStatus === 'ACTIVE') createdActiveCount++;
+      else createdDraftCount++;
       results.push({
         ...item,
-        action: 'created_draft',
+        action: actualStatus === 'ACTIVE' ? 'created_active' : 'created_draft',
         metaobjectId: created.metaobject.id,
         handle: created.metaobject.handle,
-        status: created.metaobject.capabilities?.publishable?.status || 'DRAFT',
+        status: actualStatus,
         adminUrl: adminMetaobjectUrl(shopifyEnv.store, created.metaobject.id),
         videoId: created.videoId,
         coverId: created.coverId,
@@ -755,16 +906,22 @@ async function runSync(opts, { cwd = process.cwd(), env = process.env } = {}) {
 
   const report = {
     write: opts.write,
+    hasHotScoreField,
     insightsFailedCount,
     options: {
       top: opts.top,
+      activeCap: opts.activeCap,
       windowDays: opts.windowDays,
       maxNew: opts.maxNew,
+      fetchLimit: opts.fetchLimit,
       minScore: opts.minScore,
       hashtag: opts.hashtag,
     },
     summary: plan.summary,
     createdCount,
+    createdActiveCount,
+    createdDraftCount,
+    refreshedScoreCount,
     results,
   };
 
@@ -777,7 +934,7 @@ async function runSync(opts, { cwd = process.cwd(), env = process.env } = {}) {
 if (require.main === module) {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
-    console.log('Usage: npm run ig:sync -- [--write] [--top 12] [--window-days 0|30] [--max-new 5] [--hashtag tag] [--input file.json] [--summary-file path] [--json] [--refresh-token]');
+    console.log('Usage: npm run ig:sync -- [--write] [--top 24] [--active-cap 24] [--window-days 0|30] [--max-new 5] [--fetch-limit 100] [--hashtag tag] [--input file.json] [--summary-file path] [--json] [--refresh-token]');
     process.exit(0);
   }
   runSync(opts)
@@ -799,6 +956,7 @@ if (require.main === module) {
 module.exports = {
   DEFAULT_API_BASE,
   DEFAULT_TOP,
+  DEFAULT_ACTIVE_CAP,
   DEFAULT_MAX_NEW,
   parseArgs,
   loadInstagramEnv,
