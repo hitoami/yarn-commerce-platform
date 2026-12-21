@@ -8,6 +8,8 @@ test('Japanese page: flags simplified Chinese and English phrases, keeps Japanes
   assert.equal(detectLeak('挑选毛线', 'ja'), 'zh');
   assert.equal(detectLeak('Add to cart', 'ja'), 'en');
   assert.equal(detectLeak('Mokomoko', 'ja'), null);
+  assert.equal(detectLeak('hitoami', 'ja'), null);
+  assert.equal(detectLeak('@hitoami_official', 'ja'), null);
   assert.equal(detectLeak('50g / 120cm', 'ja'), null);
 });
 
@@ -17,6 +19,8 @@ test('Chinese page: flags kana, Japanese-only kanji and English phrases', () => 
   assert.equal(detectLeak('検索', 'zh'), 'ja');
   assert.equal(detectLeak('SHOPPING GUIDE', 'zh'), 'en');
   assert.equal(detectLeak('联系 hello@example.com', 'zh'), null);
+  assert.equal(detectLeak('@hitoami_official', 'zh'), null);
+  assert.equal(detectLeak('・本州・四国・九州：首重 500g', 'zh'), null);
 });
 
 test('English page: flags any CJK text and names the likely source', () => {

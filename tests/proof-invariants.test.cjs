@@ -10,16 +10,20 @@ const {
   computeDrawnRect,
   decodePng,
   detectInfraBlock,
+  evaluateHtmlLangLeak,
   evaluateImageAspect,
   evaluateInvariantA,
   evaluateIosClipRisk,
   evaluateLightboxImage,
   evaluateLightboxSwipe,
+  evaluatePerfBudget,
   evaluatePopupGeometry,
+  evaluateZeroPriceTexts,
   mergeRetryResult,
   pickCenteredLightboxImage,
   pruneRunDirectories,
 } = require('../scripts/proof-invariants.cjs');
+const { detectLeak } = require('../scripts/proof-lang.cjs');
 
 // 最小 PNG 编码辅助（只给测试生成合成图用，支持指定 filter 和 colorType 2/6）
 const CRC_TABLE = (() => {
@@ -366,13 +370,54 @@ test('pickCenteredLightboxImage selects the post-swipe slide and evaluates it wi
   assert.equal(evaluateLightboxImage(pickedGood, viewport).status, 'PASS');
 });
 
-test('detectInfraBlock catches 403/429, Cloudflare challenge, and Shopify captcha without false positives', () => {
+test('detectInfraBlock catches 403/429, EN/JA/ZH Cloudflare challenge, and Shopify captcha without false positives', () => {
   assert.equal(detectInfraBlock({ status: 403 }).blocked, true);
   assert.equal(detectInfraBlock({ status: 429 }).blocked, true);
   assert.equal(detectInfraBlock({ status: 200, title: 'Just a moment...' }).blocked, true);
+  assert.equal(detectInfraBlock({ status: 503, title: 'しばらくお待ちください...' }).blocked, true);
+  assert.equal(detectInfraBlock({ status: 200, title: '请稍候...' }).blocked, true);
+  assert.equal(detectInfraBlock({ status: 200, bodyText: '<p>続行するには接続の確認が必要です</p>' }).blocked, true);
+  assert.equal(detectInfraBlock({ status: 200, bodyText: '<script>window._cf_chl_opt={}</script>' }).blocked, true);
   assert.equal(detectInfraBlock({ status: 200, bodyText: '<script src="/cdn-cgi/challenge-platform/h/b"></script>' }).blocked, true);
   assert.equal(detectInfraBlock({ status: 200, url: 'https://hitoami.com/challenge' }).blocked, true);
   assert.equal(detectInfraBlock({ status: 200, title: 'hitoami', url: 'https://hitoami.com/', bodyText: '<main>毛糸</main>' }).blocked, false);
+
+  const iosReproSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'ios-sim-repro.cjs'), 'utf8');
+  assert.match(iosReproSrc, /detectInfraBlock/);
+});
+
+test('evaluatePerfBudget only emits WARN for deterministic code budgets and never thresholds LCP', () => {
+  const budget = { maxCls: 0.1, maxFontCount: 10, maxFontBytes: 300 * 1024, maxThemeJsBytes: 200 * 1024, maxThemeCssBytes: 150 * 1024 };
+  const ok = evaluatePerfBudget({
+    cls: 0.02, clsSource: '', lcpMs: 9500, fontCount: 8, fontBytes: 250 * 1024, themeJsBytes: 180 * 1024, themeCssBytes: 120 * 1024,
+  }, budget);
+  assert.equal(ok.status, 'PASS');
+  assert.deepEqual(ok.warnings, []);
+
+  const over = evaluatePerfBudget({
+    cls: 0.18, clsSource: 'header.site-header', lcpMs: 800, fontCount: 14, fontBytes: 980 * 1024, themeJsBytes: 260 * 1024, themeCssBytes: 210 * 1024,
+  }, budget);
+  assert.equal(over.status, 'WARN');
+  assert.equal(over.warnings.length, 5);
+  assert.ok(over.warnings.some(w => w.includes('CLS 0.180') && w.includes('header.site-header')));
+  assert.ok(over.warnings.some(w => w.includes('字体分片 14')));
+});
+
+test('evaluateHtmlLangLeak inspects main content chunks and ignores scripts/header/legal entity', () => {
+  const cleanZh = '<header>カート</header><main><script>const s = "カート";</script><h1>关于我们</h1><p>由 H・C・L株式会社（〒103-0023 東京都中央区日本橋本町）运营。</p></main>';
+  assert.equal(evaluateHtmlLangLeak(cleanZh, 'zh', detectLeak).status, 'PASS');
+
+  const dirtyZh = '<main><h1>关于我们</h1><p>カートに追加してください</p></main>';
+  const res = evaluateHtmlLangLeak(dirtyZh, 'zh', detectLeak);
+  assert.equal(res.status, 'WARN');
+  assert.equal(res.hits[0].found, 'ja');
+});
+
+test('evaluateZeroPriceTexts flags standalone ¥0 without false positives on normal prices', () => {
+  assert.equal(evaluateZeroPriceTexts(['¥531', '¥1,200', '¥500から', '￥200']).status, 'PASS');
+  const bad = evaluateZeroPriceTexts(['商品名 · ¥0', '￥0.00', '¥531']);
+  assert.equal(bad.status, 'FAIL');
+  assert.equal(bad.hits.length, 2);
 });
 
 test('buildDeviceContextOptions strips defaultBrowserType for Chromium iPhone emulation', () => {

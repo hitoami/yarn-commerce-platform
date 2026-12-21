@@ -13,21 +13,53 @@ const config = require('./proof.config.cjs');
 const {
   buildDeviceContextOptions,
   detectInfraBlock,
+  evaluateHtmlLangLeak,
   evaluateImageAspect,
   evaluateInvariantA,
   evaluateIosClipRisk,
   evaluateLightboxImage,
   evaluateLightboxSwipe,
+  evaluatePerfBudget,
+  evaluateZeroPriceTexts,
   mergeRetryResult,
   pickCenteredLightboxImage,
   pruneRunDirectories,
 } = require('./proof-invariants.cjs');
+const { detectLeak } = require('./proof-lang.cjs');
 
 const OUT_ROOT = path.join('output', 'patrol');
 const MAX_CONCURRENCY = 2;
 const KEEP_RUNS = 30;
-const ALL_PAGES = ['home', 'collection', 'all', 'kits', 'search', 'pdp', 'cart-drawer'];
+const ALL_PAGES = ['home', 'collection', 'all', 'kits', 'ig', 'search', 'pdp', 'finished-pdp', 'cart-drawer'];
 const ALL_VIEWPORTS = ['iphone', 'desktop'];
+const LANG_SCAN_PATHS = [
+  '/pages/about',
+  '/pages/contact',
+  '/policies/shipping-policy',
+  '/policies/refund-policy',
+  '/policies/terms-of-service',
+  '/policies/privacy-policy',
+];
+const LANG_SCAN_LOCALES = ['zh', 'en'];
+// 手机冷缓存性能基线预算（仅 WARN，不判 FAIL、不触发回滚；按 2026-12-21 线上实测基线 ×1.2、字体 +3 片 / ×1.5 设定）
+const DEFAULT_PERF_BUDGET = {
+  maxCls: 0.1,
+  maxFontCount: 5,
+  maxFontBytes: 420 * 1024,
+  maxThemeJsBytes: 240 * 1024,
+  maxThemeCssBytes: 360 * 1024,
+};
+const PDP_PERF_BUDGET = {
+  maxCls: 0.1,
+  maxFontCount: 10,
+  maxFontBytes: 700 * 1024,
+  maxThemeJsBytes: 270 * 1024,
+  maxThemeCssBytes: 455 * 1024,
+};
+const PERF_BUDGETS = {
+  pdp: PDP_PERF_BUDGET,
+  'finished-pdp': PDP_PERF_BUDGET,
+};
 
 class InfraBlockError extends Error {
   constructor(reason) {
@@ -118,8 +150,14 @@ async function discoverPdpPath(baseUrl, locale, previewThemeId, browser) {
     if (block.blocked) throw new InfraBlockError(block.reason);
     if (res.ok) {
       const products = JSON.parse(text).products || [];
+      const isAvail = p => (p.variants || []).some(v => v.available);
       const hasLightboxMulti = p => (p.images || []).length >= 2 && (p.images || []).some(i => !i.variant_ids?.length);
-      const pdp = products.find(hasLightboxMulti) || products.find(p => (p.images || []).length >= 2) || products[0];
+      const pdp = products.find(p => isAvail(p) && hasLightboxMulti(p))
+        || products.find(p => isAvail(p) && (p.images || []).length >= 2)
+        || products.find(isAvail)
+        || products.find(hasLightboxMulti)
+        || products.find(p => (p.images || []).length >= 2)
+        || products[0];
       if (pdp) return `/products/${pdp.handle}`;
     }
   } catch (error) {
@@ -142,6 +180,81 @@ async function discoverPdpPath(baseUrl, locale, previewThemeId, browser) {
   } finally {
     await context.close();
   }
+}
+
+async function discoverFinishedPdpPath(baseUrl, previewThemeId) {
+  const jsonUrl = proof.withPreviewTheme(`${baseUrl}/collections/finished-goods/products.json?limit=50`, previewThemeId);
+  try {
+    const res = await fetch(jsonUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(20000) });
+    const text = await res.text();
+    const block = detectInfraBlock({ status: res.status, url: res.url || jsonUrl, bodyText: text.slice(0, 4000) });
+    if (block.blocked) throw new InfraBlockError(block.reason);
+    if (res.ok) {
+      const products = JSON.parse(text).products || [];
+      const isAvail = p => (p.variants || []).some(v => v.available);
+      const picked = products.find(isAvail) || products[0];
+      if (picked) return `/products/${picked.handle}`;
+    }
+  } catch (error) {
+    if (error instanceof InfraBlockError) throw error;
+  }
+  return null;
+}
+
+const PERF_INIT_SCRIPT = () => {
+  window.__patrolPerf = { cls: 0, clsSource: '', lcpMs: null };
+  try {
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) {
+        if (!entry.hadRecentInput) {
+          window.__patrolPerf.cls += entry.value || 0;
+          const node = entry.sources && entry.sources[0] && entry.sources[0].node;
+          if (!window.__patrolPerf.clsSource && node && node.tagName) {
+            const cls = typeof node.className === 'string' ? node.className.trim().split(/\s+/).filter(Boolean).slice(0, 2) : [];
+            window.__patrolPerf.clsSource = node.tagName.toLowerCase() + (node.id ? `#${node.id}` : '') + cls.map(c => `.${c}`).join('');
+          }
+        }
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  } catch {}
+  try {
+    new PerformanceObserver(list => {
+      const entries = list.getEntries();
+      const last = entries[entries.length - 1];
+      if (last) window.__patrolPerf.lcpMs = Math.round(last.startTime);
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+  } catch {}
+};
+
+async function collectPerfMetrics(page) {
+  return page.evaluate(() => {
+    const p = window.__patrolPerf || { cls: 0, clsSource: '', lcpMs: null };
+    let fontCount = 0;
+    let fontBytes = 0;
+    let themeJsBytes = 0;
+    let themeCssBytes = 0;
+    for (const r of performance.getEntriesByType('resource')) {
+      const name = String(r.name || '');
+      const size = Number(r.decodedBodySize || r.encodedBodySize || 0);
+      if (/\.woff2(?:[?#]|$)/i.test(name)) {
+        fontCount += 1;
+        fontBytes += size;
+      } else if (/\/cdn\/shop\/t\/[^?]*\.js(?:[?#]|$)/i.test(name)) {
+        themeJsBytes += size;
+      } else if (/\/cdn\/shop\/t\/[^?]*\.css(?:[?#]|$)/i.test(name)) {
+        themeCssBytes += size;
+      }
+    }
+    return {
+      cls: Number((p.cls || 0).toFixed(4)),
+      clsSource: p.clsSource || '',
+      lcpMs: p.lcpMs,
+      fontCount,
+      fontBytes,
+      themeJsBytes,
+      themeCssBytes,
+    };
+  });
 }
 
 async function freezeForDiff(page, hidePreviewBar) {
@@ -351,8 +464,34 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId) {
     return { actionLabel, ...res, invariantBExtra: { status: 'PASS', reasons: [], metrics: {} }, extraPng: null };
   }
 
-  if (pageKey === 'pdp') {
-    const actionLabel = '商品页灯箱打开与横向翻页';
+  if (pageKey === 'ig') {
+    const actionLabel = 'IG 精选页打开作品灯箱与防 ¥0 标价检查';
+    const cardPrices = await page.evaluate(() => [...document.querySelectorAll('.yig-card__meta-price, .yig-hub__featured-price, .yig-card__meta')]
+      .map(el => (el.textContent || '').trim()).filter(Boolean));
+    const trigger = await findVisible(page, ['.yig-card[data-yig-open]', '.yig-hub__featured[data-yig-open]'], 15000);
+    if (!trigger) return failMissing(actionLabel, '未找到可见的 IG 作品卡片入口');
+    const dialog = page.locator('dialog[data-yig-dialog][open]').first();
+    const res = await clickPopupAndEvaluate(page, trigger, {
+      viewport,
+      hidePreviewBar,
+      waitAfterClick: async () => {
+        const ok = await dialog.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
+        if (ok) await page.waitForTimeout(200);
+        return ok;
+      },
+      getPopup: () => ({ popupLoc: page.locator('dialog[data-yig-dialog][open] .yig-lightbox__panel').first(), clipLoc: dialog }),
+    });
+    const lbPrices = res.domExpanded
+      ? await page.evaluate(() => [...document.querySelectorAll('dialog[data-yig-dialog][open] [data-yig-m-prod-meta], dialog[data-yig-dialog][open] .yig-lightbox__prod-price')]
+          .map(el => (el.textContent || '').trim()).filter(Boolean))
+      : [];
+    const zeroCheck = evaluateZeroPriceTexts([...cardPrices, ...lbPrices]);
+    const reasons = zeroCheck.hits.length ? [`IG 页面出现异常 ¥0 标价：${zeroCheck.hits.join('、')}`] : [];
+    return { actionLabel, ...res, invariantBExtra: { status: reasons.length ? 'FAIL' : 'PASS', reasons, metrics: { checkedPriceCount: cardPrices.length + lbPrices.length } }, extraPng: null };
+  }
+
+  if (pageKey === 'pdp' || pageKey === 'finished-pdp') {
+    const actionLabel = pageKey === 'finished-pdp' ? '成品页模板身份与灯箱打开' : '商品页灯箱打开与横向翻页';
     // Dawn 的 .product__media-toggle 自身 0x0、靠 ::after 铺满 modal-opener，点击可见的 modal-opener 中心即可触发灯箱。
     const trigger = await findVisible(page, [
       '.product__media-item.is-active modal-opener.product__modal-opener--image',
@@ -459,6 +598,7 @@ async function runSingleAttempt(browser, job, options) {
   const url = buildPageUrl(baseUrl, locale, pagePath, previewThemeId);
   const context = await browser.newContext(profile.contextOptions(locale));
   const page = await context.newPage();
+  if (profile.key === 'iphone') await page.addInitScript(PERF_INIT_SCRIPT);
 
   const pageErrors = [];
   const consoleErrors = [];
@@ -473,6 +613,8 @@ async function runSingleAttempt(browser, job, options) {
       C: { status: 'PASS', reasons: [], warnings: [] },
       D: { status: 'PASS', reasons: [], message: null },
     },
+    perf: null,
+    perfWarnings: [],
     screenshots: [], infraBlocked: false, infraReason: null,
   };
 
@@ -487,6 +629,24 @@ async function runSingleAttempt(browser, job, options) {
       if (mismatch) record.invariants.C.reasons.push(mismatch);
     }
     await page.evaluate(() => document.fonts.ready).catch(() => {});
+
+    if (profile.key === 'iphone') {
+      record.perf = await collectPerfMetrics(page).catch(() => null);
+      if (record.perf) {
+        const perfEval = evaluatePerfBudget(record.perf, PERF_BUDGETS[pageKey] || DEFAULT_PERF_BUDGET);
+        record.perfWarnings = perfEval.warnings;
+      }
+    }
+
+    if (pageKey === 'finished-pdp') {
+      const identity = await page.evaluate(() => ({
+        hasYarnClass: Boolean(document.querySelector('.yarn-product-page--yarn')),
+        hasFinishedMarker: Boolean(document.querySelector('.yk-pdp-badge--finished, .yarn-product-page--finished')),
+      }));
+      if (identity.hasYarnClass || !identity.hasFinishedMarker) {
+        record.invariants.C.reasons.push(`成品页误套毛线模板或缺少成品身份标记（yarn=${identity.hasYarnClass}, finished=${identity.hasFinishedMarker}）`);
+      }
+    }
 
     // 复用 proof.cjs 的 inspectPage 检查横向溢出与破图，再采集可见图片信息做不变量 B 检查。
     const inspected = await page.evaluate(proof.inspectPage, { contentSelectors: config.contentSelectors, ignoreSelectors: config.ignoreSelectors });
@@ -511,7 +671,7 @@ async function runSingleAttempt(browser, job, options) {
     if (record.invariants.C.reasons.length) record.invariants.C.status = 'FAIL';
 
     const hasFail = ['A', 'B', 'C'].some(k => record.invariants[k].status === 'FAIL');
-    const hasWarn = record.invariants.D.status === 'WARN' || record.invariants.C.warnings.length > 0;
+    const hasWarn = record.invariants.D.status === 'WARN' || record.invariants.C.warnings.length > 0 || record.perfWarnings.length > 0;
     record.status = hasFail ? 'FAIL' : (hasWarn ? 'WARN' : 'PASS');
 
     if (hasFail) {
@@ -542,19 +702,56 @@ async function runSingleAttempt(browser, job, options) {
   return record;
 }
 
-function writePatrolReport(runDir, meta, results) {
+async function runLocaleLangScan({ baseUrl, live, previewThemeId, concurrency = MAX_CONCURRENCY }) {
+  const targets = config.locales
+    .filter(l => LANG_SCAN_LOCALES.includes(l.key))
+    .map(l => (live ? { ...l, prefix: l.livePrefix } : l));
+  const jobs = targets.flatMap(locale => LANG_SCAN_PATHS.map(pagePath => ({ locale, pagePath })));
+  const items = [];
+  let cursor = 0;
+  let infraReason = null;
+  const worker = async () => {
+    while (cursor < jobs.length && !infraReason) {
+      const { locale, pagePath } = jobs[cursor++];
+      const url = buildPageUrl(baseUrl, locale, pagePath, previewThemeId);
+      try {
+        const res = await fetch(url, {
+          headers: { Accept: 'text/html', 'Accept-Language': locale.browserLocale },
+          signal: AbortSignal.timeout(15000),
+        });
+        const html = await res.text();
+        const title = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '').trim();
+        const block = detectInfraBlock({ status: res.status, url: res.url || url, title, bodyText: html.slice(0, 8000) });
+        if (block.blocked) { infraReason = block.reason; return; }
+        if (!res.ok) {
+          items.push({ locale: locale.key, path: pagePath, url, status: 'WARN', hits: [{ found: `HTTP ${res.status}`, text: '' }] });
+          continue;
+        }
+        const evalRes = evaluateHtmlLangLeak(html, locale.lang, detectLeak);
+        items.push({ locale: locale.key, path: pagePath, url, status: evalRes.status, hits: evalRes.hits });
+      } catch (error) {
+        items.push({ locale: locale.key, path: pagePath, url, status: 'WARN', hits: [{ found: 'fetch-error', text: String(error.message || '').slice(0, 60) }] });
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, 2) }, worker));
+  return { items, infraReason };
+}
+
+function writePatrolReport(runDir, meta, results, langScan = []) {
   const counts = { PASS: 0, WARN: 0, FAIL: 0, INFRA_WARN: 0 };
   for (const r of results) counts[r.status] = (counts[r.status] || 0) + 1;
-  const overall = meta.infraAborted ? 'INFRA_WARN' : (counts.FAIL > 0 ? 'FAIL' : (counts.WARN > 0 ? 'WARN' : 'PASS'));
+  const langWarns = (langScan || []).filter(i => i.status === 'WARN');
+  const overall = meta.infraAborted ? 'INFRA_WARN' : (counts.FAIL > 0 ? 'FAIL' : ((counts.WARN > 0 || langWarns.length > 0) ? 'WARN' : 'PASS'));
 
   const lines = [
     '# UI 巡检报告', '',
     `- 时间：${meta.time}`,
     `- 代码：${meta.git}`,
     `- 目标：${meta.targetLabel}`,
-    `- 商品样本：PDP \`${meta.pdpPath || '未涉及'}\``,
+    `- 商品样本：毛线 \`${meta.pdpPath || '未涉及'}\` · 成品 \`${meta.finishedPdpPath || '未涉及'}\``,
     `- 耗时：${meta.seconds} 秒（并发 ${meta.concurrency}）`,
-    `- 总结：**${overall}**（PASS ${counts.PASS} / WARN ${counts.WARN} / FAIL ${counts.FAIL} / INFRA_WARN ${counts.INFRA_WARN}）`, '',
+    `- 总结：**${overall}**（PASS ${counts.PASS} / WARN ${counts.WARN} / FAIL ${counts.FAIL} / INFRA_WARN ${counts.INFRA_WARN}${langScan.length ? `；三语抽检 ${langScan.length - langWarns.length}/${langScan.length} 通过` : ''}）`, '',
   ];
   if (meta.infraAborted) lines.push(`> **INFRA_WARN**：检测到限流或挑战页（${meta.infraReason}），已立即停止，未重试。`, '');
   lines.push(
@@ -567,6 +764,23 @@ function writePatrolReport(runDir, meta, results) {
     }),
   );
 
+  const perfRows = results.filter(r => r.viewport === 'iphone' && r.perf);
+  if (perfRows.length) {
+    const kb = n => `${Math.round((n || 0) / 1024)}KB`;
+    lines.push(
+      '', '## 性能摘要（iPhone 冷缓存，仅 WARN 不阻断）', '',
+      '| 页面 | LCP | CLS | 字体 | 主题 JS | 主题 CSS | 状态 |',
+      '|---|---|---|---|---|---|---|',
+      ...perfRows.map(r => {
+        const p = r.perf;
+        const lcp = p.lcpMs != null ? `${p.lcpMs}ms` : '-';
+        const cls = `${p.cls.toFixed(3)}${p.clsSource && p.cls > 0.05 ? ` (${p.clsSource})` : ''}`;
+        const status = r.perfWarnings?.length ? 'WARN' : 'PASS';
+        return `| ${r.page} | ${lcp} | ${cls} | ${p.fontCount} 片 · ${kb(p.fontBytes)} | ${kb(p.themeJsBytes)} | ${kb(p.themeCssBytes)} | ${status} |`;
+      }),
+    );
+  }
+
   const fails = results.filter(r => r.status === 'FAIL');
   if (fails.length) {
     lines.push('', '## 失败项（FAIL）', '');
@@ -577,8 +791,8 @@ function writePatrolReport(runDir, meta, results) {
       lines.push('');
     }
   }
-  const warns = results.filter(r => r.invariants.D.status === 'WARN' || r.invariants.C.warnings?.length || r.flakyWarning);
-  if (warns.length) {
+  const warns = results.filter(r => r.invariants.D.status === 'WARN' || r.invariants.C.warnings?.length || r.perfWarnings?.length || r.flakyWarning);
+  if (warns.length || langWarns.length) {
     lines.push('', '## 风险与提醒（WARN）', '');
     for (const r of warns) {
       if (r.flakyWarning) {
@@ -587,13 +801,18 @@ function writePatrolReport(runDir, meta, results) {
       }
       if (r.invariants.D.status === 'WARN' && r.invariants.D.message) lines.push(`- [${r.viewport}] ${r.page} · 不变量 D：${r.invariants.D.message}`);
       for (const w of r.invariants.C.warnings || []) lines.push(`- [${r.viewport}] ${r.page} · 不变量 C 提醒：${w}`);
+      for (const w of r.perfWarnings || []) lines.push(`- [${r.viewport}] ${r.page} · 性能预算：${w}`);
+    }
+    for (const item of langWarns) {
+      const sample = (item.hits || []).slice(0, 2).map(h => `${h.found}「${h.text}」`).join('；');
+      lines.push(`- [${item.locale}] ${item.path} · 三语混语：${sample}`);
     }
   }
 
-  const summary = { overall, counts };
+  const summary = { overall, counts, langScan: { total: langScan.length, warns: langWarns.length } };
   fs.mkdirSync(runDir, { recursive: true });
   fs.writeFileSync(path.join(runDir, 'report.md'), `${lines.join('\n')}\n`);
-  fs.writeFileSync(path.join(runDir, 'report.json'), `${JSON.stringify({ meta, summary, results }, null, 2)}\n`);
+  fs.writeFileSync(path.join(runDir, 'report.json'), `${JSON.stringify({ meta, summary, results, langScan }, null, 2)}\n`);
   return summary;
 }
 
@@ -616,8 +835,9 @@ async function main() {
   const profiles = viewportKeys.map(k => getViewportProfile(playwright, k));
   const browser = await launchBrowser(playwright, process.env);
 
-  let infraAborted = false, infraReason = null, pdpPath = null;
+  let infraAborted = false, infraReason = null, pdpPath = null, finishedPdpPath = null;
   const results = [];
+  let langScan = [];
 
   try {
     if (pageKeys.includes('pdp')) {
@@ -629,9 +849,29 @@ async function main() {
       }
     }
 
+    if (!infraAborted && pageKeys.includes('finished-pdp')) {
+      try {
+        finishedPdpPath = await discoverFinishedPdpPath(baseUrl, previewThemeId);
+      } catch (error) {
+        if (error instanceof InfraBlockError) { infraAborted = true; infraReason = error.message; }
+        else throw error;
+      }
+    }
+
     if (!infraAborted) {
-      const pathMap = { home: '/', collection: '/collections/yarn', all: '/collections/all', kits: '/pages/kits', search: '/search?group=yarn', pdp: pdpPath, 'cart-drawer': '/' };
-      const jobs = locales.flatMap(locale => pageKeys.flatMap(pageKey => profiles.map(profile => ({ pageKey, pagePath: pathMap[pageKey], locale, profile }))));
+      const pathMap = {
+        home: '/',
+        collection: '/collections/yarn',
+        all: '/collections/all',
+        kits: '/pages/kits',
+        ig: '/pages/ig',
+        search: '/search?group=yarn',
+        pdp: pdpPath,
+        'finished-pdp': finishedPdpPath,
+        'cart-drawer': '/',
+      };
+      const activePageKeys = pageKeys.filter(k => Boolean(pathMap[k]));
+      const jobs = locales.flatMap(locale => activePageKeys.flatMap(pageKey => profiles.map(profile => ({ pageKey, pagePath: pathMap[pageKey], locale, profile }))));
       let cursor = 0;
       const worker = async () => {
         while (cursor < jobs.length && !infraAborted) {
@@ -655,6 +895,15 @@ async function main() {
     await browser.close();
   }
 
+  if (!infraAborted && (!args.pages || args.langScan)) {
+    const scanRes = await runLocaleLangScan({ baseUrl, live, previewThemeId, concurrency });
+    langScan = scanRes.items;
+    if (scanRes.infraReason) {
+      infraAborted = true;
+      infraReason = scanRes.infraReason;
+    }
+  }
+
   results.sort((a, b) => (ALL_PAGES.indexOf(a.page) - ALL_PAGES.indexOf(b.page)) || (ALL_VIEWPORTS.indexOf(a.viewport) - ALL_VIEWPORTS.indexOf(b.viewport)));
   let git = 'unknown';
   try { git = execSync('git log -1 --format="%h %s"', { encoding: 'utf8' }).trim(); } catch {}
@@ -662,9 +911,9 @@ async function main() {
   const meta = {
     time: new Date().toISOString(), runId, git, baseUrl, previewThemeId: previewThemeId || null,
     targetLabel: previewThemeId ? `${baseUrl}（预览主题 ${previewThemeId}）` : `${baseUrl}（线上 --live）`,
-    pdpPath, concurrency, seconds: Number(((Date.now() - started) / 1000).toFixed(1)), infraAborted, infraReason,
+    pdpPath, finishedPdpPath, concurrency, seconds: Number(((Date.now() - started) / 1000).toFixed(1)), infraAborted, infraReason,
   };
-  const summary = writePatrolReport(runDir, meta, results);
+  const summary = writePatrolReport(runDir, meta, results, langScan);
   pruneRunDirectories(OUT_ROOT, KEEP_RUNS);
 
   console.log(`UI 巡检报告：${path.join(runDir, 'report.md')}（${meta.seconds} 秒）`);
