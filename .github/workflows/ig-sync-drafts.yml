@@ -1,0 +1,106 @@
+name: Instagram Top Posts to Shopify Drafts
+
+on:
+  schedule:
+    # 每天 11:00 UTC（东京时间 20:00 / 北京时间 19:00）滚动检查近 30 天最火 Top 12，新建为 DRAFT 草稿
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '仅预览不写入（建议首次手动演练勾选 true）'
+        type: boolean
+        default: true
+      top:
+        description: '选入最火的前 N 条（推荐 12）'
+        type: string
+        default: '12'
+      window_days:
+        description: '时间窗口天数（0 = 全账号历史 Top N，日常滚动推荐 30）'
+        type: string
+        default: '30'
+      max_new:
+        description: '单次最多新建草稿数（首次历史补齐可设 12，日常推荐 5）'
+        type: string
+        default: '5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ig-sync-drafts
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SHOPIFY_STORE: ${{ vars.SHOPIFY_FLAG_STORE }}
+      SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_ADMIN_CLIENT_ID }}
+      SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_ADMIN_CLIENT_SECRET }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID }}
+      IG_API_BASE: ${{ vars.IG_API_BASE }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check required credentials
+        id: creds
+        shell: bash
+        run: |
+          set -euo pipefail
+          missing=()
+          [[ -z "${SHOPIFY_STORE}" ]] && missing+=("vars.SHOPIFY_FLAG_STORE")
+          [[ -z "${SHOPIFY_CLIENT_ID}" ]] && missing+=("secrets.SHOPIFY_ADMIN_CLIENT_ID")
+          [[ -z "${SHOPIFY_CLIENT_SECRET}" ]] && missing+=("secrets.SHOPIFY_ADMIN_CLIENT_SECRET")
+          [[ -z "${IG_ACCESS_TOKEN}" ]] && missing+=("secrets.IG_ACCESS_TOKEN")
+
+          if (( ${#missing[@]} > 0 )); then
+            {
+              echo "## Instagram 自动草稿同步尚未启用"
+              echo ""
+              echo "缺少以下 GitHub Repository Secrets / Variables："
+              for item in "${missing[@]}"; do
+                echo "- \`${item}\`"
+              done
+              echo ""
+              echo "配置方法见 \`docs/design/instagram-integration.md\`。"
+            } >> "${GITHUB_STEP_SUMMARY}"
+
+            if [[ "${GITHUB_EVENT_NAME}" == "schedule" ]]; then
+              echo "Scheduled run skipped until credentials are configured: ${missing[*]}"
+              echo "ready=false" >> "${GITHUB_OUTPUT}"
+              exit 0
+            fi
+            echo "Missing required credentials: ${missing[*]}" >&2
+            exit 1
+          fi
+          echo "ready=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Sync top Instagram posts as Shopify DRAFT entries
+        if: steps.creds.outputs.ready == 'true'
+        env:
+          IN_TOP: ${{ inputs.top || '12' }}
+          IN_WINDOW: ${{ inputs.window_days || '30' }}
+          IN_MAX_NEW: ${{ inputs.max_new || '5' }}
+          IN_DRY_RUN: ${{ inputs.dry_run }}
+          EVENT_NAME: ${{ github.event_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(
+            "--top" "$IN_TOP"
+            "--window-days" "$IN_WINDOW"
+            "--max-new" "$IN_MAX_NEW"
+            "--summary-file" "${GITHUB_STEP_SUMMARY}"
+          )
+          if [[ "$EVENT_NAME" == "schedule" || "$IN_DRY_RUN" == "false" ]]; then
+            args+=("--write")
+          fi
+          node scripts/ig-sync-drafts.cjs "${args[@]}"

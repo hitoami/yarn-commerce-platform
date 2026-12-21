@@ -57,10 +57,22 @@
 ### 后续 IG 更新的同步机制（轻运营，不镜像刷屏）
 - **定位原则**：官网是「精选橱窗（已发布控制在 12–24 条内，远低于 Liquid 50 条默认遍历上限）」，不镜像同步每条 IG 日常；只有**能带货、教新手或高互动爆款**的帖子才同步。
 - **一期（当前最稳 · 1 分钟手动）**：栗子发完重点 Reel 后，在 Shopify 后台 **Content → Metaobjects → Instagram 精选（`ig_post`）** 点 Add entry，拖入 MP4 + 贴 `ig_url` + 粘 1 句 `caption` + 勾 `kits`（材料包）或 `products`（毛线/成品），保存后全站联动自动更新。
-- **二期（已定方向 · 定时同步 Top 爆款进草稿箱）**：
-  - **默认状态**：新建条目一律存为 **Draft（草稿）**，由运营决定是否发布、关联商品或规划上新；
-  - **推荐数量（Best Practice）**：首次同步补齐全账号历史最热 **Top 12**（收藏 `saved` + 评论 + 转发 + 播放/点赞加权），后续每日滚动检查近 30 天内新冲进 **Top 12** 的帖子建草稿；前台已发布长期控制在 **12–24 条**（首页展示 8 条，`/pages/ig` 最多 24 条）；
-  - **幂等与防覆盖**：以 `handle = "ig-<shortcode>"` 走 `metaobjectUpsert` 天然去重，不需额外去重字段；仅在新建时设置 `DRAFT` 与初始 `caption`，已存在条目绝不覆盖运营手动改过的发布状态、`kits`、`products`、`note` 或翻译文案。
+- **二期（已实现 · 定时同步最火 Top 12 进草稿箱）**：
+  - **脚本与定时任务**：`scripts/ig-sync-drafts.cjs`（命令 `npm run ig:sync`）与 GitHub Actions `.github/workflows/ig-sync-drafts.yml`（每日 20:00 JST / 19:00 CST 自动运行，也支持手动 `workflow_dispatch` 演练与全历史补齐）。
+  - **热度排序公式**：`收藏 saved × 5 + 评论 × 4 + 转发 × 4 + 点赞 × 1 + round(播放量 / 100)`（编织类内容高收藏最能反映“想跟着织/想买线”的真实意向；无 insights 权限的旧帖自动退化为评论+点赞）。
+  - **默认草稿与零覆盖红线**：
+    - 仅调用 `metaobjectCreate` 新建 **DRAFT（草稿）**，绝不自动发布上线；
+    - 按现有 `ig_post` 条目 `ig_url` 中的 Instagram shortcode 精确去重（兼容已有的手工自定义 handle 如 `ig-bucket-bag`），已存在的条目无论 `ACTIVE` 还是运营手工下架的 `DRAFT` **一律跳过、绝不覆盖或复活**；
+    - **运营操作提示**：不想上官网的自动草稿请**保持 DRAFT 状态，不要删除**（删除后若该帖仍在近 30 天 Top 12 内，下次定时任务会重新建草稿）；
+    - 视频通过 Shopify `stagedUploadsCreate` + `fileCreate` 转存至 Shopify Files，图片经 `fileCreate` 转存，彻底规避 IG CDN 签名链接过期；若视频转存失败仍保留封面与 `ig_url` 走灯箱 Embed 兜底。
+  - **推荐参数（Best Practice）**：
+    - 首次补齐（默认最多扫描近 100 条帖，全账号超过 100 条可加 `--fetch-limit`）：手动触发 workflow（`dry_run: false`, `top: 12`, `window_days: 0`, `max_new: 12`）；
+    - 日常自动滚动：每日定时检查近 `30` 天内新冲进 **Top 12** 的帖子，单次最多建 `5` 条草稿；前台已发布长期保持 **12–24 条**，远低于 Liquid 50 条默认上限。
+  - **启用所需凭证（GitHub Repository Secrets / Variables）**：
+    - `vars.SHOPIFY_FLAG_STORE`（已有：`tutaka-54.myshopify.com`）
+    - `secrets.SHOPIFY_ADMIN_CLIENT_ID` & `secrets.SHOPIFY_ADMIN_CLIENT_SECRET`（同本地 `.env` 的 Shopify Admin API 凭证）
+    - `secrets.IG_ACCESS_TOKEN`（`@hitoami_official` 商业号/创作者号的 Instagram 长期 Token；每 60 天到期前需刷新并更新 GitHub Secret，Facebook Graph API 路线请使用永久/长效 Page Token）
+    - 可选：`vars.IG_USER_ID`（默认 `me`）、`vars.IG_API_BASE`（默认 `https://graph.instagram.com/v22.0`）。未配置凭证时定时任务会自动跳过并输出提示，不报红；配置凭证即视为授权定时任务每日自动创建 `DRAFT` 草稿。
 
 ---
 

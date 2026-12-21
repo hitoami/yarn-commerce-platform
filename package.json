@@ -14,6 +14,7 @@
     "dev": "shopify theme dev",
     "favorites": "node services/favorites/server.cjs",
     "admin": "node scripts/shopify-admin.cjs",
+    "ig:sync": "node scripts/ig-sync-drafts.cjs",
     "check": "shopify theme check --path .",
     "verify": "npm run check && npm test",
     "test": "node --test tests/*.test.cjs",
