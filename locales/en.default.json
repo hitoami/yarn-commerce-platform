@@ -1295,6 +1295,12 @@
     "empty_note": "Follow @hitoami_official for our latest knitting reels and yarn swatches.",
     "ask_contact": "Contact us",
     "ask_contact_short": "Contact us",
-    "fallback_body_contact": "Browse our beginner-friendly yarns first, or reach out via our contact form for yarn pairing help."
+    "fallback_body_contact": "Browse our beginner-friendly yarns first, or reach out via our contact form for yarn pairing help.",
+    "tag_has_kit": "Matching kit",
+    "view_kit": "View this kit",
+    "view_kit_short": "View kit",
+    "used_kits": "Matching knitting kit",
+    "used_kits_and_yarns": "Kits and yarns used",
+    "browse_yarn_short": "Browse yarn"
   }
 }

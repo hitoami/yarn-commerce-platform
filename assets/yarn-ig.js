@@ -319,7 +319,7 @@ class YarnIgGallery extends HTMLElement {
     const cta = document.createElement('span');
     cta.className = 'yig-lightbox__embed-cta';
     const label = this.dialog.dataset.i18nViewOnIg || 'Instagram';
-    cta.textContent = `▶ ${label} ↗`;
+    cta.textContent = label;
     a.appendChild(cta);
 
     this.embedEl.appendChild(a);
@@ -330,6 +330,18 @@ class YarnIgGallery extends HTMLElement {
     if (this.dialog && this.dialog.dataset.fallbackUrl) return this.dialog.dataset.fallbackUrl;
     const root = (window.Shopify && window.Shopify.routes && window.Shopify.routes.root) || '/';
     return `${root.replace(/\/+$/, '')}/collections/yarn`;
+  }
+
+  formatLinkedPrice(prod, d) {
+    if (prod && prod.kind === 'kit') {
+      if (prod.state === 'sold_out') {
+        return { text: d.dataset.i18nKitSoldOut || '', muted: true };
+      }
+      if (prod.state === 'pending' || !prod.price) {
+        return { text: d.dataset.i18nKitPending || '', muted: true };
+      }
+    }
+    return { text: (prod && prod.price) || '', muted: false };
   }
 
   renderDetails(item, count) {
@@ -344,6 +356,7 @@ class YarnIgGallery extends HTMLElement {
     const products = Array.isArray(item.products) ? item.products : [];
     const prodWrap = d.querySelector('[data-yig-products-wrap]');
     const prodList = d.querySelector('[data-yig-products]');
+    const secHead = d.querySelector('[data-yig-sec-head]');
     const fallbackWrap = d.querySelector('[data-yig-fallback-wrap]');
     const noteWrap = d.querySelector('[data-yig-note-wrap]');
     const noteEl = d.querySelector('[data-yig-note]');
@@ -358,6 +371,18 @@ class YarnIgGallery extends HTMLElement {
     if (products.length > 0) {
       prodWrap.hidden = false;
       fallbackWrap.hidden = true;
+
+      const hasKit = products.some((p) => p && p.kind === 'kit');
+      const hasYarn = products.some((p) => !p || p.kind !== 'kit');
+      if (secHead) {
+        if (hasKit && hasYarn) {
+          secHead.textContent = d.dataset.i18nUsedKitsAndYarns || d.dataset.i18nUsedYarns || '';
+        } else if (hasKit) {
+          secHead.textContent = d.dataset.i18nUsedKits || d.dataset.i18nUsedYarns || '';
+        } else {
+          secHead.textContent = d.dataset.i18nUsedYarns || '';
+        }
+      }
 
       products.forEach((prod) => {
         const card = document.createElement('a');
@@ -376,6 +401,12 @@ class YarnIgGallery extends HTMLElement {
 
         const info = document.createElement('div');
         info.className = 'yig-lightbox__prod-info';
+        if (prod.kind === 'kit' && d.dataset.i18nKitBadge) {
+          const badgeEl = document.createElement('span');
+          badgeEl.className = 'yig-lightbox__prod-badge';
+          badgeEl.textContent = d.dataset.i18nKitBadge;
+          info.appendChild(badgeEl);
+        }
         const nameEl = document.createElement('strong');
         nameEl.textContent = prod.title || '';
         info.appendChild(nameEl);
@@ -385,10 +416,13 @@ class YarnIgGallery extends HTMLElement {
           specEl.textContent = prod.spec;
           info.appendChild(specEl);
         }
-        if (prod.price) {
+        const priceInfo = this.formatLinkedPrice(prod, d);
+        if (priceInfo.text) {
           const priceEl = document.createElement('span');
-          priceEl.className = 'yig-lightbox__prod-price';
-          priceEl.textContent = prod.price;
+          priceEl.className = priceInfo.muted
+            ? 'yig-lightbox__prod-price yig-lightbox__prod-price--muted'
+            : 'yig-lightbox__prod-price';
+          priceEl.textContent = priceInfo.text;
           info.appendChild(priceEl);
         }
         card.appendChild(info);
@@ -409,13 +443,16 @@ class YarnIgGallery extends HTMLElement {
         noteWrap.hidden = true;
       }
 
-      primaryCta.href = products[0].url || '#';
-      primaryCta.textContent = `${d.dataset.i18nViewYarn || ''} →`;
+      const first = products[0];
+      primaryCta.href = first.url || '#';
+      primaryCta.textContent = first.kind === 'kit'
+        ? (d.dataset.i18nViewKit || d.dataset.i18nViewYarn || '')
+        : (d.dataset.i18nViewYarn || '');
     } else {
       prodWrap.hidden = true;
       fallbackWrap.hidden = false;
       primaryCta.href = this.getFallbackUrl(item);
-      primaryCta.textContent = `${d.dataset.i18nBrowseBeginner || ''} →`;
+      primaryCta.textContent = d.dataset.i18nBrowseBeginner || '';
     }
   }
 
@@ -445,10 +482,16 @@ class YarnIgGallery extends HTMLElement {
         img.alt = '';
         this.mThumb.appendChild(img);
       }
+      const priceInfo = this.formatLinkedPrice(p, d);
       mProdTitle.textContent = p.title || '';
-      mProdMeta.textContent = [p.price, item.note].filter(Boolean).join(' · ');
+      if (p.kind === 'kit') {
+        mProdMeta.textContent = [d.dataset.i18nKitTag, priceInfo.text, item.note].filter(Boolean).join(' · ');
+        mCta.textContent = d.dataset.i18nViewKitShort || d.dataset.i18nViewYarnShort || '';
+      } else {
+        mProdMeta.textContent = [priceInfo.text, item.note].filter(Boolean).join(' · ');
+        mCta.textContent = d.dataset.i18nViewYarnShort || '';
+      }
       mCta.href = p.url || '#';
-      mCta.textContent = `${d.dataset.i18nViewYarnShort || ''} →`;
     } else {
       if (item.coverUrl) {
         const img = document.createElement('img');
@@ -461,7 +504,7 @@ class YarnIgGallery extends HTMLElement {
       mProdTitle.textContent = d.dataset.i18nFallbackTitle || '';
       mProdMeta.textContent = item.categoryLabel || '';
       mCta.href = this.getFallbackUrl(item);
-      mCta.textContent = `${d.dataset.i18nViewYarnShort || ''} →`;
+      mCta.textContent = d.dataset.i18nBrowseYarnShort || d.dataset.i18nBrowseBeginner || '';
     }
   }
 

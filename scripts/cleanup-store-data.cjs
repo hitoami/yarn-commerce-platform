@@ -8,7 +8,10 @@
 
 const {
   CORE_YARN_METAFIELDS,
+  RETIRED_YARN_METAFIELDS,
+  FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS,
   classifyVendor,
+  isFinishedGoodsProduct,
   isProblematicHandle,
   loadEnv,
   getToken,
@@ -16,10 +19,24 @@ const {
   fetchAllProducts,
   fetchAllCollections,
   fetchAllUrlRedirects,
+  fetchProductTypeTranslations,
 } = require('./shopify-admin.cjs');
 
-const VALID_COMMANDS = new Set(['vendors', 'handles', 'metafields', 'collections', 'all', 'help']);
+const VALID_COMMANDS = new Set([
+  'vendors',
+  'handles',
+  'metafields',
+  'collections',
+  'legacy-metafields',
+  'product-type-translations',
+  'plan-a',
+  'all',
+  'help',
+]);
 const TARGET_CLEANUP_COLLECTIONS = ['home-featured', 'beginner-picks', 'sale', 'frontpage'];
+const RETIRED_YARN_KEY_SET = new Set(RETIRED_YARN_METAFIELDS);
+const FINISHED_GOODS_FORBIDDEN_YARN_KEY_SET = new Set(FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS);
+const METAFIELDS_DELETE_BATCH_SIZE = 50;
 
 const YARN_METAFIELD_TYPES = {
   thickness: 'single_line_text_field',
@@ -54,7 +71,7 @@ function parseCleanupArgs(argv) {
   if (positional.length > 0) {
     const cmd = positional[0];
     if (!VALID_COMMANDS.has(cmd)) {
-      throw new Error(`Unknown subcommand "${cmd}". Valid subcommands: vendors, handles, metafields, collections, all, help`);
+      throw new Error(`Unknown subcommand "${cmd}". Valid subcommands: ${[...VALID_COMMANDS].join(', ')}`);
     }
     opts.command = cmd;
   }
@@ -72,12 +89,15 @@ function formatHelp() {
     'Usage: node scripts/cleanup-store-data.cjs <subcommand> [--write] [--json]',
     '',
     'Subcommands:',
-    '  vendors       Plan normalizing ACTIVE/DRAFT product vendors to "hitoami" (preserves original in internal.supplier)',
-    '  handles       Plan renaming non-ASCII / misnamed active handles to clean English slugs + urlRedirectCreate',
-    '  metafields    Parse active yarn titles/descriptions to plan high-confidence yarn.* metafield backfills',
-    '  collections   Plan removing ARCHIVED products from manual collections (home-featured, beginner-picks, sale, frontpage)',
-    '  all           Run all four planners in a single read pass',
-    '  help          Show this help message',
+    '  vendors                    Plan normalizing ACTIVE/DRAFT product vendors to "hitoami" (preserves original in internal.supplier)',
+    '  handles                    Plan renaming non-ASCII / misnamed active handles to clean English slugs + urlRedirectCreate',
+    '  metafields                 Parse active yarn titles/descriptions to plan high-confidence yarn.* metafield backfills',
+    '  collections                Plan removing ARCHIVED products from manual collections (home-featured, beginner-picks, sale, frontpage)',
+    '  legacy-metafields          Plan deleting retired yarn.* metafields across ACTIVE/DRAFT products + yarn spec metafields on 手工成品',
+    '  product-type-translations  Plan removing forbidden product_type translations (ja/en) on ACTIVE/DRAFT products',
+    '  plan-a                     Run legacy-metafields + product-type-translations together (Plan A Translate & Adapt hygiene)',
+    '  all                        Run all four core planners (vendors, handles, metafields, collections) in a single read pass',
+    '  help                       Show this help message',
     '',
     'Flags:',
     '  --write       REQUIRED to execute Shopify Admin GraphQL mutations (default is strictly dry-run)',
@@ -718,6 +738,184 @@ async function applyCollectionPlan(gql, plan, { write = false } = {}) {
   return results;
 }
 
+// ---------------------------------------------------------------------------
+// 5. Legacy Metafields & Finished-Goods Yarn Leakage Deletion Planner (Plan A)
+// ---------------------------------------------------------------------------
+
+function planLegacyMetafieldCleanup(products) {
+  const actions = [];
+  let skippedArchived = 0;
+  let retiredFieldDeletions = 0;
+  let finishedGoodsYarnSpecDeletions = 0;
+  const byKey = {};
+
+  for (const p of products) {
+    if (p.status !== 'ACTIVE' && p.status !== 'DRAFT') {
+      skippedArchived++;
+      continue;
+    }
+    const isFinished = isFinishedGoodsProduct(p);
+    const toDelete = [];
+    for (const mf of p.metafields?.nodes || []) {
+      if (mf.namespace !== 'yarn') continue;
+      let reason = null;
+      if (RETIRED_YARN_KEY_SET.has(mf.key)) {
+        reason = 'retired_yarn_metafield';
+        retiredFieldDeletions++;
+      } else if (isFinished && FINISHED_GOODS_FORBIDDEN_YARN_KEY_SET.has(mf.key)) {
+        reason = 'yarn_spec_on_finished_goods';
+        finishedGoodsYarnSpecDeletions++;
+      }
+      if (!reason) continue;
+      const fullKey = `${mf.namespace}.${mf.key}`;
+      byKey[fullKey] = (byKey[fullKey] || 0) + 1;
+      toDelete.push({
+        ownerId: p.id,
+        namespace: mf.namespace,
+        key: mf.key,
+        currentValue: mf.value,
+        type: mf.type || null,
+        reason,
+      });
+    }
+    if (toDelete.length) {
+      actions.push({
+        productId: p.id,
+        handle: p.handle,
+        title: p.title,
+        status: p.status,
+        productType: p.productType || '',
+        isFinishedGoods: isFinished,
+        deletions: toDelete,
+      });
+    }
+  }
+
+  return {
+    summary: {
+      productsAffected: actions.length,
+      totalDeletions: retiredFieldDeletions + finishedGoodsYarnSpecDeletions,
+      retiredFieldDeletions,
+      finishedGoodsYarnSpecDeletions,
+      skippedArchived,
+      byKey,
+    },
+    actions,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 6. Forbidden product_type Translations Cleanup Planner (Plan A)
+// ---------------------------------------------------------------------------
+
+function planProductTypeTranslationCleanup(products, productTypeTranslations = []) {
+  const productById = new Map(products.map(p => [p.id, p]));
+  const grouped = new Map();
+  let skippedArchived = 0;
+  const byLocale = {};
+
+  for (const entry of productTypeTranslations) {
+    if (!entry || entry.key !== 'product_type' || !entry.value || !String(entry.value).trim()) continue;
+    const p = productById.get(entry.resourceId);
+    if (!p) continue;
+    if (p.status !== 'ACTIVE' && p.status !== 'DRAFT') {
+      skippedArchived++;
+      continue;
+    }
+    byLocale[entry.locale] = (byLocale[entry.locale] || 0) + 1;
+    let record = grouped.get(p.id);
+    if (!record) {
+      record = {
+        productId: p.id,
+        handle: p.handle,
+        title: p.title,
+        status: p.status,
+        productType: p.productType || '',
+        translations: [],
+      };
+      grouped.set(p.id, record);
+    }
+    record.translations.push({
+      locale: entry.locale,
+      key: 'product_type',
+      value: entry.value,
+      outdated: Boolean(entry.outdated),
+    });
+  }
+
+  const actions = [...grouped.values()];
+  const totalRemovals = actions.reduce((sum, a) => sum + a.translations.length, 0);
+
+  return {
+    summary: {
+      productsAffected: actions.length,
+      totalRemovals,
+      byLocale,
+      skippedArchived,
+    },
+    actions,
+  };
+}
+
+async function applyLegacyMetafieldPlan(gql, plan, { write = false } = {}) {
+  assertWriteAllowed(write, 'legacy-metafields cleanup');
+  const flatIdentifiers = [];
+  for (const action of plan.actions) {
+    for (const d of action.deletions) {
+      flatIdentifiers.push({
+        ownerId: d.ownerId,
+        namespace: d.namespace,
+        key: d.key,
+      });
+    }
+  }
+  const batches = [];
+  for (let i = 0; i < flatIdentifiers.length; i += METAFIELDS_DELETE_BATCH_SIZE) {
+    const chunk = flatIdentifiers.slice(i, i + METAFIELDS_DELETE_BATCH_SIZE);
+    const res = await gql(
+      `mutation($metafields: [MetafieldIdentifierInput!]!) {
+        metafieldsDelete(metafields: $metafields) {
+          deletedMetafields { ownerId namespace key }
+          userErrors { field message }
+        }
+      }`,
+      { metafields: chunk }
+    );
+    batches.push({
+      requestedCount: chunk.length,
+      metafieldsDelete: res.metafieldsDelete,
+    });
+  }
+  return batches;
+}
+
+async function applyProductTypeTranslationPlan(gql, plan, { write = false } = {}) {
+  assertWriteAllowed(write, 'product-type-translations cleanup');
+  const results = [];
+  for (const action of plan.actions) {
+    const locales = [...new Set(action.translations.map(t => t.locale))];
+    const res = await gql(
+      `mutation($resourceId: ID!, $locales: [String!]!, $translationKeys: [String!]!) {
+        translationsRemove(resourceId: $resourceId, locales: $locales, translationKeys: $translationKeys) {
+          translations { key locale value }
+          userErrors { field message }
+        }
+      }`,
+      {
+        resourceId: action.productId,
+        locales,
+        translationKeys: ['product_type'],
+      }
+    );
+    results.push({
+      handle: action.handle,
+      locales,
+      translationsRemove: res.translationsRemove,
+    });
+  }
+  return results;
+}
+
 function formatHumanSummary(report) {
   const lines = [];
   lines.push(report.dryRun
@@ -747,6 +945,22 @@ function formatHumanSummary(report) {
       lines.push(`    * ${a.handle}: remove [${a.archivedProducts.map(p => p.handle).join(', ')}]`);
     }
   }
+  if (report.plans.legacyMetafields) {
+    const s = report.plans.legacyMetafields.summary;
+    lines.push(`- legacy-metafields: ${s.totalDeletions} metafield(s) to delete across ${s.productsAffected} ACTIVE/DRAFT product(s) (retired=${s.retiredFieldDeletions}, yarn-spec-on-finished=${s.finishedGoodsYarnSpecDeletions}; skipped archived=${s.skippedArchived})`);
+    for (const a of report.plans.legacyMetafields.actions) {
+      const keys = a.deletions.map(d => `${d.namespace}.${d.key}`).join(', ');
+      lines.push(`    * ${a.handle} [${a.productType || '未分类'} | ${a.status}]: delete ${a.deletions.length} (${keys})`);
+    }
+  }
+  if (report.plans.productTypeTranslations) {
+    const s = report.plans.productTypeTranslations.summary;
+    lines.push(`- product-type-translations: ${s.totalRemovals} forbidden product_type translation(s) to remove across ${s.productsAffected} ACTIVE/DRAFT product(s) (byLocale=${JSON.stringify(s.byLocale)}; skipped archived=${s.skippedArchived})`);
+    for (const a of report.plans.productTypeTranslations.actions) {
+      const details = a.translations.map(t => `${t.locale}="${t.value}"`).join(', ');
+      lines.push(`    * ${a.handle} [${a.productType || '未分类'}]: remove product_type translation (${details})`);
+    }
+  }
   if (report.dryRun) {
     lines.push('To execute mutations after explicit user approval, re-run with --write.');
   }
@@ -766,11 +980,15 @@ async function runCleanup(opts, deps = {}) {
 
   const needCollections = opts.command === 'collections' || opts.command === 'all';
   const needRedirects = opts.command === 'handles' || opts.command === 'all';
+  const needProductTypeTranslations = opts.command === 'product-type-translations' || opts.command === 'plan-a';
 
-  const [products, collections, redirects] = await Promise.all([
+  const [products, collections, redirects, productTypeTranslations] = await Promise.all([
     deps.products ? Promise.resolve(deps.products) : fetchAllProducts(gql),
     needCollections ? (deps.collections ? Promise.resolve(deps.collections) : fetchAllCollections(gql)) : Promise.resolve([]),
     needRedirects ? (deps.urlRedirects ? Promise.resolve(deps.urlRedirects) : fetchAllUrlRedirects(gql)) : Promise.resolve([]),
+    needProductTypeTranslations
+      ? (deps.productTypeTranslations ? Promise.resolve(deps.productTypeTranslations) : fetchProductTypeTranslations(gql))
+      : Promise.resolve([]),
   ]);
 
   const plans = {};
@@ -778,6 +996,12 @@ async function runCleanup(opts, deps = {}) {
   if (opts.command === 'handles' || opts.command === 'all') plans.handles = planHandleCleanup(products, redirects);
   if (opts.command === 'metafields' || opts.command === 'all') plans.metafields = planMetafieldCleanup(products);
   if (opts.command === 'collections' || opts.command === 'all') plans.collections = planCollectionCleanup(products, collections);
+  if (opts.command === 'legacy-metafields' || opts.command === 'plan-a') {
+    plans.legacyMetafields = planLegacyMetafieldCleanup(products);
+  }
+  if (opts.command === 'product-type-translations' || opts.command === 'plan-a') {
+    plans.productTypeTranslations = planProductTypeTranslationCleanup(products, productTypeTranslations);
+  }
 
   const report = {
     command: opts.command,
@@ -793,6 +1017,12 @@ async function runCleanup(opts, deps = {}) {
     if (plans.handles) executed.handles = await applyHandlePlan(gql, plans.handles, { write: opts.write });
     if (plans.metafields) executed.metafields = await applyMetafieldPlan(gql, plans.metafields, { write: opts.write });
     if (plans.collections) executed.collections = await applyCollectionPlan(gql, plans.collections, { write: opts.write });
+    if (plans.legacyMetafields) {
+      executed.legacyMetafields = await applyLegacyMetafieldPlan(gql, plans.legacyMetafields, { write: opts.write });
+    }
+    if (plans.productTypeTranslations) {
+      executed.productTypeTranslations = await applyProductTypeTranslationPlan(gql, plans.productTypeTranslations, { write: opts.write });
+    }
     report.executed = executed;
   }
 
@@ -835,10 +1065,14 @@ module.exports = {
   parseYarnMetafields,
   planMetafieldCleanup,
   planCollectionCleanup,
+  planLegacyMetafieldCleanup,
+  planProductTypeTranslationCleanup,
   applyVendorPlan,
   applyHandlePlan,
   applyMetafieldPlan,
   applyCollectionPlan,
+  applyLegacyMetafieldPlan,
+  applyProductTypeTranslationPlan,
   formatHumanSummary,
   runCleanup,
 };

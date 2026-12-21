@@ -11,7 +11,9 @@
 //   npm run admin -- --write -f change.graphql   (mutations need --write)
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 
 const API_VERSION = '2026-07';
 
@@ -39,6 +41,41 @@ const CORE_YARN_METAFIELDS = [
   'ball_length_m',
 ];
 
+// Retired yarn.* metafields per docs/design/yarn-taxonomy.md (PR #437):
+// zero theme Liquid readers; leftover unstructured values pollute Translate & Adapt.
+const RETIRED_YARN_METAFIELDS = [
+  'short_description',
+  'spec_line',
+  'needle_knit',
+  'needle_crochet',
+  'needle_size',
+  'gauge',
+  'usage_estimates',
+  'material',
+  'texture',
+  'use',
+  'beginner_reason',
+  'fluffy',
+  'crochet',
+  'undyed',
+];
+
+// Yarn-only 8-field spec keys that must not remain on 手工成品 products
+// (display keys like yarn.card_image / yarn.subtitle / yarn.card_line are preserved).
+const FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS = [
+  'fiber',
+  'composition',
+  'ball_weight_g',
+  'ball_length_m',
+  'thickness',
+  'color_type',
+  'works',
+  'care',
+];
+
+const RETIRED_YARN_METAFIELD_SET = new Set(RETIRED_YARN_METAFIELDS);
+const FINISHED_GOODS_FORBIDDEN_YARN_SET = new Set(FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS);
+
 const AUDITED_COLLECTIONS = [
   'home-featured',
   'beginner-picks',
@@ -59,7 +96,7 @@ const IGNORED_TRANSLATABLE_KEYS = new Set(['handle', 'product_type']);
 const NON_TRANSLATABLE_METAOBJECT_KEYS = {
   yarn_project: new Set(['category', 'difficulty', 'release_scope']),
   yarn_material: new Set(['supply', 'component_type']),
-  ig_post: new Set(['ig_url', 'video', 'cover', 'products']),
+  ig_post: new Set(['ig_url', 'video', 'cover', 'products', 'kits']),
 };
 
 // Narrative product/variant metafields maintained in Translate & Adapt
@@ -125,6 +162,15 @@ function classifyVendor(vendor) {
   return 'supplier_or_brand';
 }
 
+function isFinishedGoodsProduct(product) {
+  if (!product) return false;
+  const pt = String(product.productType || '').trim();
+  if (pt === '手工成品') return true;
+  if (pt === '毛线') return false;
+  const handles = (product.collections?.nodes || []).map(c => c.handle);
+  return handles.includes('finished-goods') && !handles.includes('yarn');
+}
+
 function isProblematicHandle(product) {
   const handle = String(product?.handle || '');
   const productType = String(product?.productType || '').trim();
@@ -134,6 +180,9 @@ function isProblematicHandle(product) {
   }
   if (/^kit-/i.test(handle) && productType === '毛线') {
     reasons.push('misnamed_kit_handle_on_yarn');
+  }
+  if (/^(yarn-|mvp-yarn-)/i.test(handle) && isFinishedGoodsProduct(product)) {
+    reasons.push('misnamed_yarn_handle_on_finished_goods');
   }
   return reasons;
 }
@@ -262,12 +311,76 @@ function filterActiveTranslatableNodes(resourceType, nodes, context = {}) {
   return { kept, excluded };
 }
 
-function loadEnv(root) {
-  const file = path.join(root, '.env');
-  if (fs.existsSync(file)) process.loadEnvFile(file);
-  const { SHOPIFY_STORE, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET } = process.env;
+function resolveGitMainRepoRoot(root) {
+  try {
+    const raw = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (!raw) return null;
+    const commonDir = path.isAbsolute(raw) ? raw : path.resolve(root, raw);
+    return path.dirname(commonDir);
+  } catch {
+    return null;
+  }
+}
+
+function parseSimpleEnvFile(filePath) {
+  const out = {};
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const key = line.slice(0, eq).trim().replace(/^export\s+/, '');
+    let val = line.slice(eq + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    if (key) out[key] = val;
+  }
+  return out;
+}
+
+function resolveEnvCandidatePaths(root, { env = process.env, homeDir = os.homedir(), mainRepoRoot = undefined } = {}) {
+  const candidates = [];
+  if (env.SHOPIFY_ENV_FILE && String(env.SHOPIFY_ENV_FILE).trim()) {
+    candidates.push(path.resolve(root, String(env.SHOPIFY_ENV_FILE).trim()));
+  }
+  candidates.push(path.join(root, '.env'));
+  const resolvedMainRoot = mainRepoRoot !== undefined ? mainRepoRoot : resolveGitMainRepoRoot(root);
+  if (resolvedMainRoot) {
+    candidates.push(path.join(resolvedMainRoot, '.env'));
+  }
+  if (homeDir) {
+    candidates.push(path.join(homeDir, '.config', 'hitoami', 'shopify.env'));
+  }
+  return [...new Set(candidates)];
+}
+
+function loadEnv(root, options = {}) {
+  const env = options.env || process.env;
+  const merged = {
+    SHOPIFY_STORE: env.SHOPIFY_STORE,
+    SHOPIFY_CLIENT_ID: env.SHOPIFY_CLIENT_ID,
+    SHOPIFY_CLIENT_SECRET: env.SHOPIFY_CLIENT_SECRET,
+  };
+  const candidates = resolveEnvCandidatePaths(root, options);
+  for (const file of candidates) {
+    if (merged.SHOPIFY_STORE && merged.SHOPIFY_CLIENT_ID && merged.SHOPIFY_CLIENT_SECRET) break;
+    if (!fs.existsSync(file)) continue;
+    const parsed = parseSimpleEnvFile(file);
+    for (const k of ['SHOPIFY_STORE', 'SHOPIFY_CLIENT_ID', 'SHOPIFY_CLIENT_SECRET']) {
+      if (!merged[k] && parsed[k]) merged[k] = parsed[k];
+    }
+  }
+  const { SHOPIFY_STORE, SHOPIFY_CLIENT_ID, SHOPIFY_CLIENT_SECRET } = merged;
   if (!SHOPIFY_STORE || !SHOPIFY_CLIENT_ID || !SHOPIFY_CLIENT_SECRET) {
-    throw new Error(`Missing SHOPIFY_STORE / SHOPIFY_CLIENT_ID / SHOPIFY_CLIENT_SECRET in ${file} (see .env.example). .env is per worktree: copy it from a worktree that has one.`);
+    throw new Error(
+      `Missing SHOPIFY_STORE / SHOPIFY_CLIENT_ID / SHOPIFY_CLIENT_SECRET. Checked: ${candidates.join(', ')} (see .env.example). Place .env in the main repo root or ~/.config/hitoami/shopify.env so all worktrees share it automatically.`
+    );
   }
   return { store: SHOPIFY_STORE, clientId: SHOPIFY_CLIENT_ID, clientSecret: SHOPIFY_CLIENT_SECRET };
 }
@@ -431,6 +544,44 @@ async function fetchAllUrlRedirects(gql) {
   return redirects;
 }
 
+async function fetchProductTypeTranslations(gql, locales = null) {
+  let targetLocales = Array.isArray(locales) && locales.length ? locales : null;
+  if (!targetLocales) {
+    const shopLocales = (await gql(`{ shopLocales { locale primary published } }`)).shopLocales || [];
+    targetLocales = shopLocales.filter(l => !l.primary && l.published).map(l => l.locale);
+  }
+  const query = `query($locale: String!, $after: String) {
+    translatableResources(resourceType: PRODUCT, first: 100, after: $after) {
+      nodes {
+        resourceId
+        translations(locale: $locale) { key value outdated }
+      }
+      pageInfo { hasNextPage endCursor }
+    }
+  }`;
+  const entries = [];
+  for (const locale of targetLocales) {
+    let after = null;
+    do {
+      const page = (await gql(query, { locale, after })).translatableResources;
+      for (const node of page.nodes || []) {
+        const pt = (node.translations || []).find(t => t.key === 'product_type' && t.value && String(t.value).trim());
+        if (pt) {
+          entries.push({
+            resourceId: node.resourceId,
+            locale,
+            key: 'product_type',
+            value: pt.value,
+            outdated: Boolean(pt.outdated),
+          });
+        }
+      }
+      after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
+    } while (after);
+  }
+  return entries;
+}
+
 function scanTemplateProductRefs(rootDir) {
   const templatesDir = path.join(rootDir, 'templates');
   if (!fs.existsSync(templatesDir)) return [];
@@ -471,13 +622,15 @@ function scanTemplateProductRefs(rootDir) {
   return refs;
 }
 
-function buildAuditHealthReport({ products, collections, metaobjects, menus, urlRedirects, templateProductRefs = [] }) {
+function buildAuditHealthReport({ products, collections, metaobjects, menus, urlRedirects, templateProductRefs = [], productTypeTranslations = [] }) {
   const byStatus = { ACTIVE: 0, DRAFT: 0, ARCHIVED: 0, OTHER: 0 };
   const productByHandle = new Map();
+  const productById = new Map();
   for (const p of products) {
     if (p.status in byStatus) byStatus[p.status]++;
     else byStatus.OTHER++;
     productByHandle.set(p.handle, p);
+    productById.set(p.id, p);
   }
 
   const activeProducts = products.filter(p => p.status === 'ACTIVE');
@@ -642,6 +795,52 @@ function buildAuditHealthReport({ products, collections, metaobjects, menus, url
     .filter(m => PROTOTYPE_MENU_RE.test(m.handle) || /原型/.test(m.title || ''))
     .map(m => ({ id: m.id, handle: m.handle, title: m.title, itemCount: (m.items || []).length }));
 
+  // 8. Data hygiene checks: retired yarn.* metafields, finished-goods yarn leakage, forbidden product_type translations
+  const nonArchivedProducts = products.filter(p => p.status === 'ACTIVE' || p.status === 'DRAFT');
+  const retiredYarnMetafields = [];
+  const finishedGoodsWithYarnMetafields = [];
+  for (const p of nonArchivedProducts) {
+    const mfs = p.metafields?.nodes || [];
+    const retiredHits = mfs.filter(m => m.namespace === 'yarn' && RETIRED_YARN_METAFIELD_SET.has(m.key));
+    if (retiredHits.length) {
+      retiredYarnMetafields.push({
+        id: p.id,
+        handle: p.handle,
+        title: p.title,
+        status: p.status,
+        productType: p.productType,
+        keys: retiredHits.map(m => `${m.namespace}.${m.key}`),
+      });
+    }
+    if (isFinishedGoodsProduct(p)) {
+      const yarnSpecHits = mfs.filter(m => m.namespace === 'yarn' && FINISHED_GOODS_FORBIDDEN_YARN_SET.has(m.key));
+      if (yarnSpecHits.length) {
+        finishedGoodsWithYarnMetafields.push({
+          id: p.id,
+          handle: p.handle,
+          title: p.title,
+          status: p.status,
+          keys: yarnSpecHits.map(m => `${m.namespace}.${m.key}`),
+        });
+      }
+    }
+  }
+  const translatedProductTypes = (productTypeTranslations || [])
+    .map(entry => {
+      const p = productById.get(entry.resourceId);
+      if (!p || (p.status !== 'ACTIVE' && p.status !== 'DRAFT')) return null;
+      return {
+        id: p.id,
+        handle: p.handle,
+        title: p.title,
+        status: p.status,
+        productType: p.productType,
+        locale: entry.locale,
+        translatedValue: entry.value,
+      };
+    })
+    .filter(Boolean);
+
   return {
     generatedAt: new Date().toISOString(),
     products: {
@@ -682,6 +881,20 @@ function buildAuditHealthReport({ products, collections, metaobjects, menus, url
         items: missingMetafieldsProducts,
       },
     },
+    dataHygiene: {
+      retiredYarnMetafields: {
+        productsAffected: retiredYarnMetafields.length,
+        items: retiredYarnMetafields,
+      },
+      finishedGoodsWithYarnMetafields: {
+        productsAffected: finishedGoodsWithYarnMetafields.length,
+        items: finishedGoodsWithYarnMetafields,
+      },
+      translatedProductTypes: {
+        count: translatedProductTypes.length,
+        items: translatedProductTypes,
+      },
+    },
     leftovers: {
       demoYarnProjects: {
         totalYarnProjects: yarnProjects.length,
@@ -697,15 +910,16 @@ function buildAuditHealthReport({ products, collections, metaobjects, menus, url
 }
 
 async function auditHealth(gql, rootDir = process.cwd()) {
-  const [products, collections, { metaobjects }, menus, urlRedirects] = await Promise.all([
+  const [products, collections, { metaobjects }, menus, urlRedirects, productTypeTranslations] = await Promise.all([
     fetchAllProducts(gql),
     fetchAllCollections(gql),
     fetchAllMetaobjects(gql),
     fetchAllMenus(gql),
     fetchAllUrlRedirects(gql),
+    fetchProductTypeTranslations(gql),
   ]);
   const templateProductRefs = scanTemplateProductRefs(rootDir);
-  return buildAuditHealthReport({ products, collections, metaobjects, menus, urlRedirects, templateProductRefs });
+  return buildAuditHealthReport({ products, collections, metaobjects, menus, urlRedirects, templateProductRefs, productTypeTranslations });
 }
 
 async function coverage(gql, locale, { activeOnly = false } = {}) {
@@ -856,6 +1070,8 @@ if (require.main === module) {
 module.exports = {
   API_VERSION,
   CORE_YARN_METAFIELDS,
+  RETIRED_YARN_METAFIELDS,
+  FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS,
   AUDITED_COLLECTIONS,
   IGNORED_TRANSLATABLE_KEYS,
   NON_TRANSLATABLE_METAOBJECT_KEYS,
@@ -866,6 +1082,7 @@ module.exports = {
   isInternalDemoMetaobject,
   isSystemMetaobject,
   isNarrativeMetafield,
+  isFinishedGoodsProduct,
   requiredTranslatableKeys,
   classifyVendor,
   isProblematicHandle,
@@ -874,6 +1091,8 @@ module.exports = {
   filterActiveTranslatableNodes,
   scanTemplateProductRefs,
   buildAuditHealthReport,
+  resolveGitMainRepoRoot,
+  resolveEnvCandidatePaths,
   loadEnv,
   getToken,
   client,
@@ -882,6 +1101,7 @@ module.exports = {
   fetchAllMetaobjects,
   fetchAllMenus,
   fetchAllUrlRedirects,
+  fetchProductTypeTranslations,
   auditHealth,
   coverage,
 };

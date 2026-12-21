@@ -18,13 +18,14 @@ test('theme code never reads product.tags or retired yarn metafields', () => {
   }
 });
 
-test('yarn-product-kind matches product.type with exact case and falls back to collections', () => {
+test('yarn-product-kind matches product.type with exact case, guards finished-goods against stale yarn type translation, and falls back to collections', () => {
   const kind = stripComments(fs.readFileSync('snippets/yarn-product-kind.liquid', 'utf8'));
   assert.match(kind, /assign pk_type = product\.type \| strip \| downcase/);
   assert.match(kind, /case pk_type/);
   assert.doesNotMatch(kind, /pk_type contains/);
   for (const standard of ['毛线', '编织包', '手工成品', '工具']) assert.ok(kind.includes(`'${standard}'`), standard);
   assert.match(kind, /product\.collections \| map: 'handle'/);
+  assert.match(kind, /pk_finished_collection_only/);
 });
 
 test('internal merchandising collections with seo.hidden=1 are omitted from /collections', () => {
