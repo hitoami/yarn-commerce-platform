@@ -236,7 +236,7 @@ test('CLI parseArgs defaults to dry-run and GitHub workflow guards secrets and D
   assert.doesNotMatch(scriptSrc, /metaobjectUpdate|metaobjectUpsert/, 'sync script must never overwrite existing operator-managed entries');
 
   const wf = fs.readFileSync('.github/workflows/ig-sync-drafts.yml', 'utf8');
-  assert.match(wf, /cron:\s*'0 11 \* \* \*'/);
+  assert.match(wf, /cron:\s*'0 11 \* \* 1'/);
   assert.match(wf, /dry_run:/);
   assert.match(wf, /default:\s*true/);
   assert.match(wf, /IG_ACCESS_TOKEN/);

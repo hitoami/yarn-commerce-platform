@@ -2,8 +2,8 @@ name: Instagram Top Posts to Shopify Drafts
 
 on:
   schedule:
-    # 每天 11:00 UTC（东京时间 20:00 / 北京时间 19:00）滚动检查近 30 天最火 Top 12，新建为 DRAFT 草稿
-    - cron: '0 11 * * *'
+    # 每周一 11:00 UTC（东京时间周一 20:00 / 北京时间周一 19:00）滚动检查近 30 天最火 Top 12，新建为 DRAFT 草稿
+    - cron: '0 11 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:
