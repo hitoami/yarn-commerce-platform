@@ -97,6 +97,21 @@ PR 简记对应 Issue、最终行为、实际检查及结果、适用设备 / �
 - 查主题列表用 `npx shopify theme list --store tutaka-54.myshopify.com --json`；`npm run admin` 的应用没有 `read_themes` 权限。
 - 再次改名或转移仓库前，按以上各项逐一检查，并用一个测试 PR 验证预览。
 
+## Shopify Admin API 凭证与 worktree 复用
+
+所有新建的 worktree（T3 Code / Codex / Claude Code）都**无需手工复制 `.env`**，直接运行 `npm run admin` 或 `node scripts/cleanup-store-data.cjs` 即可丝滑执行。`scripts/shopify-admin.cjs` 的 `loadEnv()` 按以下固定顺序自动读取凭证（不跨未知目录盲搜）：
+
+1. 进程环境变量（含 `node --env-file=<path>` 注入的 `SHOPIFY_STORE` / `SHOPIFY_CLIENT_ID` / `SHOPIFY_CLIENT_SECRET`）
+2. `SHOPIFY_ENV_FILE` 指定的路径
+3. 当前 worktree 根目录的 `.env`
+4. **主仓库根目录的 `.env`**（通过 `git rev-parse --git-common-dir` 自动定位，一份放在主仓库根目录且被 `.gitignore` 忽略，所有 worktree 自动共享）
+5. 用户级固定路径 `~/.config/hitoami/shopify.env`（备用）
+
+安全红线（不可打破）：
+- **只读查询与 dry-run**（如 `npm run admin -- summary`、`audit-health`、`coverage`、`cleanup-store-data.cjs <cmd>` 不带 `--write`）：在任何 worktree 里可直接运行，无需重复向用户索要 `.env`。
+- **任何写入 / 变更**（带 `--write` 的命令或 GraphQL mutation）：必须先列出逐项改动清单，获得锦晨当次明确批准后再执行。
+- **零泄露**：绝不提交 `.env`、绝不在终端日志 / PR / 对话中打印任何密钥值、绝不把个人本机绝对路径写进仓库代码。
+
 ## 浏览器操作
 
 - Chrome 窗口在后台时，Shopify 后台不渲染，坐标点击和键盘输入也可能无效。先请用户把窗口切到前台；填表单时可直接按元素写值。

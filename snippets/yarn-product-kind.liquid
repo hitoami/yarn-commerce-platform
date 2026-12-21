@@ -5,9 +5,21 @@
 {%- endcomment -%}
 {%- liquid
   assign pk_type = product.type | strip | downcase
+  assign pk_handles = product.collections | map: 'handle'
+  if pk_handles contains 'finished-goods' and pk_handles contains 'yarn'
+    assign pk_finished_collection_only = false
+  elsif pk_handles contains 'finished-goods'
+    assign pk_finished_collection_only = true
+  else
+    assign pk_finished_collection_only = false
+  endif
   case pk_type
     when '毛线', '毛線', '毛线/纱线', '纱线', '毛糸', 'yarn'
-      echo 'yarn'
+      if pk_finished_collection_only
+        echo 'finished'
+      else
+        echo 'yarn'
+      endif
     when '编织包', '材料包', '編みものキット', 'kit', 'knit kit'
       echo 'kit'
     when '手工成品', '完成品', '成品', 'finished', 'handmade'
@@ -17,7 +29,6 @@
     when '礼盒', '礼品套装', 'ギフトセット', 'bundle'
       echo 'bundle'
     else
-      assign pk_handles = product.collections | map: 'handle'
       if pk_handles contains 'knit-kits'
         echo 'kit'
       elsif pk_handles contains 'finished-goods'

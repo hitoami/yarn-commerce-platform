@@ -35,7 +35,7 @@
 - Shopify 是商品、价格、库存、购物车、订单、退款的唯一事实来源。
 - 运营内容要能在 Shopify 里编辑（Section 设置、Block、Metaobject、Metafield 或商品）。
 - 首屏重要商品内容用 Liquid 服务端渲染。全面改 Headless 需要人工批准。
-- 店铺数据的查询和批量写入用 `npm run admin`；写入前列出改动清单，获当次批准后加 `--write`。凭证放本地 `.env`，不提交、不自行搜寻。
+- 店铺数据的查询和批量写入用 `npm run admin`；写入前列出改动清单，获当次批准后加 `--write`。凭证由 `scripts/shopify-admin.cjs` 按固定顺序自动加载（环境变量 / `SHOPIFY_ENV_FILE` → 当前 worktree `.env` → 主仓库根目录 `.env` → `~/.config/hitoami/shopify.env`），不提交、不打印密钥、不跨未知目录盲搜（详见 `docs/harness/workflow.md`）。
 - 下架商品用归档（`ARCHIVED`），不删除。
 - 不虚构评价、销量、折扣或品牌证明。diff 不得含密钥、个人数据或未授权素材。
 
