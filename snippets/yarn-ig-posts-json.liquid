@@ -3,7 +3,7 @@
   或备用主题区块序列化为供 <yarn-ig-gallery> 灯箱消费的 JSON。
   参数：
     items             数组（ig_post Metaobject 或 section.blocks）
-    sorted_handles    可选逗号分隔 handle 列表（与首页/承接页热度排序保持 1:1 顺序）
+    sorted_indices    可选逗号分隔 0-based 下标列表（与首页/承接页热度排序保持 1:1 顺序，不按 handle 查表）
     source_type       'metaobject'（默认）或 'block'
     limit             最大条数（默认 24）
     fallback_url      默认降级链接（默认 /collections/yarn）
@@ -22,16 +22,12 @@
   assign tag_preview = 'yarn_ig.tag_preview' | t
   assign tag_course = 'yarn_ig.tag_course' | t
 
-  assign use_sorted_handles = false
+  assign use_sorted_order = false
   assign iter_list = items
-  assign clean_handles = sorted_handles | append: '' | strip
-  if item_mode == 'metaobject' and clean_handles != blank
-    assign handle_list = clean_handles | split: ','
-    assign first_h = handle_list[0]
-    if shop.metaobjects.ig_post[first_h] != blank
-      assign use_sorted_handles = true
-      assign iter_list = handle_list
-    endif
+  assign clean_indices = sorted_indices | append: '' | strip
+  if item_mode == 'metaobject' and clean_indices != blank and items != blank
+    assign iter_list = clean_indices | split: ','
+    assign use_sorted_order = true
   endif
 -%}
 <script type="application/json" data-yig-items>
@@ -40,8 +36,15 @@
   {%- for entry in iter_list -%}
     {%- if emitted >= max_items -%}{%- break -%}{%- endif -%}
     {%- liquid
-      if use_sorted_handles
-        assign item = shop.metaobjects.ig_post[entry]
+      if use_sorted_order
+        assign target_idx = entry | plus: 0
+        assign item = nil
+        for candidate in items
+          if forloop.index0 == target_idx
+            assign item = candidate
+            break
+          endif
+        endfor
       else
         assign item = entry
       endif

@@ -40,7 +40,7 @@
 > **自动推导规则（省掉运营字段）**：
 > - 卡片角标：绑定了材料包优先标「含同款材料包」，仅绑定毛线/成品标「含同款线」，未绑定按视频/图文自动标「作品课程 / 成品预告」；
 > - 材料包状态与价格：统一经 `snippets/yarn-kit-summary.liquid` 实时计算，零价商品与未开售/售罄材料包均不显示 ¥0；
-> - **首页与 `/pages/ig` 热度排序**：统一通过 `snippets/yarn-ig-sort-handles.liquid` 按 `hot_score` 倒序输出，首页始终展示最火的 8 条，`/pages/ig` 最多展示 24 条；`/pages/ig` 顶部主推横幅自动取热度最高且已绑定材料包或毛线的帖子；
+> - **首页与 `/pages/ig` 热度排序**：统一通过 `snippets/yarn-ig-sort-order.liquid` 按 `hot_score` 倒序输出 0-based 下标（不按 handle 查表，彻底规避 Shopify 单页 20 个唯一 handle 上限），首页始终展示最火的 8 条，`/pages/ig` 最多展示 24 条；`/pages/ig` 顶部主推横幅自动取热度最高且已绑定材料包或毛线的帖子；
 > - 未绑商品降级链接：统一引导至全部毛线目录 `/collections/yarn` 与官方 LINE。
 > - **混合视频策略**：优先传 MP4 走 Shopify 原生 HLS 播放器；历史无原片帖只填 `ig_url` + `cover`，灯箱打开后自动懒加载 Instagram Embed 兜底。
 

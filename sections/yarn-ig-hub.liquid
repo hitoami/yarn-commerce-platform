@@ -10,17 +10,14 @@
   assign meta_items = shop.metaobjects.ig_post.values
   assign source_type = 'metaobject'
   assign raw_items = meta_items
-  capture sorted_handles_raw
-    render 'yarn-ig-sort-handles', items: meta_items
+  capture sorted_indices_raw
+    render 'yarn-ig-sort-order', items: meta_items
   endcapture
-  assign sorted_handles = sorted_handles_raw | strip
-  assign use_sorted_handles = false
-  if sorted_handles != blank
-    assign sorted_handle_list = sorted_handles | split: ','
-    assign first_handle = sorted_handle_list[0]
-    if shop.metaobjects.ig_post[first_handle] != blank
-      assign use_sorted_handles = true
-    endif
+  assign sorted_indices = sorted_indices_raw | strip
+  assign use_sorted_order = false
+  if sorted_indices != blank
+    assign sorted_index_list = sorted_indices | split: ','
+    assign use_sorted_order = true
   endif
 
   assign valid_count = 0
@@ -37,14 +34,21 @@
   {%- if raw_items != blank -%}
     {%- comment -%}shortcut: 遍历 shop.metaobjects.ig_post.values 默认上限约 50 条，已发布条目控制在精选上限内。{%- endcomment -%}
     {%- assign iter_list = raw_items -%}
-    {%- if use_sorted_handles -%}
-      {%- assign iter_list = sorted_handle_list -%}
+    {%- if use_sorted_order -%}
+      {%- assign iter_list = sorted_index_list -%}
     {%- endif -%}
     {%- for entry in iter_list -%}
       {%- if valid_count >= ig_limit -%}{%- break -%}{%- endif -%}
       {%- liquid
-        if use_sorted_handles
-          assign item = shop.metaobjects.ig_post[entry]
+        if use_sorted_order
+          assign target_idx = entry | plus: 0
+          assign item = nil
+          for candidate in raw_items
+            if forloop.index0 == target_idx
+              assign item = candidate
+              break
+            endif
+          endfor
         else
           assign item = entry
         endif
@@ -267,7 +271,7 @@
     </div>
 
     {%- if valid_count > 0 -%}
-      {%- render 'yarn-ig-posts-json', items: raw_items, sorted_handles: sorted_handles, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
+      {%- render 'yarn-ig-posts-json', items: raw_items, sorted_indices: sorted_indices, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
       {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar, fallback_url: yarn_col_url -%}
     {%- endif -%}
   </yarn-ig-gallery>

@@ -266,6 +266,8 @@ test('CLI parseArgs defaults to dry-run and GitHub workflow guards secrets, week
   assert.equal(custom.maxNew, 8);
   assert.equal(custom.fetchLimit, 150);
   assert.equal(custom.hashtag, '#hitoami_shop');
+  assert.equal(parseArgs(['--active-cap', '-1']).activeCap, 0);
+  assert.equal(parseArgs(['--active-cap', 'abc']).activeCap, 0);
 
   const scriptSrc = fs.readFileSync('scripts/ig-sync-drafts.cjs', 'utf8');
   assert.match(scriptSrc, /targetStatus === 'ACTIVE' \? 'ACTIVE' : 'DRAFT'/);

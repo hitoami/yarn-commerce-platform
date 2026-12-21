@@ -62,7 +62,8 @@ function parseArgs(argv) {
     else if (arg === '--active-cap') {
       const raw = argv[++i];
       const n = Number(raw);
-      opts.activeCap = Number.isFinite(n) && n >= 0 ? Math.floor(n) : DEFAULT_ACTIVE_CAP;
+      // 传入非法或负数时安全退回 0（全存草稿），避免意外自动发布
+      opts.activeCap = raw !== undefined && raw !== '' && Number.isFinite(n) && n >= 0 ? Math.floor(n) : 0;
     } else if (arg === '--window-days') opts.windowDays = Math.max(0, Number(argv[++i]) || 0);
     else if (arg === '--max-new') opts.maxNew = Math.max(1, Number(argv[++i]) || DEFAULT_MAX_NEW);
     else if (arg === '--fetch-limit') opts.fetchLimit = Math.max(1, Number(argv[++i]) || DEFAULT_FETCH_LIMIT);

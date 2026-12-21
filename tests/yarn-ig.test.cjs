@@ -441,7 +441,7 @@ test('yarn-ig-hub featured banner prefers knit_kit, formats kit_price_from, and 
   assert.doesNotMatch(htmlZero, /¥0/);
 });
 
-test('yarn-ig-sort-handles sorts ig_post by hot_score descending and keeps original order when unset', async () => {
+test('yarn-ig-sort-order sorts ig_post by hot_score descending via 0-based indices without handle lookups', async () => {
   const engine = createIgLiquidEngine();
   const makePost = (handle, score) => ({
     system: { id: `gid://shopify/Metaobject/${handle}`, handle },
@@ -454,10 +454,10 @@ test('yarn-ig-sort-handles sorts ig_post by hot_score descending and keeps origi
     ...(score !== undefined ? { hot_score: { value: score } } : {}),
   });
 
-  // 1. All missing hot_score -> stable original order
+  // 1. All missing/zero hot_score -> outputs empty string (zero overhead, preserves original single pass)
   const legacyPosts = [makePost('ig-a'), makePost('ig-b'), makePost('ig-c')];
-  const legacyOrder = (await engine.renderFile('yarn-ig-sort-handles', { items: legacyPosts })).trim();
-  assert.equal(legacyOrder, 'ig-a,ig-b,ig-c');
+  const legacyOrder = (await engine.renderFile('yarn-ig-sort-order', { items: legacyPosts })).trim();
+  assert.equal(legacyOrder, '');
 
   // 2. Mixed hot_score -> highest first, ties preserve original order
   const mixedPosts = [
@@ -467,21 +467,24 @@ test('yarn-ig-sort-handles sorts ig_post by hot_score descending and keeps origi
     makePost('ig-viral-2', 2500),
     makePost('ig-mid', 680),
   ];
-  const sortedHandles = (await engine.renderFile('yarn-ig-sort-handles', { items: mixedPosts })).trim();
-  assert.equal(sortedHandles, 'ig-viral-1,ig-viral-2,ig-mid,ig-old-1,ig-unset');
+  const sortedIndices = (await engine.renderFile('yarn-ig-sort-order', { items: mixedPosts })).trim();
+  assert.equal(sortedIndices, '1,3,4,0,2');
 
-  // 3. yarn-ig-posts-json honors sorted_handles via shop.metaobjects.ig_post[handle]
-  const byHandle = Object.fromEntries(mixedPosts.map((p) => [p.system.handle, p]));
+  // 3. yarn-ig-posts-json honors sorted_indices without any shop.metaobjects.ig_post[handle] lookup
   const jsonHtml = await engine.renderFile('yarn-ig-posts-json', {
     items: mixedPosts,
-    sorted_handles: sortedHandles,
+    sorted_indices: sortedIndices,
     source_type: 'metaobject',
     limit: 3,
-    shop: { metaobjects: { ig_post: { ...byHandle, values: mixedPosts } } },
   });
   const parsed = JSON.parse(jsonHtml.match(/<script type="application\/json" data-yig-items>([\s\S]*?)<\/script>/)[1]);
   assert.deepEqual(
     parsed.map((p) => p.caption),
     ['Post ig-viral-1', 'Post ig-viral-2', 'Post ig-mid']
   );
+
+  // 4. Guard against Shopify's 20-unique-handle lookup limit across all IG templates
+  for (const file of ['sections/yarn-ig-showcase.liquid', 'sections/yarn-ig-hub.liquid', 'snippets/yarn-ig-posts-json.liquid']) {
+    assert.doesNotMatch(read(file), /shop\.metaobjects\.ig_post\[/, `${file} must not do per-handle metaobject lookups (20-handle Shopify limit)`);
+  }
 });
