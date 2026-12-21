@@ -7,6 +7,7 @@
 - **发布要明确授权**：只有锦晨在对话里「准奏」（御书房按钮或「要 #N」）或直接说「发布」才算。「原型 OK，但……」是批原型，不是批发布；权限检查会拦下合并 production。拿不准就先合进 main，问一句再发。
 - **开不了新会话**：远程控制下 `start_session` 会被拒，御书房消息里「开新会话」的要求就在当前会话做，不要停下等。
 - **多 worktree 各自装依赖**：按 `AGENTS.md` 可以另开 worktree（每个会话只写本工作区）；新 worktree 自己跑 `npm ci`，不要用符号链接共享 `node_modules`，删 worktree 前不要删共享目录。
+- **新 worktree 直接跑 `npm run admin`**：`scripts/shopify-admin.cjs` 的 `loadEnv()` 已自动按「环境变量 / `SHOPIFY_ENV_FILE` → 当前 worktree `.env` → 主仓库根目录 `.env` → `~/.config/hitoami/shopify.env`」顺序加载凭证；只要主仓库根目录已放好 `.env`（权限 `600`），新会话直接执行只读查询 / dry-run 即可，不必再手工找或复制 `.env`（`--write` 仍须先列清单并获当次批准）。
 
 ## 发布
 

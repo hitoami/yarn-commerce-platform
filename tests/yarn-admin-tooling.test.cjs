@@ -799,3 +799,286 @@ test('applyHandlePlan skips urlRedirectCreate when productUpdate returns userErr
   assert.equal(results[0].urlRedirectCreate, null);
   assert.equal(results[1].urlRedirectCreate.urlRedirect.target, '/products/yarn-hanashizuku-gradient-cotton-50g');
 });
+
+// ---------------------------------------------------------------------------
+// 9. Plan A: legacy-metafields & product-type-translations cleanup + audit
+// ---------------------------------------------------------------------------
+
+test('planLegacyMetafieldCleanup deletes retired yarn.* keys store-wide and yarn specs on 手工成品 while preserving active yarn fields and card_image/subtitle', () => {
+  const products = [
+    {
+      id: 'gid://shopify/Product/101',
+      handle: 'yarn-selection-20261023-41',
+      title: '北欧风蓬松保暖帽',
+      status: 'ACTIVE',
+      productType: '手工成品',
+      collections: { nodes: [{ handle: 'finished-goods' }] },
+      metafields: {
+        nodes: [
+          { namespace: 'yarn', key: 'composition', value: '38%棉+18%羊毛+44%腈纶' },
+          { namespace: 'yarn', key: 'material', value: '38%羊毛+40%锦纶+22%腈纶' },
+          { namespace: 'yarn', key: 'short_description', value: '200g一团，约400m。' },
+          { namespace: 'yarn', key: 'spec_line', value: '200g | 约400m/团' },
+          { namespace: 'yarn', key: 'needle_knit', value: '4.0 ~ 5.0mm' },
+          { namespace: 'yarn', key: 'needle_crochet', value: '4.0 ~ 5.0mm' },
+          { namespace: 'yarn', key: 'care', value: '["旧洗护文本"]' },
+          { namespace: 'yarn', key: 'card_image', value: 'gid://shopify/MediaImage/1' },
+          { namespace: 'yarn', key: 'subtitle', value: '纯手工保暖帽' },
+          { namespace: 'internal', key: 'supplier', value: 'studio' },
+        ],
+      },
+    },
+    {
+      id: 'gid://shopify/Product/102',
+      handle: 'yarn-yukichan',
+      title: '雪ちゃん毛线',
+      status: 'ACTIVE',
+      productType: '毛线',
+      collections: { nodes: [{ handle: 'yarn' }] },
+      metafields: {
+        nodes: [
+          { namespace: 'yarn', key: 'fiber', value: '羊毛混纺' },
+          { namespace: 'yarn', key: 'composition', value: '38%棉+18%羊毛+44%腈纶' },
+          { namespace: 'yarn', key: 'ball_weight_g', value: '100' },
+          { namespace: 'yarn', key: 'ball_length_m', value: '200' },
+          { namespace: 'yarn', key: 'thickness', value: '粗细适中' },
+          { namespace: 'yarn', key: 'color_type', value: '段染渐变' },
+          { namespace: 'yarn', key: 'works', value: '["帽子"]' },
+          { namespace: 'yarn', key: 'care', value: '["手洗（30℃以下）"]' },
+          { namespace: 'yarn', key: 'spec_line', value: '100g | 约200m/团' },
+          { namespace: 'yarn', key: 'short_description', value: '旧短简介' },
+          { namespace: 'yarn', key: 'fluffy', value: 'true' },
+        ],
+      },
+    },
+    {
+      id: 'gid://shopify/Product/103',
+      handle: 'archived-old-yarn',
+      title: '已归档毛线',
+      status: 'ARCHIVED',
+      productType: '毛线',
+      metafields: {
+        nodes: [{ namespace: 'yarn', key: 'spec_line', value: '50g' }],
+      },
+    },
+  ];
+
+  const plan = cleanup.planLegacyMetafieldCleanup(products);
+  assert.equal(plan.summary.productsAffected, 2);
+  assert.equal(plan.summary.skippedArchived, 1);
+  assert.equal(plan.summary.retiredFieldDeletions, 8);
+  assert.equal(plan.summary.finishedGoodsYarnSpecDeletions, 2);
+  assert.equal(plan.summary.totalDeletions, 10);
+
+  const hatAction = plan.actions.find(a => a.handle === 'yarn-selection-20261023-41');
+  assert.deepEqual(
+    hatAction.deletions.map(d => d.key).sort(),
+    ['care', 'composition', 'material', 'needle_crochet', 'needle_knit', 'short_description', 'spec_line']
+  );
+
+  const yarnAction = plan.actions.find(a => a.handle === 'yarn-yukichan');
+  assert.deepEqual(
+    yarnAction.deletions.map(d => d.key).sort(),
+    ['fluffy', 'short_description', 'spec_line']
+  );
+});
+
+test('planProductTypeTranslationCleanup flags forbidden ja/en product_type translations on ACTIVE/DRAFT products only', () => {
+  const products = [
+    { id: 'gid://shopify/Product/201', handle: 'mvp-yarn-24', title: '麻花围巾', status: 'ACTIVE', productType: '手工成品' },
+    { id: 'gid://shopify/Product/202', handle: 'archived-1', title: '归档商品', status: 'ARCHIVED', productType: '毛线' },
+  ];
+  const translations = [
+    { resourceId: 'gid://shopify/Product/201', locale: 'ja', key: 'product_type', value: '毛糸', outdated: false },
+    { resourceId: 'gid://shopify/Product/201', locale: 'en', key: 'product_type', value: 'Handmade', outdated: true },
+    { resourceId: 'gid://shopify/Product/202', locale: 'ja', key: 'product_type', value: '毛糸', outdated: false },
+  ];
+
+  const plan = cleanup.planProductTypeTranslationCleanup(products, translations);
+  assert.equal(plan.summary.productsAffected, 1);
+  assert.equal(plan.summary.totalRemovals, 2);
+  assert.equal(plan.summary.skippedArchived, 1);
+  assert.deepEqual(plan.summary.byLocale, { ja: 1, en: 1 });
+  assert.equal(plan.actions[0].handle, 'mvp-yarn-24');
+});
+
+test('Plan A dry-run executes zero mutations; --write calls metafieldsDelete and translationsRemove with exact payloads', async () => {
+  const products = [
+    {
+      id: 'gid://shopify/Product/301',
+      handle: 'mvp-yarn-24',
+      title: '麻花围巾',
+      status: 'ACTIVE',
+      productType: '手工成品',
+      collections: { nodes: [{ handle: 'finished-goods' }] },
+      metafields: {
+        nodes: [
+          { namespace: 'yarn', key: 'spec_line', value: '150g | 约375m/团' },
+          { namespace: 'yarn', key: 'composition', value: '72%再生纤维+28%腈纶' },
+        ],
+      },
+    },
+  ];
+  const productTypeTranslations = [
+    { resourceId: 'gid://shopify/Product/301', locale: 'ja', key: 'product_type', value: '毛糸', outdated: false },
+  ];
+
+  let gqlCalled = false;
+  const dryReport = await cleanup.runCleanup(
+    cleanup.parseCleanupArgs(['plan-a']),
+    {
+      gql: async () => { gqlCalled = true; throw new Error('must not mutate in dry-run'); },
+      products,
+      productTypeTranslations,
+    }
+  );
+  assert.equal(dryReport.dryRun, true);
+  assert.equal(gqlCalled, false);
+  assert.equal(dryReport.plans.legacyMetafields.summary.totalDeletions, 2);
+  assert.equal(dryReport.plans.productTypeTranslations.summary.totalRemovals, 1);
+  const summaryText = cleanup.formatHumanSummary(dryReport);
+  assert.match(summaryText, /legacy-metafields: 2 metafield\(s\) to delete/);
+  assert.match(summaryText, /product-type-translations: 1 forbidden product_type translation\(s\) to remove/);
+
+  await assert.rejects(
+    () => cleanup.applyLegacyMetafieldPlan(async () => {}, dryReport.plans.legacyMetafields, { write: false }),
+    /Refusing to execute/
+  );
+  await assert.rejects(
+    () => cleanup.applyProductTypeTranslationPlan(async () => {}, dryReport.plans.productTypeTranslations, { write: false }),
+    /Refusing to execute/
+  );
+
+  const calls = [];
+  const mockGql = async (query, vars) => {
+    if (query.includes('metafieldsDelete')) {
+      calls.push({ op: 'metafieldsDelete', vars });
+      return { metafieldsDelete: { deletedMetafields: vars.metafields, userErrors: [] } };
+    }
+    if (query.includes('translationsRemove')) {
+      calls.push({ op: 'translationsRemove', vars });
+      return { translationsRemove: { translations: [{ key: 'product_type', locale: 'ja', value: '毛糸' }], userErrors: [] } };
+    }
+    throw new Error(`Unexpected mutation: ${query}`);
+  };
+
+  const writeReport = await cleanup.runCleanup(
+    cleanup.parseCleanupArgs(['plan-a', '--write']),
+    { gql: mockGql, products, productTypeTranslations }
+  );
+  assert.equal(writeReport.dryRun, false);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0], {
+    op: 'metafieldsDelete',
+    vars: {
+      metafields: [
+        { ownerId: 'gid://shopify/Product/301', namespace: 'yarn', key: 'spec_line' },
+        { ownerId: 'gid://shopify/Product/301', namespace: 'yarn', key: 'composition' },
+      ],
+    },
+  });
+  assert.deepEqual(calls[1], {
+    op: 'translationsRemove',
+    vars: {
+      resourceId: 'gid://shopify/Product/301',
+      locales: ['ja'],
+      translationKeys: ['product_type'],
+    },
+  });
+});
+
+test('buildAuditHealthReport reports dataHygiene findings for retired metafields, finished-goods yarn leakage, yarn-* handles, and translated product_type', () => {
+  const report = admin.buildAuditHealthReport({
+    products: [
+      {
+        id: 'gid://shopify/Product/401',
+        handle: 'yarn-selection-20261023-41',
+        title: '北欧风蓬松保暖帽',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '手工成品',
+        totalInventory: 2,
+        category: { id: 'gid://shopify/TaxonomyCategory/aa', fullName: 'Hats' },
+        collections: { nodes: [{ handle: 'finished-goods' }] },
+        metafields: {
+          nodes: [
+            { namespace: 'yarn', key: 'spec_line', value: '200g | 约400m/团' },
+            { namespace: 'yarn', key: 'composition', value: '38%棉+18%羊毛+44%腈纶' },
+          ],
+        },
+      },
+    ],
+    collections: [{ id: 'c1', handle: 'finished-goods', title: '手工成品', productsCount: { count: 1 } }],
+    metaobjects: [],
+    menus: [],
+    urlRedirects: [],
+    templateProductRefs: [],
+    productTypeTranslations: [
+      { resourceId: 'gid://shopify/Product/401', locale: 'ja', key: 'product_type', value: 'ハンドメイド作品', outdated: false },
+    ],
+  });
+
+  assert.equal(report.dataHygiene.retiredYarnMetafields.productsAffected, 1);
+  assert.equal(report.dataHygiene.finishedGoodsWithYarnMetafields.productsAffected, 1);
+  assert.equal(report.dataHygiene.translatedProductTypes.count, 1);
+  assert.equal(report.handles.count, 1);
+  assert.deepEqual(report.handles.items[0].reasons, ['misnamed_yarn_handle_on_finished_goods']);
+});
+
+test('loadEnv resolves credentials in deterministic order: process.env > SHOPIFY_ENV_FILE > worktree .env > main repo .env > ~/.config/hitoami/shopify.env', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hitoami-env-test-'));
+  try {
+    const worktreeDir = path.join(tmp, 'wt');
+    const mainDir = path.join(tmp, 'main');
+    const homeDir = path.join(tmp, 'home');
+    const cfgDir = path.join(homeDir, '.config', 'hitoami');
+    fs.mkdirSync(worktreeDir, { recursive: true });
+    fs.mkdirSync(mainDir, { recursive: true });
+    fs.mkdirSync(cfgDir, { recursive: true });
+
+    // 1. User-level fallback (~/.config/hitoami/shopify.env)
+    fs.writeFileSync(
+      path.join(cfgDir, 'shopify.env'),
+      'SHOPIFY_STORE=home.myshopify.com\nSHOPIFY_CLIENT_ID=home-id\nSHOPIFY_CLIENT_SECRET=home-sec\n'
+    );
+    const fromHome = admin.loadEnv(worktreeDir, { env: {}, homeDir, mainRepoRoot: mainDir });
+    assert.deepEqual(fromHome, { store: 'home.myshopify.com', clientId: 'home-id', clientSecret: 'home-sec' });
+
+    // 2. Main repo root .env takes precedence over ~/.config/hitoami/shopify.env
+    fs.writeFileSync(
+      path.join(mainDir, '.env'),
+      'SHOPIFY_STORE=main.myshopify.com\nSHOPIFY_CLIENT_ID=main-id\nSHOPIFY_CLIENT_SECRET=main-sec\n'
+    );
+    const fromMain = admin.loadEnv(worktreeDir, { env: {}, homeDir, mainRepoRoot: mainDir });
+    assert.deepEqual(fromMain, { store: 'main.myshopify.com', clientId: 'main-id', clientSecret: 'main-sec' });
+
+    // 3. Worktree .env takes precedence over main repo root .env
+    fs.writeFileSync(
+      path.join(worktreeDir, '.env'),
+      'SHOPIFY_STORE=wt.myshopify.com\nSHOPIFY_CLIENT_ID=wt-id\nSHOPIFY_CLIENT_SECRET=wt-sec\n'
+    );
+    const fromWt = admin.loadEnv(worktreeDir, { env: {}, homeDir, mainRepoRoot: mainDir });
+    assert.deepEqual(fromWt, { store: 'wt.myshopify.com', clientId: 'wt-id', clientSecret: 'wt-sec' });
+
+    // 4. Explicit SHOPIFY_ENV_FILE takes precedence over worktree .env
+    const customFile = path.join(tmp, 'custom.env');
+    fs.writeFileSync(
+      customFile,
+      'SHOPIFY_STORE=custom.myshopify.com\nSHOPIFY_CLIENT_ID=custom-id\nSHOPIFY_CLIENT_SECRET=custom-sec\n'
+    );
+    const fromCustom = admin.loadEnv(worktreeDir, { env: { SHOPIFY_ENV_FILE: customFile }, homeDir, mainRepoRoot: mainDir });
+    assert.deepEqual(fromCustom, { store: 'custom.myshopify.com', clientId: 'custom-id', clientSecret: 'custom-sec' });
+
+    // 5. Direct env vars win over everything
+    const fromEnv = admin.loadEnv(worktreeDir, {
+      env: { SHOPIFY_STORE: 'env.myshopify.com', SHOPIFY_CLIENT_ID: 'env-id', SHOPIFY_CLIENT_SECRET: 'env-sec' },
+      homeDir,
+      mainRepoRoot: mainDir,
+    });
+    assert.deepEqual(fromEnv, { store: 'env.myshopify.com', clientId: 'env-id', clientSecret: 'env-sec' });
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

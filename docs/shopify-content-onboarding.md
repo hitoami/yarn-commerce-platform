@@ -32,8 +32,8 @@
 
 ## 新增一款手工成品
 
-1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 新建商品，**产品类型填 `手工成品`**（不翻译），自动归入 `finished-goods` 集合。
-2. 只上传成品实拍图（不放毛线球合照），设置配色 Variant、独立售价、开启库存跟踪与禁止超卖（`DENY`），无需新增专用元字段。
+1. 在 [Products](https://admin.shopify.com/store/tutaka-54/products) 点击右上角 **添加产品（Add product）全新创建**，**严禁拿旧毛线商品改壳或跨品类「复制」**（否则会偷偷带入旧毛线的 URL 句柄、已解耦的旧 SEO 元描述、已淘汰的隐藏 `yarn.*` 元字段及旧日/英文翻译残留）。**产品类型填 `手工成品`**（不翻译），自动归入 `finished-goods` 集合。
+2. 只上传成品实拍图（不放毛线球合照），设置配色 Variant、独立售价、开启库存跟踪与禁止超卖（`DENY`），**不需要填任何 `yarn.*` 毛线元字段**；发布前拉到商品页最底部检查 **搜索引擎列表（元描述 + URL 句柄）**。
 3. 如与某款材料包为同款，只需在对应材料包的 `kit.finished_product` 里关联它，成品页会自动出现「想自己织同款？」材料包入口。
 
 ## 补货和盘点
@@ -45,11 +45,11 @@
 
 ## 中文、日文和英文
 
-1. 中文主内容在 `knit_kit` / `knit_kit_colorway` 或 Product 本身维护。
-2. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 维护日文和英文叙述字段（标题、描述、`yarn.subtitle`、`yarn.spec_line`、`yarn.card_line`、`knit_kit` 文本字段与配色 `name`）。
+1. 中文主内容（含页面最底部 **搜索引擎列表 → 元描述**，以及元字段）一律在 `knit_kit` / `knit_kit_colorway` 或 Product 本身维护；Translate & Adapt 左侧中文为只读镜像，无法就地修改。
+2. 在 [Translate & Adapt](https://admin.shopify.com/store/tutaka-54/apps/translate-and-adapt) 维护日文和英文叙述字段（标题、描述、元描述、`yarn.subtitle`、`yarn.composition`、`yarn.card_line`、`knit_kit` 文本字段与配色 `name`）。
 3. **禁止翻译的内部/筛选字段**：
-   - 商品「产品类型（Product type）」统一填 `毛线` / `手工成品`（`工具` 暂未开售；材料包不再建独立 Product），不在 Translate & Adapt 里翻译（前台三语角标由主题 `locales` 负责）；
-   - 毛线筛选元字段（`yarn.thickness`、`yarn.color_type`、`yarn.works`、`yarn.fluffy`、`yarn.crochet`、`yarn.undyed`）填固定值，不翻译。
+   - 商品「产品类型（Product type）」统一填 `毛线` / `手工成品`（`工具` 暂未开售；材料包不再建独立 Product），**在 Translate & Adapt 里必须保持空白不翻译**（前台三语角标由主题 `locales` 负责；一旦在日文里错填 `毛糸` 等词，可能导致成品被误判为毛线）；
+   - 毛线筛选元字段（`yarn.fiber`、`yarn.thickness`、`yarn.color_type`、`yarn.works`、`yarn.care`）填固定预设值，不翻译。
 4. **商品标签（Tags）不再使用**：商品品类归类靠 `Product type` 驱动自动产品系列（`yarn` / `finished-goods`）；材料包走 Content → Metaobjects（`knit_kit`），**不在 Products / Collections 里**，前台入口为 `/pages/kits`；首页「本店精选」和「新手推荐」通过隐藏手动集合 `home-featured` / `beginner-picks`（`seo.hidden = 1`）勾选并拖拽排序；「限时折扣」通过自动集合 `sale`（原价不为空）+ 真实划线价驱动；「本季主推」由专题页 `page.season` 的 blocks 维护。
 5. 输入后移出字段并保存，再重新打开确认内容仍在。语言已发布只表示路径可访问，不代表所有字段已经翻译或完成前台验收。
 
