@@ -331,6 +331,10 @@ function createDomHarness({ fetchImpl, dataset = {} } = {}) {
   };
 
   vm.runInNewContext(read('assets/yarn-card-actions.js'), sandbox);
+  const coreExports = sandbox.module.exports;
+  sandbox.module = { exports: {} };
+  vm.runInNewContext(read('assets/yarn-quick-add-sheet.js'), sandbox);
+  sandbox.module.exports = { ...coreExports, ...sandbox.module.exports };
 
   return {
     FakeElement,
@@ -356,7 +360,7 @@ function createDomHarness({ fetchImpl, dataset = {} } = {}) {
 test('[QA-1] Quick-Add sheet pins header and footer, scrolls only body with overscroll contain, clamps mobile title to 2 lines, and exposes modal semantics', () => {
   const css = read('assets/yarn-cards.css');
   const liquid = read('snippets/yarn-card-quick-add.liquid');
-  const js = read('assets/yarn-card-actions.js');
+  const js = `${read('assets/yarn-card-actions.js')}\n${read('assets/yarn-quick-add-sheet.js')}`;
 
   // Native <dialog> modal accessibility + showModal()
   assert.match(liquid, /<dialog[\s\S]*?id="YarnQuickAddDialog"[\s\S]*?aria-modal="true"/);
@@ -770,7 +774,7 @@ test('[QA-6] single-variant quick-add failure renders visible inline card error 
 test('[QA-7] kit colorway price uses --yarn-action, option colon is localized without hardcoded full-width colon, and dead data-qa-img is removed', async () => {
   const css = read('assets/yarn-cards.css');
   const liquid = read('snippets/yarn-card-quick-add.liquid');
-  const js = read('assets/yarn-card-actions.js');
+  const js = `${read('assets/yarn-card-actions.js')}\n${read('assets/yarn-quick-add-sheet.js')}`;
 
   // .yx-quick-add__cw-price uses var(--yarn-action) instead of var(--yarn-accent)
   const cwPriceRule = css.match(/\.yx-quick-add__cw-price\s*\{([^}]*)\}/)?.[1] || '';
@@ -1246,4 +1250,73 @@ test('[QA-12] stepper never duplicates across opens, locks during submit, respec
   harness.click(trigger);
   await new Promise((r) => setImmediate(r));
   assert.equal(fetchCount, 2, 'pageshow(persisted) clears productCache');
+});
+
+test('[QA-13] Quick-Add sheet is lazy-loaded on first click, keeps yarn-card-actions.js lean, and falls back to navigation on load error', async () => {
+  const coreSrc = read('assets/yarn-card-actions.js');
+  const sheetSrc = read('assets/yarn-quick-add-sheet.js');
+  assert.ok(Buffer.byteLength(coreSrc, 'utf8') < 28 * 1024, `yarn-card-actions.js should stay <28KB raw after split (got ${Buffer.byteLength(coreSrc, 'utf8')})`);
+  assert.match(read('snippets/yarn-card-quick-add.liquid'), /data-sheet-src="\{\{\s*'yarn-quick-add-sheet\.js'\s*\|\s*asset_url\s*\}\}"/);
+
+  const appendedScripts = [];
+  const docListeners = new Map();
+  let assignedUrl = '';
+  const dialog = {
+    id: 'YarnQuickAddDialog',
+    dataset: { sheetSrc: 'https://cdn.example/yarn-quick-add-sheet.js' },
+  };
+  const trigger = {
+    dataset: { cardQuickAdd: 'lazy-yarn', quickUrl: '/products/lazy-yarn' },
+    href: '/products/lazy-yarn',
+    attrs: {},
+    closest(sel) { return sel === '[data-card-quick-add]' ? this : null; },
+    getAttribute(k) { return this.attrs[k] ?? null; },
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    removeAttribute(k) { delete this.attrs[k]; },
+  };
+  const win = {
+    location: { assign(u) { assignedUrl = u; } },
+    addEventListener() {},
+    matchMedia: () => ({ matches: false }),
+  };
+  const doc = {
+    readyState: 'complete',
+    head: { appendChild(el) { appendedScripts.push(el); } },
+    getElementById(id) { return id === 'YarnQuickAddDialog' ? dialog : null; },
+    createElement(tag) { return { tagName: tag.toUpperCase() }; },
+    addEventListener(type, fn) {
+      if (!docListeners.has(type)) docListeners.set(type, []);
+      docListeners.get(type).push(fn);
+    },
+    querySelectorAll: () => [],
+  };
+  const sandbox = { window: win, document: doc, URL, AbortController, setTimeout, clearTimeout, module: { exports: {} }, exports: {} };
+  vm.runInNewContext(coreSrc, sandbox);
+
+  // First click injects script lazily (not loaded upfront) and deduplicates concurrent clicks
+  const ev = { target: trigger, button: 0, preventDefault() {} };
+  docListeners.get('click').forEach((fn) => fn(ev));
+  docListeners.get('click').forEach((fn) => fn(ev));
+  assert.equal(appendedScripts.length, 1);
+  assert.equal(appendedScripts[0].src, 'https://cdn.example/yarn-quick-add-sheet.js');
+  assert.equal(trigger.getAttribute('aria-busy'), 'true');
+
+  // Simulate script load error -> falls back to product URL navigation and resets retry state
+  appendedScripts[0].onerror();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(assignedUrl, '/products/lazy-yarn');
+  assert.equal(trigger.getAttribute('aria-busy'), null);
+
+  // Second click retries script injection and invokes loaded sheet API
+  let openedWith = null;
+  docListeners.get('click').forEach((fn) => fn(ev));
+  assert.equal(appendedScripts.length, 2);
+  win.__YarnQuickAddSheet = {
+    bindDialogEvents() {},
+    openProductQuickAdd(t) { openedWith = t; },
+  };
+  appendedScripts[1].onload();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(openedWith, trigger);
+  assert.ok(sheetSrc.includes('window.__YarnQuickAddSheet'));
 });

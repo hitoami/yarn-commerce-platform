@@ -23,9 +23,30 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.request
 from fontTools.ttLib import TTFont
 
 PREFIX = "font-hitoami-v1"
+EXTRA_HEADING_SYMBOLS = {0x2661, 0x2665, 0x2605, 0x2606}
+
+
+def fetch_storefront_heading_texts(base_url):
+    """Fetch public /products.json titles and body_html h1-h5 headings (read-only, no Admin API)."""
+    url = base_url.rstrip("/") + "/products.json?limit=250"
+    req = urllib.request.Request(url, headers={"User-Agent": "hitoami-font-builder/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    out = []
+    for prod in data.get("products", []):
+        title = prod.get("title") or ""
+        if title:
+            out.append(title)
+        body = prod.get("body_html") or ""
+        for m in re.findall(r"<h[1-5][^>]*>(.*?)</h[1-5]>", body, re.S | re.I):
+            plain = re.sub(r"<[^>]+>", "", m).strip()
+            if plain:
+                out.append(plain)
+    return out
 
 
 def load_jsonc(path):
@@ -45,7 +66,7 @@ def collect_json_strings(obj, out, key_filter=None, parent_key=""):
             collect_json_strings(v, out, key_filter, k)
 
 
-def collect_hot_pools(repo_root):
+def collect_hot_pools(repo_root, extra_ja_texts=None):
     ja_texts, zh_texts = [], []
     collect_json_strings(load_jsonc(os.path.join(repo_root, "locales/ja.json")), ja_texts)
     collect_json_strings(load_jsonc(os.path.join(repo_root, "locales/zh-CN.json")), zh_texts)
@@ -61,8 +82,14 @@ def collect_hot_pools(repo_root):
         collect_json_strings(data, zh_texts, lambda k: k.endswith("_zh"))
         collect_json_strings(data, ja_texts, lambda k: not k.endswith("_zh") and not k.endswith("_en"))
 
-    # Common yarn storefront & live featured product characters
-    ja_texts.append("もこちゃん雪単色ゆめいろフェザーメリノの森店長のおすすめ毛糸今季編みたい色編みキット手編みの完成品よくある質問")
+    # Common yarn storefront & live featured product title / body h1-h5 characters
+    # (prevents PDP & finished-pdp headings from spilling into 3-5 extra tail .woff2 chunks)
+    ja_texts.append(
+        "もこちゃん雪単色ゆめいろフェザーメリノの森店長のおすすめ毛糸今季編みたい色編みキット手編みの完成品よくある質問"
+        "♡丸体光冬南堂夢妃尔巾幻引彩旅时景暖柔横欧沢河狸秋紡縦織绒羊羽芯蜜语輝銀雲霜風北欧花寄"
+    )
+    if extra_ja_texts:
+        ja_texts.extend(extra_ja_texts)
     zh_texts.append("一针一线把柔软织进日常本店精选毛线这一季想织的颜色第一次织从这几款开始材料包手工编织成品从第一针开始用编织温柔连接人与生活常见问题もこちゃん雪纯色ゆめいろフェザーメリノの森")
 
     ascii_punct = (
@@ -75,7 +102,9 @@ def collect_hot_pools(repo_root):
     )
     kana = set(range(0x3041, 0x3097)) | set(range(0x30A1, 0x30FD)) | {0x30FB, 0x30FC}
 
-    ja_hot = ascii_punct | kana | {ord(c) for c in "".join(ja_texts) if 0x4E00 <= ord(c) <= 0x9FFF}
+    ja_joined = "".join(ja_texts)
+    ja_extra_sym = {ord(c) for c in ja_joined if ord(c) in EXTRA_HEADING_SYMBOLS}
+    ja_hot = ascii_punct | kana | ja_extra_sym | {ord(c) for c in ja_joined if 0x4E00 <= ord(c) <= 0x9FFF}
     zh_hot = ascii_punct | kana | {ord(c) for c in "".join(zh_texts) if 0x4E00 <= ord(c) <= 0x9FFF}
     return ja_hot, zh_hot
 
@@ -182,13 +211,15 @@ def main():
     ap.add_argument("--src", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--repo", default=os.getcwd())
+    ap.add_argument("--storefront-url", default="", help="Optional public storefront URL (e.g. https://hitoami.com) to include live /products.json title & heading chars in ja hot pool")
     args = ap.parse_args()
 
     if os.path.exists(args.out):
         shutil.rmtree(args.out)
     os.makedirs(args.out, exist_ok=True)
 
-    ja_hot, zh_hot = collect_hot_pools(args.repo)
+    extra_ja = fetch_storefront_heading_texts(args.storefront_url) if args.storefront_url else None
+    ja_hot, zh_hot = collect_hot_pools(args.repo, extra_ja_texts=extra_ja)
     gb2312_cps = set()
     for cp in range(0x4E00, 0x9FFF + 1):
         try:

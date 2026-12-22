@@ -289,6 +289,21 @@
 
     {%- if template.name == 'index' -%}
       {{ 'yarn-cards.css' | asset_url | preload_tag: as: 'style' }}
+    {%- elsif template.name == 'search' -%}
+      {{ 'yarn-cards.css' | asset_url | preload_tag: as: 'style' }}
+      {{ 'yarn-filter-bar.css' | asset_url | preload_tag: as: 'style' }}
+      {{ 'yarn-search.css' | asset_url | preload_tag: as: 'style' }}
+    {%- elsif template.name == 'collection' -%}
+      {{ 'yarn-cards.css' | asset_url | preload_tag: as: 'style' }}
+      {{ 'yarn-filter-bar.css' | asset_url | preload_tag: as: 'style' }}
+      {{ 'yarn-collection-browse.css' | asset_url | preload_tag: as: 'style' }}
+      {%- if collection.handle == 'all' -%}
+        {{ 'yarn-all-catalog.css' | asset_url | preload_tag: as: 'style' }}
+      {%- endif -%}
+    {%- elsif template.name == 'product' -%}
+      {{ 'section-main-product.css' | asset_url | preload_tag: as: 'style' }}
+      {{ 'yarn-product-context.css' | asset_url | preload_tag: as: 'style' }}
+      {{ 'yarn-pdp-gallery.css' | asset_url | preload_tag: as: 'style' }}
     {%- endif -%}
 
     {%- unless template.name == 'cart' -%}
