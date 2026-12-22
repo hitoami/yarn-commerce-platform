@@ -125,7 +125,7 @@ test('P1 font LCP + WCAG contrast + A11y + SEO + JSON-LD guardrails', () => {
 });
 
 test('P1 runtime fluidity: Quick-Add timeout/uncertain/incremental DOM, Lightbox cache/guard, CartDrawer rAF/bfcache, DetailsModal lock', () => {
-  const cardJs = read('assets/yarn-card-actions.js');
+  const cardJs = `${read('assets/yarn-card-actions.js')}\n${read('assets/yarn-quick-add-sheet.js')}`;
   assert.match(cardJs, /CART_TIMEOUT_MS\s*=\s*15000/);
   assert.match(cardJs, /err\.uncertain\s*=\s*isServerErr/);
   assert.match(cardJs, /quickAdd\.uncertain/);

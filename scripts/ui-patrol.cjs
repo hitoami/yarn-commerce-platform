@@ -231,18 +231,30 @@ async function collectPerfMetrics(page) {
     const p = window.__patrolPerf || { cls: 0, clsSource: '', lcpMs: null };
     let fontCount = 0;
     let fontBytes = 0;
+    let fontWireBytes = 0;
+    let fontCssBytes = 0;
+    let fontCssWireBytes = 0;
     let themeJsBytes = 0;
+    let themeJsWireBytes = 0;
     let themeCssBytes = 0;
+    let themeCssWireBytes = 0;
     for (const r of performance.getEntriesByType('resource')) {
       const name = String(r.name || '');
-      const size = Number(r.decodedBodySize || r.encodedBodySize || 0);
+      const decoded = Number(r.decodedBodySize || r.encodedBodySize || 0);
+      const wire = Number(r.encodedBodySize || r.transferSize || decoded || 0);
       if (/\.woff2(?:[?#]|$)/i.test(name)) {
         fontCount += 1;
-        fontBytes += size;
+        fontBytes += decoded;
+        fontWireBytes += wire;
+      } else if (/\/cdn\/shop\/files\/font-hitoami-[^?]*\.css(?:[?#]|$)/i.test(name)) {
+        fontCssBytes += decoded;
+        fontCssWireBytes += wire;
       } else if (/\/cdn\/shop\/t\/[^?]*\.js(?:[?#]|$)/i.test(name)) {
-        themeJsBytes += size;
+        themeJsBytes += decoded;
+        themeJsWireBytes += wire;
       } else if (/\/cdn\/shop\/t\/[^?]*\.css(?:[?#]|$)/i.test(name)) {
-        themeCssBytes += size;
+        themeCssBytes += decoded;
+        themeCssWireBytes += wire;
       }
     }
     return {
@@ -251,8 +263,13 @@ async function collectPerfMetrics(page) {
       lcpMs: p.lcpMs,
       fontCount,
       fontBytes,
+      fontWireBytes,
+      fontCssBytes,
+      fontCssWireBytes,
       themeJsBytes,
+      themeJsWireBytes,
       themeCssBytes,
+      themeCssWireBytes,
     };
   });
 }
@@ -316,6 +333,52 @@ async function waitForSelectorImages(page, selector, timeout = 5000) {
       await new Promise(r => setTimeout(r, 200));
     }
   }, { sel: selector, maxMs: timeout });
+}
+
+// 显式等待灯箱当前激活媒体（或指定索引滑块）内的 <img> 完成 currentSrc 解析与解码。
+// 修复冷 CDN 裁切 1680w 大图时 Chromium 在收到响应头前 currentSrc === "" 导致 0ms 穿透的问题。
+async function waitForLightboxActiveImage(page, { index = null, timeout = 8000 } = {}) {
+  return page.evaluate(async ({ targetIndex, maxMs }) => {
+    const pickTarget = () => {
+      const content = document.querySelector('product-modal[open] .product-media-modal__content');
+      if (!content) return { content: null, el: null, img: null, mediaCount: 0 };
+      const items = [...content.children].filter(
+        el => el.hasAttribute('data-media-id') && window.getComputedStyle(el).display !== 'none'
+      );
+      let el = null;
+      if (typeof targetIndex === 'number' && targetIndex >= 0 && targetIndex < items.length) {
+        el = items[targetIndex];
+      } else {
+        el = content.querySelector('[data-media-id].active') || items[0] || null;
+      }
+      const img = el ? (el.tagName === 'IMG' ? el : el.querySelector('.deferred-media__poster img, img')) : null;
+      return { content, el, img, mediaCount: items.length };
+    };
+
+    const start = Date.now();
+    let state = pickTarget();
+    while (Date.now() - start < maxMs) {
+      state = pickTarget();
+      if (state.img && state.img.currentSrc && state.img.complete && state.img.naturalWidth > 0) {
+        return {
+          found: true,
+          loaded: true,
+          mediaId: state.el?.getAttribute('data-media-id') || '',
+          src: state.img.currentSrc,
+          mediaCount: state.mediaCount,
+        };
+      }
+      await new Promise(r => setTimeout(r, 100));
+    }
+    state = pickTarget();
+    return {
+      found: Boolean(state.img),
+      loaded: Boolean(state.img && state.img.currentSrc && state.img.complete && state.img.naturalWidth > 0),
+      mediaId: state.el?.getAttribute('data-media-id') || '',
+      src: state.img?.currentSrc || '',
+      mediaCount: state.mediaCount,
+    };
+  }, { targetIndex: index, maxMs: timeout });
 }
 
 async function collectPopupSnapshot(locator) {
@@ -501,12 +564,16 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId) {
     ], 15000);
     if (!trigger) return failMissing(actionLabel, '未找到商品页灯箱打开按钮');
     const modal = page.locator('product-modal[open]').first();
+    let activeWait = null;
     const res = await clickPopupAndEvaluate(page, trigger, {
       viewport,
       hidePreviewBar,
       waitAfterClick: async () => {
         const ok = await modal.waitFor({ state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
-        if (ok) { await page.waitForTimeout(200); await waitForSelectorImages(page, 'product-modal[open] .product-media-modal__content img'); }
+        if (ok) {
+          await page.waitForTimeout(200);
+          activeWait = await waitForLightboxActiveImage(page, { timeout: 8000 });
+        }
         return ok;
       },
       getPopup: () => ({ popupLoc: modal }),
@@ -516,41 +583,48 @@ async function runPageInteraction(page, pageKey, profile, previewThemeId) {
     let metrics = {};
     let extraPng = null;
     if (res.domExpanded) {
+      if (!activeWait) activeWait = await waitForLightboxActiveImage(page, { timeout: 8000 });
       const lbImgs = await collectImages(page, 'product-modal[open] .product-media-modal__content');
-      const lbMeta = await page.evaluate(() => {
-        const content = document.querySelector('product-modal[open] .product-media-modal__content');
-        if (!content) return { activeSrc: '', mediaCount: 0 };
-        const activeImg = content.querySelector('img.active');
-        const mediaNodes = [...content.children].filter(el => !el.matches('.product__media-item--variant:not(:first-child)') && (el.hasAttribute('data-media-id') || el.tagName === 'IMG'));
-        return { activeSrc: activeImg?.currentSrc || '', mediaCount: mediaNodes.length };
-      });
-      const activeImg = lbImgs.find(img => lbMeta.activeSrc && img.src === lbMeta.activeSrc) || lbImgs[0];
-      if (!activeImg) reasons.push('灯箱打开后未找到当前图片');
+      const activeImg = activeWait.loaded && activeWait.src
+        ? (lbImgs.find(img => img.src === activeWait.src) || pickCenteredLightboxImage(lbImgs, viewport.width))
+        : null;
+      if (!activeWait.found) reasons.push('灯箱打开后未找到当前激活图片');
+      else if (!activeWait.loaded) reasons.push('灯箱当前激活图片加载超时（8000ms 内未完成解码）');
+      else if (!activeImg) reasons.push('灯箱当前激活图片不可见');
       else {
         const imgEval = evaluateLightboxImage(activeImg, viewport);
         if (imgEval.status === 'FAIL') reasons.push(...imgEval.reasons);
-        metrics = { ...imgEval.metrics, mediaCount: lbMeta.mediaCount };
-        if (isMobile && lbMeta.mediaCount >= 2) {
+        metrics = { ...imgEval.metrics, mediaCount: activeWait.mediaCount };
+        if (isMobile && activeWait.mediaCount >= 2) {
           const sw = await page.evaluate(async vw => {
             const c = document.querySelector('product-modal[open] .product-media-modal__content');
-            if (!c) return { before: 0, after: 0 };
+            if (!c) return { before: 0, after: 0, targetIndex: 0 };
             const before = c.scrollLeft;
             const max = Math.max(0, c.scrollWidth - c.clientWidth);
             c.scrollTo({ left: before + vw <= max + 2 ? before + vw : Math.max(0, before - vw), behavior: 'instant' });
             await new Promise(r => setTimeout(r, 150));
-            return { before, after: c.scrollLeft };
+            const width = c.clientWidth || vw;
+            return { before, after: c.scrollLeft, targetIndex: width > 0 ? Math.round(c.scrollLeft / width) : 0 };
           }, viewport.width);
-          const swEval = evaluateLightboxSwipe({ mediaCount: lbMeta.mediaCount, isMobile, beforeScrollLeft: sw.before, afterScrollLeft: sw.after, viewportWidth: viewport.width });
+          const swEval = evaluateLightboxSwipe({ mediaCount: activeWait.mediaCount, isMobile, beforeScrollLeft: sw.before, afterScrollLeft: sw.after, viewportWidth: viewport.width });
           metrics.swipeDeltaPx = swEval.delta;
           if (swEval.status === 'FAIL') {
             reasons.push(swEval.reason);
             extraPng = await page.screenshot({ type: 'png' });
           } else {
-            // 翻页后对翻到的那张图也跑一次 evaluateLightboxImage
-            await waitForSelectorImages(page, 'product-modal[open] .product-media-modal__content img');
+            // 翻页后显式等待目标滑块的图片加载完成，再跑 evaluateLightboxImage（禁止误选屏外已缓存图）
+            const swipeWait = await waitForLightboxActiveImage(page, { index: sw.targetIndex, timeout: 8000 });
             const afterImgs = await collectImages(page, 'product-modal[open] .product-media-modal__content');
-            const swipedImg = pickCenteredLightboxImage(afterImgs, viewport.width);
-            if (!swipedImg) {
+            const swipedImg = swipeWait.loaded && swipeWait.src
+              ? (afterImgs.find(img => img.src === swipeWait.src) || pickCenteredLightboxImage(afterImgs, viewport.width))
+              : null;
+            if (!swipeWait.found) {
+              reasons.push('翻页后未找到目标滑块图片');
+              extraPng = await page.screenshot({ type: 'png' });
+            } else if (!swipeWait.loaded) {
+              reasons.push('翻页后目标滑块图片加载超时（8000ms 内未完成解码）');
+              extraPng = await page.screenshot({ type: 'png' });
+            } else if (!swipedImg) {
               reasons.push('翻页后未找到视口居中的图片');
               extraPng = await page.screenshot({ type: 'png' });
             } else {
@@ -767,16 +841,17 @@ function writePatrolReport(runDir, meta, results, langScan = []) {
   const perfRows = results.filter(r => r.viewport === 'iphone' && r.perf);
   if (perfRows.length) {
     const kb = n => `${Math.round((n || 0) / 1024)}KB`;
+    const pairKb = (wire, raw) => (typeof wire === 'number' && wire > 0 ? `${kb(wire)} / ${kb(raw)}` : kb(raw));
     lines.push(
-      '', '## 性能摘要（iPhone 冷缓存，仅 WARN 不阻断）', '',
-      '| 页面 | LCP | CLS | 字体 | 主题 JS | 主题 CSS | 状态 |',
+      '', '## 性能摘要（iPhone 冷缓存，仅 WARN 不阻断；JS/CSS 列为「过网 Wire / 解压 Raw」）', '',
+      '| 页面 | LCP | CLS | 字体（1:1 过网） | 主题 JS | 主题 CSS | 状态 |',
       '|---|---|---|---|---|---|---|',
       ...perfRows.map(r => {
         const p = r.perf;
         const lcp = p.lcpMs != null ? `${p.lcpMs}ms` : '-';
         const cls = `${p.cls.toFixed(3)}${p.clsSource && p.cls > 0.05 ? ` (${p.clsSource})` : ''}`;
         const status = r.perfWarnings?.length ? 'WARN' : 'PASS';
-        return `| ${r.page} | ${lcp} | ${cls} | ${p.fontCount} 片 · ${kb(p.fontBytes)} | ${kb(p.themeJsBytes)} | ${kb(p.themeCssBytes)} | ${status} |`;
+        return `| ${r.page} | ${lcp} | ${cls} | ${p.fontCount} 片 · ${kb(p.fontWireBytes || p.fontBytes)} | ${pairKb(p.themeJsWireBytes, p.themeJsBytes)} | ${pairKb(p.themeCssWireBytes, p.themeCssBytes)} | ${status} |`;
       }),
     );
   }

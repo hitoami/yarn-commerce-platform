@@ -325,3 +325,52 @@ test('[Perf-5] main-product deduplicates yarn-cards.css and related-products def
   assert.match(toolHtml, /<noscript><link rel="stylesheet" href="\/assets\/yarn-cards\.css"><\/noscript>/);
   assert.ok(toolHtml.indexOf('yarn-cards.css') < toolHtml.indexOf('<product-recommendations'), 'fallback yarn-cards.css stays outside <product-recommendations>');
 });
+
+test('[P2-Placeholder] ProductModal applies already-loaded gallery image as temporary placeholder for cold lightbox images and clears it on load', () => {
+  const src = read('assets/product-modal.js');
+  const registry = new Map();
+  const listeners = new Map();
+  const modalImg = {
+    tagName: 'IMG',
+    complete: false,
+    naturalWidth: 0,
+    currentSrc: '',
+    dataset: { thumbSrc: '/cdn/thumb-160.jpg' },
+    style: {},
+    getAttribute: (k) => (k === 'data-media-id' ? '901' : null),
+    hasAttribute: (k) => k === 'data-media-id',
+    addEventListener: (type, fn) => listeners.set(type, fn),
+  };
+  const galleryImg = {
+    complete: true,
+    naturalWidth: 823,
+    currentSrc: '/cdn/gallery-823.jpg',
+  };
+  const sandbox = {
+    ModalDialog: class { constructor() {} },
+    customElements: {
+      get: (n) => registry.get(n),
+      define: (n, cls) => registry.set(n, cls),
+    },
+    window: {
+      addEventListener() {},
+      matchMedia: () => ({ matches: false }),
+      getComputedStyle: () => ({ display: 'block' }),
+    },
+    document: {
+      querySelectorAll: () => [galleryImg],
+    },
+  };
+  vm.runInNewContext(src, sandbox);
+  const ProductModal = registry.get('product-modal');
+  const instance = Object.create(ProductModal.prototype);
+  instance.contains = (node) => node === modalImg;
+
+  instance.applyGalleryPlaceholder(modalImg, modalImg);
+  assert.equal(modalImg.style.backgroundImage, 'url("/cdn/gallery-823.jpg")');
+  assert.equal(modalImg.style.backgroundSize, 'contain');
+
+  // Once the 1680w full image finishes loading, placeholder background clears cleanly
+  listeners.get('load')();
+  assert.equal(modalImg.style.backgroundImage, '');
+});

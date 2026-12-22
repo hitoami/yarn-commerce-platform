@@ -488,3 +488,23 @@ test('pruneRunDirectories keeps only the newest N timestamped directories', () =
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('ui-patrol explicitly waits for active lightbox image without offscreen lbImgs[0] fallback and collects wire bytes', () => {
+  const patrolSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'ui-patrol.cjs'), 'utf8');
+  assert.match(patrolSrc, /async function waitForLightboxActiveImage\(/);
+  assert.match(patrolSrc, /state\.img\.currentSrc && state\.img\.complete && state\.img\.naturalWidth > 0/);
+  assert.doesNotMatch(patrolSrc, /\|\|\s*lbImgs\[0\]/, 'must not silently fall back to offscreen lbImgs[0]');
+  assert.match(patrolSrc, /themeJsWireBytes/);
+  assert.match(patrolSrc, /themeCssWireBytes/);
+  assert.match(patrolSrc, /fontWireBytes/);
+  assert.match(patrolSrc, /fontCssBytes/);
+});
+
+test('build-fonts.py hot pool includes live PDP overflow characters and storefront scanning option', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'build-fonts.py'), 'utf8');
+  assert.match(src, /--storefront-url/);
+  assert.match(src, /fetch_storefront_heading_texts/);
+  for (const ch of ['光', '花', '沢', '北', '欧', '風', '♡', '寄']) {
+    assert.ok(src.includes(ch), `build-fonts.py hot pool should include ${ch}`);
+  }
+});

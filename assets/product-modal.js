@@ -294,6 +294,37 @@ if (!customElements.get('product-modal')) {
         return img.dataset?.thumbSrc || img.currentSrc || img.getAttribute('src') || '';
       }
 
+      applyGalleryPlaceholder(mediaEl, img) {
+        if (!img || !img.style || typeof img.addEventListener !== 'function') return;
+        if (img.complete && img.naturalWidth > 0) return;
+        const mediaId = mediaEl?.getAttribute?.('data-media-id') || '';
+        let fallbackSrc = img.dataset?.thumbSrc || '';
+        if (mediaId && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+          const candidates = document.querySelectorAll(`[data-media-id$="-${mediaId}"] img, [data-media-id="${mediaId}"] img`);
+          for (const candidate of candidates) {
+            if (typeof this.contains === 'function' && this.contains(candidate)) continue;
+            if (candidate.complete && candidate.naturalWidth > 0 && candidate.currentSrc) {
+              fallbackSrc = candidate.currentSrc;
+              break;
+            }
+          }
+        }
+        if (!fallbackSrc || fallbackSrc === img.currentSrc) return;
+        const safeUrl = fallbackSrc.replace(/["\\]/g, '\\$&');
+        img.style.backgroundImage = `url("${safeUrl}")`;
+        img.style.backgroundSize = 'contain';
+        img.style.backgroundPosition = 'center';
+        img.style.backgroundRepeat = 'no-repeat';
+        const clear = () => {
+          img.style.backgroundImage = '';
+          img.style.backgroundSize = '';
+          img.style.backgroundPosition = '';
+          img.style.backgroundRepeat = '';
+        };
+        img.addEventListener('load', clear, { once: true });
+        img.addEventListener('error', clear, { once: true });
+      }
+
       prioritizeNearbyMedia(items, index) {
         const total = items.length;
         if (!total) return;
@@ -304,6 +335,7 @@ if (!customElements.get('product-modal')) {
           if (Math.abs(i - clamped) <= 1) {
             img.loading = 'eager';
             img.fetchPriority = 'high';
+            this.applyGalleryPlaceholder(el, img);
           } else if (img.fetchPriority === 'high') {
             img.fetchPriority = 'auto';
           }
