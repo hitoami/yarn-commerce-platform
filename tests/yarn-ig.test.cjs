@@ -143,7 +143,7 @@ test('IG LCP optimization: grid top-4 eager (index 0 high), reel stays lazy, hub
   assert.doesNotMatch(reel0, /fetchpriority="high"/);
 
   const hub = read('sections/yarn-ig-hub.liquid');
-  assert.equal((hub.match(/for item in raw_items/g) || []).length, 2, 'single pass per source_type branch (metaobject + block fallback)');
+  assert.equal((hub.match(/for (?:item in raw_items|entry in iter_list)/g) || []).length, 2, 'single pass per source_type branch (metaobject + block fallback)');
   assert.match(hub, /capture grid_cards_html/);
   assert.match(hub, /\{\{\s*grid_cards_html\s*\}\}/);
 
@@ -439,4 +439,52 @@ test('yarn-ig-hub featured banner prefers knit_kit, formats kit_price_from, and 
   });
   assert.match(htmlZero, /未定价毛线 · yarn_project\.kit_not_on_sale/);
   assert.doesNotMatch(htmlZero, /¥0/);
+});
+
+test('yarn-ig-sort-order sorts ig_post by hot_score descending via 0-based indices without handle lookups', async () => {
+  const engine = createIgLiquidEngine();
+  const makePost = (handle, score) => ({
+    system: { id: `gid://shopify/Metaobject/${handle}`, handle },
+    caption: { value: `Post ${handle}` },
+    ig_url: { value: `https://www.instagram.com/reel/${handle}/` },
+    cover: { value: { src: `/img/${handle}.jpg` } },
+    video: { value: null },
+    note: { value: '' },
+    products: { value: [] },
+    ...(score !== undefined ? { hot_score: { value: score } } : {}),
+  });
+
+  // 1. All missing/zero hot_score -> outputs empty string (zero overhead, preserves original single pass)
+  const legacyPosts = [makePost('ig-a'), makePost('ig-b'), makePost('ig-c')];
+  const legacyOrder = (await engine.renderFile('yarn-ig-sort-order', { items: legacyPosts })).trim();
+  assert.equal(legacyOrder, '');
+
+  // 2. Mixed hot_score -> highest first, ties preserve original order
+  const mixedPosts = [
+    makePost('ig-old-1', 120),
+    makePost('ig-viral-1', 2500),
+    makePost('ig-unset'),
+    makePost('ig-viral-2', 2500),
+    makePost('ig-mid', 680),
+  ];
+  const sortedIndices = (await engine.renderFile('yarn-ig-sort-order', { items: mixedPosts })).trim();
+  assert.equal(sortedIndices, '1,3,4,0,2');
+
+  // 3. yarn-ig-posts-json honors sorted_indices without any shop.metaobjects.ig_post[handle] lookup
+  const jsonHtml = await engine.renderFile('yarn-ig-posts-json', {
+    items: mixedPosts,
+    sorted_indices: sortedIndices,
+    source_type: 'metaobject',
+    limit: 3,
+  });
+  const parsed = JSON.parse(jsonHtml.match(/<script type="application\/json" data-yig-items>([\s\S]*?)<\/script>/)[1]);
+  assert.deepEqual(
+    parsed.map((p) => p.caption),
+    ['Post ig-viral-1', 'Post ig-viral-2', 'Post ig-mid']
+  );
+
+  // 4. Guard against Shopify's 20-unique-handle lookup limit across all IG templates
+  for (const file of ['sections/yarn-ig-showcase.liquid', 'sections/yarn-ig-hub.liquid', 'snippets/yarn-ig-posts-json.liquid']) {
+    assert.doesNotMatch(read(file), /shop\.metaobjects\.ig_post\[/, `${file} must not do per-handle metaobject lookups (20-handle Shopify limit)`);
+  }
 });
