@@ -1,0 +1,47 @@
+{%- comment -%}
+  按 ig_post.hot_score（整数热度分）倒序输出逗号分隔的 0-based 原始下标列表（如 "1,3,0,2"）。
+  - 彻底不按 shop.metaobjects.ig_post[handle] 查表，完全规避 Shopify 单页最多 20 个不同 handle 查表的硬上限。
+  - 若所有条目均未设置 >0 的 hot_score（含后台尚未创建该字段时），直接输出空串，调用方走原始单次遍历，零开销零回归。
+  - 同分条目通过 rev_pos 保持原始相对顺序；负分归 0，上限钳制 999999999。
+  参数：items（shop.metaobjects.ig_post.values）
+{%- endcomment -%}
+{%- liquid
+  assign has_any_score = false
+  assign keyed = ''
+  if items != blank
+    for item in items
+      assign raw_score = 0
+      if item.hot_score != blank and item.hot_score.value != blank
+        assign raw_score = item.hot_score.value | plus: 0
+      endif
+      if raw_score < 0
+        assign raw_score = 0
+      endif
+      if raw_score > 999999999
+        assign raw_score = 999999999
+      endif
+      if raw_score > 0
+        assign has_any_score = true
+      endif
+      assign pad_score = raw_score | prepend: '000000000' | slice: -9, 9
+      assign rev_pos = 999999 | minus: forloop.index0
+      assign pad_pos = rev_pos | prepend: '000000' | slice: -6, 6
+      assign entry = pad_score | append: ':' | append: pad_pos | append: ':' | append: forloop.index0
+      if keyed != ''
+        assign keyed = keyed | append: '||'
+      endif
+      assign keyed = keyed | append: entry
+    endfor
+  endif
+  assign out = ''
+  if has_any_score and keyed != ''
+    assign sorted = keyed | split: '||' | sort | reverse
+    for entry in sorted
+      assign idx = entry | split: ':' | last
+      if out != ''
+        assign out = out | append: ','
+      endif
+      assign out = out | append: idx
+    endfor
+  endif
+-%}{{ out }}

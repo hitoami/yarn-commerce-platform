@@ -35,11 +35,12 @@
 | `kits` | `list.metaobject_reference`（`knit_kit`） | 选填 | 关联 0 个或多个材料包（`knit_kit` Metaobject）；有材料包时卡片与灯箱优先展示并标示「编织材料包（非成品）」 |
 | `products` | `list.product_reference` | 选填 | 关联 0 个或多个在售毛线 / 手工成品；关联后对应商品 PDP 自动反查露出 |
 | `note` | `single_line_text_field` | 选填 | 1 行材料备注（如 `約3玉・かぎ針5/0号`），留空则不显示 |
+| `hot_score` | `number_integer` | 选填（自动维护） | 热度分（`收藏×5 + 评论×4 + 转发×4 + 点赞 + 播放/100`）；首页（Top 8）与 `/pages/ig`（Top 24）按此字段倒序，未填视为 0 保持原序 |
 
 > **自动推导规则（省掉运营字段）**：
 > - 卡片角标：绑定了材料包优先标「含同款材料包」，仅绑定毛线/成品标「含同款线」，未绑定按视频/图文自动标「作品课程 / 成品预告」；
 > - 材料包状态与价格：统一经 `snippets/yarn-kit-summary.liquid` 实时计算，零价商品与未开售/售罄材料包均不显示 ¥0；
-> - `/pages/ig` 顶部主推横幅：自动取首条已绑定材料包或毛线的帖子（若线上 `shop.metaobjects.ig_post.values` 按旧到新返回，需确认后加 `reverse`）；
+> - **首页与 `/pages/ig` 热度排序**：统一通过 `snippets/yarn-ig-sort-order.liquid` 按 `hot_score` 倒序输出 0-based 下标（不按 handle 查表，彻底规避 Shopify 单页 20 个唯一 handle 上限），首页始终展示最火的 8 条，`/pages/ig` 最多展示 24 条；`/pages/ig` 顶部主推横幅自动取热度最高且已绑定材料包或毛线的帖子；
 > - 未绑商品降级链接：统一引导至全部毛线目录 `/collections/yarn` 与官方 LINE。
 > - **混合视频策略**：优先传 MP4 走 Shopify 原生 HLS 播放器；历史无原片帖只填 `ig_url` + `cover`，灯箱打开后自动懒加载 Instagram Embed 兜底。
 
@@ -57,10 +58,23 @@
 ### 后续 IG 更新的同步机制（轻运营，不镜像刷屏）
 - **定位原则**：官网是「精选橱窗（已发布控制在 12–24 条内，远低于 Liquid 50 条默认遍历上限）」，不镜像同步每条 IG 日常；只有**能带货、教新手或高互动爆款**的帖子才同步。
 - **一期（当前最稳 · 1 分钟手动）**：栗子发完重点 Reel 后，在 Shopify 后台 **Content → Metaobjects → Instagram 精选（`ig_post`）** 点 Add entry，拖入 MP4 + 贴 `ig_url` + 粘 1 句 `caption` + 勾 `kits`（材料包）或 `products`（毛线/成品），保存后全站联动自动更新。
-- **二期（已定方向 · 定时同步 Top 爆款进草稿箱）**：
-  - **默认状态**：新建条目一律存为 **Draft（草稿）**，由运营决定是否发布、关联商品或规划上新；
-  - **推荐数量（Best Practice）**：首次同步补齐全账号历史最热 **Top 12**（收藏 `saved` + 评论 + 转发 + 播放/点赞加权），后续每日滚动检查近 30 天内新冲进 **Top 12** 的帖子建草稿；前台已发布长期控制在 **12–24 条**（首页展示 8 条，`/pages/ig` 最多 24 条）；
-  - **幂等与防覆盖**：以 `handle = "ig-<shortcode>"` 走 `metaobjectUpsert` 天然去重，不需额外去重字段；仅在新建时设置 `DRAFT` 与初始 `caption`，已存在条目绝不覆盖运营手动改过的发布状态、`kits`、`products`、`note` 或翻译文案。
+- **二期（已实现 · 每周定时同步：未满上限自动发布 + 满额转草稿 + 首页按热度排序）**：
+  - **脚本与定时任务**：`scripts/ig-sync-drafts.cjs`（命令 `npm run ig:sync`）与 GitHub Actions `.github/workflows/ig-sync-drafts.yml`（每周一 20:00 JST / 北京时间 19:00 自动运行一次，也支持手动 `workflow_dispatch` 演练与全历史补齐）。
+  - **热度排序公式**：`收藏 saved × 5 + 评论 × 4 + 转发 × 4 + 点赞 × 1 + round(播放量 / 100)`（编织类内容高收藏最能反映“想跟着织/想买线”的真实意向；无 insights 权限的旧帖自动退化为评论+点赞并汇报失败条数）。
+  - **上限内自动发布 + 满额转草稿 + 零覆盖红线**：
+    - 全部 IG 精选的自动发布上限由 `--active-cap` 控制（默认 **24 条**，刚好填满 `/pages/ig` 且远低于 Liquid 50 条默认上限；设为 `0` 则全部存草稿）；
+    - 当 Shopify 现有已发布（`ACTIVE`）条数 `< 24` 时，新进榜的最火帖子**自动发布（`ACTIVE`）**补齐空位；达到 24 条上限后，之后进榜的新爆款自动存为 **`DRAFT` 草稿**，等运营人工审核决定是否下架旧帖替换；
+    - 首页（`yarn-ig-showcase`）始终通过 `hot_score` 倒序取**最火的前 8 条**；同步任务对已存在的 `ACTIVE` 帖子只刷新 `hot_score`（不传 `capabilities`、不动状态、绝不覆盖运营勾选的 `kits`/`products`/`note`/`caption`），对已下架的 `DRAFT` 帖子一律跳过、绝不复活；
+    - **运营操作提示**：不想上官网的帖子请**保持 DRAFT 状态，不要删除**（删除后若仍在近 30 天 Top 24 内，下次定时任务会重新建条目）；
+    - 视频通过 Shopify `stagedUploadsCreate` + `fileCreate` 转存至 Shopify Files，图片经 `fileCreate` 转存，彻底规避 IG CDN 签名链接过期；若视频转存失败仍保留封面与 `ig_url` 走灯箱 Embed 兜底。
+  - **推荐参数（Best Practice）**：
+    - 首次补齐：手动触发 workflow（`dry_run: false`, `top: 24`, `active_cap: 24`, `window_days: 0`, `max_new: 19`, `fetch_limit: 100`），把目前 5 条直接补满到 24 条；
+    - 日常每周滚动：每周一检查近 `30` 天内新冲进 **Top 24** 的帖子，单次最多新建 `5` 条（满 24 条后一律进 `DRAFT` 草稿箱）。
+  - **启用所需凭证（GitHub Repository Secrets / Variables）**：
+    - `vars.SHOPIFY_FLAG_STORE`（已有：`tutaka-54.myshopify.com`）
+    - `secrets.SHOPIFY_ADMIN_CLIENT_ID` & `secrets.SHOPIFY_ADMIN_CLIENT_SECRET`（同本地 `.env` 的 Shopify Admin API 凭证）
+    - `secrets.IG_ACCESS_TOKEN`（`@hitoami_official` 商业号/创作者号的 Instagram 长期 Token；每 60 天到期前需刷新并更新 GitHub Secret，Facebook Graph API 路线请使用永久/长效 Page Token）
+    - 可选：`vars.IG_USER_ID`（默认 `me`）、`vars.IG_API_BASE`（默认 `https://graph.instagram.com/v22.0`）。未配置凭证时定时任务会自动跳过并输出提示，不报红；配置凭证即视为授权定时任务每周按「未满 24 条自动发布、满额转草稿」规则写入 Shopify。
 
 ---
 
@@ -73,27 +87,18 @@
 
 ## 五、Shopify 后台变更清单（需批准后 `--write` 执行）
 
-### 5.1 为已有 `ig_post` 补加 `kits` 字段并更正 `products` 名称（2026-12-21）
+### 5.1 已有 `ig_post` 增量字段变更
 
-1. **只读查询 `ig_post` 与 `knit_kit` 定义 ID 及权限**：
-```bash
-npm run admin -- '{ ig: metaobjectDefinitionByType(type: "ig_post") { id fieldDefinitions { key name type { name } } } kit: metaobjectDefinitionByType(type: "knit_kit") { id access { storefront } } }'
-```
-2. **获批后写入（替换上方查询得到的 GID，加 `--write`）**：
+1. **已执行（2026-12-21）**：为 `ig_post`（`gid://shopify/MetaobjectDefinition/41567945017`）新增 `kits`（指向 `knit_kit` `gid://shopify/MetaobjectDefinition/41993994553`）并将 `products` 更名为「关联毛线 / 手工成品」。
+2. **新增 `hot_score` 热度分字段（供首页 Top 8 与 `/pages/ig` 按热度排序，需获批后加 `--write` 执行）**：
 ```bash
 npm run admin -- --write 'mutation {
-  metaobjectDefinitionUpdate(id: "<IG_POST_DEF_GID>", definition: {
+  metaobjectDefinitionUpdate(id: "gid://shopify/MetaobjectDefinition/41567945017", definition: {
     fieldDefinitions: [
-      { create: {
-          key: "kits"
-          name: "关联材料包"
-          type: "list.metaobject_reference"
-          validations: [{ name: "metaobject_definition_id", value: "<KNIT_KIT_DEF_GID>" }]
-      } }
-      { update: { key: "products", name: "关联毛线 / 手工成品" } }
+      { create: { key: "hot_score", name: "热度分（自动排序用）", type: "number_integer" } }
     ]
   }) {
-    metaobjectDefinition { id fieldDefinitions { key name validations { name value } } }
+    metaobjectDefinition { id fieldDefinitions { key name type { name } } }
     userErrors { field message code }
   }
 }'

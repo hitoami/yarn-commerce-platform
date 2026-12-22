@@ -346,8 +346,10 @@ async function main() {
     await sleep(3000);
 
     const title = await wd('GET', `/session/${sessionId}/title`);
-    if (/just a moment|cloudflare|attention required/i.test(title || '')) {
-      throw new Error(`Stopped: Cloudflare challenge detected (title="${title}"). Do not bypass.`);
+    const { detectInfraBlock } = require('./proof-invariants.cjs');
+    const block = detectInfraBlock({ title: title || '' });
+    if (block.blocked) {
+      throw new Error(`Stopped: ${block.reason} (title="${title}"). Do not bypass.`);
     }
 
     if (args.evalFile) {

@@ -23,6 +23,15 @@
   assign meta_items = shop.metaobjects.ig_post.values
   assign source_type = 'metaobject'
   assign raw_items = meta_items
+  capture sorted_indices_raw
+    render 'yarn-ig-sort-order', items: meta_items
+  endcapture
+  assign sorted_indices = sorted_indices_raw | strip
+  assign use_sorted_order = false
+  if sorted_indices != blank
+    assign sorted_index_list = sorted_indices | split: ','
+    assign use_sorted_order = true
+  endif
 
   assign valid_count = 0
   if raw_items != blank
@@ -41,6 +50,8 @@
   if valid_count == 0 and section.blocks.size > 0
     assign source_type = 'block'
     assign raw_items = section.blocks
+    assign use_sorted_order = false
+    assign sorted_indices = ''
     for block in raw_items
       if block.type != 'post'
         continue
@@ -108,30 +119,58 @@
       {%- if valid_count > 0 -%}
         <div class="yig-strip">
           {%- assign rendered_index = 0 -%}
-          {%- for item in raw_items -%}
-            {%- if rendered_index >= ig_limit -%}{%- break -%}{%- endif -%}
-            {%- liquid
-              if source_type == 'block'
-                if item.type != 'post'
+          {%- if use_sorted_order -%}
+            {%- for idx_str in sorted_index_list -%}
+              {%- if rendered_index >= ig_limit -%}{%- break -%}{%- endif -%}
+              {%- liquid
+                assign target_idx = idx_str | plus: 0
+                assign item = nil
+                for candidate in raw_items
+                  if forloop.index0 == target_idx
+                    assign item = candidate
+                    break
+                  endif
+                endfor
+                if item == blank
                   continue
                 endif
-                assign c_img = item.settings.cover
-                if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
-                  assign c_img = item.settings.video.preview_image
-                endif
-              else
                 assign c_img = item.cover.value
                 if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
                   assign c_img = item.video.value.preview_image
                 endif
-              endif
-              if c_img == blank
-                continue
-              endif
-            -%}
-            {%- render 'yarn-ig-card', item: item, source_type: source_type, index: rendered_index, variant: 'reel' -%}
-            {%- assign rendered_index = rendered_index | plus: 1 -%}
-          {%- endfor -%}
+                if c_img == blank
+                  continue
+                endif
+              -%}
+              {%- render 'yarn-ig-card', item: item, source_type: 'metaobject', index: rendered_index, variant: 'reel' -%}
+              {%- assign rendered_index = rendered_index | plus: 1 -%}
+            {%- endfor -%}
+          {%- else -%}
+            {%- for item in raw_items -%}
+              {%- if rendered_index >= ig_limit -%}{%- break -%}{%- endif -%}
+              {%- liquid
+                if source_type == 'block'
+                  if item.type != 'post'
+                    continue
+                  endif
+                  assign c_img = item.settings.cover
+                  if c_img == blank and item.settings.video != blank and item.settings.video.preview_image != blank
+                    assign c_img = item.settings.video.preview_image
+                  endif
+                else
+                  assign c_img = item.cover.value
+                  if c_img == blank and item.video.value != blank and item.video.value.preview_image != blank
+                    assign c_img = item.video.value.preview_image
+                  endif
+                endif
+                if c_img == blank
+                  continue
+                endif
+              -%}
+              {%- render 'yarn-ig-card', item: item, source_type: source_type, index: rendered_index, variant: 'reel' -%}
+              {%- assign rendered_index = rendered_index | plus: 1 -%}
+            {%- endfor -%}
+          {%- endif -%}
         </div>
       {%- else -%}
         <p class="yig-empty-note">{{ 'yarn_ig.empty_note' | t }}</p>
@@ -139,7 +178,7 @@
     </div>
 
     {%- if valid_count > 0 -%}
-      {%- render 'yarn-ig-posts-json', items: raw_items, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
+      {%- render 'yarn-ig-posts-json', items: raw_items, sorted_indices: sorted_indices, source_type: source_type, limit: ig_limit, fallback_url: yarn_col_url -%}
       {%- render 'yarn-ig-lightbox', avatar: section.settings.avatar, fallback_url: yarn_col_url -%}
     {%- endif -%}
   </yarn-ig-gallery>
