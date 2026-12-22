@@ -208,8 +208,10 @@ test('layout mounts shared Quick-Add dialog once and yarn-card-actions supports 
   assert.match(quickDialog, /<dialog[\s\S]*id="YarnQuickAddDialog"/);
 
   const actionsJs = read('assets/yarn-card-actions.js');
-  assert.match(actionsJs, /YarnScrollLock\?\.lock\('quick-add'\)/);
-  assert.match(actionsJs, /YarnScrollLock\?\.unlock\('quick-add'\)/);
+  const sheetJs = read('assets/yarn-quick-add-sheet.js');
+  assert.match(quickDialog, /data-sheet-src="\{\{\s*'yarn-quick-add-sheet\.js'\s*\|\s*asset_url\s*\}\}"/);
+  assert.match(sheetJs, /YarnScrollLock\?\.lock\('quick-add'\)/);
+  assert.match(sheetJs, /YarnScrollLock\?\.unlock\('quick-add'\)/);
   assert.match(actionsJs, /const qty = quantityFor\(button\)/);
   assert.match(actionsJs, /burstSparks\(/);
   assert.match(actionsJs, /floatDelta\(/);
