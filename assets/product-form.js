@@ -39,6 +39,7 @@ if (!customElements.get('product-form')) {
         delete config.headers['Content-Type'];
 
         const formData = new FormData(this.form);
+        this.cart = this.cart || document.querySelector('cart-notification') || document.querySelector('cart-drawer');
         if (this.cart) {
           formData.append(
             'sections',
@@ -107,9 +108,11 @@ if (!customElements.get('product-form')) {
               );
               quickAddModal.hide(true);
             } else {
+              let renderPromise;
               CartPerformance.measure("add:paint-updated-sections", () => {
-                this.cart.renderContents(response);
+                renderPromise = this.cart.renderContents(response);
               });
+              return renderPromise;
             }
           })
           .catch((e) => {
@@ -127,7 +130,6 @@ if (!customElements.get('product-form')) {
           })
           .finally(() => {
             this.submitButton.classList.remove('loading');
-            if (this.cart && this.cart.classList.contains('is-empty')) this.cart.classList.remove('is-empty');
             if (!this.error) this.submitButton.removeAttribute('aria-disabled');
             this.querySelector('.loading__spinner').classList.add('hidden');
 

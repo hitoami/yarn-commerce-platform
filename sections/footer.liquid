@@ -1,12 +1,16 @@
 {% comment %}theme-check-disable UndefinedObject{% endcomment %}
-{{ 'section-footer.css' | asset_url | stylesheet_tag }}
+<link rel="stylesheet" href="{{ 'section-footer.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'section-footer.css' | asset_url | stylesheet_tag }}</noscript>
 {%- if section.settings.newsletter_enable -%}
-  {{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
+  <link rel="stylesheet" href="{{ 'component-newsletter.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>{{ 'component-newsletter.css' | asset_url | stylesheet_tag }}</noscript>
 {%- endif -%}
 {%- if section.settings.payment_enable -%}
-  {{ 'component-list-payment.css' | asset_url | stylesheet_tag }}
+  <link rel="stylesheet" href="{{ 'component-list-payment.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>{{ 'component-list-payment.css' | asset_url | stylesheet_tag }}</noscript>
 {%- endif -%}
-{{ 'yarn-footer.css' | asset_url | stylesheet_tag }}
+<link rel="stylesheet" href="{{ 'yarn-footer.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'yarn-footer.css' | asset_url | stylesheet_tag }}</noscript>
 
 {%- style -%}
   .footer {

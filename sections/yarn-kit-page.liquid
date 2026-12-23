@@ -363,6 +363,35 @@
                       assign yv_img = sy.featured_image | default: sy.image | default: sy.product.featured_image
                       assign yv_title = sy.product.title | append: '' | strip
                       assign yv_code = sy.title | append: '' | strip
+                      assign yv_multi_weight = false
+                      for opt in sy.product.options_with_values
+                        assign opt_name_lc = opt.name | downcase
+                        if opt.values.size > 1
+                          if opt_name_lc contains 'weight' or opt_name_lc contains '重' or opt_name_lc contains '克' or opt_name_lc contains 'グラム'
+                            assign yv_multi_weight = true
+                          endif
+                        endif
+                      endfor
+                      assign yv_spec_text = ''
+                      unless yv_multi_weight
+                        assign yv_w = sy.product.metafields.yarn.ball_weight_g.value
+                        assign yv_l = sy.product.metafields.yarn.ball_length_m.value
+                        if yv_l != blank
+                          assign yv_l_whole = yv_l | round
+                          if yv_l == yv_l_whole
+                            assign yv_l = yv_l_whole
+                          endif
+                        endif
+                        if yv_w != blank and yv_l != blank
+                          assign yv_w_label = 'yarn_pdp.spec_weight_value' | t: weight: yv_w
+                          assign yv_l_label = 'yarn_pdp.spec_length_value' | t: length: yv_l
+                          assign yv_spec_text = yv_w_label | append: ' · ' | append: yv_l_label
+                        elsif yv_w != blank
+                          assign yv_spec_text = 'yarn_pdp.spec_weight_value' | t: weight: yv_w
+                        elsif yv_l != blank
+                          assign yv_spec_text = 'yarn_pdp.spec_length_value' | t: length: yv_l
+                        endif
+                      endunless
                     -%}
                     {%- capture slot_overseas -%}{%- render 'yarn-variant-overseas', variant: sy -%}{%- endcapture -%}
                     {%- assign slot_overseas = slot_overseas | strip -%}
@@ -386,6 +415,9 @@
                             {%- endunless -%}
                             <span class="yk-yarn-tile__qty">{{ 'yarn_project.kit_qty_x' | t: count: sq }}</span>
                           </span>
+                          {%- if yv_spec_text != blank -%}
+                            <span class="yk-yarn-tile__spec">{{ yv_spec_text }}</span>
+                          {%- endif -%}
                           {%- if slot_short -%}
                             <span class="yk-yarn-tile__short">{{ 'yarn_project.kit_shortage_row' | t: have: slot_have, need: demand }}</span>
                           {%- elsif sy.price > 0 -%}
