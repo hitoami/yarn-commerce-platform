@@ -305,7 +305,7 @@
                         <li>
                           <a
                             href="{{ link.url }}"
-                            class="yarn-footer__link{% if link.active %} yarn-footer__link--active{% endif %}"
+                            class="yarn-footer__link{% if link.active %} yarn-footer__link--active{% endif %}"{% if link.active %} aria-current="page"{% endif %}
                           >
                             {{ link.title | escape }}
                           </a>

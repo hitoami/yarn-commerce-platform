@@ -11,8 +11,10 @@
     const button = event.target.closest('[data-cart-quick-add]');
     if (!button || button.disabled) return;
     const drawer = document.querySelector('cart-drawer');
-    const status = document.querySelector('[data-cart-quick-status]');
-    const cartLink = document.querySelector('[data-cart-quick-review]');
+    const inDrawer = Boolean(button.closest?.('cart-drawer'));
+    const scopeRoot = button.closest?.('cart-drawer, cart-items') || document;
+    const status = scopeRoot.querySelector('[data-cart-quick-status]') || document.querySelector('[data-cart-quick-status]');
+    const cartLink = scopeRoot.querySelector('[data-cart-quick-review]') || document.querySelector('[data-cart-quick-review]');
     const cartUrl = cartLink?.href || window.routes?.cart_url || '/cart';
     const variantId = Number(button.dataset.cartQuickAdd);
     const lineKey = button.dataset.cartLineKey || '';
@@ -64,12 +66,17 @@
       }
       if (drawer && drawer.getSectionsToRender().every(section => result.sections?.[section.id])) {
         drawer.classList?.remove('is-empty');
-        drawer.renderContents({ ...result, id: variantId });
+        if (inDrawer || drawer.classList?.contains('active')) {
+          drawer.renderContents({ ...result, id: variantId });
+        } else {
+          drawer.syncSections?.(result.sections);
+        }
         if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
           publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-cart-quick-add', cartData: result });
         }
         if (rejected) {
-          const liveStatus = document.querySelector('[data-cart-quick-status]');
+          const liveScope = inDrawer ? document.querySelector('cart-drawer') : document.querySelector('cart-items');
+          const liveStatus = (liveScope || document).querySelector('[data-cart-quick-status]');
           if (liveStatus) {
             liveStatus.textContent = clampedMessage || liveStatus.dataset.error || '';
             liveStatus.hidden = false;

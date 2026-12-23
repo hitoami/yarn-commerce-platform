@@ -846,7 +846,7 @@
     "results": "projects",
     "empty": "No projects match your filters",
     "empty_hint": "Try fewer filters, or clear them.",
-    "loading": "Loading the full project library…",
+    "loading": "Loading…",
     "load_error": "The full project library has not loaded yet. Please try again before filtering.",
     "retry": "Reload",
     "more": "Load more projects",
@@ -1017,7 +1017,11 @@
     "card_quick_add_kit_note": "Adds all yarn balls for this colourway at regular yarn price",
     "kit_prop_label": "Kit",
     "card_option_colon": ": ",
-    "blog_empty": "Articles are on the way. In the meantime, have a look at our yarn."
+    "blog_empty": "Articles are on the way. In the meantime, have a look at our yarn.",
+    "card_cart_limit_hit": "Maximum available stock is already in your cart.",
+    "card_price_from": "From {{ price }}",
+    "pdp_sold_out_finished_note": "This handmade piece has sold out. Browse other ready-to-ship pieces or message us on LINE.",
+    "pdp_sold_out_browse_finished": "See other handmade pieces"
   },
   "yarn_discovery": {
     "search": "Search",
@@ -1052,10 +1056,10 @@
     "load_error": "We couldn't load this content",
     "load_error_hint": "Check your connection and try again. Your search choices will stay in place.",
     "empty": "No matches yet",
-    "empty_hint": "Try a colour, texture, fibre, or what you want to make.",
+    "empty_hint": "Try a colour, texture, fibre, knitting kit, or handmade piece.",
     "start_over": "Start a new search",
     "favorites_empty": "No favorites yet",
-    "favorites_empty_hint": "Tap the heart on a yarn or kit photo to save it.",
+    "favorites_empty_hint": "Tap the heart on a yarn, kit, or handmade piece to save it.",
     "discover_projects": "Discover projects",
     "reset_filters": "Reset",
     "show_results": "Show results",
@@ -1094,7 +1098,9 @@
     "hint_fiber_wool": "Warm, breathable natural wool",
     "hint_fiber_wool_blend": "Soft warmth with everyday durability",
     "hint_fiber_cotton": "Crisp, breathable cotton for any season",
-    "hint_fiber_synthetic": "Vibrant, easy-care yarn for plushies and craft"
+    "hint_fiber_synthetic": "Vibrant, easy-care yarn for plushies and craft",
+    "browse_finished_title": "Handmade pieces",
+    "all_yarns": "All yarn"
   },
   "yarn_cart_assurance": {
     "title_1": "Delivery information",
@@ -1226,7 +1232,7 @@
     "directory_yarn_hint": "By thickness, colour and fibre",
     "directory_works_hint": "Pick a project to see matching yarns",
     "directory_yarn_desc": "Browse by thickness, colour and fibre, then combine filters.",
-    "directory_kits_desc": "Matching yarn and LINE tutorial included to knit the piece in the photo.",
+    "directory_kits_desc": "Matching yarn and built-in video tutorial included to knit the piece in the photo.",
     "directory_finished_desc": "Our first handmade scarves and small pieces are being knitted and photographed.",
     "load_error": "We couldn’t load all products. Only part of the catalog is shown. Please retry.",
     "filter_label": "Filter:",
@@ -1253,7 +1259,9 @@
     "all_help_text": "Tell us what you have in mind and we'll help you choose on LINE.",
     "price_band_low": "Under ¥500",
     "price_band_mid": "¥500–1,499",
-    "price_band_high": "¥1,500 and up"
+    "price_band_high": "¥1,500 and up",
+    "directory_finished_desc_live": "Ready-to-ship handmade scarves, plushies and small pieces — each one unique.",
+    "exit_finished": "See handmade pieces"
   },
   "yarn_ig": {
     "follow_ig": "Follow on Instagram",

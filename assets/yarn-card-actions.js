@@ -40,12 +40,30 @@
     return new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.innerHTML;
   }
 
+  function visibleCartBubble() {
+    const primary = document.getElementById('cart-icon-bubble');
+    if (primary && primary.getClientRects?.().length) return primary;
+    if (typeof document.querySelectorAll === 'function') {
+      const mirror = Array.from(document.querySelectorAll('[data-cart-bubble-mirror]'))
+        .find((el) => el.getClientRects?.().length);
+      if (mirror) return mirror;
+    }
+    return primary;
+  }
+
   // Refresh the header bubble and the drawer contents the way Rise does, without opening the drawer.
   function renderCart(sections, version) {
-    if (version !== undefined && version !== cartRenderVersion) return document.getElementById('cart-icon-bubble');
+    if (version !== undefined && version !== cartRenderVersion) return visibleCartBubble();
     const bubble = document.getElementById('cart-icon-bubble');
     const bubbleHtml = sections?.['cart-icon-bubble'] && sectionInner(sections['cart-icon-bubble'], '.shopify-section');
-    if (bubble && bubbleHtml) bubble.innerHTML = bubbleHtml;
+    if (bubbleHtml) {
+      if (bubble) bubble.innerHTML = bubbleHtml;
+      if (typeof document.querySelectorAll === 'function') {
+        document.querySelectorAll('[data-cart-bubble-mirror]').forEach((mirror) => {
+          mirror.innerHTML = bubbleHtml;
+        });
+      }
+    }
     const drawer = document.querySelector('cart-drawer');
     const drawerHtml = sections?.['cart-drawer'] && sectionInner(sections['cart-drawer'], '#CartDrawer');
     const drawerTarget = document.getElementById('CartDrawer');
@@ -59,7 +77,31 @@
       const nextItems = drawerTarget.querySelector('cart-drawer-items');
       if (nextItems && prevScroll) nextItems.scrollTop = prevScroll;
     }
-    return bubble;
+    return visibleCartBubble();
+  }
+
+  let drawerRefreshCtrl = null;
+  function refreshCartDrawerAsync(version) {
+    if (typeof fetch !== 'function') return;
+    if (!document.querySelector('cart-drawer') || !document.getElementById('CartDrawer')) return;
+    drawerRefreshCtrl?.abort?.();
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    drawerRefreshCtrl = ctrl;
+    const base = window.location?.pathname || '/';
+    // Omit Accept: application/json so Shopify returns section rendering HTML instead of resource JSON.
+    const opts = { credentials: 'same-origin', cache: 'no-store' };
+    if (ctrl) opts.signal = ctrl.signal;
+    fetch(`${base}?sections=cart-drawer`, opts)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((sections) => {
+        if (!sections || typeof sections['cart-drawer'] !== 'string') return;
+        if (version !== cartRenderVersion) return;
+        renderCart({ 'cart-drawer': sections['cart-drawer'] }, version);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (drawerRefreshCtrl === ctrl) drawerRefreshCtrl = null;
+      });
   }
 
   function bump(bubble) {
@@ -72,7 +114,7 @@
   }
 
   function popHeart(heart, saved = true) {
-    if (!heart || !heart.classList.contains('yx-card-fav')) return;
+    if (!heart || (!heart.classList.contains('yx-card-fav') && !heart.classList.contains('yarn-favorite'))) return;
     clearTimeout(heart._yxPopTimer);
     heart.classList.remove('is-popping', 'is-unpopping');
     void heart.offsetWidth;
@@ -194,7 +236,7 @@
     if (buyRow) return { target: buyRow, position: 'afterend' };
     const card = button.closest?.('.yx-product-card, .yx-project-pick');
     const body = card?.querySelector?.('.yx-product-card__body, .yx-project-pick__body');
-    if (body) return { target: body, position: 'afterbegin' };
+    if (body) return { target: body, position: 'beforeend' };
     if (card) return { target: card, position: 'beforeend' };
     return { target: button, position: 'afterend' };
   }
@@ -229,7 +271,7 @@
     clearTimeout(button.yxTimer);
     clearCardError(button);
     // Batch all geometry reads before any DOM mutation to avoid consecutive forced reflows.
-    const bubble = document.getElementById('cart-icon-bubble');
+    const bubble = visibleCartBubble();
     const bubbleTarget = bubble?.querySelector('.svg-wrapper') || bubble;
     const buttonRect = button.getClientRects().length ? button.getBoundingClientRect() : null;
     const bubbleRect = bubbleTarget && bubbleTarget.getClientRects().length ? bubbleTarget.getBoundingClientRect() : null;
@@ -238,10 +280,11 @@
     announce(button.dataset.added);
     burstSparks(button, 5, buttonRect);
     floatDelta(button, addedQty, buttonRect);
-    fly(button, bubble, 'cart', buttonRect, bubbleRect).then(() => bump(document.getElementById('cart-icon-bubble')));
-    // Defer drawer innerHTML replacement to the next frame so micro-animations paint cleanly on frame 1.
+    fly(button, bubble, 'cart', buttonRect, bubbleRect).then(() => bump(visibleCartBubble()));
+    // Defer drawer sync to the next frame so micro-animations paint cleanly on frame 1.
     requestAnimationFrame(() => {
       renderCart(sections, version);
+      if (!sections?.['cart-drawer']) refreshCartDrawerAsync(version);
       if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
         publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-card', productVariantId, sections });
       }
@@ -269,30 +312,38 @@
   }
 
   // #175: the favorites page pairs the add button with a quantity stepper.
+  function maxQtyForInput(input) {
+    const raw = Number(input?.max || input?.getAttribute?.('max'));
+    return Number.isFinite(raw) && raw >= 1 ? Math.min(99, Math.floor(raw)) : 99;
+  }
+
   function quantityFor(button) {
     const input = button.closest('[data-card-buy]')?.querySelector('[data-card-qty]');
+    const max = maxQtyForInput(input);
     const value = Math.floor(Number(input?.value));
-    return Number.isFinite(value) && value >= 1 ? Math.min(value, 99) : 1;
+    return Number.isFinite(value) && value >= 1 ? Math.min(value, max) : 1;
   }
 
   function step(control) {
     const input = control.closest('[data-card-buy]')?.querySelector('[data-card-qty]');
     if (!input) return;
-    const next = Math.min(99, Math.max(1, (Math.floor(Number(input.value)) || 1) + Number(control.dataset.qtyStep)));
+    const max = maxQtyForInput(input);
+    const next = Math.min(max, Math.max(1, (Math.floor(Number(input.value)) || 1) + Number(control.dataset.qtyStep)));
     input.value = String(next);
     syncSteppers(input);
   }
 
   function syncSteppers(input) {
-    const value = Math.floor(Number(input.value)) || 1;
+    const max = maxQtyForInput(input);
+    const value = Math.min(max, Math.max(1, Math.floor(Number(input.value)) || 1));
     input.closest('[data-card-buy]')?.querySelectorAll('[data-qty-step]').forEach((control) => {
-      control.disabled = Number(control.dataset.qtyStep) < 0 ? value <= 1 : value >= 99;
+      control.disabled = Number(control.dataset.qtyStep) < 0 ? value <= 1 : value >= max;
     });
   }
 
   const CART_TIMEOUT_MS = 15000;
 
-  async function postCartAdd(items) {
+  async function postCartAdd(items, { includeDrawer = false } = {}) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), CART_TIMEOUT_MS);
     try {
@@ -302,14 +353,17 @@
         signal: controller.signal,
         body: JSON.stringify({
           items,
-          sections: 'cart-drawer,cart-icon-bubble',
+          sections: includeDrawer ? 'cart-drawer,cart-icon-bubble' : 'cart-icon-bubble',
           sections_url: window.location.pathname,
         }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         const isServerErr = response.status >= 500;
-        const err = new Error(isServerErr ? '' : (data.description || data.message || ''));
+        const limitLabel = response.status === 422
+          ? document.getElementById('YarnQuickAddDialog')?.dataset.cartLimitLabel
+          : '';
+        const err = new Error(isServerErr ? '' : (limitLabel || data.description || data.message || ''));
         err.status = response.status;
         err.uncertain = isServerErr;
         throw err;
@@ -435,6 +489,7 @@
       checkKitStock,
       postCartAdd,
       renderCart,
+      refreshCartDrawerAsync,
       nextCartRenderVersion: () => ++cartRenderVersion,
       markButtonAdded,
       parseJsonSafe,
@@ -479,14 +534,17 @@
       return;
     }
     if (trigger.getAttribute('aria-busy') === 'true') return;
+    trigger.dataset.state = 'loading';
     trigger.setAttribute('aria-busy', 'true');
     loadQuickAddSheet()
       .then((sheet) => {
+        trigger.dataset.state = 'idle';
         trigger.removeAttribute('aria-busy');
         sheet.bindDialogEvents?.();
         sheet[method](trigger);
       })
       .catch(() => {
+        trigger.dataset.state = 'idle';
         trigger.removeAttribute('aria-busy');
         const fallbackUrl = trigger.dataset.quickUrl || trigger.href;
         if (fallbackUrl) window.location.assign(fallbackUrl);
@@ -520,7 +578,8 @@
   document.addEventListener('change', (event) => {
     const input = event.target.closest?.('[data-card-qty]');
     if (!input) return;
-    input.value = String(Math.min(99, Math.max(1, Math.floor(Number(input.value)) || 1)));
+    const max = maxQtyForInput(input);
+    input.value = String(Math.min(max, Math.max(1, Math.floor(Number(input.value)) || 1)));
     syncSteppers(input);
   });
 

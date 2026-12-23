@@ -93,6 +93,11 @@
         <span class="yx-project-pick__tutorial">{{ 'yarn_project.kit_tutorial_line' | t }}</span>
       {%- endif -%}
     </div>
+    {%- if request.page_type == 'search' and kit_state != 'pending' -%}
+      <div class="yx-card-buy" data-card-buy>
+        {%- render 'yarn-kit-card-cart', kit: kit, kit_state: kit_state, kit_title: kit_title, kit_cover: kit_cover, mode: 'wide' -%}
+      </div>
+    {%- endif -%}
   </div>
 </div>
 {%- endif -%}

@@ -162,6 +162,7 @@
     const loadErrors = section.querySelectorAll('[data-ycb-load-error]');
     const showLoadError = (shown) => loadErrors.forEach((node) => { node.hidden = !shown; });
     const totalPages = Number(grid.dataset.ycbPages) || 1;
+    const initialTotal = Number(grid.dataset.ycbTotal) || items.length;
     let restLoading = null;
     let restLoaded = totalPages <= 1;
     let idleRestHandle = null;
@@ -288,7 +289,7 @@
         const on = token === 'all' ? !state.entry : token === state.entry;
         link.classList.toggle('is-current', on);
         if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
-        const n = token === 'all' ? items.length : baseCounts[token] || 0;
+        const n = token === 'all' ? (!restLoaded ? initialTotal : items.length) : baseCounts[token] || 0;
         if (link.parentElement) link.parentElement.hidden = token !== 'all' && n === 0 && !on;
         const counter = link.querySelector('[data-ycb-circle-count]');
         if (counter) counter.textContent = fill(counter.dataset.t, { N: n });
@@ -385,11 +386,12 @@
         if (item.li.hidden !== nextHidden) item.li.hidden = nextHidden;
       });
       const shown = Math.min(limit, matched.length);
+      const displayTotal = !restLoaded && !isFiltered(state) ? Math.max(initialTotal, matched.length) : matched.length;
       if (none) none.hidden = matched.length > 0;
-      if (more) more.hidden = matched.length === 0;
-      if (status) status.textContent = fill(more?.dataset.tShown, { S: shown, T: matched.length });
-      if (reveal) reveal.hidden = shown >= matched.length;
-      if (count) count.textContent = fill(count.dataset.t, { N: matched.length });
+      if (more) more.hidden = displayTotal === 0;
+      if (status) status.textContent = fill(more?.dataset.tShown, { S: shown, T: displayTotal });
+      if (reveal) reveal.hidden = shown >= displayTotal;
+      if (count) count.textContent = fill(count.dataset.t, { N: displayTotal });
       renderNearMatches({ nearEl: near, nearGrid, items, matched, state, picked, entryGroup: entryGroup(), itemAttr: 'data-ycb-item' });
     }
 

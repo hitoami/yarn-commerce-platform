@@ -10,6 +10,7 @@
     checkKitStock = async () => null,
     postCartAdd = async () => ({}),
     renderCart = () => null,
+    refreshCartDrawerAsync = () => {},
     nextCartRenderVersion = () => 1,
     markButtonAdded = () => {},
     parseJsonSafe = (raw) => { try { const p = JSON.parse(raw || '[]'); return Array.isArray(p) ? p : []; } catch { return []; } },
@@ -73,7 +74,12 @@
     els.error.hidden = !msg;
   }
 
-  function qaSyncStepper(els, { visible, disabled, title = '' }) {
+  function variantMaxQty(variant) {
+    const raw = Number(variant?.max_qty);
+    return Number.isFinite(raw) && raw >= 1 ? Math.min(99, Math.floor(raw)) : 99;
+  }
+
+  function qaSyncStepper(els, { visible, disabled, title = '', maxQty = 99 }) {
     if (!els?.qtyWrap) return;
     els.qtyWrap.hidden = !visible;
     if (!visible) {
@@ -83,6 +89,8 @@
       if (els.qtyInput) els.qtyInput.disabled = true;
       return;
     }
+    const max = Math.min(99, Math.max(1, Math.floor(Number(maxQty) || 99)));
+    if (quickAdd.qty > max) quickAdd.qty = max;
     const locked = Boolean(disabled || quickAdd.submitting);
     els.qtyWrap.inert = Boolean(quickAdd.submitting);
     if (els.qtyDec) {
@@ -91,9 +99,10 @@
     }
     if (els.qtyInc) {
       els.qtyInc.setAttribute('aria-label', formatQtyActionLabel(els.dialog.dataset.qtyInc, title, '+'));
-      els.qtyInc.disabled = locked || quickAdd.qty >= 99;
+      els.qtyInc.disabled = locked || quickAdd.qty >= max;
     }
     if (els.qtyInput) {
+      els.qtyInput.max = String(max);
       els.qtyInput.disabled = locked;
       if (els.qtyInput.value !== String(quickAdd.qty)) els.qtyInput.value = String(quickAdd.qty);
     }
@@ -468,7 +477,7 @@
               }
             }
           }
-          qaSetError(els, '');
+          if (!quickAdd.uncertain) qaSetError(els, '');
           renderQuickAddProduct(els);
         });
 
@@ -614,7 +623,7 @@
 
     const canBuy = Boolean(variant && variant.available);
     const productTitle = (product.title || els.title?.textContent || '').trim();
-    qaSyncStepper(els, { visible: true, disabled: !canBuy, title: productTitle });
+    qaSyncStepper(els, { visible: true, disabled: !canBuy, title: productTitle, maxQty: variantMaxQty(variant) });
 
     els.submit.disabled = !canBuy || quickAdd.submitting || quickAdd.uncertain;
     if (canBuy) {
@@ -754,7 +763,7 @@
       btn.addEventListener('click', () => {
         if (quickAdd.submitting) return;
         quickAdd.selectedCwIndex = idx;
-        qaSetError(els, '');
+        if (!quickAdd.uncertain) qaSetError(els, '');
         renderQuickAddKit(els);
       });
       list.appendChild(btn);
@@ -796,7 +805,7 @@
     els.submit.disabled = !canBuy || quickAdd.submitting || quickAdd.uncertain;
     if (canBuy) {
       const base = (els.dialog.dataset.kitAddTemplate || els.dialog.dataset.addLabel || '').replace('__N__', String(active.balls || 0));
-      qaSetSubmitText(els, active.price ? `${base} · ${active.price}` : base);
+      qaSetSubmitText(els, base, active.price || '');
     } else {
       qaSetSubmitText(els, els.dialog.dataset.soldOutLabel || '');
     }
@@ -888,6 +897,7 @@
       if (seq !== quickAdd.submitSeq || !els.dialog.open) {
         // User closed dialog or opened another product while request was in flight: still sync cart header/drawer quietly.
         renderCart(data.sections, version);
+        if (!data.sections?.['cart-drawer']) refreshCartDrawerAsync(version);
         return;
       }
       qaClose();
@@ -913,7 +923,7 @@
             }
             if (quickAdd.mode === 'product') {
               const title = (quickAdd.product?.title || els.title?.textContent || '').trim();
-              qaSyncStepper(els, { visible: true, disabled: !quickAdd.selectedVariant?.available, title });
+              qaSyncStepper(els, { visible: true, disabled: !quickAdd.selectedVariant?.available, title, maxQty: variantMaxQty(quickAdd.selectedVariant) });
             }
           } else if (quickAdd.mode === 'product') {
             renderQuickAddProduct(els);
@@ -940,14 +950,16 @@
       }
       if (event.target.closest?.('[data-qa-qty-inc]')) {
         if (quickAdd.submitting || quickAdd.mode !== 'product') return;
-        quickAdd.qty = Math.min(99, quickAdd.qty + 1);
+        const max = variantMaxQty(quickAdd.selectedVariant);
+        quickAdd.qty = Math.min(max, quickAdd.qty + 1);
         renderQuickAddProduct(qaEls());
       }
     });
     dialog.addEventListener('change', (event) => {
       const input = event.target.closest?.('[data-qa-qty-input]');
       if (!input || quickAdd.submitting || quickAdd.mode !== 'product') return;
-      quickAdd.qty = Math.min(99, Math.max(1, Math.floor(Number(input.value)) || 1));
+      const max = variantMaxQty(quickAdd.selectedVariant);
+      quickAdd.qty = Math.min(max, Math.max(1, Math.floor(Number(input.value)) || 1));
       renderQuickAddProduct(qaEls());
     });
     dialog.addEventListener('close', () => {

@@ -2,7 +2,7 @@
 
 .yk-page {
   display: block;
-  background: var(--yarn-scheme-bg-page);
+  background: var(--yarn-bg-page);
   color: var(--yarn-text-primary);
   padding: var(--yarn-space-4) 0 var(--yarn-space-7);
 }
@@ -437,9 +437,13 @@
   text-decoration: none;
 }
 
-/* 主 CTA：与商品页奶油胶囊按钮 100% 一致 */
+/* 主 CTA：与全站电商主按钮陶土胶囊保持一致 */
 .yk-page__buy {
   margin: 0 0 var(--yarn-space-4);
+}
+.yk-page__tax {
+  font-size: var(--yarn-fs-13);
+  color: var(--yarn-text-muted);
 }
 .yk-page__cta {
   display: inline-flex;
@@ -450,8 +454,8 @@
   padding: var(--yarn-space-3) var(--yarn-space-5);
   border: 0;
   border-radius: var(--yarn-radius-pill);
-  background: var(--yarn-cta-bg);
-  color: var(--yarn-text-heading);
+  background: var(--yarn-home-action);
+  color: var(--yarn-text-on-action);
   font-size: var(--yarn-fs-18);
   font-weight: 500;
   line-height: 1.3;
@@ -460,7 +464,7 @@
   transition: background-color 0.14s ease;
 }
 .yk-page__cta:hover:not(:disabled) {
-  background: var(--yarn-cta-hover);
+  background: var(--yarn-action-strong);
 }
 .yk-page__cta:disabled {
   opacity: 0.55;
@@ -473,7 +477,11 @@
 .yk-page__cta--outline {
   border: 1px solid var(--yarn-border-control);
   background: var(--yarn-bg-surface);
+  color: var(--yarn-text-heading);
   font-size: var(--yarn-fs-16);
+}
+.yk-page__cta--outline:hover:not(:disabled) {
+  background: var(--yarn-action-subtle-bg);
 }
 .yk-page__oos-note {
   margin: 0 0 var(--yarn-space-3);
@@ -560,6 +568,33 @@
   border-top: 1px solid var(--yarn-border-subtle);
   display: grid;
   gap: var(--yarn-space-6);
+}
+.yk-pdp-policies__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--yarn-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.yk-pdp-policies__list li {
+  padding: var(--yarn-space-4);
+  border: 1px solid var(--yarn-border-subtle);
+  border-radius: var(--yarn-radius-panel);
+  background: var(--yarn-bg-surface);
+}
+.yk-pdp-policies__list strong {
+  display: block;
+  margin-bottom: var(--yarn-space-1);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-15);
+  font-weight: 500;
+}
+.yk-pdp-policies__list p {
+  margin: 0;
+  color: var(--yarn-text-secondary);
+  font-size: var(--yarn-fs-13);
+  line-height: 1.65;
 }
 .yk-pdp-section > h2 {
   margin: 0 0 var(--yarn-space-3);

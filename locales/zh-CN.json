@@ -846,7 +846,7 @@
     "results": "件作品",
     "empty": "没有符合条件的作品",
     "empty_hint": "试试更少条件，或清除筛选。",
-    "loading": "正在载入完整作品库…",
+    "loading": "正在载入…",
     "load_error": "作品库尚未完整载入，请重试后再筛选。",
     "retry": "重新载入",
     "more": "载入更多作品",
@@ -866,7 +866,7 @@
     "card_badge_undyed": "白胚 · 可自己染",
     "card_badge_tools": "工具",
     "card_color_count": "{{ count }} 色",
-    "card_badge_kit": "编织包",
+    "card_badge_kit": "材料包",
     "card_badge_finished": "成品",
     "card_view_colors": "查看色号",
     "card_view_details": "查看详情",
@@ -884,7 +884,7 @@
     "view_kits": "看编织包",
     "make_it_yourself": "想自己做?",
     "make_it_yourself_sub": "把喜欢的它,一针一线织出来。",
-    "view_matching_kit": "查看配套编织包",
+    "view_matching_kit": "查看配套材料包",
     "pairing_note": "示例展示 · 与真实商品的配对待核实",
     "browse_categories": "按品类浏览",
     "browse_price_any": "不限价格",
@@ -1017,7 +1017,11 @@
     "card_quick_add_kit_note": "按毛线原价结算，一键加入本配色全部毛线",
     "kit_prop_label": "材料包",
     "card_option_colon": "：",
-    "blog_empty": "文章正在准备中，发布前可以先浏览毛线。"
+    "blog_empty": "文章正在准备中，发布前可以先浏览毛线。",
+    "card_cart_limit_hit": "已达可购库存上限，可前往购物车查看。",
+    "card_price_from": "{{ price }} 起",
+    "pdp_sold_out_finished_note": "这件手织成品已被带走，欢迎看看其他现货作品，或在 LINE 咨询制作。",
+    "pdp_sold_out_browse_finished": "看看其他现货手织成品"
   },
   "yarn_discovery": {
     "search": "搜索",
@@ -1052,10 +1056,10 @@
     "load_error": "内容暂时加载不出来",
     "load_error_hint": "请检查网络后重试，已选的搜索条件会保留。",
     "empty": "没有找到相关内容",
-    "empty_hint": "换个说法试试：可以搜颜色、手感、成分，或想织的东西。",
+    "empty_hint": "换个说法试试：可以搜毛线颜色、手感、成分，或材料包与手织成品。",
     "start_over": "重新查找",
     "favorites_empty": "还没有收藏",
-    "favorites_empty_hint": "遇到喜欢的毛线或材料包，点一下图片上的爱心。",
+    "favorites_empty_hint": "遇到喜欢的毛线、材料包或手织成品，点一下图片上的爱心。",
     "discover_projects": "去发现作品",
     "reset_filters": "重置",
     "show_results": "查看结果",
@@ -1094,7 +1098,9 @@
     "hint_fiber_wool": "贴身柔软、轻盈保暖的天然羊毛",
     "hint_fiber_wool_blend": "柔软保暖、耐穿好打理",
     "hint_fiber_cotton": "清爽透气、四季小物与贴身织物",
-    "hint_fiber_synthetic": "色彩丰富、蓬松耐洗适合玩偶小物"
+    "hint_fiber_synthetic": "色彩丰富、蓬松耐洗适合玩偶小物",
+    "browse_finished_title": "手工编织成品",
+    "all_yarns": "全部毛线"
   },
   "yarn_cart_assurance": {
     "title_1": "配送说明",
@@ -1226,7 +1232,7 @@
     "directory_yarn_hint": "按线本身的手感、花色与成分进入",
     "directory_works_hint": "选好作品，直接看适合的线",
     "directory_yarn_desc": "按粗细、花色与材质慢慢挑，进入后可叠加筛选。",
-    "directory_kits_desc": "配齐同款毛线与 LINE 教程，照着成品图就能织。",
+    "directory_kits_desc": "配齐同款毛线与页内视频教程，照着成品图就能织。",
     "directory_finished_desc": "第一批手作围巾与小物正在编织与拍摄，敬请期待。",
     "load_error": "商品未能全部加载，目前只显示部分商品。请重试。",
     "filter_label": "筛选：",
@@ -1253,7 +1259,9 @@
     "all_help_text": "告诉我们你的想法或编织经验，店员会在 LINE 上帮你挑好最合适的方式。",
     "price_band_low": "不足¥500",
     "price_band_mid": "¥500–1499",
-    "price_band_high": "¥1500以上"
+    "price_band_high": "¥1500以上",
+    "directory_finished_desc_live": "手织围巾、玩偶与小物现货直发，每件略有不同，直接带回家。",
+    "exit_finished": "看手织成品"
   },
   "yarn_ig": {
     "follow_ig": "关注 Instagram",
