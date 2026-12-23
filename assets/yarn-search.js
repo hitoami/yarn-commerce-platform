@@ -217,7 +217,9 @@
       this.stockButton = this.querySelector('[data-yfb-stock]');
       this.priceButtons = Array.from(this.querySelectorAll('[data-yfb-price]'));
       this.heading = this.querySelector('[data-search-title]');
+      this.scopeNote = this.querySelector('[data-search-scope]');
       this.categoryLink = this.querySelector('[data-search-category-link]');
+      this.yarnAllLink = this.querySelector('[data-search-yarn-all-link]');
       this.showAll = this.querySelector('[data-search-show-all]');
       this.finishedNote = this.querySelector('[data-search-finished-note]');
       if (!this.input || !this.results) return;
@@ -255,6 +257,7 @@
         if (tab.disabled) return;
         const nextGroup = tab.dataset.searchTab;
         const dropYarnFacets = nextGroup === 'kit' || nextGroup === 'finished';
+        const nextSort = nextGroup === 'kit' && this.state.sort === 'created-descending' ? '' : this.state.sort;
         this.filterBar?.closeAll();
         this.setState({
           ...this.state,
@@ -262,6 +265,7 @@
           browse: this.state.browse,
           facets: dropYarnFacets ? emptyFacets() : this.state.facets,
           beginner: dropYarnFacets ? false : this.state.beginner,
+          sort: nextSort,
         });
       }));
       listen(this.showAll, 'click', () => {
@@ -378,12 +382,16 @@
       this.input.value = this.state.q;
       this.clearButton.hidden = !this.state.q;
       this.heading.textContent = isFavorites ? this.heading.dataset.favoritesTitle : this.heading.dataset.title;
+      if (this.scopeNote) this.scopeNote.hidden = isFavorites;
       this.classList.toggle('is-favorites', isFavorites);
       this.querySelector('[data-favorites-link]').hidden = isFavorites;
       this.tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.searchTab === this.state.group)));
-      const currentSort = this.state.sort || '';
+      const currentSort = (this.state.group === 'kit' && this.state.sort === 'created-descending') ? '' : (this.state.sort || '');
       this.sortOptions.forEach((button) => {
-        const activeSort = (button.dataset.yfbSortOpt || '') === currentSort;
+        const optVal = button.dataset.yfbSortOpt || '';
+        const hideForKit = this.state.group === 'kit' && optVal === 'created-descending';
+        button.hidden = hideForKit;
+        const activeSort = optVal === currentSort;
         if (activeSort) button.setAttribute('aria-current', 'true');
         else button.removeAttribute('aria-current');
         if (activeSort && this.sortLabel) {
@@ -516,7 +524,10 @@
         }
       }
       if (this.state.beginner) {
-        tags.push({ text: optLabel('beginner:yes'), remove: () => this.toggleFacet('beginner:yes') });
+        const beginnerLabel = this.optButtons.find((b) => b.dataset.yfbOpt === 'beginner:yes')?.querySelector('.yfb__opt-name')?.textContent.trim()
+          || this.dataset.labelBeginner
+          || 'beginner:yes';
+        tags.push({ text: beginnerLabel, remove: () => this.toggleFacet('beginner:yes') });
       }
       if (this.state.stock) {
         tags.push({ text: this.dataset.labelStock || '', remove: () => this.setState({ ...this.state, stock: false }) });
@@ -549,13 +560,16 @@
       const matches = { yarn: 0, kit: 0, finished: 0 };
       const counts = { yarn: 0, kit: 0, finished: 0 };
       const groupState = { ...this.state, group: '' };
+      const nonYarnTabState = { ...this.state, group: '', facets: emptyFacets(), beginner: false };
       const queryTerms = normalizeText(this.state.q).split(' ').filter(Boolean);
       for (const card of this.cards) {
         const entity = this.entities.get(card);
-        const matched = matchesEntity(entity, groupState, favorites, queryTerms);
-        if (matched && entity.group in counts) counts[entity.group] += 1;
-        const inView = matched && (!this.state.group || entity.group === this.state.group);
-        const previewed = !(entity.group === 'yarn' && !this.state.group && counts.yarn > YARN_PREVIEW);
+        const matchedInView = matchesEntity(entity, groupState, favorites, queryTerms);
+        const tabState = (entity.group === 'kit' || entity.group === 'finished') ? nonYarnTabState : groupState;
+        const matchedForTab = tabState === groupState ? matchedInView : matchesEntity(entity, tabState, favorites, queryTerms);
+        if (matchedForTab && entity.group in counts) counts[entity.group] += 1;
+        const inView = matchedInView && (!this.state.group || entity.group === this.state.group);
+        const previewed = !(entity.group === 'yarn' && !this.state.group && matches.yarn >= YARN_PREVIEW);
         const nextHidden = !(inView && previewed);
         if (card.hidden !== nextHidden) card.hidden = nextHidden;
         if (inView && entity.group in matches) matches[entity.group] += 1;
@@ -585,6 +599,9 @@
           const labelTarget = this.categoryLink.querySelector('[data-search-category-label]') || this.categoryLink;
           renderTemplate(labelTarget, this.categoryLink.dataset.template, { name: category.name }, ['name']);
         }
+      }
+      if (this.yarnAllLink) {
+        this.yarnAllLink.hidden = Boolean(category) || this.state.browse === 'favorites';
       }
       if (this.finishedNote) this.finishedNote.hidden = noResults || this.state.browse === 'favorites' || filtered;
       const noFavorites = this.state.browse === 'favorites' && favorites.size === 0;

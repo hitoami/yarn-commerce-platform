@@ -167,6 +167,10 @@
       </aside>
     {%- endif -%}
       <div class="yx-picks__grid">
+        {%- assign picks_beginner_handles = '' | split: ',' -%}
+        {%- if collections['beginner-picks'] != blank -%}
+          {%- assign picks_beginner_handles = collections['beginner-picks'].products | map: 'handle' -%}
+        {%- endif -%}
         {%- if picks_mode == 'sale' -%}
           {%- assign sale_products = picks_collection.products -%}
           {%- for sale_key in sale_keys limit: picks_limit -%}
@@ -175,7 +179,12 @@
             {%- assign sale_v_index = sale_parts[2] | minus: 1000 -%}
             {%- assign sale_item = sale_products[sale_index] -%}
             {%- assign sale_variant = sale_item.variants[sale_v_index] -%}
-            {%- render 'yarn-pick-card', card_product: sale_item, target_variant: sale_variant, show_discount: true -%}
+            {%- capture sale_kind -%}{%- render 'yarn-product-kind', product: sale_item -%}{%- endcapture -%}
+            {%- assign sale_is_handmade = false -%}
+            {%- if sale_kind == 'finished' -%}{%- assign sale_is_handmade = true -%}{%- endif -%}
+            {%- assign sale_is_beginner = false -%}
+            {%- if picks_beginner_handles contains sale_item.handle -%}{%- assign sale_is_beginner = true -%}{%- endif -%}
+            {%- render 'yarn-pick-card', card_product: sale_item, target_variant: sale_variant, handmade: sale_is_handmade, beginner: sale_is_beginner, show_discount: true -%}
           {%- endfor -%}
         {%- else -%}
           {%- assign picks_beginner = false -%}
@@ -183,7 +192,11 @@
           {%- assign picks_handmade = false -%}
           {%- if picks_mode == 'handmade' -%}{%- assign picks_handmade = true -%}{%- endif -%}
           {%- for pick_product in picks_collection.products limit: picks_limit -%}
-            {%- render 'yarn-pick-card', card_product: pick_product, beginner: picks_beginner, handmade: picks_handmade -%}
+            {%- assign pick_is_beginner = picks_beginner -%}
+            {%- if pick_is_beginner == false and picks_handmade == false and picks_beginner_handles contains pick_product.handle -%}
+              {%- assign pick_is_beginner = true -%}
+            {%- endif -%}
+            {%- render 'yarn-pick-card', card_product: pick_product, beginner: pick_is_beginner, handmade: picks_handmade, show_discount: true -%}
           {%- endfor -%}
         {%- endif -%}
       </div>

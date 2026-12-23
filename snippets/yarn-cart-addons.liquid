@@ -23,10 +23,19 @@
       endif
       if spare_item == '' and item.variant.available
         assign spare_room = true
-        if item.variant.inventory_management == 'shopify' and item.variant.inventory_policy != 'continue' and item.variant.inventory_quantity <= item.quantity
+        assign spare_variant_total = 0
+        for ci in cart.items
+          if ci.variant_id == item.variant_id or ci.variant.id == item.variant.id
+            assign spare_variant_total = spare_variant_total | plus: ci.quantity
+          endif
+        endfor
+        if spare_variant_total < item.quantity
+          assign spare_variant_total = item.quantity
+        endif
+        if item.variant.inventory_management == 'shopify' and item.variant.inventory_policy != 'continue' and item.variant.inventory_quantity <= spare_variant_total
           assign spare_room = false
         endif
-        if item.variant.quantity_rule.max != null and item.quantity >= item.variant.quantity_rule.max
+        if item.variant.quantity_rule.max != null and spare_variant_total >= item.variant.quantity_rule.max
           assign spare_room = false
         endif
         if spare_room
@@ -45,12 +54,17 @@
   <div class="yarn-cart-spare">
     <span class="yarn-cart-spare__media">{%- if spare_item.image != blank -%}{{ spare_item.image | image_url: width: 112 | image_tag: widths: '56, 112', sizes: '56px', width: 56, height: 56, loading: 'lazy', decoding: 'async', alt: '' }}{%- endif -%}</span>
     <div class="yarn-cart-spare__text">
-      {%- assign spare_title = 'yarn_cart.spare_title' | t: name: spare_item.product.title -%}
+      {%- assign spare_name = spare_item.product.title -%}
+      {%- assign spare_variant_label = spare_item.variant.title | append: '' | strip -%}
+      {%- unless spare_variant_label == blank or spare_variant_label == 'Default Title' -%}
+        {%- assign spare_name = spare_name | append: ' · ' | append: spare_variant_label -%}
+      {%- endunless -%}
+      {%- assign spare_title = 'yarn_cart.spare_title' | t: name: spare_name -%}
       <p class="yarn-cart-spare__title" title="{{ spare_title }}" data-proof-content>{{ spare_title }}</p>
       <p class="yarn-cart-spare__note">{{ 'yarn_cart.spare_note' | t }}</p>
       <p class="yarn-cart-spare__price">{{ spare_item.final_price | money }}</p>
     </div>
-    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}"{% if spare_item.key != blank %} data-cart-line-key="{{ spare_item.key | escape }}" data-cart-next-qty="{{ spare_item.quantity | plus: 1 }}"{% endif %} aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_item.product.title }}">{{ 'yarn_cart.spare_add' | t }}</button>
+    <button type="button" class="yarn-cart-spare__add" data-cart-quick-add="{{ spare_item.variant_id }}"{% if spare_item.key != blank %} data-cart-line-key="{{ spare_item.key | escape }}" data-cart-next-qty="{{ spare_item.quantity | plus: 1 }}"{% endif %} aria-label="{{ 'yarn_cart.spare_add_label' | t: name: spare_name }}">{{ 'yarn_cart.spare_add' | t }}</button>
   </div>
 {%- endif -%}
 {%- if part == 'addons' and addon_threshold > 0 and addon_left > 0 -%}

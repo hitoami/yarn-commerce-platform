@@ -123,6 +123,10 @@
           var worksNav = document.getElementById('YarnHeaderMenu-works');
           if (yarnNav) yarnNav.classList.remove('header__active-menu-item');
           if (worksNav) worksNav.classList.add('header__active-menu-item');
+          var yarnDrawer = document.querySelector('#Details-yarn-menu-drawer-yarn > summary');
+          var worksDrawer = document.getElementById('YarnHeaderDrawer-works');
+          if (yarnDrawer) yarnDrawer.classList.remove('menu-drawer__menu-item--active');
+          if (worksDrawer) worksDrawer.classList.add('menu-drawer__menu-item--active');
         }
         var node = section.querySelector('[data-ycb-entries]').content.querySelector('[data-entry="' + entry + '"]');
         if (!node) return;
@@ -242,7 +246,11 @@
           <a class="ycb-exit" href="{{ collections['yarn'].url }}">{{ 'yarn_collection.exit_yarn' | t }}</a>
         {%- endif -%}
         {%- if section.settings.kits_url != blank -%}
-          <a class="ycb-exit" href="{{ section.settings.kits_url }}">{{ 'yarn_collection.exit_kits' | t }}</a>
+          {%- capture cb_kits_local_url -%}{%- render 'yarn-local-url', url: section.settings.kits_url -%}{%- endcapture -%}
+          <a class="ycb-exit" href="{{ cb_kits_local_url | strip }}">{{ 'yarn_collection.exit_kits' | t }}</a>
+        {%- endif -%}
+        {%- if collections['finished-goods'] != blank and collections['finished-goods'].all_products_count > 0 and collection.handle != 'finished-goods' -%}
+          <a class="ycb-exit" href="{{ collections['finished-goods'].url }}">{{ 'yarn_collection.exit_finished' | t }}</a>
         {%- endif -%}
       </div>
     </div>
@@ -273,17 +281,23 @@
           <a class="ycb-exit" href="{{ collection.url }}">{{ 'yarn_collection.clear_all' | t }}</a>
         </div>
       {%- else -%}
-        <ul class="ycb-grid{% if cb_handmade %} ycb-grid--handmade{% endif %}" role="list" data-ycb-grid data-ycb-step="{{ cb_step }}" data-ycb-pages="{{ paginate.pages }}">
+        <ul class="ycb-grid{% if cb_handmade %} ycb-grid--handmade{% endif %}" role="list" data-ycb-grid data-ycb-step="{{ cb_step }}" data-ycb-pages="{{ paginate.pages }}" data-ycb-total="{{ paginate.items }}">
           {%- for product in collection.products -%}
             {%- assign cb_item_image = product.metafields.yarn.card_image.value | default: product.featured_image -%}
             {%- assign cb_item_beginner = false -%}
             {%- if cb_beginner_handles contains product.handle -%}{%- assign cb_item_beginner = true -%}{%- endif -%}
+            {%- assign cb_item_handmade = cb_handmade -%}
+            {%- unless cb_item_handmade -%}
+              {%- capture cb_item_kind -%}{%- render 'yarn-product-kind', product: product -%}{%- endcapture -%}
+              {%- assign cb_item_kind = cb_item_kind | strip -%}
+              {%- if cb_item_kind == 'finished' -%}{%- assign cb_item_handmade = true -%}{%- endif -%}
+            {%- endunless -%}
             <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-facets="{%- if current_page == 1 and cb_handmade == false -%}{{ cb_token_rows[forloop.index0] }}{%- else -%}{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}{%- endif -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
               {%- assign cb_eager = false -%}
               {%- assign cb_priority = false -%}
               {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}
               {%- if forloop.index <= 2 -%}{%- assign cb_priority = true -%}{%- endif -%}
-              {%- if cb_handmade -%}
+              {%- if cb_item_handmade -%}
                 {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}
               {%- else -%}
                 {%- render 'yarn-pick-card', card_product: product, beginner: cb_item_beginner, eager: cb_eager, card_line: true, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}

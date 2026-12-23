@@ -17,7 +17,10 @@ function snapshotCartUI(root) {
   const drawerItems = root.querySelector('cart-drawer-items');
   const drawerInner = root.querySelector('.drawer__inner');
   const addonsList = root.querySelector('.yarn-cart-addons__list');
-  const shipBar = root.querySelector('.yarn-cart-ship__bar');
+  const shipBars = typeof root.querySelectorAll === 'function'
+    ? Array.from(root.querySelectorAll('.yarn-cart-ship__bar'))
+    : [root.querySelector('.yarn-cart-ship__bar')].filter(Boolean);
+  const shipBar = shipBars.find((bar) => bar.getClientRects?.().length) || shipBars[0] || null;
   const shipRatio = shipBar ? Number(shipBar.getAttribute('aria-valuenow')) : null;
   return {
     itemsTop: drawerItems ? drawerItems.scrollTop : 0,
@@ -36,18 +39,22 @@ function restoreCartUI(root, snap) {
   const addonsList = root.querySelector('.yarn-cart-addons__list');
   if (addonsList && snap.addonsLeft > 0) addonsList.scrollLeft = snap.addonsLeft;
   if (snap.shipRatio !== null && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const nextBar = root.querySelector('.yarn-cart-ship__bar');
-    const nextFill = nextBar?.querySelector('span');
-    const nextRatio = nextBar ? Number(nextBar.getAttribute('aria-valuenow')) : null;
-    if (nextFill && Number.isFinite(nextRatio) && nextRatio !== snap.shipRatio) {
-      nextFill.style.transition = 'none';
-      nextFill.style.width = `${snap.shipRatio}%`;
-      void nextFill.offsetWidth;
-      nextFill.style.transition = '';
-      window.requestAnimationFrame(() => {
-        nextFill.style.width = `${nextRatio}%`;
-      });
-    }
+    const nextBars = typeof root.querySelectorAll === 'function'
+      ? Array.from(root.querySelectorAll('.yarn-cart-ship__bar'))
+      : [root.querySelector('.yarn-cart-ship__bar')].filter(Boolean);
+    nextBars.forEach((nextBar) => {
+      const nextFill = nextBar?.querySelector('span');
+      const nextRatio = nextBar ? Number(nextBar.getAttribute('aria-valuenow')) : null;
+      if (nextFill && Number.isFinite(nextRatio) && nextRatio !== snap.shipRatio) {
+        nextFill.style.transition = 'none';
+        nextFill.style.width = `${snap.shipRatio}%`;
+        void nextFill.offsetWidth;
+        nextFill.style.transition = '';
+        window.requestAnimationFrame(() => {
+          nextFill.style.width = `${nextRatio}%`;
+        });
+      }
+    });
   }
 }
 
@@ -297,9 +304,10 @@ class CartItems extends CartItemsBase {
     super.connectedCallback?.();
 
     this.cartUpdateUnsubscriber = subscribe(PUB_SUB_EVENTS.cartUpdate, (event) => {
-      if (event.source === 'cart-items') return;
       const isDrawer = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
-      if (isDrawer && (event.source === 'product-form' || event.source === 'yarn-cart-quick-add' || event.source === 'yarn-card')) return;
+      if (isDrawer && event.source === 'cart-drawer-items') return;
+      if (!isDrawer && event.source === 'cart-items') return;
+      if (isDrawer && (event.source === 'product-form' || event.source === 'yarn-cart-quick-add' || event.source === 'yarn-card' || event.source === 'yarn-kit-page')) return;
       return this.onCartUpdate();
     });
   }
@@ -407,12 +415,30 @@ class CartItems extends CartItemsBase {
           console.error(e);
         });
     } else {
-      return fetch(`${routes.cart_url}?section_id=main-cart-items`)
-        .then((response) => response.text())
-        .then((responseText) => {
-          const html = new DOMParser().parseFromString(responseText, 'text/html');
-          const sourceQty = html.querySelector('cart-items');
-          if (sourceQty) this.innerHTML = sourceQty.innerHTML;
+      const footerEl = document.getElementById('main-cart-footer');
+      const itemsSectionId = document.getElementById('main-cart-items')?.dataset.id || 'main-cart-items';
+      const footerSectionId = footerEl?.dataset.id || 'main-cart-footer';
+      const snap = snapshotCartUI(document.getElementById('MainContent') || document.body);
+      return Promise.all([
+        fetch(`${routes.cart_url}?section_id=${itemsSectionId}`).then((r) => r.text()),
+        footerEl ? fetch(`${routes.cart_url}?section_id=${footerSectionId}`).then((r) => r.text()) : Promise.resolve(''),
+      ])
+        .then(([itemsText, footerText]) => {
+          const itemsDoc = new DOMParser().parseFromString(itemsText, 'text/html');
+          const sourceQty = itemsDoc.querySelector('cart-items');
+          if (sourceQty) {
+            this.innerHTML = sourceQty.innerHTML;
+            this.classList.toggle('is-empty', sourceQty.classList.contains('is-empty'));
+          }
+          if (footerEl && footerText) {
+            const footerDoc = new DOMParser().parseFromString(footerText, 'text/html');
+            const sourceFooter = footerDoc.getElementById('main-cart-footer');
+            const sourceContents = sourceFooter?.querySelector('.js-contents');
+            const targetContents = footerEl.querySelector('.js-contents');
+            if (sourceContents && targetContents) targetContents.innerHTML = sourceContents.innerHTML;
+            if (sourceFooter) footerEl.classList.toggle('is-empty', sourceFooter.classList.contains('is-empty'));
+          }
+          restoreCartUI(document.getElementById('MainContent') || document.body, snap);
         })
         .catch((e) => {
           console.error(e);
@@ -599,7 +625,8 @@ class CartItems extends CartItemsBase {
             }
           });
 
-          publish(PUB_SUB_EVENTS.cartUpdate, { source: 'cart-items', cartData: parsedState, variantId: variantId });
+          const updateSource = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS' ? 'cart-drawer-items' : 'cart-items';
+          publish(PUB_SUB_EVENTS.cartUpdate, { source: updateSource, cartData: parsedState, variantId: variantId });
         })
         .catch((e) => {
           this.querySelectorAll('.loading__spinner').forEach((overlay) => overlay.classList.add('hidden'));

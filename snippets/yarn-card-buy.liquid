@@ -4,19 +4,40 @@
   buy_product:Product 对象。
 {% endcomment %}
 {%- if buy_product.price > 0 -%}
+  {%- liquid
+    assign buy_variant = buy_product.selected_or_first_available_variant
+    assign buy_max = 99
+    if buy_variant != blank and buy_variant.inventory_management == 'shopify' and buy_variant.inventory_policy != 'continue' and buy_variant.inventory_quantity > 0
+      assign buy_max = buy_variant.inventory_quantity | at_most: 99
+    endif
+    if buy_variant != blank and buy_variant.quantity_rule.max != null and buy_variant.quantity_rule.max < buy_max
+      assign buy_max = buy_variant.quantity_rule.max
+    endif
+    assign buy_quick_image = ''
+    if buy_product.metafields.yarn.card_image.value != blank
+      assign buy_quick_image = buy_product.metafields.yarn.card_image.value | image_url: width: 240
+    elsif buy_product.featured_image != blank
+      assign buy_quick_image = buy_product.featured_image | image_url: width: 240
+    endif
+    assign buy_quick_price = buy_product.price | money
+    assign buy_quick_was = ''
+    if buy_product.compare_at_price != blank and buy_product.compare_at_price > buy_product.price
+      assign buy_quick_was = buy_product.compare_at_price | money
+    endif
+  -%}
   <div class="yx-card-buy" data-card-buy>
     {%- if buy_product.available == false -%}
       <button class="yx-card-cart yx-card-cart--wide" type="button" disabled>{{ 'products.product.sold_out' | t }}</button>
     {%- elsif buy_product.variants.size == 1 -%}
       <div class="yx-card-buy__qty">
         <button type="button" data-qty-step="-1" disabled aria-label="{{ 'products.product.quantity.decrease' | t: product: buy_product.title }}">{{ 'icon-minus.svg' | inline_asset_content }}</button>
-        <label><span class="visually-hidden">{{ 'products.product.quantity.input_label' | t: product: buy_product.title }}</span><input type="number" inputmode="numeric" min="1" max="99" value="1" data-card-qty></label>
-        <button type="button" data-qty-step="1" aria-label="{{ 'products.product.quantity.increase' | t: product: buy_product.title }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
+        <label><span class="visually-hidden">{{ 'products.product.quantity.input_label' | t: product: buy_product.title }}</span><input type="number" inputmode="numeric" min="1" max="{{ buy_max }}" value="1" data-card-qty></label>
+        <button type="button" data-qty-step="1"{% if buy_max <= 1 %} disabled{% endif %} aria-label="{{ 'products.product.quantity.increase' | t: product: buy_product.title }}">{{ 'icon-plus.svg' | inline_asset_content }}</button>
       </div>
       <button
         class="yx-card-cart yx-card-cart--wide"
         type="button"
-        data-card-add="{{ buy_product.selected_or_first_available_variant.id }}"
+        data-card-add="{{ buy_variant.id }}"
         data-state="idle"
         data-added="{{ 'yarn_project.card_added_announce' | t: title: buy_product.title }}"
         data-error="{{ 'yarn_project.card_cart_error' | t }}"
@@ -27,7 +48,23 @@
         <span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span>
       </button>
     {%- else -%}
-      <a class="yx-card-cart yx-card-cart--wide" href="{{ buy_url | default: buy_product.url }}">{{ 'products.product.choose_options' | t }}</a>
+      <a
+        class="yx-card-cart yx-card-cart--wide"
+        href="{{ buy_url | default: buy_product.url }}"
+        data-card-quick-add="{{ buy_product.handle | escape }}"
+        data-quick-title="{{ buy_product.title | escape }}"
+        data-quick-url="{{ buy_url | default: buy_product.url | escape }}"
+        {%- if buy_quick_image != blank %} data-quick-image="{{ buy_quick_image | escape }}"{% endif -%}
+        {%- if buy_quick_price != blank %} data-quick-price="{{ buy_quick_price | escape }}"{% endif -%}
+        {%- if buy_quick_was != blank %} data-quick-was="{{ buy_quick_was | escape }}"{% endif -%}
+        data-state="idle"
+        data-added="{{ 'yarn_project.card_added_announce' | t: title: buy_product.title }}"
+        data-error="{{ 'yarn_project.card_cart_error' | t }}"
+      >
+        <span class="yx-card-cart__label">{{ 'products.product.choose_options' | t }}</span>
+        <svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>
+        <span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span>
+      </a>
     {%- endif -%}
   </div>
 {%- endif -%}

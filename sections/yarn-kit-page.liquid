@@ -381,7 +381,9 @@
                             <span class="yk-yarn-tile__name" data-proof-content>{{ yv_title | escape }}</span>
                           {%- endif -%}
                           <span class="yk-yarn-tile__row">
-                            <span class="yk-yarn-tile__shade" data-proof-content>{{ 'yarn_project.kit_shade_label' | t: code: yv_code }}</span>
+                            {%- unless yv_code == 'Default Title' or yv_code == blank -%}
+                              <span class="yk-yarn-tile__shade" data-proof-content>{{ 'yarn_project.kit_shade_label' | t: code: yv_code }}</span>
+                            {%- endunless -%}
                             <span class="yk-yarn-tile__qty">{{ 'yarn_project.kit_qty_x' | t: count: sq }}</span>
                           </span>
                           {%- if slot_short -%}
@@ -406,7 +408,10 @@
 
               <div class="yk-page__price-row">
                 {%- if cw_price > 0 -%}
-                  <span class="yk-page__price">{{ cw_price | money_with_currency }}</span>
+                  <span class="yk-page__price">{{ cw_price | money_without_trailing_zeros }}</span>
+                  {%- if cart.taxes_included -%}
+                    <span class="yk-page__tax">{{ 'yarn_project.kit_total_tax' | t }}</span>
+                  {%- endif -%}
                   <span class="yk-page__balls">{{ 'yarn_project.kit_total_balls' | t: count: cw_balls }}</span>
                 {%- else -%}
                   <span class="yk-page__price">{{ 'yarn_project.kit_not_on_sale' | t }}</span>
@@ -441,7 +446,8 @@
               {%- unless cw_ok -%}
                 <div class="yk-shortage-actions">
                   {%- if short_variant != blank -%}
-                    <a class="yk-shortage-link" href="{{ short_variant.url }}" data-proof-content><span>{{ 'yarn_project.kit_view_single_yarn' | t }}（{{ short_variant.title | escape }}）</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
+                    {%- assign short_title = short_variant.title | append: '' | strip -%}
+                    <a class="yk-shortage-link" href="{{ short_variant.url }}" data-proof-content><span>{{ 'yarn_project.kit_view_single_yarn' | t }}{% unless short_title == 'Default Title' or short_title == blank %}（{{ short_title | escape }}）{% endunless %}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
                   {%- endif -%}
                   <a class="yk-shortage-link" href="{{ line_url | escape }}"{% if settings.yarn_line_url != blank %} target="_blank" rel="noopener noreferrer"{% endif %}><span>{{ 'yarn_project.kit_ask_restock' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
                 </div>
@@ -505,6 +511,23 @@
           </div>
         </section>
       {%- endif -%}
+
+      <section class="yk-pdp-section yk-pdp-policies" aria-label="{{ 'yarn_cart_assurance.title_1' | t }}">
+        <ul class="yk-pdp-policies__list" role="list">
+          <li>
+            <strong>{{ 'yarn_cart_assurance.title_1' | t }}</strong>
+            <p>{{ 'yarn_cart_assurance.text_1' | t }}</p>
+          </li>
+          <li>
+            <strong>{{ 'yarn_cart_assurance.title_2' | t }}</strong>
+            <p>{{ 'yarn_cart_assurance.text_2' | t }}</p>
+          </li>
+          <li>
+            <strong>{{ 'yarn_cart_assurance.title_3' | t }}</strong>
+            <p>{{ 'yarn_cart_assurance.text_3' | t }}</p>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
   {%- render 'yarn-kit-media-gallery',

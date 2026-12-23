@@ -73,11 +73,19 @@ class CartDrawer extends HTMLElement {
     let updated = false;
     const bubbleRaw = sections['cart-icon-bubble'];
     if (typeof bubbleRaw === 'string' && bubbleRaw) {
-      const bubble = document.getElementById('cart-icon-bubble');
       const bubbleHtml = this.getSectionInnerHTML(bubbleRaw, '.shopify-section');
-      if (bubble && bubbleHtml) {
-        bubble.innerHTML = bubbleHtml;
-        updated = true;
+      if (bubbleHtml) {
+        const bubble = document.getElementById('cart-icon-bubble');
+        if (bubble) {
+          bubble.innerHTML = bubbleHtml;
+          updated = true;
+        }
+        if (typeof document.querySelectorAll === 'function') {
+          document.querySelectorAll('[data-cart-bubble-mirror]').forEach((mirror) => {
+            mirror.innerHTML = bubbleHtml;
+            updated = true;
+          });
+        }
       }
     }
     const drawerRaw = sections['cart-drawer'];
@@ -131,20 +139,30 @@ class CartDrawer extends HTMLElement {
   }
 
   setHeaderCartIconAccessibility() {
-    const cartLink = document.querySelector('#cart-icon-bubble');
-    if (!cartLink) return;
+    const mirrors = typeof document.querySelectorAll === 'function'
+      ? Array.from(document.querySelectorAll('[data-cart-bubble-mirror]'))
+      : [];
+    const cartLinks = [
+      document.querySelector('#cart-icon-bubble'),
+      ...mirrors,
+    ].filter(Boolean);
+    if (!cartLinks.length) return;
 
-    cartLink.setAttribute('role', 'button');
-    cartLink.setAttribute('aria-haspopup', 'dialog');
-    cartLink.addEventListener('click', (event) => {
-      event.preventDefault();
-      this.open(cartLink);
-    });
-    cartLink.addEventListener('keydown', (event) => {
-      if (event.code.toUpperCase() === 'SPACE') {
+    cartLinks.forEach((cartLink) => {
+      if (cartLink.dataset?.cartDrawerBound === 'true') return;
+      if (cartLink.dataset) cartLink.dataset.cartDrawerBound = 'true';
+      cartLink.setAttribute('role', 'button');
+      cartLink.setAttribute('aria-haspopup', 'dialog');
+      cartLink.addEventListener('click', (event) => {
         event.preventDefault();
         this.open(cartLink);
-      }
+      });
+      cartLink.addEventListener('keydown', (event) => {
+        if (event.code.toUpperCase() === 'SPACE') {
+          event.preventDefault();
+          this.open(cartLink);
+        }
+      });
     });
   }
 

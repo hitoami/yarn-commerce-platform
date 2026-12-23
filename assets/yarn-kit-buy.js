@@ -275,6 +275,9 @@ class YarnKitPage extends HTMLElement {
       } else {
         confirmed = true;
         this.showStatus(this.dataset.success || '', { showCartLink: true });
+        if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
+          publish(PUB_SUB_EVENTS.cartUpdate, { source: 'yarn-kit-page', sections: result.sections });
+        }
         if (drawer && typeof drawer.getSectionsToRender === 'function' && drawer.getSectionsToRender().every((s) => result.sections?.[s.id])) {
           drawer.classList?.remove('is-empty');
           drawer.renderContents(result);

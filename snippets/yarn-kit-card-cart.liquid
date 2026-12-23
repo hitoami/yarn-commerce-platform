@@ -5,7 +5,10 @@
   - 售罄或未定价：不在照片上显示按钮（保留收藏爱心）。
   参数：kit (knit_kit Metaobject), kit_state ('ready' | 'sold_out' | 'pending'), kit_title, kit_cover。
 {% endcomment %}
-{%- if kit_state == 'ready' -%}
+{%- assign kit_btn_mode = mode | default: 'media' -%}
+{%- if kit_state == 'sold_out' and kit_btn_mode == 'wide' -%}
+  <button class="yx-card-cart yx-card-cart--wide" type="button" disabled>{{ 'products.product.sold_out' | t }}</button>
+{%- elsif kit_state == 'ready' -%}
   {%- liquid
     assign kit_handle = kit.system.handle | append: '' | strip
     assign kit_cw_list = kit.colorways.value
@@ -119,10 +122,14 @@
     endif
   -%}
   {%- if cw_ready_count > 0 -%}
-    {%- capture kit_cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}<svg class="yx-card-cart__plus" viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg></span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
+    {%- assign kit_cart_class = 'yx-card-cart yx-card-cart--media' -%}
+    {%- if kit_btn_mode == 'wide' -%}
+      {%- assign kit_cart_class = 'yx-card-cart yx-card-cart--wide' -%}
+    {%- endif -%}
+    {%- capture kit_cart_icon -%}<span class="yx-card-cart__bag" aria-hidden="true">{{ 'icon-cart-empty.svg' | inline_asset_content }}{%- unless kit_btn_mode == 'wide' -%}<svg class="yx-card-cart__plus" viewBox="0 0 12 12" focusable="false"><path d="M6 2.5v7M2.5 6h7"/></svg>{%- endunless -%}</span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- endcapture -%}
     {%- if cw_total == 1 -%}
       <button
-        class="yx-card-cart yx-card-cart--media"
+        class="{{ kit_cart_class }}"
         type="button"
         data-kit-card-add
         data-kit-handle="{{ kit_handle | escape }}"
@@ -133,10 +140,10 @@
         aria-label="{{ 'yarn_project.card_add_to_cart' | t: title: kit_title }}"
         data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title }}"
         data-error="{{ 'yarn_project.card_cart_error' | t }}"
-      >{{ kit_cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></button>
+      >{{ kit_cart_icon }}{%- if kit_btn_mode == 'wide' -%}<span class="yx-card-cart__label">{{ 'products.product.add_to_cart' | t }}</span>{%- endif -%}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></button>
     {%- else -%}
       <a
-        class="yx-card-cart yx-card-cart--media"
+        class="{{ kit_cart_class }}"
         href="{{ kit.system.url }}"
         data-kit-quick-add
         data-kit-handle="{{ kit_handle | escape }}"
@@ -150,7 +157,9 @@
         aria-label="{{ 'yarn_project.card_choose_options' | t: title: kit_title }}"
         data-added="{{ 'yarn_project.card_added_announce' | t: title: kit_title }}"
         data-error="{{ 'yarn_project.card_cart_error' | t }}"
-      >{{ kit_cart_icon }}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></a>
+      >{%- if kit_btn_mode == 'wide' -%}<span class="yx-card-cart__label">{{ 'products.product.choose_options' | t }}</span><svg class="yx-card-cart__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 12.5 4 4 8-9"/></svg>{%- else -%}{{ kit_cart_icon }}{%- endif -%}<span class="yx-card-cart__text" aria-hidden="true">{{ 'yarn_project.card_added' | t }}</span></a>
     {%- endif -%}
+  {%- elsif kit_btn_mode == 'wide' -%}
+    <button class="yx-card-cart yx-card-cart--wide" type="button" disabled>{{ 'products.product.sold_out' | t }}</button>
   {%- endif -%}
 {%- endif -%}

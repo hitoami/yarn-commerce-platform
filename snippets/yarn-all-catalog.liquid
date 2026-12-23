@@ -6,20 +6,36 @@
 {%- endcomment -%}
 {%- liquid
   assign yac_yarn_col = collections['yarn']
-  assign yac_yarn_url = yac_yarn_col.url | default: '/collections/yarn'
+  assign yac_yarn_url = yac_yarn_col.url
+  if yac_yarn_url == blank
+    capture yac_yarn_url
+      render 'yarn-local-url', url: '/collections/yarn'
+    endcapture
+    assign yac_yarn_url = yac_yarn_url | strip
+  endif
   assign yac_yarn_total = 0
   if yac_yarn_col != blank
     assign yac_yarn_total = yac_yarn_col.all_products_count
   endif
 
   assign yac_finished_col = collections['finished-goods']
-  assign yac_finished_url = yac_finished_col.url | default: '/collections/finished-goods'
+  assign yac_finished_url = yac_finished_col.url
+  if yac_finished_url == blank
+    capture yac_finished_url
+      render 'yarn-local-url', url: '/collections/finished-goods'
+    endcapture
+    assign yac_finished_url = yac_finished_url | strip
+  endif
   assign yac_finished_total = 0
   if yac_finished_col != blank
     assign yac_finished_total = yac_finished_col.all_products_count
   endif
 
-  assign yac_kits_url = section.settings.kits_url | default: '/pages/kits'
+  assign yac_kits_raw_url = section.settings.kits_url | default: '/pages/kits'
+  capture yac_kits_url
+    render 'yarn-local-url', url: yac_kits_raw_url
+  endcapture
+  assign yac_kits_url = yac_kits_url | strip
   assign yac_kits_source = shop.metaobjects.knit_kit.values
   assign yac_kit_total = 0
   assign yac_kit_video_all = true
@@ -49,12 +65,15 @@
   endif
 -%}
 
-<section class="ycb yac" data-yac data-yac-tab="all" data-section-id="{{ section.id }}" data-yac-needs-full="{% if yac_yarn_total > 8 or yac_finished_total > 8 %}true{% else %}false{% endif %}" data-yac-fallback-url="{{ yac_yarn_url }}" data-yac-finished-fallback-url="{{ yac_finished_url }}">
+<section class="ycb yac" data-yac data-yac-tab="all" data-section-id="{{ section.id }}" data-yac-needs-full="{% if yac_yarn_total > 8 or yac_finished_total > 8 %}true{% else %}false{% endif %}" data-yac-kit-video-all="{{ yac_kit_video_all }}" data-yac-fallback-url="{{ yac_yarn_url }}" data-yac-finished-fallback-url="{{ yac_finished_url }}">
   <script>
     (function () {
-      var tab = new URLSearchParams(location.search).get('tab');
+      var p = new URLSearchParams(location.search);
+      var tab = p.get('tab');
       if (tab === 'yarn' || tab === 'kit' || tab === 'finished') {
         document.currentScript.parentElement.setAttribute('data-yac-tab', tab);
+      } else if (Array.from(p.keys()).some(function (k) { return k.indexOf('ycb_') === 0 || k.indexOf('filter.') === 0; })) {
+        document.currentScript.parentElement.setAttribute('data-yac-tab', 'yarn');
       }
     })();
   </script>
@@ -168,7 +187,9 @@
             <p class="yac-group__subtitle">{{ 'yarn_collection.all_yarn_subtitle' | t }}</p>
           </div>
         </div>
-        <a class="yac-group__all" href="{{ yac_yarn_url }}"><span>{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- if yac_yarn_total > 0 -%}
+          <a class="yac-group__all" href="{{ yac_yarn_url }}"><span>{{ 'yarn_collection.all_view_all_yarn' | t: n: yac_yarn_total }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- endif -%}
       </div>
 
       <div class="yac-shortcuts" aria-label="{{ 'yarn_collection.all_shortcuts_label' | t }}">
@@ -237,15 +258,20 @@
             <p class="yac-group__subtitle">{{ 'yarn_collection.all_kits_subtitle' | t }}</p>
           </div>
         </div>
-        <a class="yac-group__all" href="{{ yac_kits_url }}"><span>{{ 'yarn_collection.all_view_kits_page' | t }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- if yac_kit_total > 0 -%}
+          <a class="yac-group__all" href="{{ yac_kits_url }}"><span>{{ 'yarn_collection.all_view_kits_page' | t }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- endif -%}
       </div>
 
       {%- if yac_kit_total > 0 -%}
         <div class="yac-kit-grid{% if yac_kit_total == 1 %} yac-kit-grid--one{% elsif yac_kit_total == 2 %} yac-kit-grid--two{% endif %}">
+          {%- assign yac_kit_idx = 0 -%}
           {%- for kit in yac_kits_source -%}
             {%- if kit.cover.value == blank -%}{%- continue -%}{%- endif -%}
+            {%- assign yac_kit_idx = yac_kit_idx | plus: 1 -%}
+            {%- assign yac_kit_eager = false -%}{%- if yac_kit_idx <= 2 -%}{%- assign yac_kit_eager = true -%}{%- endif -%}
             <div class="yac-kit-card">
-              {%- render 'yarn-project-pick-card', kit: kit -%}
+              {%- render 'yarn-project-pick-card', kit: kit, eager: yac_kit_eager -%}
             </div>
           {%- endfor -%}
 
@@ -280,21 +306,34 @@
             <p class="yac-group__subtitle">{{ 'yarn_collection.all_finished_subtitle' | t }}</p>
           </div>
         </div>
-        <a class="yac-group__all" href="{{ yac_finished_url }}"><span>{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- if yac_finished_total > 0 -%}
+          <a class="yac-group__all" href="{{ yac_finished_url }}"><span>{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- endif -%}
       </div>
 
       {%- if yac_finished_col != blank and yac_finished_col.all_products_count > 0 -%}
         {%- assign yac_finished_rendered = yac_finished_total | at_most: 8 -%}
-        <ul class="ycb-grid ycb-grid--handmade yac-grid" role="list" data-yac-finished-grid data-yac-total="{{ yac_finished_total }}">
+        <ul class="ycb-grid ycb-grid--handmade yac-grid" role="list" data-yac-finished-grid data-yac-step="{{ yac_step }}" data-yac-total="{{ yac_finished_total }}">
           {%- for product in yac_finished_col.products limit: 8 -%}
             {%- assign yac_fin_img = product.metafields.yarn.card_image.value | default: product.featured_image -%}
+            {%- assign yac_fin_eager = false -%}{%- if forloop.index <= 2 -%}{%- assign yac_fin_eager = true -%}{%- endif -%}
+            {%- assign yac_fin_priority = false -%}{%- if forloop.index == 1 -%}{%- assign yac_fin_priority = true -%}{%- endif -%}
             <li class="ycb-grid__item" data-yac-finished-item="{{ product.handle }}" data-yac-order="{{ forloop.index }}" data-yac-price="{{ product.price | divided_by: 100.0 }}" data-yac-created="{{ product.created_at | date: '%s' | default: 0 }}">
-              {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, preloaded_image: yac_fin_img, show_discount: true -%}
+              {%- render 'yarn-pick-card', card_product: product, handmade: true, kind_badge: yac_finished_badge, eager: yac_fin_eager, priority: yac_fin_priority, preloaded_image: yac_fin_img, show_discount: true -%}
             </li>
           {%- endfor -%}
         </ul>
+        {%- if yac_finished_total > 8 -%}
+          <div class="yac-group__foot">
+            <button class="yac-pill-btn" type="button" data-yac-switch="finished">{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }}</button>
+          </div>
+        {%- endif -%}
         <div class="ycb-more yac-tab-only" data-yac-finished-more data-t-shown="{{ 'yarn_collection.shown' | t: shown: '__S__', total: '__T__' }}">
           <p class="ycb-more__status" data-yac-finished-status>{{ 'yarn_collection.shown' | t: shown: yac_finished_rendered, total: yac_finished_total }}</p>
+          <button class="ycb-more__button" type="button" data-yac-finished-reveal hidden>{{ 'yarn_collection.show_more' | t }}</button>
+          {%- if yac_finished_total > yac_finished_rendered -%}
+            <a class="ycb-exit" href="{{ yac_finished_url }}" data-yac-finished-all-link>{{ 'yarn_collection.all_view_all_finished' | t: n: yac_finished_total }}</a>
+          {%- endif -%}
         </div>
       {%- else -%}
         <p class="ycb-preparing__text">{{ 'yarn_collection.preparing_text' | t }}</p>

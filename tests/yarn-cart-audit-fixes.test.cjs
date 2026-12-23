@@ -165,8 +165,12 @@ test('B05: CART-DRAWER-ITEMS skips redundant onCartUpdate for product-form and y
   assert.equal(pageUpdates, 3);
 
   publish(PUB_SUB_EVENTS.cartUpdate, { source: 'cart-items' });
-  assert.equal(drawerUpdates, 1);
+  assert.equal(drawerUpdates, 2);
   assert.equal(pageUpdates, 3);
+
+  publish(PUB_SUB_EVENTS.cartUpdate, { source: 'cart-drawer-items' });
+  assert.equal(drawerUpdates, 2);
+  assert.equal(pageUpdates, 4);
 });
 
 test('B08, A08/B24, B21: spare title tooltip, localized volume pricing, safe-area footer, and hover states', () => {

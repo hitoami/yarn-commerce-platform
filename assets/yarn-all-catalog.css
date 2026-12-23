@@ -102,6 +102,9 @@
 .yac[data-yac-tab='kit'] [data-yac-group='kit'],
 .yac[data-yac-tab='finished'] [data-yac-group='finished'] { display: block; }
 .yac:not([data-yac-tab='all']) :is(.yac-group__head, .yac-shortcuts, .yac-group__foot, .yac-kit-guide) { display: none; }
+.yac[data-yac-tab='finished'] .yx-product-card__badge--kind { display: none; }
+.yac[data-yac-tab='kit'] .yx-project-pick__badge { display: none; }
+.yac[data-yac-tab='kit'][data-yac-kit-video-all='true'] .yx-project-pick__tutorial { display: none; }
 
 /* 分组头部与分隔线 */
 .yac__body { padding-top: var(--yarn-space-3); }

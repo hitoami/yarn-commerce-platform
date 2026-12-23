@@ -36,11 +36,14 @@
     {%- assign pp_kits = shop.metaobjects.knit_kit.values -%}
   {%- endif -%}
   {%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条。{%- endcomment -%}
+  {%- assign pp_has_steps = false -%}
+  {%- assign pp_steps_clean = pp_steps | strip -%}
+  {%- if pp_steps_clean != blank -%}{%- assign pp_has_steps = true -%}{%- endif -%}
   {%- for kit in pp_kits -%}
     {%- if pp_shown >= pp_limit -%}{%- break -%}{%- endif -%}
     {%- if kit.cover.value != blank -%}
       {%- assign pp_shown = pp_shown | plus: 1 -%}
-      {%- render 'yarn-project-pick-card', kit: kit, show_steps: pp_guided -%}
+      {%- render 'yarn-project-pick-card', kit: kit, show_steps: pp_has_steps -%}
     {%- endif -%}
   {%- endfor -%}
 {%- endcapture -%}
@@ -59,7 +62,7 @@
       {%- if section.settings.all_link != blank -%}<a class="yx-picks__all" href="{% render 'yarn-local-url', url: section.settings.all_link %}"><span class="yx-picks__all-label">{{ pp_all_label }}</span>{% render 'yarn-all-arrow' %}</a>{%- endif -%}
     </div>
     {%- if pp_steps != blank -%}<ol class="yx-picks__steps" role="list">{{ pp_steps }}</ol>{%- endif -%}
-    <div class="yx-project-picks">{{ pp_cards }}</div>
+    <div class="yx-project-picks{% if pp_shown <= 2 %} yx-project-picks--few{% endif %}">{{ pp_cards }}</div>
   </div>
 </section>
 {%- elsif request.design_mode -%}
