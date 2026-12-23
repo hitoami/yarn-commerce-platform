@@ -182,7 +182,7 @@ test('Scheme B (2): mobile cart drawer renders as rounded bottom sheet with drag
 
   const yarnCartCss = read('assets/yarn-cart.css');
   assert.match(yarnCartCss, /\.yarn-cart-drawer__continue\s*\{[^}]*min-height:\s*var\(--yarn-touch\);[^}]*border-radius:\s*var\(--yarn-radius-pill\);/);
-  assert.match(yarnCartCss, /\.yarn-cart-drawer__handle\s*\{[^}]*display:\s*block;[^}]*width:\s*36px;[^}]*height:\s*4px;/);
+  assert.match(yarnCartCss, /\.cart-drawer \.yarn-cart-drawer__handle:empty,\s*\.cart-drawer \.yarn-cart-drawer__handle\s*\{[^}]*display:\s*block;[^}]*width:\s*36px;[^}]*height:\s*4px;/);
 });
 
 test('Scheme B (3): YarnOverlayHistory intercepts mobile Back to close overlays without leaving page, cleans up on UI close, and skips history.back on bfcache or external state change', () => {
