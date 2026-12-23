@@ -6,7 +6,45 @@ class CartDrawer extends HTMLElement {
 
     this._bfcacheToken = 0;
     this._bfcacheAbort = null;
+    this._sheetTouchStart = null;
     this.addEventListener('keyup', (evt) => evt.code === 'Escape' && this.close());
+    this.addEventListener('click', (evt) => {
+      if (evt.target?.closest?.('[data-cart-drawer-continue]')) this.close();
+    });
+    this.addEventListener(
+      'touchstart',
+      (evt) => {
+        if (!this.classList.contains('active') || evt.touches?.length !== 1) {
+          this._sheetTouchStart = null;
+          return;
+        }
+        const target = evt.target;
+        if (!target?.closest?.('.yarn-cart-drawer__handle, .drawer__header') || target.closest('a, button')) {
+          this._sheetTouchStart = null;
+          return;
+        }
+        this._sheetTouchStart = { x: evt.touches[0].clientX, y: evt.touches[0].clientY };
+      },
+      { passive: true }
+    );
+    this.addEventListener(
+      'touchcancel',
+      () => {
+        this._sheetTouchStart = null;
+      },
+      { passive: true }
+    );
+    this.addEventListener(
+      'touchend',
+      (evt) => {
+        if (!this._sheetTouchStart || evt.changedTouches?.length !== 1) return;
+        const dy = evt.changedTouches[0].clientY - this._sheetTouchStart.y;
+        const dx = Math.abs(evt.changedTouches[0].clientX - this._sheetTouchStart.x);
+        this._sheetTouchStart = null;
+        if (dy > 80 && dy > dx * 1.4) this.close();
+      },
+      { passive: true }
+    );
     this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
     this.setHeaderCartIconAccessibility();
     this.scheduleAddressPastePreload();
@@ -15,7 +53,7 @@ class CartDrawer extends HTMLElement {
     }
     window.addEventListener('pageshow', (event) => {
       if (!event.persisted) return;
-      if (this.classList.contains('active')) this.close();
+      if (this.classList.contains('active')) this.close({ fromBfcache: true });
       this.refreshOnBfcache();
     });
   }
@@ -190,6 +228,11 @@ class CartDrawer extends HTMLElement {
     clearTimeout(this.unlockTimer);
     window.YarnScrollLock?.lock(this);
     document.body.classList.add('overflow-hidden');
+    window.YarnOverlayHistory?.push(this, () => {
+      if (this.classList.contains('active') || this._openRaf1 || this._openRaf2) {
+        this.close({ fromHistory: true });
+      }
+    });
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const inner = this.querySelector('.drawer__inner');
@@ -233,7 +276,14 @@ class CartDrawer extends HTMLElement {
     this.querySelector('cart-drawer-items')?.dispatchViewEvent?.();
   }
 
-  close() {
+  close(options) {
+    const skipHistory = Boolean(options && typeof options === 'object' && (options.fromHistory || options.fromBfcache));
+    if (skipHistory) {
+      window.YarnOverlayHistory?.discard(this);
+    } else {
+      window.YarnOverlayHistory?.pop(this);
+    }
+    this._sheetTouchStart = null;
     window.cancelAnimationFrame(this._openRaf1);
     window.cancelAnimationFrame(this._openRaf2);
     this._openRaf1 = null;

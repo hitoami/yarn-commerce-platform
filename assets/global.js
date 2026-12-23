@@ -113,6 +113,127 @@ function getFocusableElements(container) {
   });
 }
 
+/* Shared overlay history stack so mobile back-swipe / browser Back closes drawers and lightboxes
+   instead of navigating away from the current page. Only calls history.back() when our own sentinel entry is on top. */
+window.YarnOverlayHistory = (() => {
+  const STATE_KEY = '__yarnOverlayToken';
+  const stack = [];
+  let seq = 0;
+  let suppressCount = 0;
+  let suppressResetTimer = 0;
+
+  function canUseHistory() {
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.history?.pushState === 'function' &&
+      typeof window.history?.back === 'function'
+    );
+  }
+
+  function currentToken() {
+    try {
+      const state = window.history?.state;
+      return state && typeof state === 'object' ? (state[STATE_KEY] ?? null) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearSuppressTimer() {
+    if (!suppressResetTimer) return;
+    if (typeof clearTimeout === 'function') clearTimeout(suppressResetTimer);
+    else window.clearTimeout?.(suppressResetTimer);
+    suppressResetTimer = 0;
+  }
+
+  function scheduleSuppressReset() {
+    clearSuppressTimer();
+    const timerFn = typeof setTimeout === 'function' ? setTimeout : window.setTimeout;
+    if (typeof timerFn === 'function') {
+      suppressResetTimer = timerFn(() => {
+        suppressCount = 0;
+        suppressResetTimer = 0;
+      }, 600);
+    }
+  }
+
+  const api = {
+    push(owner, onPop) {
+      if (!owner || typeof onPop !== 'function') return;
+      if (stack.some((entry) => entry.owner === owner)) return;
+      const token = ++seq;
+      const entry = { owner, token, onPop, pushed: false };
+      if (canUseHistory()) {
+        try {
+          const prev = window.history.state;
+          const nextState = prev && typeof prev === 'object' ? { ...prev, [STATE_KEY]: token } : { [STATE_KEY]: token };
+          window.history.pushState(nextState, '', window.location.href);
+          entry.pushed = true;
+        } catch {
+          entry.pushed = false;
+        }
+      }
+      stack.push(entry);
+    },
+
+    pop(owner) {
+      const idx = stack.findIndex((entry) => entry.owner === owner);
+      if (idx === -1) return;
+      const [entry] = stack.splice(idx, 1);
+      if (entry.pushed && canUseHistory() && currentToken() === entry.token) {
+        suppressCount += 1;
+        scheduleSuppressReset();
+        try {
+          window.history.back();
+        } catch {
+          suppressCount = Math.max(0, suppressCount - 1);
+        }
+      }
+    },
+
+    discard(owner) {
+      const idx = stack.findIndex((entry) => entry.owner === owner);
+      if (idx !== -1) stack.splice(idx, 1);
+    },
+
+    discardAll() {
+      stack.length = 0;
+      suppressCount = 0;
+      clearSuppressTimer();
+    },
+
+    has(owner) {
+      return stack.some((entry) => entry.owner === owner);
+    },
+  };
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('popstate', (event) => {
+      if (suppressCount > 0) {
+        suppressCount -= 1;
+        if (suppressCount === 0) clearSuppressTimer();
+        return;
+      }
+      if (!stack.length) return;
+      const stateToken = event?.state && typeof event.state === 'object' ? (event.state[STATE_KEY] ?? null) : null;
+      const top = stack[stack.length - 1];
+      if (stateToken === top.token) return;
+      stack.pop();
+      try {
+        top.onPop();
+      } catch {
+        // Ignore overlay close errors so popstate stays resilient.
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event?.persisted) api.discardAll();
+    });
+  }
+
+  return api;
+})();
+
 class SectionId {
   static #separator = '__';
 
@@ -672,7 +793,7 @@ class HeaderDrawer extends MenuDrawer {
     });
     window.addEventListener('pageshow', (event) => {
       if (event.persisted && this.mainDetailsToggle?.hasAttribute('open')) {
-        this.closeMenuDrawer(null, false);
+        this.closeMenuDrawer(null, false, { fromBfcache: true });
         this.mainDetailsToggle.removeAttribute('open');
         this.mainDetailsToggle.querySelector('summary')?.setAttribute('aria-expanded', 'false');
       }
@@ -700,12 +821,24 @@ class HeaderDrawer extends MenuDrawer {
     trapFocus(this.mainDetailsToggle, summaryElement);
     document.body.classList.add(`overflow-hidden-${this.dataset.breakpoint}`);
     window.YarnScrollLock?.lock(this);
+    window.YarnOverlayHistory?.push(this, () => {
+      if (this.mainDetailsToggle?.hasAttribute('open')) {
+        this.closeMenuDrawer(null, summaryElement, { fromHistory: true });
+        summaryElement?.setAttribute?.('aria-expanded', false);
+      }
+    });
   }
 
-  closeMenuDrawer(event = null, elementToFocus = false) {
+  closeMenuDrawer(event = null, elementToFocus = false, options = {}) {
     super.closeMenuDrawer(event, elementToFocus);
     this.header?.classList.remove('menu-open');
     window.removeEventListener('resize', this.onResize);
+    const skipHistory = Boolean(options && typeof options === 'object' && (options.fromHistory || options.fromBfcache));
+    if (skipHistory) {
+      window.YarnOverlayHistory?.discard(this);
+    } else {
+      window.YarnOverlayHistory?.pop(this);
+    }
   }
 
   onResize = () => {
@@ -751,12 +884,21 @@ class ModalDialog extends HTMLElement {
     document.body.classList.add('overflow-hidden');
     window.YarnScrollLock?.lock(this);
     this.setAttribute('open', '');
+    window.YarnOverlayHistory?.push(this, () => {
+      if (this.hasAttribute('open')) this.hide({ fromHistory: true });
+    });
     if (popup) popup.loadContent();
     trapFocus(this, this.querySelector('[role="dialog"]'));
     window.pauseAllMedia();
   }
 
-  hide() {
+  hide(options) {
+    const skipHistory = Boolean(options && typeof options === 'object' && (options.fromHistory || options.fromBfcache));
+    if (skipHistory) {
+      window.YarnOverlayHistory?.discard(this);
+    } else {
+      window.YarnOverlayHistory?.pop(this);
+    }
     document.body.classList.remove('overflow-hidden');
     window.YarnScrollLock?.unlock(this);
     document.body.dispatchEvent(new CustomEvent('modalClosed'));
