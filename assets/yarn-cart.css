@@ -144,7 +144,8 @@ cart-items .title-wrapper-with-link a { display: inline-flex; align-items: cente
 .yarn-cart-sticky__label { font-feature-settings: 'palt' 1; }
 .cart-item__totals .cart-item__old-price { color: var(--yarn-text-muted); opacity: 1; }
 @media (max-width: 749px) {
-  .yarn-cart-drawer__handle {
+  .cart-drawer .yarn-cart-drawer__handle:empty,
+  .cart-drawer .yarn-cart-drawer__handle {
     display: block;
     flex: none;
     width: 36px;
