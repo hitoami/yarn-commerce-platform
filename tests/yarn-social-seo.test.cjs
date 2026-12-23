@@ -51,7 +51,7 @@ function resolveSocialMeta({
   let defaultTitle = 'hitoami｜毛糸と手編みの専門店';
   let defaultDesc =
     'ひと玉ずつ、選ぶ楽しみ。グラデーションや段染め、モヘヤ、ループヤーンなどの毛糸と、作品ごとの編みキットをお届けするオンラインの毛糸屋さんです。';
-  let defaultAlt = 'hitoami｜毛糸玉と手編みのあみぐるみ、編みかけのニット';
+  let defaultAlt = 'hitoami｜ふわふわの毛糸玉と青い編みかけのニット、輪針';
 
   if (lang === 'zh-cn' || lang === 'zh' || lang === 'zh-tw') {
     isZh = true;
@@ -59,7 +59,7 @@ function resolveSocialMeta({
     defaultTitle = 'hitoami｜毛线与手作专门店';
     defaultDesc =
       '一团一团，慢慢挑。精选渐变、段染、马海毛、圈圈纱等特色毛线与配好团数的编织包，陪你按自己的节奏享受编织。';
-    defaultAlt = 'hitoami｜毛线团、手工钩织玩偶与织到一半的编织片';
+    defaultAlt = 'hitoami｜柔和三色毛海毛线团与织到一半的蓝色编织片、环形针';
   } else if (lang === 'en' || lang.includes('en-')) {
     isEn = true;
     ogLocale = 'en_US';
@@ -67,7 +67,7 @@ function resolveSocialMeta({
     defaultDesc =
       'Choose yarn, one ball at a time. Gradient, variegated, mohair and bouclé yarns alongside project-ready knitting kits from our online yarn shop.';
     defaultAlt =
-      'hitoami | Yarn balls, handmade crochet dolls, and a knitted swatch on a sunlit wooden table';
+      'hitoami | Fluffy cream, yellow, and blue mohair yarn balls with a knitted swatch on circular needles';
   }
 
   let ogTitle = (pageTitle || '').trim();
