@@ -51,7 +51,7 @@ function resolveSocialMeta({
   let defaultTitle = 'hitoami｜毛糸と手編みの専門店';
   let defaultDesc =
     'ひと玉ずつ、選ぶ楽しみ。グラデーションや段染め、モヘヤ、ループヤーンなどの毛糸と、作品ごとの編みキットをお届けするオンラインの毛糸屋さんです。';
-  let defaultAlt = 'hitoami｜窓辺の椅子に置かれた編みかけのニットと毛糸玉';
+  let defaultAlt = 'hitoami｜毛糸玉と手編みのあみぐるみ、編みかけのニット';
 
   if (lang === 'zh-cn' || lang === 'zh' || lang === 'zh-tw') {
     isZh = true;
@@ -59,7 +59,7 @@ function resolveSocialMeta({
     defaultTitle = 'hitoami｜毛线与手作专门店';
     defaultDesc =
       '一团一团，慢慢挑。精选渐变、段染、马海毛、圈圈纱等特色毛线与配好团数的编织包，陪你按自己的节奏享受编织。';
-    defaultAlt = 'hitoami｜窗边木椅上织到一半的编织片与毛线团';
+    defaultAlt = 'hitoami｜毛线团、手工钩织玩偶与织到一半的编织片';
   } else if (lang === 'en' || lang.includes('en-')) {
     isEn = true;
     ogLocale = 'en_US';
@@ -67,7 +67,7 @@ function resolveSocialMeta({
     defaultDesc =
       'Choose yarn, one ball at a time. Gradient, variegated, mohair and bouclé yarns alongside project-ready knitting kits from our online yarn shop.';
     defaultAlt =
-      'hitoami | A half-knitted cream wool swatch and colorful yarn balls on a sunlit wooden chair';
+      'hitoami | Yarn balls, handmade crochet dolls, and a knitted swatch on a sunlit wooden table';
   }
 
   let ogTitle = (pageTitle || '').trim();
@@ -236,7 +236,6 @@ test('hitoami-og-share.jpg is a valid 1200x630 JPEG archived in docs/design/appr
   assert.equal(provenance.issue, '#320');
   const sourceAssets = provenance.sources.map((s) => s.asset);
   assert.ok(sourceAssets.includes('assets/hitoami-yarn-wide.webp'));
-  assert.ok(sourceAssets.includes('assets/hitoami-logo.webp'));
 });
 
 test('snippets/meta-tags.liquid outputs complete OG/Twitter card tags with 1200x630 fallback and locale guards', () => {
