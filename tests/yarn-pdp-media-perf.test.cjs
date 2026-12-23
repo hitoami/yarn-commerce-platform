@@ -285,13 +285,14 @@ test('[Perf-4] 73-color yarn PDP trims thumbnail widths and lightbox srcset clea
   }
 });
 
-test('[Perf-5] main-product deduplicates yarn-cards.css and related-products defers CSS without dropping it on recommendation swap', async () => {
-  // 1) main-product.liquid has exactly one yarn-cards.css (covering yarn_pdp or finished) and keeps component-price.css inside <product-info>
+test('[Perf-5] main-product loads yarn-cards.css asynchronously once and related-products defers CSS without dropping it on recommendation swap', async () => {
+  // 1) main-product.liquid loads yarn-cards.css asynchronously (non-blocking) once for yarn/finished PDPs and keeps component-price.css inside <product-info>
   const mainProduct = read('sections/main-product.liquid');
   const productInfoBody = mainProduct.slice(mainProduct.indexOf('<product-info'), mainProduct.indexOf('</product-info>'));
-  const yarnCardsLinks = [...productInfoBody.matchAll(/'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag/g)];
-  assert.equal(yarnCardsLinks.length, 1, 'main-product emits yarn-cards.css only once');
-  assert.match(productInfoBody, /\{%- if yarn_pdp or product_kind == 'finished' -%\}\s*\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
+  assert.match(
+    productInfoBody,
+    /\{%- if yarn_pdp or product_kind == 'finished' -%\}\s*<link rel="stylesheet" href="\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\}\}" media="print" onload="this\.media='all'">\s*<noscript>\{\{\s*'yarn-cards\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}<\/noscript>/
+  );
   const priceLinks = [...productInfoBody.matchAll(/'component-price\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag/g)];
   assert.equal(priceLinks.length, 1, 'main-product keeps synchronous component-price.css inside <product-info>');
 

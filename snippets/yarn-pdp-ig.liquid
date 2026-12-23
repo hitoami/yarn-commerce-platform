@@ -55,7 +55,8 @@
     assign hub_href = hub_href | strip
     assign avatar_src = 'hitoami-logo-400.webp' | asset_url
   -%}
-  {{ 'yarn-ig.css' | asset_url | stylesheet_tag }}
+  <link rel="stylesheet" href="{{ 'yarn-ig.css' | asset_url }}" media="print" onload="this.media='all'">
+  <noscript>{{ 'yarn-ig.css' | asset_url | stylesheet_tag }}</noscript>
   <script src="{{ 'yarn-ig.js' | asset_url }}" defer="defer"></script>
   <section class="yig-pdp" aria-labelledby="YarnPdpIg-{{ section_id }}">
     <yarn-ig-gallery class="yig-pdp__inner">

@@ -57,9 +57,7 @@ test('lower yarn blocks read Shopify data only and render nothing when it is mis
   assert.match(details, /care_lines != blank/);
   assert.match(details, /shop\.metaobjects\.knit_kit\.values/);
   assert.match(details, /kit\.colorways\.value/);
-  const checklist = read('snippets/yarn-pdp-checklist.liquid');
-  assert.doesNotMatch(checklist, /ball_weight_g|composition|usage_estimates/, 'checklist does not duplicate spec table');
-  assert.doesNotMatch(checklist, /class="yp-trust"/, 'Scheme 1A removes the buy-box trust bar');
+  assert.equal(fs.existsSync('snippets/yarn-pdp-checklist.liquid'), false, 'P1-8(a): retired implicit colour-pending checklist snippet');
   const markup = details.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g, '');
   assert.doesNotMatch(markup, /团|玉|\d+\s*(g|m|mm|cm)\b/, 'no hard-coded demo specs or counts');
 });
@@ -125,8 +123,6 @@ test('PDP hero polish hides single-value options, folds long color walls, remove
   assert.match(picker, /data-swatch-toggle/);
   const js = read('assets/yarn-pdp.js');
   assert.match(js, /\[data-swatch-toggle\]/);
-  const checklist = read('snippets/yarn-pdp-checklist.liquid');
-  assert.doesNotMatch(checklist, /check_kits/, 'check_kits row removed from hero buy box');
   const status = read('snippets/yarn-pdp-status.liquid');
   assert.match(status, /line-brand-icon\.png/);
   const section = read('sections/main-product.liquid');
@@ -256,16 +252,6 @@ test('PDP status and checklist fall back to contact page without LINE copy/icon 
   assert.match(statusFallback, /href="\/pages\/contact"/);
   assert.doesNotMatch(statusFallback, /lin\.ee|line-brand-icon|restock_ask_line|target="_blank"/);
   assert.match(statusFallback, /yarn_pdp\.restock_ask_contact/);
-
-  const defaultVarProduct = { price: 80000, available: true, has_only_default_variant: true };
-  const checkFallback = await engine.renderFile('yarn-pdp-checklist', {
-    product: defaultVarProduct,
-    settings: { yarn_line_url: '' },
-    pages: { contact: { url: '/pages/contact' } },
-  });
-  assert.match(checkFallback, /href="\/pages\/contact"/);
-  assert.doesNotMatch(checkFallback, /lin\.ee|colour_ask_line|target="_blank"/);
-  assert.match(checkFallback, /yarn_pdp\.colour_ask_contact/);
 });
 
 test('sticky buy bar prefers multi-value option swatch over hidden single-value spec option (B26)', async () => {
