@@ -340,10 +340,34 @@ cart-drawer-items {
 }
 
 @media screen and (max-width: 749px) {
+  .cart-drawer {
+    align-items: flex-end;
+  }
+
   .cart-drawer .drawer__inner {
     width: 100%;
     max-width: 100%;
+    height: 87%;
     border: 0;
+    border-radius: var(--yarn-radius-field) var(--yarn-radius-field) 0 0;
+    box-shadow: 0 -10px 26px -6px var(--yarn-shadow-soft);
+    transform: translateY(100%);
+  }
+
+  .drawer.active .drawer__inner {
+    transform: translateY(0);
+  }
+
+  cart-drawer.is-empty .drawer__inner {
+    grid-template-rows: auto 1fr;
+  }
+
+  .cart-drawer .drawer__header {
+    padding: 0.8rem 0 1.2rem;
+  }
+
+  .cart-drawer .tax-note {
+    margin: 0.8rem 0 1.2rem auto;
   }
 
   .cart-drawer .cart-item {

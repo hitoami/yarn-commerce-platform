@@ -82,6 +82,12 @@ class YarnIgGallery extends HTMLElement {
     });
 
     this.dialog.addEventListener('close', () => {
+      if (this.dialog._yarnSkipHistory) {
+        this.dialog._yarnSkipHistory = false;
+        window.YarnOverlayHistory?.discard(this.dialog);
+      } else {
+        window.YarnOverlayHistory?.pop(this.dialog);
+      }
       this.teardownMedia();
       document.documentElement.classList.remove('yig-lightbox-open');
       window.YarnScrollLock?.unlock(this);
@@ -91,7 +97,10 @@ class YarnIgGallery extends HTMLElement {
     });
 
     window.addEventListener('pageshow', (event) => {
-      if (event.persisted && this.dialog?.open) this.dialog.close();
+      if (event.persisted && this.dialog?.open) {
+        this.dialog._yarnSkipHistory = true;
+        this.dialog.close();
+      }
     });
 
     const mediaEl = this.dialog.querySelector('[data-yig-media]');
@@ -130,7 +139,16 @@ class YarnIgGallery extends HTMLElement {
     this.opener = opener;
     document.documentElement.classList.add('yig-lightbox-open');
     window.YarnScrollLock?.lock(this);
-    if (!this.dialog.open) this.dialog.showModal();
+    if (!this.dialog.open) {
+      this.dialog._yarnSkipHistory = false;
+      this.dialog.showModal();
+      window.YarnOverlayHistory?.push(this.dialog, () => {
+        if (this.dialog.open) {
+          this.dialog._yarnSkipHistory = true;
+          this.dialog.close();
+        }
+      });
+    }
     this.show(index);
     const closeBtn = Array.from(this.dialog.querySelectorAll('[data-yig-close], [data-yig-close-m]')).find(
       (btn) => btn.offsetParent !== null

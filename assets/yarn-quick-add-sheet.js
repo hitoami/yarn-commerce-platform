@@ -181,8 +181,15 @@
     qaSetSubmitText(els, els.dialog.dataset.addLabel || '');
     if (els.submit) els.submit.disabled = true;
     if (!els.dialog.open) {
+      els.dialog._yarnSkipHistory = false;
       els.dialog.showModal();
       window.YarnScrollLock?.lock('quick-add');
+      window.YarnOverlayHistory?.push(els.dialog, () => {
+        if (els.dialog.open) {
+          els.dialog._yarnSkipHistory = true;
+          els.dialog.close();
+        }
+      });
     }
   }
 
@@ -963,6 +970,12 @@
       renderQuickAddProduct(qaEls());
     });
     dialog.addEventListener('close', () => {
+      if (dialog._yarnSkipHistory) {
+        dialog._yarnSkipHistory = false;
+        window.YarnOverlayHistory?.discard(dialog);
+      } else {
+        window.YarnOverlayHistory?.pop(dialog);
+      }
       window.YarnScrollLock?.unlock('quick-add');
       quickAdd.submitSeq += 1;
       quickAdd.controller?.abort();
@@ -992,6 +1005,8 @@
 
   function onPageShow() {
     productCache.clear();
+    const els = qaEls();
+    if (els.dialog) els.dialog._yarnSkipHistory = true;
     qaClose();
   }
 

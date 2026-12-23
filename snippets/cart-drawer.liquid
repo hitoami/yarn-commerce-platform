@@ -54,6 +54,7 @@
       class="drawer__inner gradient color-{{ settings.cart_color_scheme }}"
       tabindex="-1"
     >
+      <div class="yarn-cart-drawer__handle" aria-hidden="true"></div>
       {%- if cart == empty -%}
         <div class="drawer__inner-empty">
           <div class="cart-drawer__warnings center{% if settings.cart_drawer_collection != blank %} cart-drawer__warnings--has-collection{% endif %}">
@@ -636,6 +637,13 @@
             {{ 'sections.cart.checkout' | t }}
           </button>
           {%- if cart != empty -%}
+            <button
+              type="button"
+              class="yarn-cart-drawer__continue"
+              data-cart-drawer-continue
+            >
+              {{- 'general.continue_shopping' | t -}}
+            </button>
             <button
               type="button"
               class="yarn-addr-linkage"

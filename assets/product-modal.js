@@ -44,7 +44,7 @@ if (!customElements.get('product-modal')) {
         };
 
         window.addEventListener('pageshow', (event) => {
-          if (event.persisted && this.hasAttribute('open')) this.hide();
+          if (event.persisted && this.hasAttribute('open')) this.hide({ fromBfcache: true });
         });
 
         this.onKeyDown = (event) => {
@@ -182,7 +182,7 @@ if (!customElements.get('product-modal')) {
         this.removeEventListener('keydown', this.onKeyDown);
       }
 
-      hide() {
+      hide(options) {
         window.cancelAnimationFrame(this.scrollFrame);
         window.clearTimeout(this.programmaticTimer);
         this.programmaticTarget = null;
@@ -195,7 +195,7 @@ if (!customElements.get('product-modal')) {
         this.removeAttribute('data-has-counter');
         this.removeAttribute('data-has-footer');
         this.lastCounterKey = '';
-        super.hide();
+        super.hide(options);
       }
 
       show(opener) {
