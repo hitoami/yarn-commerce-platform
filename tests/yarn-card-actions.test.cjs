@@ -32,7 +32,8 @@ test('every product card and kit card renders both the favorite heart and quick-
 
   const kitCard = read('snippets/yarn-project-pick-card.liquid');
   assert.equal(kitCard.match(/render 'yarn-favorite-button'[^%]*modifier: 'yx-card-fav'/g)?.length, 1, 'kit card heart');
-  assert.equal(kitCard.match(/render 'yarn-kit-card-cart'/g)?.length, 1, 'kit card add-to-cart');
+  assert.equal(kitCard.match(/render 'yarn-kit-card-cart'(?![^%]*mode: 'wide')/g)?.length, 1, 'kit card media add-to-cart');
+  assert.equal(kitCard.match(/render 'yarn-kit-card-cart'[^%]*mode: 'wide'/g)?.length, 1, 'kit card favorites wide add-to-cart');
 });
 
 test('card wrappers do not add duplicate hearts, and Rise quick-add never shows beside the cart button', () => {
@@ -242,7 +243,7 @@ test('layout mounts shared Quick-Add dialog once and yarn-card-actions supports 
   assert.doesNotMatch(kitMedia, /isolation\s*:\s*isolate|z-index\s*:\s*0\b/);
 
   const buy = read('snippets/yarn-card-buy.liquid');
-  assert.match(buy, /<label><span class="visually-hidden">[^<]*<\/span><input type="number" inputmode="numeric" min="1" max="99" value="1" data-card-qty><\/label>/);
+  assert.match(buy, /<label><span class="visually-hidden">[^<]*<\/span><input type="number" inputmode="numeric" min="1" max="\{\{ buy_max \}\}" value="1" data-card-qty><\/label>/);
   assert.match(buy, /data-qty-step="-1"[\s\S]*data-qty-step="1"[\s\S]*data-card-add=/);
   assert.match(read('snippets/yarn-pick-card.liquid'), /render 'yarn-card-buy', buy_product: card_product/);
   assert.match(read('assets/yarn-search.js'), /this\.classList\.toggle\('is-favorites', isFavorites\)/);

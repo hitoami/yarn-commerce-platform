@@ -90,8 +90,11 @@
     const yarnRevealBtn = section.querySelector('[data-yac-yarn-reveal]');
     const yarnAllLinkEl = section.querySelector('[data-yac-yarn-all-link]');
     const finishedGrid = section.querySelector('[data-yac-finished-grid]');
+    const finishedStep = Number(finishedGrid?.dataset.yacStep) || 12;
     const finishedMoreEl = section.querySelector('[data-yac-finished-more]');
     const finishedStatusEl = section.querySelector('[data-yac-finished-status]');
+    const finishedRevealBtn = section.querySelector('[data-yac-finished-reveal]');
+    const finishedAllLinkEl = section.querySelector('[data-yac-finished-all-link]');
 
     const labelMap = Object.fromEntries(Array.from(section.querySelectorAll('[data-yac-facet]'), (n) => [n.dataset.yacFacet, n.textContent.trim()]));
     const allowedTokens = new Set(Object.keys(labelMap));
@@ -130,6 +133,10 @@
       priceBand: activeBand(initParams, priceBands) || '',
     };
     let yarnLimit = yarnStep;
+    let finishedLimit = finishedStep;
+    if (currentTab === 'all' && !initParams.has('tab') && (yarnState.beginner || facetsActive(yarnState.facets).length > 0 || Boolean(yarnState.inStock) || Boolean(yarnState.priceBand))) {
+      currentTab = 'yarn';
+    }
     const initSort = readSort(initParams);
     let yarnSort = currentTab === 'yarn' ? initSort : 'manual';
     let finishedSort = currentTab === 'finished' ? initSort : 'manual';
@@ -259,6 +266,10 @@
             if (toAppend.length) finishedGrid.append(...toAppend);
             finishedItems = mergedFinished;
             lastFinishedSortApplied = 'manual';
+            if (finishedAllLinkEl) {
+              const total = Number(finishedGrid.dataset.yacTotal) || finishedItems.length;
+              finishedAllLinkEl.hidden = finishedItems.length >= total;
+            }
           }
 
           fullLoaded = true;
@@ -439,19 +450,40 @@
 
     function renderFinishedList() {
       if (!finishedGrid) return;
-      const key = currentTab === 'finished' ? finishedSort : 'manual';
-      const sorted = sortItems(finishedItems, key);
-      if (lastFinishedSortApplied !== key) {
+      if (currentTab === 'all') {
+        const ordered = sortItems(finishedItems, 'manual');
+        if (lastFinishedSortApplied !== 'manual') {
+          finishedGrid.append(...ordered.map((item) => item.li));
+          lastFinishedSortApplied = 'manual';
+        }
+        ordered.forEach((item, idx) => {
+          if (item.li.hidden) item.li.hidden = false;
+          item.li.classList.toggle('yac-overview-extra', idx >= 8);
+        });
+        return;
+      }
+
+      const sorted = sortItems(finishedItems, finishedSort);
+      if (lastFinishedSortApplied !== finishedSort) {
         finishedGrid.append(...sorted.map((item) => item.li));
-        lastFinishedSortApplied = key;
+        lastFinishedSortApplied = finishedSort;
       }
-      sorted.forEach((item, idx) => {
-        if (item.li.hidden) item.li.hidden = false;
-        item.li.classList.toggle('yac-overview-extra', currentTab === 'all' && idx >= 8);
+      sorted.forEach((item) => {
+        item.li.classList.remove('yac-overview-extra');
       });
+      const visibleSet = new Set(sorted.slice(0, finishedLimit));
+      sorted.forEach((item) => {
+        const nextHidden = !visibleSet.has(item);
+        if (item.li.hidden !== nextHidden) item.li.hidden = nextHidden;
+      });
+      const shown = Math.min(finishedLimit, sorted.length);
+      const total = fullLoaded ? sorted.length : Math.max(sorted.length, Number(finishedGrid.dataset.yacTotal) || sorted.length);
+      if (finishedMoreEl) finishedMoreEl.hidden = total === 0;
       if (finishedStatusEl) {
-        finishedStatusEl.textContent = fill(finishedMoreEl?.dataset.tShown, { S: sorted.length, T: sorted.length });
+        finishedStatusEl.textContent = fill(finishedMoreEl?.dataset.tShown, { S: shown, T: total });
       }
+      if (finishedRevealBtn) finishedRevealBtn.hidden = shown >= total;
+      if (finishedAllLinkEl) finishedAllLinkEl.hidden = fullLoaded || finishedItems.length >= total;
     }
 
     function syncUrl({ push = false } = {}) {
@@ -511,6 +543,7 @@
       if (nextTab === currentTab) return;
       currentTab = nextTab;
       yarnLimit = yarnStep;
+      finishedLimit = finishedStep;
       filterBar?.closeAll();
       if (scrollTop) {
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -602,6 +635,18 @@
       matched[before]?.li.querySelector('a')?.focus({ preventScroll: true });
     }, { signal });
 
+    finishedRevealBtn?.addEventListener('click', async () => {
+      const before = finishedLimit;
+      finishedLimit += finishedStep;
+      if (!fullLoaded) {
+        const ready = await ensureFullGrid();
+        if (!ready) return;
+      }
+      renderFinishedList();
+      const sorted = sortItems(finishedItems, finishedSort);
+      sorted[before]?.li.querySelector('a')?.focus({ preventScroll: true });
+    }, { signal });
+
     section.querySelectorAll('[data-yfb-sort-opt]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.yfbSortTarget;
@@ -619,6 +664,7 @@
           renderYarnList(yarnActiveEl?.querySelectorAll('.yfb__tag').length || 0);
         } else if (target === 'finished') {
           finishedSort = VALID_SORTS.includes(key) ? key : 'manual';
+          finishedLimit = finishedStep;
           syncSortMenuUI('finished', finishedSort);
           syncUrl({ push: false });
           if (!fullLoaded) {
@@ -640,9 +686,11 @@
         priceBand: activeBand(p, priceBands) || '',
       };
       const nextSort = readSort(p);
+      if (currentTab === 'all' && !p.has('tab') && isYarnFiltered()) currentTab = 'yarn';
       yarnSort = currentTab === 'yarn' ? nextSort : 'manual';
       finishedSort = currentTab === 'finished' ? nextSort : 'manual';
       yarnLimit = yarnStep;
+      finishedLimit = finishedStep;
       filterBar?.closeAll();
       if (!fullLoaded && (currentTab === 'yarn' || currentTab === 'finished' || isYarnFiltered())) {
         renderTabs();

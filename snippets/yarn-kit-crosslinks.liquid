@@ -11,59 +11,70 @@
 {%- if cross_kind == 'finished' -%}
   {%- assign fin = finished_product -%}
   {%- if fin != blank and fin.available and fin.price > 0 -%}
-    <aside class="yx-exit yx-exit--compact">
-      <div class="yx-exit__media"><a href="{{ fin.url }}">{%- if fin.featured_image != blank -%}{{ fin.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: fin.title }}{%- endif -%}</a></div>
+    <aside class="yx-exit yx-exit--compact{% if fin.featured_image == blank %} yx-exit--no-media{% endif %}">
+      {%- if fin.featured_image != blank -%}
+        <div class="yx-exit__media"><a href="{{ fin.url }}">{{ fin.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: fin.title }}</a></div>
+      {%- endif -%}
       <div>
         <h3 class="yx-exit__title">{{ 'yarn_project.kit_finished_link' | t }}</h3>
         <p class="yx-exit__text"><span data-proof-content>{{ fin.title | escape }}</span> · {{ fin.price | money_without_trailing_zeros }}</p>
       </div>
-      <a class="yx-exit__cta" href="{{ fin.url }}">{{ 'yarn_project.kit_view_finished' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
+      <a class="yx-exit__cta" href="{{ fin.url }}"><span>{{ 'yarn_project.kit_view_finished' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
     </aside>
   {%- endif -%}
 {%- elsif cross_kind == 'kit-from-finished' -%}
   {%- comment -%}shortcut: 遍历 shop.metaobjects.knit_kit.values 默认上限约 50 条，材料包超过 50 件时需改为 paginate 或反向索引。{%- endcomment -%}
   {%- assign matched_kit = blank -%}
+  {%- assign mk_state = '' -%}
+  {%- assign mk_min_price = 0 -%}
+  {%- assign mk_max_price = 0 -%}
   {%- for candidate in shop.metaobjects.knit_kit.values -%}
     {%- assign candidate_fin = candidate.finished_product.value -%}
     {%- if candidate_fin != blank and candidate_fin.id == product.id -%}
       {%- assign matched_kit = candidate -%}
-      {%- break -%}
+      {%- capture mk_raw -%}{%- render 'yarn-kit-summary', kit: matched_kit -%}{%- endcapture -%}
+      {%- assign mk_parts = mk_raw | strip | split: '::' -%}
+      {%- assign mk_state = mk_parts[0] -%}
+      {%- assign mk_min_price = mk_parts[1] | plus: 0 -%}
+      {%- assign mk_max_price = mk_parts[2] | plus: 0 -%}
+      {%- if mk_state == 'ready' and mk_min_price > 0 -%}
+        {%- break -%}
+      {%- else -%}
+        {%- assign matched_kit = blank -%}
+      {%- endif -%}
     {%- endif -%}
   {%- endfor -%}
-  {%- if matched_kit != blank -%}
-    {%- capture mk_raw -%}{%- render 'yarn-kit-summary', kit: matched_kit -%}{%- endcapture -%}
-    {%- assign mk_parts = mk_raw | strip | split: '::' -%}
-    {%- assign mk_state = mk_parts[0] -%}
-    {%- assign mk_min_price = mk_parts[1] | plus: 0 -%}
-    {%- assign mk_max_price = mk_parts[2] | plus: 0 -%}
-    {%- if mk_state == 'ready' and mk_min_price > 0 -%}
-      {%- assign mk_cover = matched_kit.cover.value -%}
-      {%- assign mk_title = matched_kit.title.value | append: '' | strip -%}
-      {%- assign mk_price_str = mk_min_price | money_without_trailing_zeros -%}
-      {%- if mk_max_price > mk_min_price -%}
-        {%- assign mk_price_display = 'yarn_project.kit_price_from' | t: price: mk_price_str -%}
-      {%- else -%}
-        {%- assign mk_price_display = mk_price_str -%}
-      {%- endif -%}
-      <aside class="yx-exit yx-exit--compact">
-        <div class="yx-exit__media"><a href="{{ matched_kit.system.url }}">{%- if mk_cover != blank -%}{{ mk_cover | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: mk_title }}{%- endif -%}</a></div>
-        <div>
-          <h3 class="yx-exit__title">{{ 'yarn_project.make_it_yourself' | t }}</h3>
-          <p class="yx-exit__text"><span data-proof-content>{{ mk_title | escape }}</span> · {{ mk_price_display }}</p>
-        </div>
-        <a class="yx-exit__cta" href="{{ matched_kit.system.url }}">{{ 'yarn_project.view_matching_kit' | t }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
-      </aside>
+  {%- if matched_kit != blank and mk_state == 'ready' and mk_min_price > 0 -%}
+    {%- assign mk_cover = matched_kit.cover.value -%}
+    {%- assign mk_title = matched_kit.title.value | append: '' | strip -%}
+    {%- assign mk_price_str = mk_min_price | money_without_trailing_zeros -%}
+    {%- if mk_max_price > mk_min_price -%}
+      {%- assign mk_price_display = 'yarn_project.kit_price_from' | t: price: mk_price_str -%}
+    {%- else -%}
+      {%- assign mk_price_display = mk_price_str -%}
     {%- endif -%}
+    <aside class="yx-exit yx-exit--compact{% if mk_cover == blank %} yx-exit--no-media{% endif %}">
+      {%- if mk_cover != blank -%}
+        <div class="yx-exit__media"><a href="{{ matched_kit.system.url }}">{{ mk_cover | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: mk_title }}</a></div>
+      {%- endif -%}
+      <div>
+        <h3 class="yx-exit__title">{{ 'yarn_project.make_it_yourself' | t }}</h3>
+        <p class="yx-exit__text"><span data-proof-content>{{ mk_title | escape }}</span> · {{ mk_price_display }}</p>
+      </div>
+      <a class="yx-exit__cta" href="{{ matched_kit.system.url }}"><span>{{ 'yarn_project.view_matching_kit' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
+    </aside>
   {%- endif -%}
 {%- elsif cross_kind == 'product' -%}
   {%- if target != blank -%}
-    <aside class="yx-exit yx-exit--compact">
-      <div class="yx-exit__media"><a href="{{ target.url }}">{%- if target.featured_image != blank -%}{{ target.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: target.title }}{%- endif -%}</a></div>
+    <aside class="yx-exit yx-exit--compact{% if target.featured_image == blank %} yx-exit--no-media{% endif %}">
+      {%- if target.featured_image != blank -%}
+        <div class="yx-exit__media"><a href="{{ target.url }}">{{ target.featured_image | image_url: width: 200 | image_tag: widths: '100, 200', sizes: '72px', loading: 'lazy', alt: target.title }}</a></div>
+      {%- endif -%}
       <div>
         <h3 class="yx-exit__title">{{ target.title | escape }}</h3>
-        <p class="yx-exit__text">{{ target.price | money_with_currency }}</p>
+        <p class="yx-exit__text">{{ target.price | money_without_trailing_zeros }}</p>
       </div>
-      <a class="yx-exit__cta" href="{{ target.url }}">{{ cta_label }} <span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>
+      <a class="yx-exit__cta" href="{{ target.url }}"><span>{{ cta_label }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
     </aside>
   {%- endif -%}
 {%- endif -%}

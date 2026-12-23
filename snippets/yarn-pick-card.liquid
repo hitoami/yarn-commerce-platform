@@ -70,14 +70,14 @@
   assign card_stock = ''
   assign card_stock_tone = ''
   if handmade
-    if card_product.available == false
+    if card_product.available == false and card_price > 0
       assign card_stock = 'yarn_project.card_sold_out' | t
       assign card_stock_tone = 'out'
-    else
+    elsif card_product.available
       assign card_left = 0
       assign card_tracked = false
       for card_variant in card_product.variants
-        if card_variant.inventory_management == 'shopify'
+        if card_variant.inventory_management == 'shopify' and card_variant.inventory_policy != 'continue'
           assign card_tracked = true
           if card_variant.inventory_quantity > 0
             assign card_left = card_left | plus: card_variant.inventory_quantity
@@ -124,7 +124,14 @@
     <div class="yx-product-card__head">
       <a class="yx-product-card__title yx-product-card__link" href="{{ card_url }}">{{ card_name | escape }}</a>
       <span class="yx-product-card__price{% if card_available == false or card_price <= 0 %} yx-product-card__price--muted{% endif %}">
-        {%- if card_price <= 0 -%}{{ 'yarn_project.kit_not_on_sale' | t }}{%- else -%}{{ card_price | money }}{%- endif -%}
+        {%- if card_price <= 0 -%}
+          {{ 'yarn_project.kit_not_on_sale' | t }}
+        {%- elsif target_variant == blank and card_product.price_varies -%}
+          {%- assign card_price_formatted = card_price | money -%}
+          {{ 'yarn_project.card_price_from' | t: price: card_price_formatted }}
+        {%- else -%}
+          {{ card_price | money }}
+        {%- endif -%}
       </span>
     </div>
     <div class="yx-product-card__sub">

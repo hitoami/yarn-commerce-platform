@@ -4,7 +4,9 @@
   assign product_kind = product_kind | strip
   assign yarn_pdp = false
   assign yarn_collection_handles = product.collections | map: 'handle'
-  if product_kind == 'yarn' or yarn_collection_handles contains 'yarn'
+  if product_kind == 'yarn'
+    assign yarn_pdp = true
+  elsif product_kind == blank and yarn_collection_handles contains 'yarn'
     assign yarn_pdp = true
   endif
   assign has_rating_block = false
@@ -216,7 +218,7 @@
                       use_variant: true,
                       show_badges: true,
                       price_class: 'price--large',
-                      hide_currency_code: yarn_pdp
+                      hide_currency_code: true
                     -%}
                   </div>
                   {%- if yarn_pdp -%}
@@ -280,6 +282,28 @@
                           </span>
                           <span class="yp-overseas__text">{{- 'products.product.inventory_out_of_stock_continue_selling' | t -}}</span>
                         </span>
+                      {%- elsif product_kind == 'finished' and inv_variant.inventory_policy != 'continue' -%}
+                        {%- if inv_variant.inventory_quantity == 1 -%}
+                          <span class="svg-wrapper yp-inv-dot yp-inv-dot--low" aria-hidden="true">
+                            {{- 'icon-inventory-status.svg' | inline_asset_content -}}
+                          </span>
+                          {{- 'yarn_project.card_stock_last_one' | t -}}
+                        {%- elsif inv_variant.inventory_quantity > 1 and inv_variant.inventory_quantity <= 3 -%}
+                          <span class="svg-wrapper yp-inv-dot yp-inv-dot--low" aria-hidden="true">
+                            {{- 'icon-inventory-status.svg' | inline_asset_content -}}
+                          </span>
+                          {{- 'yarn_project.card_stock_left' | t: count: inv_variant.inventory_quantity -}}
+                        {%- elsif inv_variant.inventory_quantity > 3 -%}
+                          <span class="svg-wrapper yp-inv-dot yp-inv-dot--in" aria-hidden="true">
+                            {{- 'icon-inventory-status.svg' | inline_asset_content -}}
+                          </span>
+                          {{- 'products.product.inventory_in_stock' | t -}}
+                        {%- else -%}
+                          <span class="svg-wrapper yp-inv-dot yp-inv-dot--out" aria-hidden="true">
+                            {{- 'icon-inventory-status.svg' | inline_asset_content -}}
+                          </span>
+                          {{- 'yarn_project.card_sold_out' | t -}}
+                        {%- endif -%}
                       {%- elsif inv_variant.inventory_quantity > 0 -%}
                         {%- if inv_variant.inventory_quantity
                             <= block.settings.inventory_threshold
@@ -339,6 +363,9 @@
                 {%- when 'custom_liquid' -%}
                   {{ block.settings.custom_liquid }}
                 {%- when 'collapsible_tab' -%}
+                  {%- if product_kind == 'finished' and block.settings.icon == 'leaf' -%}
+                    {%- continue -%}
+                  {%- endif -%}
                   {%- liquid
                     capture tab_heading
                       render 'yarn-setting-text', settings: block.settings, key: 'heading'
@@ -437,20 +464,29 @@
                             {{- 'icon-minus.svg' | inline_asset_content -}}
                           </span>
                         </button>
+                        {%- liquid
+                          assign qty_variant = product.selected_or_first_available_variant
+                          assign qty_effective_max = qty_variant.quantity_rule.max
+                          if qty_variant.inventory_management == 'shopify' and qty_variant.inventory_policy != 'continue' and qty_variant.inventory_quantity > 0
+                            if qty_effective_max == null or qty_variant.inventory_quantity < qty_effective_max
+                              assign qty_effective_max = qty_variant.inventory_quantity
+                            endif
+                          endif
+                        -%}
                         <input
                           class="quantity__input"
                           type="number"
                           name="quantity"
                           id="Quantity-{{ section.id }}"
                           data-cart-quantity="{{ cart_qty }}"
-                          data-min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
-                          min="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
-                          {% if product.selected_or_first_available_variant.quantity_rule.max != null %}
-                            data-max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
-                            max="{{ product.selected_or_first_available_variant.quantity_rule.max }}"
+                          data-min="{{ qty_variant.quantity_rule.min }}"
+                          min="{{ qty_variant.quantity_rule.min }}"
+                          {% if qty_effective_max != null %}
+                            data-max="{{ qty_effective_max }}"
+                            max="{{ qty_effective_max }}"
                           {% endif %}
-                          step="{{ product.selected_or_first_available_variant.quantity_rule.increment }}"
-                          value="{{ product.selected_or_first_available_variant.quantity_rule.min }}"
+                          step="{{ qty_variant.quantity_rule.increment }}"
+                          value="{{ qty_variant.quantity_rule.min }}"
                           form="{{ product_form_id }}"
                         >
                         <button class="quantity__button" name="plus" type="button">
@@ -659,7 +695,7 @@
                   %}
                 {%- when 'buy_buttons' -%}
                   {%- assign show_pickup = true -%}
-                  {%- if yarn_pdp -%}{%- assign show_pickup = false -%}{%- endif -%}
+                  {%- if yarn_pdp or product_kind == 'finished' -%}{%- assign show_pickup = false -%}{%- endif -%}
                   {%- render 'buy-buttons',
                     block: block,
                     product: product,
@@ -668,6 +704,20 @@
                     show_pickup_availability: show_pickup,
                     product_kind: product_kind
                   -%}
+                  {%- if product_kind == 'finished' and product.available == false -%}
+                    {%- assign fin_oos_col = collections['finished-goods'] -%}
+                    <div class="yk-finished-oos">
+                      <p class="yk-finished-oos__note">{{ 'yarn_project.pdp_sold_out_finished_note' | t }}</p>
+                      <div class="yk-finished-oos__links">
+                        {%- if fin_oos_col != blank -%}
+                          <a class="yk-finished-oos__link" href="{{ fin_oos_col.url }}"><span>{{ 'yarn_project.pdp_sold_out_browse_finished' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
+                        {%- endif -%}
+                        {%- if settings.yarn_line_url != blank -%}
+                          <a class="yk-finished-oos__link" href="{{ settings.yarn_line_url | escape }}" target="_blank" rel="noopener noreferrer"><span>{{ 'yarn_project.kit_ask_restock' | t }}</span>{% render 'yarn-all-arrow', size: 'sm' %}</a>
+                        {%- endif -%}
+                      </div>
+                    </div>
+                  {%- endif -%}
                   {%- if product_kind == 'finished' -%}
                     {%- render 'yarn-kit-crosslinks', product: product, kind: 'kit-from-finished' -%}
                   {%- endif -%}

@@ -260,10 +260,7 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 @media (max-width: 749px) {
   body:has(product-info.yarn-product-page--yarn) { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
   product-info.yarn-product-page--yarn { padding-top: var(--yarn-space-2); }
-  /* #122：手机只保留底部常驻栏作为购买入口（视觉稿 1a）。原生表单与加购按钮仍在 DOM 中，由常驻栏驱动。 */
-  product-info.yarn-product-page--yarn .product-form__quantity,
-  product-info.yarn-product-page--yarn .product-form__buttons,
-  product-info.yarn-product-page--yarn .product-form__error-message-wrapper,
+  /* 手机端保留页内数量与加购按钮（避免首屏看价选色时吸底栏避让造成无加购按钮死区），滚离后再由常驻栏接管。 */
   product-info.yarn-product-page--yarn .product__inventory,
   product-info.yarn-product-page--yarn .product__text { display: none; }
   product-info.yarn-product-page--yarn .product__info-wrapper { padding-top: 20px; }
@@ -397,8 +394,6 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > .product__inventory,
   product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > .product__description:empty,
   product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > div:has(> form.installment) { display: none; }
-  /* 原生购买表单只由常驻栏驱动（#122），保留在 DOM 中但不占高度。 */
-  product-info.yarn-product-page.yarn-product-page--yarn .product__info-container > div:has(> product-form) { height: 0; margin: 0; overflow: hidden; }
   product-info.yarn-product-page.yarn-product-page--yarn .yp-yarn-price .price { font-size: var(--yarn-fs-24); }
 }
 

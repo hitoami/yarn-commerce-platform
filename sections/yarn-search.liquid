@@ -178,11 +178,44 @@
   {%- endfor -%}
 {%- endcapture -%}
 {%- assign search_browse_kits = search_browse_kits | strip -%}
+{%- capture search_browse_finished -%}
+  {%- if finished_coming_soon == false -%}
+    {%- assign browse_fin_ids = ',' -%}
+    {%- assign browse_fin_count = 0 -%}
+    {%- for browse_fin in finished_collection.products limit: 24 -%}
+      {%- if browse_fin_count >= 4 -%}{%- break -%}{%- endif -%}
+      {%- unless browse_fin.available -%}{%- continue -%}{%- endunless -%}
+      {%- assign browse_fin_token = ',' | append: browse_fin.id | append: ',' -%}
+      {%- unless browse_fin_ids contains browse_fin_token -%}
+        {%- assign browse_fin_ids = browse_fin_ids | append: browse_fin.id | append: ',' -%}
+        {%- assign browse_fin_count = browse_fin_count | plus: 1 -%}
+        <div class="yd-search__item">
+          {%- render 'yarn-pick-card', card_product: browse_fin, handmade: true, show_discount: true -%}
+        </div>
+      {%- endunless -%}
+    {%- endfor -%}
+    {%- if browse_fin_count < 4 -%}
+      {%- for browse_fin in finished_collection.products limit: 8 -%}
+        {%- if browse_fin_count >= 4 -%}{%- break -%}{%- endif -%}
+        {%- assign browse_fin_token = ',' | append: browse_fin.id | append: ',' -%}
+        {%- unless browse_fin_ids contains browse_fin_token -%}
+          {%- assign browse_fin_ids = browse_fin_ids | append: browse_fin.id | append: ',' -%}
+          {%- assign browse_fin_count = browse_fin_count | plus: 1 -%}
+          <div class="yd-search__item">
+            {%- render 'yarn-pick-card', card_product: browse_fin, handmade: true, show_discount: true -%}
+          </div>
+        {%- endunless -%}
+      {%- endfor -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endcapture -%}
+{%- assign search_browse_finished = search_browse_finished | strip -%}
 <yarn-discovery-search class="yd-search" data-search-url="{{ routes.search_url }}" data-section-id="{{ section.id }}"
   data-group-thick="{{ 'yarn_collection.facet_group_thick' | t }}"
   data-group-color="{{ 'yarn_collection.facet_group_color' | t }}"
   data-group-fiber="{{ 'yarn_collection.facet_group_fiber' | t }}"
   data-group-works="{{ 'yarn_collection.nav_works' | t }}"
+  data-label-beginner="{{ 'yarn_collection.beginner' | t }}"
   data-label-stock="{{ 'yarn_collection.in_stock_only' | t }}"
   data-label-remove="{{ 'accessibility.close' | t }}"
   data-label-clear="{{ 'yarn_collection.clear_all' | t }}">
@@ -192,9 +225,27 @@
         <a class="yd-search__back" href="{{ routes.root_url }}" data-search-back aria-label="{{ 'yarn_discovery.back' | t }}">{{ 'icon-arrow.svg' | inline_asset_content }}</a>
         <div class="yd-search__title-group">
           <h1 data-search-title data-title="{{ 'yarn_discovery.search' | t }}" data-favorites-title="{{ 'yarn_discovery.favorites' | t }}">{{ 'yarn_discovery.search' | t }}</h1>
-          <p class="yd-search__scope">{{ 'yarn_discovery.search_scope' | t }}</p>
+          <p class="yd-search__scope" data-search-scope>{{ 'yarn_discovery.search_scope' | t }}</p>
         </div>
-        <a class="yd-search__favorites" href="{{ routes.search_url }}?browse=favorites" data-favorites-link>{{ 'yarn_discovery.favorites' | t }}</a>
+        <div class="yd-search__bar-actions">
+          <a class="yd-search__favorites" href="{{ routes.search_url }}?browse=favorites" data-favorites-link>{{ 'yarn_discovery.favorites' | t }}</a>
+          <a href="{{ routes.cart_url }}" class="header__icon header__icon--cart link focus-inset yd-search__cart" data-cart-bubble-mirror>
+            {%- if cart == empty -%}
+              <span class="svg-wrapper">{{ 'icon-cart-empty.svg' | inline_asset_content }}</span>
+            {%- else -%}
+              <span class="svg-wrapper">{{ 'icon-cart.svg' | inline_asset_content }}</span>
+            {%- endif -%}
+            <span class="visually-hidden">{{ 'templates.cart.cart' | t }}</span>
+            {%- if cart != empty -%}
+              <div class="cart-count-bubble">
+                {%- if cart.item_count < 100 -%}
+                  <span aria-hidden="true">{{ cart.item_count }}</span>
+                {%- endif -%}
+                <span class="visually-hidden">{{ 'sections.header.cart_count' | t: count: cart.item_count }}</span>
+              </div>
+            {%- endif -%}
+          </a>
+        </div>
       </header>
       <form class="yd-search__form" action="{{ routes.search_url }}" method="get" role="search" data-search-form>
         <div class="yd-search__field">
@@ -299,11 +350,23 @@
         <div class="yd-search__kits">{{ search_browse_kits }}</div>
       </section>
     {%- endif -%}
+    {%- if search_browse_finished != blank -%}
+      <section class="yd-search__browse-finished" aria-labelledby="SearchBrowseFinished-{{ section.id }}">
+        <div class="yd-search__group-head">
+          <h2 id="SearchBrowseFinished-{{ section.id }}">{{ 'yarn_discovery.browse_finished_title' | t }}</h2>
+          <a class="yd-search__group-link" href="{{ finished_collection.url }}"><span>{{ 'yarn_discovery.all_finished' | t }}</span>{% render 'yarn-all-arrow' %}</a>
+        </div>
+        <div class="ycb-grid ycb-grid--handmade yd-search__grid yd-search__grid--browse-finished">{{ search_browse_finished }}</div>
+      </section>
+    {%- endif -%}
   </div>
   <div data-search-results hidden>
     <section class="yd-search__group" data-search-group="yarn" aria-labelledby="SearchYarn-{{ section.id }}">
       <div class="yd-search__group-head">
         <h2 id="SearchYarn-{{ section.id }}">{{ 'yarn_discovery.group_yarn' | t }} <span class="yd-search__group-count" data-search-group-count="yarn"></span></h2>
+        {%- if yarn_collection != blank -%}
+          <a class="yd-search__group-link" href="{{ yarn_collection.url }}" data-search-yarn-all-link><span>{{ 'yarn_discovery.all_yarns' | t }}</span>{% render 'yarn-all-arrow' %}</a>
+        {%- endif -%}
         <a class="yd-search__group-link" href="{{ yarn_collection.url }}" data-search-category-link data-template="{{ 'yarn_discovery.category_link' | t: name: '[name]' }}" hidden><span data-search-category-label></span>{% render 'yarn-all-arrow' %}</a>
       </div>
       {%- if yarn_collection != blank -%}
@@ -354,7 +417,7 @@
             endfor
           -%}
           <div class="yd-search__item" data-discovery-card data-entity-type="project" data-entity-id="{{ kit.system.id }}" data-group="kit"
-            data-title="{{ kit_title | escape }}" data-summary="{{ kit_search_summary | strip | escape }}" data-tags=""
+            data-title="{{ kit_title | escape }}" data-summary="{{ kit_search_summary | strip | escape }}" data-tags="材料包 编织包 編織包 材料セット 編みキット kit knitting kit yarn set"
             data-facets="" data-price="{{ sk_min_price | divided_by: 100.0 }}" data-available="{{ sk_available }}" data-created="0">
             {%- render 'yarn-project-pick-card', kit: kit -%}
           </div>

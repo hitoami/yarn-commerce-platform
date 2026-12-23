@@ -24,12 +24,13 @@
 
 /* Issue 55 product family: a compact gallery and a clear purchase column. */
 product-info.yarn-product-page > product-component > .page-width { max-width: 1296px; padding-inline: 48px; }
-product-info.yarn-product-page .product__title h1 { color: var(--yarn-text-heading); font-size: var(--yarn-fs-40); font-weight: 500; line-height: 1.25; }
+product-info.yarn-product-page .product__title h1 { color: var(--yarn-text-heading); font-size: var(--yarn-fs-section); font-weight: 500; line-height: 1.25; }
 product-info.yarn-product-page .yp-yarn-subtitle { margin: 6px 0 0; color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); font-weight: 400; line-height: 1.5; }
 product-info.yarn-product-page .price { color: var(--yarn-accent); font-size: var(--yarn-fs-24); font-weight: 500; }
 product-info.yarn-product-page .product__tax, product-info.yarn-product-page .product__text { color: var(--yarn-text-muted); font-size: var(--yarn-fs-14); line-height: 1.5; }
 product-info.yarn-product-page .product-form__buttons { max-width: none; }
-product-info.yarn-product-page .product-form__submit { background: var(--yarn-cta-bg); color: var(--yarn-text-heading); border-radius: var(--yarn-radius-pill); font-weight: 500; font-size: var(--yarn-fs-18); }
+product-info.yarn-product-page .product-form__submit { background: var(--yarn-home-action); color: var(--yarn-text-on-action); border-radius: var(--yarn-radius-pill); font-weight: 500; font-size: var(--yarn-fs-18); }
+product-info.yarn-product-page .product-form__submit:hover:not(:disabled) { background: var(--yarn-action-strong); }
 product-info.yarn-product-page .product-form__submit::after { box-shadow: none; }
 product-info.yarn-product-page .shopify-payment-button__button--unbranded { background: var(--yarn-bg-surface); border: 1px solid var(--yarn-border-control); border-radius: var(--yarn-radius-pill); color: var(--yarn-text-heading); font-size: var(--yarn-fs-16); }
 product-info.yarn-product-page .product__description:empty { display: none; }
@@ -95,8 +96,14 @@ product-info.yarn-product-page .yp-kitstory__fact-icon { display: none; }
   product-info.yarn-product-page .product__info-container > .yx-exit.yx-exit--compact > .yx-exit__cta {
     grid-column: 2;
     justify-self: start;
-    min-height: 32px;
+    min-height: var(--yarn-touch);
     font-size: var(--yarn-fs-13);
+  }
+  product-info.yarn-product-page .product__info-container > .yx-exit.yx-exit--compact.yx-exit--no-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  product-info.yarn-product-page .product__info-container > .yx-exit.yx-exit--compact.yx-exit--no-media > .yx-exit__cta {
+    grid-column: 1;
   }
 
   product-info.yarn-product-page .yarn-kit-story-full { max-width: 1200px; margin-top: var(--yarn-space-7); }
@@ -487,12 +494,46 @@ product-info.yarn-product-page .product__info-container > .yx-exit.yx-exit--comp
   grid-column: 2;
   justify-self: start;
   padding: 0;
-  min-height: 32px;
+  min-height: var(--yarn-touch);
   background: transparent;
   color: var(--yarn-action);
   font-size: var(--yarn-fs-13);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+product-info.yarn-product-page .product__info-container > .yx-exit.yx-exit--compact.yx-exit--no-media {
+  grid-template-columns: minmax(0, 1fr);
+}
+product-info.yarn-product-page .product__info-container > .yx-exit.yx-exit--compact.yx-exit--no-media > .yx-exit__cta {
+  grid-column: 1;
+}
+.yk-finished-oos {
+  margin-top: var(--yarn-space-3);
+  padding: var(--yarn-space-4);
+  border: 1px solid var(--yarn-border-subtle);
+  border-radius: var(--yarn-radius-panel);
+  background: var(--yarn-bg-band);
+}
+.yk-finished-oos__note {
+  margin: 0 0 var(--yarn-space-2);
+  color: var(--yarn-text-secondary);
+  font-size: var(--yarn-fs-14);
+  line-height: 1.6;
+}
+.yk-finished-oos__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--yarn-space-2) var(--yarn-space-4);
+}
+.yk-finished-oos__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--yarn-touch);
+  color: var(--yarn-text-heading);
+  font-size: var(--yarn-fs-14);
+  font-weight: 500;
+  text-decoration: none;
 }
 
 /* 手工成品 PDP 顶部身份徽章（与毛线/材料包共享三色柔色面体系：毛线=blush / 材料包=butter / 成品=sage） */

@@ -44,6 +44,7 @@
       this.controller = new AbortController();
       this.saved = new Set();
       this.pending = new Set();
+      this.buttonByKey = new Map();
       this.queue = Promise.resolve();
       this.local = this.dataset.enabled !== 'true';
       this.authenticated = this.local || this.dataset.authenticated === 'true';
@@ -58,6 +59,7 @@
         event.preventDefault();
         const entity = { type: button.dataset.favoriteType, id: button.dataset.favoriteId };
         this.lastButton = button;
+        if (validEntity(entity)) this.buttonByKey.set(`${entity.type}:${entity.id}`, button);
         if (!validEntity(entity)) return;
         if (!this.enabled) { this.announce(this.dataset.unavailable); return; }
         if (this.local) { this.toggleLocal(entity); return; }
@@ -186,7 +188,10 @@
 
     // #175: tell the page a save / removal finished so the header heart can animate (yarn-card-actions.js).
     signal(entity, saved) {
-      const button = this.lastButton?.dataset.favoriteId === String(entity.id) ? this.lastButton : null;
+      const key = `${entity.type}:${entity.id}`;
+      const mapped = this.buttonByKey?.get(key);
+      if (mapped) this.buttonByKey.delete(key);
+      const button = mapped || (this.lastButton?.dataset.favoriteType === entity.type && this.lastButton?.dataset.favoriteId === String(entity.id) ? this.lastButton : null);
       document.dispatchEvent(new CustomEvent('yarn:favorite-toggled', { detail: { entity, saved, button } }));
     }
 
