@@ -127,3 +127,23 @@ test('yarn-home-mobile.css loads in <head> on index and replaces body:has(.hitoa
   assert.doesNotMatch(homeCss, /body:has\(\.hitoami-hero--catalog\)/);
   assert.match(homeCss, /body\.yarn-home-page\s+/);
 });
+
+test('built-in all/yarn hero scopes portrait-tablet vertical source without affecting custom uploads (2026-12-23)', () => {
+  const section = fs.readFileSync('sections/hitoami-hero.liquid', 'utf8');
+  const css = fs.readFileSync('assets/hitoami-hero.css', 'utf8');
+
+  // Custom mobile_image branch must keep (max-width: 749px) so portrait iPads keep high-res desktop_image
+  assert.match(
+    section,
+    /{% if mobile_image != blank %}\s*<source media="\(max-width: 749px\)"/,
+    'custom mobile_image must not downscale portrait tablets to 900w',
+  );
+  // Built-in all/yarn branch serves vertical asset on phones and portrait tablets only
+  assert.match(
+    section,
+    /{% elsif block\.settings\.scene == 'all' or block\.settings\.scene == 'yarn' %}\s*<source media="\(max-width: 749px\), \(max-width: 1023px\) and \(orientation: portrait\)" srcset="\{\{ mobile_asset \| asset_url \}\}">/,
+  );
+  // CSS splits 750-1023px into landscape (16:9 split-screen) and portrait (9:16 vertical)
+  assert.match(css, /@media \(min-width: 750px\) and \(max-width: 1023px\) and \(orientation: landscape\)/);
+  assert.match(css, /@media \(min-width: 750px\) and \(max-width: 1023px\) and \(orientation: portrait\)/);
+});

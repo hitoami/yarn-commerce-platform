@@ -4,13 +4,13 @@
   "issue": "#320",
   "format": "1200x630 JPEG (1.905:1)",
   "scope": "首页及无独立主图的页面（如无封面图的集合页、支持页）在微信 / LINE / Slack / X 分享时的默认预览图；同步保留一份在 docs/design/approved/hitoami-og-share.jpg。",
-  "approval": "2026-12-23 锦晨在对话中确认将默认分享图改为当前首页主图",
+  "approval": "2026-12-23 锦晨在对话中确认同步更新为新首页主视觉",
   "sources": [
     {
       "asset": "assets/hitoami-yarn-wide.webp",
       "provenance": "assets/hitoami-yarn-wide.webp.source.json",
-      "role": "当前首页首屏主视觉（hitoami 毛线团、手工钩织玩偶与棒针织片）"
+      "role": "当前首页首屏主视觉（白/黄/蓝三团 hitoami 毛海毛线与蓝色棒针织片、环形针）"
     }
   ],
-  "processing": "将 assets/hitoami-yarn-wide.webp（2000×1125）解码为 PNG 后，以 ffmpeg 按 crop=1620:851:380:240 裁去左侧过多空白并保持主体居中（兼容横版卡片与微信 1:1 居中裁切），再以 lanczos 缩放至 1200×630 JPEG（-q:v 2）。"
+  "processing": "由 2000×2667 实拍原图合成的 2000×1125 首页宽版图（assets/hitoami-yarn-wide.webp）按 crop=(830,348,2000,962) 裁去左侧大面积留白并保持三团毛线与织片主体居中（兼容 1.905:1 横版卡片与微信 1:1 居中裁切），以 Lanczos 缩放至 1200×630 progressive JPEG（quality=92）。"
 }
