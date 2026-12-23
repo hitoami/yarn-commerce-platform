@@ -73,6 +73,8 @@
             <picture class="hitoami-scene" style="--scene-focus: {{ block.settings.focus }}%;">
               {% if mobile_image != blank %}
                 <source media="(max-width: 749px)" srcset="{{ mobile_image | image_url: width: 600 }} 600w, {{ mobile_image | image_url: width: 900 }} 900w" sizes="100vw">
+              {% elsif block.settings.scene == 'all' or block.settings.scene == 'yarn' %}
+                <source media="(max-width: 749px), (max-width: 1023px) and (orientation: portrait)" srcset="{{ mobile_asset | asset_url }}">
               {% else %}
                 <source media="(max-width: 749px)" srcset="{{ mobile_asset | asset_url }}">
               {% endif %}
