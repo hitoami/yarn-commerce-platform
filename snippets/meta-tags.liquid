@@ -6,7 +6,7 @@
   assign og_locale = 'ja_JP'
   assign og_default_title = 'hitoami｜毛糸と手編みの専門店'
   assign og_default_description = 'ひと玉ずつ、選ぶ楽しみ。グラデーションや段染め、モヘヤ、ループヤーンなどの毛糸と、作品ごとの編みキットをお届けするオンラインの毛糸屋さんです。'
-  assign og_default_image_alt = 'hitoami｜窓辺の椅子に置かれた編みかけのニットと毛糸玉'
+  assign og_default_image_alt = 'hitoami｜毛糸玉と手編みのあみぐるみ、編みかけのニット'
 
   if og_lang_raw == 'zh-cn' or og_lang_raw == 'zh' or og_lang_raw == 'zh-tw'
     assign og_is_zh = true
@@ -16,13 +16,13 @@
     endif
     assign og_default_title = 'hitoami｜毛线与手作专门店'
     assign og_default_description = '一团一团，慢慢挑。精选渐变、段染、马海毛、圈圈纱等特色毛线与配好团数的编织包，陪你按自己的节奏享受编织。'
-    assign og_default_image_alt = 'hitoami｜窗边木椅上织到一半的编织片与毛线团'
+    assign og_default_image_alt = 'hitoami｜毛线团、手工钩织玩偶与织到一半的编织片'
   elsif og_lang_raw == 'en' or og_lang_raw contains 'en-'
     assign og_is_en = true
     assign og_locale = 'en_US'
     assign og_default_title = 'hitoami | Specialty Yarn & Knitting Kits'
     assign og_default_description = 'Choose yarn, one ball at a time. Gradient, variegated, mohair and bouclé yarns alongside project-ready knitting kits from our online yarn shop.'
-    assign og_default_image_alt = 'hitoami | A half-knitted cream wool swatch and colorful yarn balls on a sunlit wooden chair'
+    assign og_default_image_alt = 'hitoami | Yarn balls, handmade crochet dolls, and a knitted swatch on a sunlit wooden table'
   endif
 
   assign og_title = page_title | strip
