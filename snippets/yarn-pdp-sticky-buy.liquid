@@ -62,8 +62,7 @@
   data-price="{{ sticky_variant.price }}"
   data-money-format="{{ shop.money_format | strip_html | escape }}"
   data-label="{{ 'yarn_pdp.sticky_add' | t: price: '[price]' }}"
-  data-visible="false"
-  inert
+  data-visible="true"
 >
   <p class="yp-sticky__error" role="alert" data-sticky-error hidden></p>
   <div class="yp-sticky__bar" role="region" aria-label="{{ 'yarn_pdp.sticky_label' | t }}">

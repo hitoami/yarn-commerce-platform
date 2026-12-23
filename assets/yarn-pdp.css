@@ -211,7 +211,7 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-yarn-care .svg-wrapper { flex: none; width: 18px; height: 18px; color: var(--yarn-text-muted); }
 .yp-yarn-care svg { width: 18px; height: 18px; }
 
-/* 手机常驻购买栏：原加购区滚出视口时滑入；750px 及以上不显示 */
+/* 手机常驻购买栏：手机端毛线页首屏即常驻显示；750px 及以上不显示 */
 .yp-sticky { position: fixed; inset: auto 0 0; z-index: 3; display: block; transform: translateY(100%); transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease; }
 .yp-sticky[data-visible='true'] { transform: none; box-shadow: 0 -10px 26px -6px var(--yarn-shadow-soft), 0 -1px 4px var(--yarn-shadow-soft); }
 .yp-sticky__error { margin: 0; padding: var(--yarn-space-2) var(--yarn-space-4); border-top: 1px solid var(--yarn-border-subtle); background: var(--yarn-bg-surface); color: var(--yarn-action); font-size: var(--yarn-fs-13); line-height: 1.5; }
@@ -225,7 +225,9 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
   width: 100%; min-height: 40px; padding: 6px var(--yarn-space-4);
   border: 0; border-bottom: 1px solid var(--yarn-border-subtle); border-radius: 0;
   background: var(--yarn-bg-page); color: var(--yarn-text-primary); text-align: left; cursor: pointer;
+  transition: background-color 260ms ease;
 }
+.yp-sticky__chip.is-updated { background: var(--yarn-action-subtle-bg); }
 .yp-sticky__swatch { flex: none; display: block; width: 24px; height: 24px; border-radius: var(--yarn-radius-pill); background-color: var(--yarn-bg-sunken); background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px var(--yarn-border-card); }
 .yp-sticky__selected {
   flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
@@ -255,7 +257,7 @@ a.yp-yarn-work-pill:focus-visible { outline: var(--yarn-focus-width) solid var(-
 .yp-sticky__add[disabled] { background: var(--yarn-border-disabled); color: var(--yarn-text-disabled); cursor: not-allowed; }
 .yp-sticky__add.is-busy[disabled] { background: var(--yarn-home-action); color: var(--yarn-text-inverse); opacity: 0.72; cursor: progress; }
 .yp-sticky button:focus-visible { outline: var(--yarn-focus-width) solid var(--yarn-focus); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .yp-sticky { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .yp-sticky, .yp-sticky__chip { transition: none; } }
 
 @media (max-width: 749px) {
   body:has(product-info.yarn-product-page--yarn) { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }

@@ -33,17 +33,20 @@
     });
   };
 
-  const isPriceEntryBlocking = (entry) => {
-    if (!entry) return false;
-    if (entry.isIntersecting) return true;
-    const top = entry.boundingClientRect?.top;
-    return typeof top === 'number' && top > 0;
+  const isElementHidden = (el) => {
+    if (!el) return true;
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      return window.getComputedStyle(el).display === 'none';
+    }
+    return false;
   };
 
-  const shouldShowStickyBuy = ({ buyIntersecting, priceBlocking }) => !buyIntersecting && !priceBlocking;
+  // 手机端毛线页原生加购区已通过 CSS 隐藏，底部吸底栏是唯一加购入口，首屏即常驻显示；
+  // 仅当原生加购区真实可见且位于视口内时才隐藏吸底栏。
+  const shouldShowStickyBuy = ({ buyIntersecting, buyHidden = false }) => Boolean(buyHidden) || !buyIntersecting;
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { setQuantity, formatMoney, isPriceEntryBlocking, shouldShowStickyBuy };
+    module.exports = { setQuantity, formatMoney, isElementHidden, shouldShowStickyBuy };
     return;
   }
 
@@ -125,18 +128,22 @@
       this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'class'] });
 
       this.buyTarget = main.closest('.product-form__buttons') || main;
-      this.priceTarget = this.closest('product-info')?.querySelector('.yp-yarn-price') || null;
-      this.buyIntersecting = true;
-      this.priceBlocking = Boolean(this.priceTarget);
+      this.buyIntersecting = !isElementHidden(this.buyTarget);
+      this.syncVisibility = () => {
+        const buyHidden = isElementHidden(this.buyTarget);
+        this.setVisible(shouldShowStickyBuy({ buyIntersecting: this.buyIntersecting, buyHidden }));
+      };
       this.viewObserver = new IntersectionObserver((entries) => {
         for (const entry of entries) {
           if (entry.target === this.buyTarget) this.buyIntersecting = entry.isIntersecting;
-          if (entry.target === this.priceTarget) this.priceBlocking = isPriceEntryBlocking(entry);
         }
-        this.setVisible(shouldShowStickyBuy({ buyIntersecting: this.buyIntersecting, priceBlocking: this.priceBlocking }));
+        this.syncVisibility();
       });
       this.viewObserver.observe(this.buyTarget);
-      if (this.priceTarget) this.viewObserver.observe(this.priceTarget);
+      this.mobileQuery = window.matchMedia?.('(max-width: 749px)') || null;
+      this.onMediaChange = () => this.syncVisibility();
+      this.mobileQuery?.addEventListener?.('change', this.onMediaChange);
+      this.syncVisibility();
 
       if (typeof subscribe === 'function') {
         this.unsubscribers = [
@@ -145,7 +152,10 @@
             if (data.variant) this.price = data.variant.price;
             const chip = this.querySelector(`#YarnStickyChip-${this.sectionId}`);
             const nextChip = data.html?.getElementById?.(`YarnStickyChip-${this.sectionId}`);
-            if (chip && nextChip) chip.innerHTML = nextChip.innerHTML;
+            if (chip && nextChip) {
+              chip.innerHTML = nextChip.innerHTML;
+              this.pulseChip(chip);
+            }
             this.showError('');
             this.render();
           }),
@@ -162,11 +172,22 @@
     }
 
     disconnectedCallback() {
+      clearTimeout(this.chipPulseTimer);
       document.removeEventListener('change', this.onChange);
       document.removeEventListener('input', this.onChange);
+      this.mobileQuery?.removeEventListener?.('change', this.onMediaChange);
       this.buttonObserver?.disconnect();
       this.viewObserver?.disconnect();
       this.unsubscribers?.forEach((unsubscribe) => unsubscribe());
+    }
+
+    pulseChip(chip) {
+      if (!chip || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+      clearTimeout(this.chipPulseTimer);
+      chip.classList.remove('is-updated');
+      void chip.offsetWidth;
+      chip.classList.add('is-updated');
+      this.chipPulseTimer = setTimeout(() => chip.classList.remove('is-updated'), 480);
     }
 
     mainButton() {

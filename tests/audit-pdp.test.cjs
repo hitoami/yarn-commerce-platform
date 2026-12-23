@@ -3,32 +3,26 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { Liquid } = require('liquidjs');
-const { isPriceEntryBlocking, shouldShowStickyBuy } = require('../assets/yarn-pdp.js');
+const { isElementHidden, shouldShowStickyBuy } = require('../assets/yarn-pdp.js');
 
 const read = (path) => fs.readFileSync(path, 'utf8');
 
-test('[PDP-1] sticky buy visibility helper blocks overlap when price is visible or below fold, and handles non-yarn fallback', () => {
-  // scrollY=0 on 390x844: buy hidden/off-screen, price intersecting
-  assert.equal(isPriceEntryBlocking({ isIntersecting: true, boundingClientRect: { top: 560 } }), true);
-  assert.equal(shouldShowStickyBuy({ buyIntersecting: false, priceBlocking: true }), false);
+test('[PDP-1] sticky buy stays visible whenever inline buy area is hidden on mobile or scrolled out of view', () => {
+  // Mobile yarn PDP: inline .product-form__buttons is display:none -> sticky stays visible even at scrollY=0
+  assert.equal(shouldShowStickyBuy({ buyIntersecting: true, buyHidden: true }), true);
+  assert.equal(shouldShowStickyBuy({ buyIntersecting: false, buyHidden: true }), true);
 
-  // scrollY=0 on 390x664 with long title: price still below fold (top > 0)
-  assert.equal(isPriceEntryBlocking({ isIntersecting: false, boundingClientRect: { top: 680 } }), true);
-  assert.equal(shouldShowStickyBuy({ buyIntersecting: false, priceBlocking: true }), false);
+  // Visible inline buy area inside viewport (desktop / non-yarn) -> sticky hidden
+  assert.equal(shouldShowStickyBuy({ buyIntersecting: true, buyHidden: false }), false);
 
-  // Scrolled past price (top <= 0, not intersecting) & buy not intersecting -> visible
-  assert.equal(isPriceEntryBlocking({ isIntersecting: false, boundingClientRect: { top: -48 } }), false);
-  assert.equal(shouldShowStickyBuy({ buyIntersecting: false, priceBlocking: false }), true);
+  // Visible inline buy area scrolled out of viewport -> sticky visible
+  assert.equal(shouldShowStickyBuy({ buyIntersecting: false, buyHidden: false }), true);
 
-  // Desktop / buy button still in viewport -> hidden even if price scrolled past
-  assert.equal(shouldShowStickyBuy({ buyIntersecting: true, priceBlocking: false }), false);
-
-  // Non-yarn product without .yp-yarn-price -> priceBlocking is false, controlled solely by buy area
-  assert.equal(isPriceEntryBlocking(null), false);
-  assert.equal(shouldShowStickyBuy({ buyIntersecting: false, priceBlocking: false }), true);
+  // Helper gracefully treats missing element as hidden
+  assert.equal(isElementHidden(null), true);
 });
 
-test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when OOS, and chip scrolls/focuses variant-selects', () => {
+test('[PDP-1 & PDP-6] YarnStickyBuy stays visible immediately on mobile, disables steppers when OOS, and chip scrolls/focuses variant-selects', () => {
   const src = read('assets/yarn-pdp.js');
   const registry = new Map();
   let ioCallback = null;
@@ -56,18 +50,22 @@ test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when
     disconnect() {}
   }
 
+  let buyDisplay = 'none';
   const sandbox = {
     HTMLElement: FakeHTMLElement,
     IntersectionObserver: FakeIntersectionObserver,
     MutationObserver: FakeMutationObserver,
+    setTimeout: (fn) => { fn(); return 1; },
+    clearTimeout: () => {},
     Event: class Event {
       constructor(type) {
         this.type = type;
       }
     },
     window: {
-      matchMedia: () => ({ matches: false, addEventListener: () => {} }),
+      matchMedia: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
       addEventListener: () => {},
+      getComputedStyle: () => ({ display: buyDisplay }),
     },
     document: {
       addEventListener: () => {},
@@ -92,6 +90,8 @@ test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when
       dataset: {},
       classList: {
         _set: new Set(),
+        add(c) { this._set.add(c); },
+        remove(c) { this._set.delete(c); },
         contains(c) { return this._set.has(c); },
         toggle(c, on) { on ? this._set.add(c) : this._set.delete(c); },
       },
@@ -115,7 +115,6 @@ test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when
   mainBtn.closest = (sel) => (sel === '.product-form__buttons' ? buyContainer : null);
 
   const qtyInput = { value: '2', min: '1', max: '10', step: '1', dataset: {}, dispatchEvent: () => {} };
-  const priceEl = { id: 'yp-price' };
   let scrolledArgs = null;
   let focusedArgs = null;
   const checkedRadio = {
@@ -127,11 +126,7 @@ test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when
     querySelector: (sel) => (sel.includes('checked') ? checkedRadio : null),
   };
   const productInfo = {
-    querySelector: (sel) => {
-      if (sel === '.yp-yarn-price') return priceEl;
-      if (sel === 'variant-selects') return variantSelects;
-      return null;
-    },
+    querySelector: (sel) => (sel === 'variant-selects' ? variantSelects : null),
   };
 
   sandbox.document.getElementById = (id) => {
@@ -155,27 +150,21 @@ test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when
 
   sticky.connectedCallback();
 
-  // Observes both buy area and price row
-  assert.deepEqual(observed, [buyContainer, priceEl]);
+  // Observes buy area only (never blocked by price row)
+  assert.deepEqual(observed, [buyContainer]);
 
-  // At scrollY=0: buy not intersecting, price intersecting -> stays hidden
-  ioCallback([
-    { target: buyContainer, isIntersecting: false },
-    { target: priceEl, isIntersecting: true, boundingClientRect: { top: 580 } },
-  ]);
+  // Mobile (buyContainer display:none): visible immediately from scrollY=0 with zero scrolling
+  assert.equal(sticky.dataset.visible, 'true');
+  assert.equal(sticky.inert, false);
+
+  // Desktop / inline buy visible and intersecting viewport -> hidden and inert
+  buyDisplay = 'block';
+  ioCallback([{ target: buyContainer, isIntersecting: true }]);
   assert.equal(sticky.dataset.visible, 'false');
   assert.equal(sticky.inert, true);
 
-  // Price still below fold on 390x664 -> stays hidden
-  ioCallback([
-    { target: priceEl, isIntersecting: false, boundingClientRect: { top: 680 } },
-  ]);
-  assert.equal(sticky.dataset.visible, 'false');
-
-  // Price scrolled above viewport -> becomes visible
-  ioCallback([
-    { target: priceEl, isIntersecting: false, boundingClientRect: { top: -30 } },
-  ]);
+  // Inline buy scrolled out of viewport -> visible
+  ioCallback([{ target: buyContainer, isIntersecting: false }]);
   assert.equal(sticky.dataset.visible, 'true');
   assert.equal(sticky.inert, false);
 
@@ -194,18 +183,6 @@ test('[PDP-1 & PDP-6] YarnStickyBuy observes buy + price, disables steppers when
   chipBtn.click();
   assert.deepEqual({ ...scrolledArgs }, { behavior: 'smooth', block: 'center' });
   assert.deepEqual({ ...focusedArgs }, { preventScroll: true });
-
-  // Non-yarn product without .yp-yarn-price falls back gracefully
-  observed.length = 0;
-  const stickyNoPrice = new YarnStickyBuy();
-  stickyNoPrice.dataset = { section: 'sec1', price: '120000', moneyFormat: '¥{{amount_no_decimals}}', label: '加入 · [price]' };
-  stickyNoPrice.closest = () => ({ querySelector: () => null });
-  stickyNoPrice.querySelector = sticky.querySelector;
-  stickyNoPrice.querySelectorAll = sticky.querySelectorAll;
-  stickyNoPrice.connectedCallback();
-  assert.deepEqual(observed, [buyContainer]);
-  ioCallback([{ target: buyContainer, isIntersecting: false }]);
-  assert.equal(stickyNoPrice.dataset.visible, 'true');
 });
 
 test('[PDP-2] product-media.liquid keeps SSR lazy loading and outputs 160px data-thumb-src for image and poster media', () => {
