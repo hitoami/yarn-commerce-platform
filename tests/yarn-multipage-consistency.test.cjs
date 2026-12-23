@@ -98,3 +98,9 @@ test('cart page and cart drawer stay in sync, include addons on /cart, and merge
   assert.match(addons, /spare_variant_total/);
   assert.match(addonCard, /data-card-quick-add=/);
 });
+
+test('PDP quantity boundaries keep max=0 instead of removing max when remaining stock in cart is exhausted', () => {
+  const productInfoJs = read('assets/product-info.js');
+  assert.match(productInfoJs, /const max = data\.max === null \? null : Math\.max\(0, data\.max - data\.cartQuantity\);/);
+  assert.match(productInfoJs, /if \(max !== null\) \{\s*this\.quantityInput\.max = max;/);
+});
