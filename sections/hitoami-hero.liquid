@@ -9,6 +9,41 @@
 {%- unless template.name == 'index' -%}
   {{ 'hitoami-hero.css' | asset_url | stylesheet_tag }}
 {%- endunless -%}
+{%- assign hero_first = section.blocks.first -%}
+{%- if hero_first != blank -%}
+  {%- liquid
+    assign hero_p_desktop = hero_first.settings.image
+    assign hero_p_mobile = hero_first.settings.mobile_image | default: hero_p_desktop
+    assign hero_p_desktop = hero_p_desktop | default: hero_p_mobile
+    assign hero_p_placeholder = false
+    if hero_first.settings.scene == 'placeholder' and hero_p_desktop == blank
+      assign hero_p_placeholder = true
+    endif
+    assign hero_p_desktop_asset = 'hitoami-kit-wide.webp'
+    assign hero_p_mobile_asset = 'hitoami-room-mobile.webp'
+    if hero_first.settings.scene == 'all' or hero_first.settings.scene == 'yarn'
+      assign hero_p_desktop_asset = 'hitoami-yarn-wide.webp'
+      assign hero_p_mobile_asset = 'hitoami-yarn-mobile.webp'
+    elsif hero_first.settings.scene == 'finished'
+      assign hero_p_desktop_asset = 'hitoami-finished-wide.webp'
+      assign hero_p_mobile_asset = 'hitoami-finished-mobile.webp'
+    endif
+  -%}
+  {%- unless hero_p_placeholder -%}
+    {% # theme-check-disable AssetPreload %}
+    {%- if hero_p_mobile != blank -%}
+      <link rel="preload" as="image" media="(max-width: 749px)" imagesrcset="{{ hero_p_mobile | image_url: width: 600 }} 600w, {{ hero_p_mobile | image_url: width: 900 }} 900w" imagesizes="100vw" fetchpriority="high">
+      <link rel="preload" as="image" media="(min-width: 750px)" imagesrcset="{{ hero_p_desktop | image_url: width: 900 }} 900w, {{ hero_p_desktop | image_url: width: 1600 }} 1600w, {{ hero_p_desktop | image_url: width: 2560 }} 2560w, {{ hero_p_desktop | image_url: width: 3840 }} 3840w" imagesizes="100vw" fetchpriority="high">
+    {%- elsif hero_first.settings.scene == 'all' or hero_first.settings.scene == 'yarn' -%}
+      <link rel="preload" as="image" media="(max-width: 749px), (max-width: 1023px) and (orientation: portrait)" href="{{ hero_p_mobile_asset | asset_url }}" fetchpriority="high">
+      <link rel="preload" as="image" media="(min-width: 750px) and (orientation: landscape), (min-width: 1024px)" href="{{ hero_p_desktop_asset | asset_url }}" fetchpriority="high">
+    {%- else -%}
+      <link rel="preload" as="image" media="(max-width: 749px)" href="{{ hero_p_mobile_asset | asset_url }}" fetchpriority="high">
+      <link rel="preload" as="image" media="(min-width: 750px)" href="{{ hero_p_desktop_asset | asset_url }}" fetchpriority="high">
+    {%- endif -%}
+    {% # theme-check-enable AssetPreload %}
+  {%- endunless -%}
+{%- endif -%}
 {%- if section.blocks.size > 1 or request.design_mode -%}
   <script src="{{ 'hitoami-hero.js' | asset_url }}" defer="defer"></script>
 {%- endif -%}

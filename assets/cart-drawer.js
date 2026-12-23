@@ -6,6 +6,8 @@ class CartDrawer extends HTMLElement {
 
     this._bfcacheToken = 0;
     this._bfcacheAbort = null;
+    this._renderToken = 0;
+    this._renderAbort = null;
     this._sheetTouchStart = null;
     this.addEventListener('keyup', (evt) => evt.code === 'Escape' && this.close());
     this.addEventListener('click', (evt) => {
@@ -321,30 +323,88 @@ class CartDrawer extends HTMLElement {
     cartDrawerNote.parentElement.addEventListener('keyup', onKeyUpEscape);
   }
 
+  isDrawerSectionValid(rawHtml, { requireNonEmpty = false } = {}) {
+    if (typeof rawHtml !== 'string' || !rawHtml.trim()) return false;
+    const parsed = new DOMParser().parseFromString(rawHtml, 'text/html');
+    const nextInner = parsed.querySelector('#CartDrawer')?.innerHTML ?? null;
+    if (!nextInner) return false;
+    if (requireNonEmpty) {
+      const nextDrawerEl = parsed.querySelector('cart-drawer');
+      const nextItemsEl = parsed.querySelector('cart-drawer-items');
+      if (nextDrawerEl?.classList?.contains('is-empty') || nextItemsEl?.classList?.contains('is-empty')) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  async fetchCartSectionsFallback(ids, signal) {
+    if (typeof window?.YarnCartSections?.ensure === 'function') {
+      return window.YarnCartSections.ensure({ sections: null }, ids, { signal });
+    }
+    if (typeof fetch !== 'function') return null;
+    const base = window.location?.pathname || '/';
+    const opts = { credentials: 'same-origin', cache: 'no-store' };
+    if (signal) opts.signal = signal;
+    try {
+      // Omit Accept: application/json so Shopify returns section rendering HTML rather than resource JSON.
+      const res = await fetch(`${base}?sections=${ids.join(',')}`, opts);
+      if (!res || !res.ok || res.redirected) return null;
+      const fetched = await res.json().catch(() => null);
+      if (!fetched || typeof fetched !== 'object') return null;
+      return ids.every((id) => typeof fetched[id] === 'string' && fetched[id].trim()) ? fetched : null;
+    } catch {
+      return null;
+    }
+  }
+
   renderContents(parsedState) {
     this.cancelBfcacheRefresh();
-    const snap = window.YarnCartUI?.snapshot(this);
-    this.classList.remove('is-empty');
-    this.querySelector('.drawer__inner')?.classList.remove('is-empty');
-    this.ensureAddressPasteLoaded();
-    this.productId = parsedState.id;
-    this.getSectionsToRender().forEach((section) => {
-      const sectionElement = section.selector
-        ? document.querySelector(section.selector)
-        : document.getElementById(section.id);
+    this._renderToken = (this._renderToken || 0) + 1;
+    const token = this._renderToken;
+    this._renderAbort?.abort();
+    this._renderAbort = null;
+    this.productId = parsedState?.id;
 
-      const rawHtml = parsedState?.sections?.[section.id];
-      if (!sectionElement || typeof rawHtml !== 'string' || !rawHtml) return;
-      const nextHtml = this.getSectionInnerHTML(rawHtml, section.selector);
-      if (nextHtml) sectionElement.innerHTML = nextHtml;
-    });
+    const requiredIds = this.getSectionsToRender().map((section) => section.id);
+    const hasValidSections = (sections) =>
+      Boolean(
+        sections &&
+          requiredIds.every((id) => typeof sections[id] === 'string' && sections[id].trim()) &&
+          this.isDrawerSectionValid(sections['cart-drawer'], { requireNonEmpty: true })
+      );
 
-    window.YarnCartUI?.restore(this, snap);
+    const applyAndOpen = (sections) => {
+      this.syncSections(sections);
+      if (!this.classList.contains('is-empty')) this.ensureAddressPasteLoaded();
+      setTimeout(() => {
+        this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
+        this.open();
+      });
+    };
 
-    setTimeout(() => {
-      this.querySelector('#CartDrawer-Overlay')?.addEventListener('click', this.close.bind(this));
-      this.open();
-    });
+    if (hasValidSections(parsedState?.sections)) {
+      applyAndOpen(parsedState.sections);
+      return;
+    }
+
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    this._renderAbort = ctrl;
+    return this.fetchCartSectionsFallback(requiredIds, ctrl?.signal)
+      .then((sections) => {
+        if (ctrl?.signal.aborted || token !== this._renderToken) return;
+        if (hasValidSections(sections)) {
+          applyAndOpen(sections);
+          return;
+        }
+        const cartUrl = window.routes?.cart_url || '/cart';
+        if (typeof window?.location?.assign === 'function') {
+          window.location.assign(cartUrl);
+        }
+      })
+      .finally(() => {
+        if (this._renderAbort === ctrl) this._renderAbort = null;
+      });
   }
 
   getSectionInnerHTML(html, selector = '.shopify-section') {

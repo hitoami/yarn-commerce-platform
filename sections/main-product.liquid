@@ -41,7 +41,8 @@
 >
   {{ 'section-main-product.css' | asset_url | stylesheet_tag }}
   {%- if yarn_pdp or product_kind == 'finished' -%}
-    {{ 'yarn-cards.css' | asset_url | stylesheet_tag }}
+    <link rel="stylesheet" href="{{ 'yarn-cards.css' | asset_url }}" media="print" onload="this.media='all'">
+    <noscript>{{ 'yarn-cards.css' | asset_url | stylesheet_tag }}</noscript>
   {%- endif -%}
   {%- if has_accordion_block -%}
     {{ 'component-accordion.css' | asset_url | stylesheet_tag }}
@@ -261,7 +262,6 @@
                     {%- endif -%}
                   {%- endif -%}
                   {%- if yarn_pdp -%}
-                    {%- render 'yarn-pdp-checklist', product: product -%}
                     {%- render 'yarn-pdp-status', product: product -%}
                   {%- endif -%}
                 {%- when 'inventory' -%}
@@ -478,6 +478,7 @@
                           type="number"
                           name="quantity"
                           id="Quantity-{{ section.id }}"
+                          aria-labelledby="quantity-label-{{ section.id }}"
                           data-cart-quantity="{{ cart_qty }}"
                           data-min="{{ qty_variant.quantity_rule.min }}"
                           min="{{ qty_variant.quantity_rule.min }}"

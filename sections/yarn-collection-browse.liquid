@@ -295,8 +295,8 @@
             <li class="ycb-grid__item{% if forloop.index > cb_step %} ycb-grid__item--later{% endif %}" data-ycb-item="{{ product.handle }}" data-ycb-facets="{%- if current_page == 1 and cb_handmade == false -%}{{ cb_token_rows[forloop.index0] }}{%- else -%}{%- render 'yarn-facets', product: product, beginner_handles: cb_beginner_handles -%}{%- endif -%}" data-ycb-price="{{ product.price | divided_by: 100.0 }}" data-ycb-available="{{ product.available }}"{% if cb_item_image != blank %} data-ycb-img="{{ cb_item_image | image_url: width: 160 }}"{% endif %}>
               {%- assign cb_eager = false -%}
               {%- assign cb_priority = false -%}
-              {%- if forloop.index <= 4 -%}{%- assign cb_eager = true -%}{%- endif -%}
-              {%- if forloop.index <= 2 -%}{%- assign cb_priority = true -%}{%- endif -%}
+              {%- if forloop.index <= 2 -%}{%- assign cb_eager = true -%}{%- endif -%}
+              {%- if forloop.index == 1 -%}{%- assign cb_priority = true -%}{%- endif -%}
               {%- if cb_item_handmade -%}
                 {%- render 'yarn-pick-card', card_product: product, handmade: true, eager: cb_eager, priority: cb_priority, preloaded_image: cb_item_image, show_discount: true -%}
               {%- else -%}

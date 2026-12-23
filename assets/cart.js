@@ -12,6 +12,49 @@ class CartRemoveButton extends HTMLElement {
 
 customElements.define('cart-remove-button', CartRemoveButton);
 
+function hasCompleteCartSections(sections, ids) {
+  if (!sections || typeof sections !== 'object') return false;
+  return ids.every((id) => typeof sections[id] === 'string' && sections[id].trim().length > 0);
+}
+
+async function ensureCartSections(state, ids, { signal } = {}) {
+  const uniqueIds = Array.from(new Set((ids || []).filter(Boolean)));
+  if (!uniqueIds.length) return state?.sections || {};
+  if (hasCompleteCartSections(state?.sections, uniqueIds)) return state.sections;
+  if (typeof fetch !== 'function') return null;
+  const base = window.location?.pathname || '/';
+  const opts = { credentials: 'same-origin', cache: 'no-store' };
+  if (signal) opts.signal = signal;
+  try {
+    // Omit Accept: application/json so Shopify returns section rendering HTML rather than resource JSON.
+    const res = await fetch(`${base}?sections=${uniqueIds.join(',')}`, opts);
+    if (!res || !res.ok || res.redirected) return null;
+    const fetched = await res.json().catch(() => null);
+    if (!fetched || typeof fetched !== 'object') return null;
+    const merged = {
+      ...(state?.sections && typeof state.sections === 'object' ? state.sections : {}),
+      ...fetched,
+    };
+    return hasCompleteCartSections(merged, uniqueIds) ? merged : null;
+  } catch {
+    return null;
+  }
+}
+
+function syncCartBubbleMirrors(bubbleHtml) {
+  if (!bubbleHtml || typeof document?.querySelectorAll !== 'function') return;
+  document.querySelectorAll('[data-cart-bubble-mirror]').forEach((mirror) => {
+    mirror.innerHTML = bubbleHtml;
+  });
+}
+
+if (typeof window !== 'undefined') {
+  window.YarnCartSections = {
+    hasAll: hasCompleteCartSections,
+    ensure: ensureCartSections,
+  };
+}
+
 function snapshotCartUI(root) {
   if (!root) return null;
   const drawerItems = root.querySelector('cart-drawer-items');
@@ -228,7 +271,10 @@ function showCartUndo(surface, snapshot, cartItemsInstance, fallbackFocusEl, foc
               if (!host || !data.sections?.[section.section]) return;
               const target = host.querySelector(section.selector) || host;
               const nextHtml = cartItemsInstance.getSectionInnerHTML(data.sections[section.section], section.selector);
-              if (nextHtml !== null) target.innerHTML = nextHtml;
+              if (nextHtml !== null) {
+                target.innerHTML = nextHtml;
+                if (section.section === 'cart-icon-bubble') syncCartBubbleMirrors(nextHtml);
+              }
             });
             const restoredLink =
               document.querySelector(`#main-cart-items .cart-item[data-item-variant-id="${snapshot.variantId}"] .cart-item__name`) ||
@@ -518,7 +564,7 @@ class CartItems extends CartItemsBase {
         .then((response) => {
           return response.text();
         })
-        .then((state) => {
+        .then(async (state) => {
           const parsedState = JSON.parse(state);
 
           if (parsedState.errors) {
@@ -526,6 +572,18 @@ class CartItems extends CartItemsBase {
             linesUpdateDeferred?.reject(new Error(parsedState.errors));
           } else {
             this.resolveCartLinesUpdate(linesUpdateDeferred, parsedState);
+          }
+
+          if (!parsedState.errors && sectionsToRender.length) {
+            const requiredIds = sectionsToRender.map((section) => section.section);
+            if (!hasCompleteCartSections(parsedState.sections, requiredIds)) {
+              const recovered = await ensureCartSections(parsedState, requiredIds);
+              if (!recovered) {
+                if (typeof window?.location?.reload === 'function') window.location.reload();
+                return;
+              }
+              parsedState.sections = recovered;
+            }
           }
 
           CartPerformance.measure(`${eventTarget}:paint-updated-sections`, () => {
@@ -558,7 +616,10 @@ class CartItems extends CartItemsBase {
               if (!host || !parsedState.sections?.[section.section]) return;
               const elementToReplace = host.querySelector(section.selector) || host;
               const nextHtml = this.getSectionInnerHTML(parsedState.sections[section.section], section.selector);
-              if (nextHtml !== null) elementToReplace.innerHTML = nextHtml;
+              if (nextHtml !== null) {
+                elementToReplace.innerHTML = nextHtml;
+                if (section.section === 'cart-icon-bubble') syncCartBubbleMirrors(nextHtml);
+              }
             });
 
             restoreCartUI(this.isDrawer ? document.querySelector('cart-drawer') : document.querySelector('#MainContent'), snap);

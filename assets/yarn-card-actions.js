@@ -91,12 +91,19 @@
     // Omit Accept: application/json so Shopify returns section rendering HTML instead of resource JSON.
     const opts = { credentials: 'same-origin', cache: 'no-store' };
     if (ctrl) opts.signal = ctrl.signal;
-    fetch(`${base}?sections=cart-drawer`, opts)
-      .then((res) => (res.ok ? res.json() : null))
+    fetch(`${base}?sections=cart-drawer,cart-icon-bubble`, opts)
+      .then((res) => (res.ok && !res.redirected ? res.json() : null))
       .then((sections) => {
-        if (!sections || typeof sections['cart-drawer'] !== 'string') return;
+        if (!sections || typeof sections !== 'object') return;
         if (version !== cartRenderVersion) return;
-        renderCart({ 'cart-drawer': sections['cart-drawer'] }, version);
+        const next = {};
+        if (typeof sections['cart-drawer'] === 'string' && sections['cart-drawer']) {
+          next['cart-drawer'] = sections['cart-drawer'];
+        }
+        if (typeof sections['cart-icon-bubble'] === 'string' && sections['cart-icon-bubble']) {
+          next['cart-icon-bubble'] = sections['cart-icon-bubble'];
+        }
+        if (Object.keys(next).length) renderCart(next, version);
       })
       .catch(() => {})
       .finally(() => {
