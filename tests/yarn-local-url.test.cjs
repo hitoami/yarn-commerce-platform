@@ -125,12 +125,16 @@ test('IG lightbox uses object-fit contain, dvh panel height, 44px mute button, a
   assert.doesNotMatch(igCss, /\.yig-hub__season-link\s*\{\s*display:\s*none;/);
 });
 
-test('support pages restrict two-column table layout to commercial-disclosure and faq and align standard pages with contact form width (C01, C12, C13)', () => {
+test('support pages restrict two-column table layout to commercial-disclosure, give faq grouped layout, and align standard pages with contact form width (C01, C12, C13)', () => {
   const mainPage = fs.readFileSync('sections/main-page.liquid', 'utf8');
   const supportCss = fs.readFileSync('assets/yarn-support-page.css', 'utf8');
-  assert.match(mainPage, /page\.handle == 'commercial-disclosure' or page\.handle == 'faq'/);
+  assert.match(mainPage, /if page\.handle == 'commercial-disclosure'/);
+  assert.doesNotMatch(mainPage, /page\.handle == 'commercial-disclosure' or page\.handle == 'faq'/);
+  assert.match(mainPage, /elsif page\.handle == 'faq'/);
+  assert.match(mainPage, /yarn-support-page--faq/);
   assert.match(mainPage, /class="main-page-title page-title/);
   assert.doesNotMatch(mainPage, /class="main-page-title page-title h0/);
   assert.match(supportCss, /\.yarn-support-page,\s*\.contact\.page-width--narrow\s*\{[^}]*width:\s*min\(72\.6rem,/);
+  assert.match(supportCss, /\.yarn-support-page--faq \.rte > h2/);
   assert.match(supportCss, /\.yarn-support-page--table \.rte\s*\{[^}]*grid-template-columns:/);
 });

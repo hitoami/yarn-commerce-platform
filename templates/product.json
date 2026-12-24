@@ -87,9 +87,9 @@
             "heading_zh": "配送与运费",
             "heading_en": "Shipping",
             "icon": "truck",
-            "content": "<p>日本国内への配送に対応しています。本州・四国・九州は税込8,800円以上、北海道・離島は10,000円以上、沖縄は12,000円以上で送料無料です。送料や配送日数の詳細は配送ガイドをご確認ください。</p>",
-            "content_zh": "<p>仅支持日本国内配送。本州・四国・九州满 ¥8,800（含税）、北海道及离岛满 ¥10,000（含税）、冲绳满 ¥12,000（含税）免运费。具体运费与配送时长请查看配送说明页。</p>",
-            "content_en": "<p>We ship within Japan. Free shipping on orders of ¥8,800 or more (tax incl.) for Honshu, Shikoku &amp; Kyushu, ¥10,000 or more for Hokkaido &amp; remote islands, or ¥12,000 or more for Okinawa. See our shipping guide for full rates and delivery times.</p>",
+            "content": "<p>日本国内への配送に対応しています。送料は商品重量（梱包資材は含みません）と地域に応じて計算され、本州・四国・九州は税込8,800円以上、北海道・離島は10,000円以上、沖縄は12,000円以上で送料無料です。お届けの目安は日本国内倉庫がご注文から3〜5営業日、海外倉庫が7〜12営業日です。詳細は配送ガイドをご確認ください。</p>",
+            "content_zh": "<p>仅支持日本国内配送。运费按商品重量（不计包材重）与地区自动计算，本州・四国・九州满 ¥8,800（含税）、北海道及离岛满 ¥10,000（含税）、冲绳满 ¥12,000（含税）免运费。预计送达时间：日本仓 3–5 个工作日，海外仓 7–12 个工作日。详见配送说明页。</p>",
+            "content_en": "<p>We ship within Japan. Shipping is calculated by product weight (excluding packaging) and region, with free shipping on orders of ¥8,800+ (tax incl.) for Honshu, Shikoku &amp; Kyushu, ¥10,000+ for Hokkaido &amp; remote islands, and ¥12,000+ for Okinawa. Estimated delivery is 3–5 business days from our Japan warehouse and 7–12 business days from our overseas warehouse. See our shipping guide for details.</p>",
             "page": ""
           }
         },
@@ -100,9 +100,9 @@
             "heading_zh": "退换货",
             "heading_en": "Returns",
             "icon": "return",
-            "content": "<p>不良品・誤送・配送中の破損は、商品到着後7日以内にお問い合わせフォームよりご連絡ください（返送料は当店負担）。発送前のキャンセルは無料です。発送後のお客様都合や色味の違いによる返品・交換、ご使用・加工後の商品の返品・交換はお受けできません。</p>",
-            "content_zh": "<p>如遇商品瑕疵、错发或运输破损，请在收货后 7 日内通过联系表单告知（退货运费由本店承担）。发货前可免费取消；发货后因个人原因、色差或已使用/加工的商品不予退换。</p>",
-            "content_en": "<p>For defective, incorrect, or damaged items, contact us within 7 days of delivery (return shipping covered by us). Cancellations before dispatch are free. Returns or exchanges after dispatch for change of mind, color differences, or used or altered items (e.g. rewound or already started) cannot be accepted.</p>",
+            "content": "<p>お客様都合（ご注文間違い・色味の違い・数量の間違い等）による返品・交換は、開封の有無にかかわらず承っておりません。断線・染めムラ・汚れ・明らかな重量不足などの品質不良、誤送・配送中の破損は、開封済みでも商品到着後7日以内にLINEまたはお問い合わせフォームよりご連絡ください（返送料は当店負担）。少量の糸端や結び目は毛糸の特性上、不良品には該当しません。発送前のキャンセルは無料です。</p>",
+            "content_zh": "<p>个人原因（选错商品、色差、买多等）不论是否拆封均不接受退换。如遇毛线本身明显质量问题（明显断线、染色不匀、污渍、克数明显不足）、错发或运输破损，即使已拆封也请在收货后 7 日内通过 LINE 或联系表单告知（退货运费由本店承担）。少量线头或接头属正常特征，不视为质量问题。发货前可免费取消。</p>",
+            "content_en": "<p>Returns or exchanges for personal reasons (wrong item, color expectations, extra quantity, etc.) are not accepted, whether opened or unopened. For clear defects (severe breaks, uneven dyeing, stains, markedly short weight), wrong items, or transit damage, contact us via LINE or our contact form within 7 days of delivery—even if opened (return shipping covered by us). Minor yarn ends or joins are normal. Cancellations before dispatch are free.</p>",
             "page": ""
           }
         }

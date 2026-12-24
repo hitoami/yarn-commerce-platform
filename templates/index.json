@@ -354,9 +354,9 @@
             "title": "初心者でも編めますか？",
             "title_zh": "新手也能织吗？",
             "title_en": "Can beginners knit these?",
-            "text": "編みキットには完成写真と必要な毛糸のカラー・玉数がすべて揃っています。動画付きキットは商品ページでそのまま視聴でき、わからないところは LINE でも質問できます。",
-            "text_zh": "材料包已按作品配好毛线色号和团数。附视频教程的材料包可在商品页直接观看，不明白的地方也可以在 LINE 上咨询。",
-            "text_en": "Each knitting kit comes with the yarn colours and quantities worked out for you. Video guides can be watched right on the kit page, and you can ask questions on LINE too."
+            "text": "もちろん大丈夫です！hitoamiでは初心者さんにも扱いやすい毛糸をご用意しており、作品に必要な玉数やおすすめの針サイズをまとめた編み物キットもございます。動画チュートリアルもYouTubeやInstagramで順次公開予定で、迷ったときはLINEでもご相談いただけます。",
+            "text_zh": "当然可以！hitoami 有适合新手的毛线，也提供配好作品所需团数与推荐针号的材料包。视频教程会在 YouTube 和 Instagram 陆续公开，拿不准的地方也可以随时在 LINE 上咨询。",
+            "text_en": "Of course! hitoami carries beginner-friendly yarns as well as knitting kits with the yarn quantities and recommended needle sizes worked out for you. Step-by-step video tutorials are being released on YouTube and Instagram, and you can ask us on LINE anytime."
           }
         },
         "item-2": {
@@ -365,9 +365,9 @@
             "title": "毛糸は何玉買えばいいですか？",
             "title_zh": "毛线要买几团？",
             "title_en": "How many balls of yarn should I buy?",
-            "text": "編みキットのページに、作品に必要な玉数を書いています。迷ったときは LINE でご相談ください。",
-            "text_zh": "材料包页面写有作品所需的团数。拿不准时，欢迎通过 LINE 咨询。",
-            "text_en": "Each knitting kit page lists the number of balls the project needs. If you are unsure, ask us on LINE."
+            "text": "各商品ページに重量・太さ・糸長を記載しており、編み物キットでは必要な玉数をご案内しています。作品のサイズや手加減によって使用量が変わるため、少し余裕を持ってご用意いただくのがおすすめです。迷ったときはLINEやメールでご相談ください。",
+            "text_zh": "商品详情页标有重量、粗细和线长，材料包页面也会写明作品所需团数。实际用量会随尺寸和编织手劲变化，建议适当多备一团；不确定时欢迎通过 LINE 或邮件咨询。",
+            "text_en": "Each product page lists the yarn weight, thickness, and length, and every kit lists the balls needed for the project. Because tension and sizing vary, we recommend ordering a little extra—or messaging us on LINE or by email if you're unsure."
           }
         },
         "item-3": {
@@ -375,10 +375,10 @@
           "settings": {
             "title": "作り方はどこで見られますか？",
             "title_zh": "在哪里看教程？",
-            "title_en": "Where can I find the instructions?",
-            "text": "動画チュートリアル付きの編みキットは、各商品ページ内でそのまま動画をご覧いただけます。",
-            "text_zh": "附视频教程的材料包，可以直接在对应材料包的商品页内观看视频教程。",
-            "text_en": "For kits with video tutorials, you can watch the step-by-step video directly on the kit product page."
+            "title_en": "Where can I find tutorials?",
+            "text": "hitoamiスタッフが撮影・制作した初心者向けの編み方動画を、YouTubeやInstagramで順次無料公開しています。動画付きキットは各商品ページ内でもそのままご覧いただけます。",
+            "text_zh": "由 hitoami 亲自拍摄制作的新手编织视频教程，会在 YouTube 和 Instagram 陆续免费公开；附视频教程的材料包也可以直接在对应商品页内观看。",
+            "text_en": "Beginner-friendly tutorials filmed by our team are being released free on YouTube and Instagram. For kits with video guides, you can also watch them right on the kit page."
           }
         },
         "item-4": {
@@ -387,9 +387,9 @@
             "title": "送料はいくらですか？",
             "title_zh": "运费是多少？",
             "title_en": "How much is shipping?",
-            "text": "送料は、ご注文画面と配送ガイドに表示しています。",
-            "text_zh": "运费会显示在下单页面和配送说明中。",
-            "text_en": "Shipping costs are shown at checkout and in our shipping guide."
+            "text": "商品重量（梱包資材は含みません）と地域に応じて自動計算されます。本州・四国・九州は500gまで880円（税込8,800円以上で送料無料）、北海道・離島は1,650円（10,000円以上で送料無料）、沖縄は2,600円（12,000円以上で送料無料）です。詳細は配送ガイドをご覧ください。",
+            "text_zh": "运费按商品重量（不计包材重）与地区自动计算：本州・四国・九州首 500g ¥880（满 ¥8,800 免邮）、北海道・离岛 ¥1,650（满 ¥10,000 免邮）、冲绳 ¥2,600（满 ¥12,000 免邮），具体续重规则见配送说明。",
+            "text_en": "Shipping is calculated by product weight (excluding packaging) and region: Honshu/Shikoku/Kyushu from ¥880 (free over ¥8,800), Hokkaido & remote islands from ¥1,650 (free over ¥10,000), Okinawa from ¥2,600 (free over ¥12,000). See our shipping guide for full tiers."
           }
         },
         "item-5": {
@@ -398,9 +398,9 @@
             "title": "届くまでどのくらいかかりますか？",
             "title_zh": "多久能收到？",
             "title_en": "How long does delivery take?",
-            "text": "お届けの目安は配送ガイドをご確認ください。",
-            "text_zh": "预计送达时间请查看配送说明。",
-            "text_en": "Please see our shipping guide for estimated delivery times."
+            "text": "ご注文からお届けまでの目安は、日本国内倉庫の商品が3〜5営業日、海外倉庫の商品が7〜12営業日です（沖縄・離島はさらに2日程度かかる場合があります）。倉庫が異なる商品は別々に届くことがあります。",
+            "text_zh": "下单后预计送达时间：日本国内仓约 3–5 个工作日，海外仓约 7–12 个工作日（冲绳及离岛可能另顺延约 2 天）。不同仓库的商品可能会分包寄出、分批送达。",
+            "text_en": "Estimated delivery from order is 3–5 business days from our Japan warehouse and 7–12 business days from our overseas warehouse (about 2 extra days for Okinawa and remote islands). Items from different warehouses may arrive separately."
           }
         },
         "item-6": {
@@ -409,9 +409,9 @@
             "title": "返品・交換はできますか？",
             "title_zh": "可以退换货吗？",
             "title_en": "Can I return or exchange items?",
-            "text": "返品・交換の条件はガイドページにまとめています。",
-            "text_zh": "退换货条件请查看退换货说明页面。",
-            "text_en": "Our returns and exchanges page explains the conditions."
+            "text": "お客様都合による返品・交換は開封の有無にかかわらず承っておりません。断線・染めムラ・汚れ・明らかな重量不足などの品質不良や誤送・破損は、開封済みでも到着後7日以内にご連絡いただければ返品・交換を承ります（返送料は当店負担）。少量の糸端や結び目は毛糸の特性上、不良品には該当しません。",
+            "text_zh": "个人原因（选错、色差、买多等）不论是否拆封均不接受退换。如遇毛线本身明显质量问题（明显断线、染色不匀、污渍、克数明显不足）或错发破损，即使已拆封也可在收货 7 天内联系退换（退货运费由本店承担）。少量线头或接头属毛线正常特征，不视为质量问题。",
+            "text_en": "Returns or exchanges for personal reasons are not accepted, whether opened or unopened. For clear product defects (severe breaks, uneven dyeing, stains, markedly short weight), wrong items, or transit damage, contact us within 7 days—even if opened—for a return or exchange at our cost. Minor yarn ends or joins are normal and not defects."
           }
         },
         "item-7": {
@@ -420,9 +420,9 @@
             "title": "商品価格は税込みですか？",
             "title_zh": "商品价格含税吗？",
             "title_en": "Do prices include tax?",
-            "text": "はい。各商品ページに税込価格を表示します。",
-            "text_zh": "是。商品页面标示含税价格。",
-            "text_en": "Yes. Tax-inclusive prices are shown on each product page."
+            "text": "はい。hitoamiのオンラインショップに表示される価格はすべて消費税込みです。会員登録なしでもそのままご注文いただけます。",
+            "text_zh": "是的，hitoami 官网显示的所有商品价格均已包含日本消费税，且无需注册会员即可直接下单购买。",
+            "text_en": "Yes, all prices shown on hitoami include Japanese consumption tax. You can also place an order without creating an account."
           }
         }
       },
