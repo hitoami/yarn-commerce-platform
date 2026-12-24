@@ -1025,6 +1025,92 @@ test('buildAuditHealthReport reports dataHygiene findings for retired metafields
   assert.deepEqual(report.handles.items[0].reasons, ['misnamed_yarn_handle_on_finished_goods']);
 });
 
+test('auditProductContentConsistency catches composition percentage contradictions and solid-vs-variegated SEO mismatches while avoiding false positives', () => {
+  const report = admin.buildAuditHealthReport({
+    products: [
+      {
+        id: 'gid://shopify/Product/501',
+        handle: 'mvp-yarn-13',
+        title: 'きらめきコード（纯色）',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 10,
+        seo: { description: '100%棉的空心纱，100g一团。' },
+        descriptionHtml: '<p>成分：22.6%棉＋62.9%聚酯纤维＋14.5%聚酯薄膜</p>',
+        jaTranslations: [{ key: 'meta_description', value: 'コットン100%の中空構造の糸。' }],
+        metafields: {
+          nodes: [
+            { namespace: 'yarn', key: 'composition', value: '22.6%棉＋62.9%聚酯纤维＋14.5%聚酯薄膜' },
+            { namespace: 'yarn', key: 'color_type', value: '["纯色"]' },
+          ],
+        },
+      },
+      {
+        id: 'gid://shopify/Product/502',
+        handle: 'yarn-yanqiu-no2',
+        title: 'そらいろ雲 围巾',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '手工成品',
+        totalInventory: 2,
+        descriptionHtml: '<p>采用そらいろ雲毛线。</p>',
+        enTranslations: [{ key: 'body_html', value: '<p>Contains approximately 80% wool. 100% handmade.</p>' }],
+        metafields: {
+          nodes: [{ namespace: 'yarn', key: 'composition', value: '8%羊毛＋73%腈纶＋19%锦纶' }],
+        },
+      },
+      {
+        id: 'gid://shopify/Product/503',
+        handle: 'mvp-yarn-18',
+        title: '雪ちゃん（纯色）',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 20,
+        seo: { description: '含38%羊毛的段染混纺线，100g一团。' },
+        descriptionHtml: '<p>羊毛38%、尼龙40%、腈纶22%，100%纯手工推荐。</p>',
+        jaTranslations: [{ key: 'meta_description', value: 'ウール38%を含む段染め混紡糸。' }],
+        metafields: {
+          nodes: [
+            { namespace: 'yarn', key: 'composition', value: '羊毛38%、尼龙40%、腈纶22%' },
+            { namespace: 'yarn', key: 'color_type', value: '["纯色"]' },
+          ],
+        },
+      },
+      {
+        id: 'gid://shopify/Product/504',
+        handle: 'yarn-fruit-candy-fluffy-100g',
+        title: '水果糖粗线',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 5,
+        descriptionHtml: '<p>纯色 44%羊毛，段染 28%羊毛。</p>',
+        metafields: {
+          nodes: [{ namespace: 'yarn', key: 'composition', value: '44%羊毛＋40%腈纶＋13%锦纶＋3%氨纶' }],
+        },
+      },
+    ],
+    collections: [],
+    metaobjects: [],
+    menus: [],
+    urlRedirects: [],
+  });
+
+  const cc = report.dataHygiene.contentConsistency;
+  assert.deepEqual(
+    cc.compositionPercentageMismatches.items.map(x => x.handle).sort(),
+    ['mvp-yarn-13', 'yarn-yanqiu-no2'],
+    'flags real fiber percentage contradictions and skips exempt multi-recipe yarn & non-fiber 100% handmade'
+  );
+  assert.deepEqual(
+    cc.solidColorVariegatedSeoMismatches.items.map(x => x.handle),
+    ['mvp-yarn-18'],
+    'flags solid-only product whose SEO copy describes variegated yarn'
+  );
+});
+
 test('loadEnv resolves credentials in deterministic order: process.env > SHOPIFY_ENV_FILE > worktree .env > main repo .env > ~/.config/hitoami/shopify.env', () => {
   const fs = require('node:fs');
   const os = require('node:os');

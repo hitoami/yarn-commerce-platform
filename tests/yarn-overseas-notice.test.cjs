@@ -158,9 +158,9 @@ test('PDP inventory block renders .yp-overseas inside <p class="product__invento
 
   // Case 1: 0 stock + continue => renders .yp-overseas inside <p class="product__inventory" role="status">
   for (const [locale, expectedText] of [
-    ['ja', '海外倉庫からのお取り寄せ品です。通常よりお届けに日数がかかります'],
-    ['zh-CN', '海外仓调货商品，送达时间较常规更长'],
-    ['en', 'Ships from our overseas warehouse — delivery takes longer than usual'],
+    ['ja', '海外倉庫からのお取り寄せ品です（お届け目安：7〜12営業日）'],
+    ['zh-CN', '海外仓调货商品，预计 7–12 个工作日送达'],
+    ['en', 'Ships from our overseas warehouse (est. 7–12 business days)'],
   ]) {
     const html = await renderInv(
       { inventory_management: 'shopify', inventory_policy: 'continue', inventory_quantity: 0 },
@@ -261,9 +261,9 @@ test('kit page renders recipe tile badge and colorway notice only for colorways 
 
   // Panel 1: contains 1 overseas yarn + 1 Japan yarn -> 1 colorway notice + 1 tile badge
   assert.match(panels[0][0], /class="yk-overseas-notice"/);
-  assert.ok(panels[0][0].includes('海外仓调货商品，送达时间较常规更长'));
+  assert.ok(panels[0][0].includes('海外仓调货商品，预计 7–12 个工作日送达'));
   assert.equal([...panels[0][0].matchAll(/class="yk-yarn-tile__overseas"/g)].length, 1);
-  assert.ok(panels[0][0].includes('海外仓调货（送达时间较常规更长）'));
+  assert.ok(panels[0][0].includes('海外仓调货（预计 7–12 个工作日）'));
 
   // Panel 2: Japan stock only -> no overseas markers
   assert.doesNotMatch(panels[1][0], /yk-overseas-notice|yk-yarn-tile__overseas/);
@@ -319,7 +319,7 @@ test('cart page and cart drawer render overseas notice only for 0-stock continue
   const cartPageHtml = await engine.parseAndRender(stripStyleTag(stripSchema(read('sections/main-cart-items.liquid'))), { cart });
   const cartPageNotices = [...cartPageHtml.matchAll(/class="yarn-cart-overseas"/g)];
   assert.equal(cartPageNotices.length, 1, 'cart page renders overseas notice for exactly 1 item');
-  assert.ok(cartPageHtml.includes('海外仓调货（送达时间较常规更长）'));
+  assert.ok(cartPageHtml.includes('海外仓调货（预计 7–12 个工作日）'));
   const cartRow1 = cartPageHtml.match(/id="CartItem-1"[\s\S]*?<\/tr>/)?.[0] || '';
   const cartRow2 = cartPageHtml.match(/id="CartItem-2"[\s\S]*?<\/tr>/)?.[0] || '';
   const cartRow3 = cartPageHtml.match(/id="CartItem-3"[\s\S]*?<\/tr>/)?.[0] || '';
@@ -369,7 +369,7 @@ test('CSS unhides .product__inventory:has(.yp-overseas) with higher specificity 
   }
 });
 
-test('trilingual overseas copy is synchronized across ja / zh-CN / en and contains no specific day counts or raw arrows', () => {
+test('trilingual overseas copy is synchronized across ja / zh-CN / en with official 7–12 business days and no raw arrows', () => {
   const ja = loadTranslations('ja');
   const zh = loadTranslations('zh-CN');
   const en = loadTranslations('en');
@@ -389,7 +389,8 @@ test('trilingual overseas copy is synchronized across ja / zh-CN / en and contai
   for (const [label, text] of values) {
     assert.equal(typeof text, 'string', `${label} must be a string`);
     assert.ok(text.trim().length > 0, `${label} must not be empty`);
-    assert.doesNotMatch(text, /7[〜–-]10|\d+/, `${label} must not promise specific delivery days`);
+    assert.match(text, /7[〜–-]12/, `${label} must state the official 7–12 business days estimate`);
+    assert.doesNotMatch(text, /7[〜–-]10/, `${label} must not use outdated 7–10 days copy`);
     assert.doesNotMatch(text, /[→↗]/, `${label} must not contain raw arrow characters`);
   }
 });

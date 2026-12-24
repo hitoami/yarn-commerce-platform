@@ -182,7 +182,7 @@
       "inventory_low_stock": "低库存",
       "inventory_low_stock_show_count": "低库存：剩余 {{ quantity }}",
       "inventory_out_of_stock": "缺货",
-      "inventory_out_of_stock_continue_selling": "海外仓调货商品，送达时间较常规更长",
+      "inventory_out_of_stock_continue_selling": "海外仓调货商品，预计 7–12 个工作日送达",
       "sku": "SKU",
       "volume_pricing": {
         "title": "批量定价",
@@ -712,7 +712,7 @@
     "swatches_expand_oos": "展开全部 {{ count }} 色参考",
     "swatches_collapse": "收起部分色号",
     "ig_tagline": "One Stitch, More Warmth.",
-    "overseas_short": "海外仓调货（送达时间较常规更长）"
+    "overseas_short": "海外仓调货（预计 7–12 个工作日）"
   },
   "yarn_project": {
     "kit_step1_title": "下单买线",

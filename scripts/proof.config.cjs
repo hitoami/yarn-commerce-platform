@@ -127,6 +127,24 @@ module.exports = {
         { run: require('./proof-cart.cjs').cartChoice }, { noOverflow: true }, { shot: true },
       ] },
     ] },
+    // 锁死 P0-1/P0-2/P1-1：真实点击 <product-form> 加购、响应缺失 sections 自动补拉、/cart 删除 2→1→0。
+    { key: 'cart-e2e', path: '/products/mvp-yarn-18', flows: [
+      { key: 'real-add', label: '真实点击加购与抽屉/角标一致', steps: [
+        { run: require('./proof-cart.cjs').realAddToCart }, { noOverflow: true }, { shot: true },
+      ] },
+      { key: 'missing-sections', label: '加购响应缺 sections 自动补拉恢复', steps: [
+        { run: require('./proof-cart.cjs').missingSectionsFallback }, { noOverflow: true }, { shot: true },
+      ] },
+      { key: 'cart-remove-to-zero', label: '购物车页删除 2→1→0 同步清零角标', steps: [
+        { run: require('./proof-cart.cjs').cartPageRemoveToZero }, { noOverflow: true }, { shot: true },
+      ] },
+    ] },
+    // 复现云端英文浏览器切到中/日文页加购：预览/线上先吃掉首跳 302，再点真实加购。
+    { key: 'cart-locale-mismatch', path: '/products/mvp-yarn-18', browserLocale: 'en-US', warmLocaleRedirect: true, flows: [
+      { key: 'en-browser-real-add', label: 'en-US 浏览器跨语言加购恢复', steps: [
+        { run: require('./proof-cart.cjs').realAddToCart }, { noOverflow: true }, { shot: true },
+      ] },
+    ] },
     // #149：搜索按毛线 / 材料包 / 手工成品分组；「段染」覆盖毛线与材料包两组，另看一次无结果状态。
     { key: 'search', path: '/search?q=%E6%AE%B5%E6%9F%93' },
     { key: 'search-empty', path: '/search?q=zzqx' },
