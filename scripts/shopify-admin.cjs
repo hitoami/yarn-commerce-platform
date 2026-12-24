@@ -132,8 +132,7 @@ function parseArgs(argv) {
 }
 
 function isMutation(query) {
-  const body = query.replace(/#[^\n]*/g, '').trim();
-  return /^mutation\b/.test(body);
+  return /\bmutation\b/.test(String(query || ''));
 }
 
 function isInternalDemoHandle(handle) {
