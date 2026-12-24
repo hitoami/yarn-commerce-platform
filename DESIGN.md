@@ -330,9 +330,9 @@ components:
 
 首页品牌区 LINE 入口桌面与手机同一行（#196 手机 A，#292 用户 2026-10-31 选定 [Figma 方案 A](https://www.figma.com/design/dgYI1k4yzVLB1qCcSTA07C) 并要求两端去掉箭头）：`border-subtle` 顶部分隔线、官方 LINE 图标（手机 40px / 桌面 48px）、`text-heading` 添加好友文字（18px / 700）及下方 `text-muted` 说明（手机 13px / 桌面 14px），无箭头、无卡片底色；主链接至少 56px 高。桌面行右侧直接显示 84px 二维码（6px 内边距、`border-card` 细框）与 12px「手机扫码添加」；手机用 14px `text-muted` 原生二维码展开控件（至少 44px 高，与文字左对齐）。二维码保持原始比例。未填 LINE 链接时仍显示联系页回退卡片。
 
-全站社媒按钮（LINE / Instagram，2026-12-08 锦晨确认方案 A）：与站内购买主 CTA（`action` 陶土实心胶囊）明确区分，统一采用暖白底细边胶囊（`bg-surface` + `border-card` + `text-heading`），左侧配官方原色图标（LINE 使用 `assets/line-brand-icon.png`，Instagram 使用几何居中构建的 `assets/icon-instagram-color.svg`）；首页 IG 精选的次入口「查看全部精选 →」降级为 `action` 色轻文字链。
+全站社媒按钮（LINE / Instagram / YouTube，2026-12-08 锦晨确认方案 A）：与站内购买主 CTA（`action` 陶土实心胶囊）明确区分，统一采用暖白底细边胶囊（`bg-surface` + `border-card` + `text-heading`），左侧配官方原色图标（LINE 使用 `assets/line-brand-icon.png`，Instagram 使用几何居中构建的 `assets/icon-instagram-color.svg`，YouTube 使用 `assets/icon-youtube-color.svg`）；首页 IG 精选的次入口「查看全部精选 →」降级为 `action` 色轻文字链。
 
-页脚（2026-12-09 锦晨确认 [Figma 方案 C](https://www.figma.com/design/BNSEHpAvxHVq5pmJlfJcKP?node-id=5-572)）：纯色 `bg-footer` 底、1200px 内容轴、顶部无分隔线；移除「在 Shop 中关注」紫色按钮、国家/地区选择器、邮件订阅框（主题设置中仍保留开关，默认关闭）与底部重复政策链接。桌面采用「左品牌社交名片 + 右两列目录」：左侧集中放字标（212px）、三语标语、LINE 咨询与 Instagram 双白底细边胶囊，以及站内联系表单入口（客服邮箱与接待说明为后台选填项，留空隐藏）；右侧并排「选购」（复用 `main-menu`）与「帮助与说明」（复用 `support`）两列目录。底栏以 `border-card` 细线分隔，左为版权与去重法务（仅保留 `privacy_policy` 与 `terms_of_service`），右为语言切换胶囊与付款方式图标；手机端（<750px）名片置顶、双胶囊等宽并排（隐藏 IG 账号副标签）、目录保持双列紧凑排布、底栏依次排语言胶囊、付款图标与版权法务。
+页脚（2026-12-09 锦晨确认 [Figma 方案 C](https://www.figma.com/design/BNSEHpAvxHVq5pmJlfJcKP?node-id=5-572)）：纯色 `bg-footer` 底、1200px 内容轴、顶部无分隔线；移除「在 Shop 中关注」紫色按钮、国家/地区选择器、邮件订阅框（主题设置中仍保留开关，默认关闭）与底部重复政策链接。桌面采用「左品牌社交名片 + 右两列目录」：左侧集中放字标（212px）、三语标语、LINE 咨询、Instagram 与 YouTube（配置链接时显示）白底细边胶囊，以及站内联系表单入口（客服邮箱与接待说明为后台选填项，留空隐藏）；右侧并排「选购」（复用 `main-menu`）与「帮助与说明」（复用 `support`）两列目录。底栏以 `border-card` 细线分隔，左为版权与去重法务（仅保留 `privacy_policy` 与 `terms_of_service`），右为语言切换胶囊与付款方式图标；手机端（<750px）名片置顶、双胶囊等宽并排（三枚胶囊时 LINE 独占首行、IG 与 YouTube 次行并排，隐藏 IG 账号副标签）、目录保持双列紧凑排布、底栏依次排语言胶囊、付款图标与版权法务。
 
 ## Do / Don't
 
@@ -366,4 +366,4 @@ components:
 
 桌面 Hero 使用独立横图，高度 `clamp(640px, calc(100svh - 120px), 920px)`（1440×900 时约 780px，底部露出下一栏）。内置产品场景以最大 1440px 居中，不超过原生素材尺寸；共用的窗帘、日光与墙面光影底图最大 1672px，两侧融入纸色。装饰可延伸至内容区外。文案左对齐在 `--yarn-commerce-max: 1200px` 内容轴上、垂直居中，宽度至多 640px，上方让出浮动页眉的 74px；标题约 52px / 1.3，副文案 18px / 1.7，CTA 17px、52px 高。保护渐变从屏幕左缘横向铺开（88% → 34% 处 50% → 56% 处透明），浅色文字使用深色渐变。1340px 以上页眉按 1320px 容器（左右各留 24px）排布，字标 150px。手机保持各自竖图。
 
-配送展示：当前仅支持日本国内配送，本州・四国・九州满 ¥8,800 免运费（`config/settings_data.json` 设置 `yarn_free_shipping_threshold: 8800`，购物车进度条与购物车加购提示据此展示），北海道及离岛满 ¥10,000、冲绳满 ¥12,000 免运费，实际运费以结账页按重量与地区计算为准。商品页与配送说明页同步呈现正式运费与退换货规则；规则调整须先在 Shopify 后台配置运费，再同步 Theme 文案与门槛。
+配送展示：当前仅支持日本国内配送，运费按商品重量（不计包材重）与地区计算；本州・四国・九州满 ¥8,800 免运费（`config/settings_data.json` 设置 `yarn_free_shipping_threshold: 8800`，购物车进度条与购物车加购提示据此展示），北海道及离岛满 ¥10,000、冲绳满 ¥12,000 免运费，实际运费以结账页计算为准。预计送达时间为日本仓 3–5 个工作日、海外仓 7–12 个工作日。商品页、首页 FAQ 与配送说明页同步呈现正式运费与退换货规则；规则调整须先在 Shopify 后台配置运费，再同步 Theme 文案与门槛。

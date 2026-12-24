@@ -5,9 +5,12 @@
     assign is_support_page = true
   endif
   assign is_support_table = false
+  assign is_support_faq = false
   if is_support_page
-    if page.handle == 'commercial-disclosure' or page.handle == 'faq'
+    if page.handle == 'commercial-disclosure'
       assign is_support_table = true
+    elsif page.handle == 'faq'
+      assign is_support_faq = true
     endif
   endif
 -%}
@@ -29,7 +32,7 @@
   }
 {%- endstyle -%}
 
-<div class="page-width page-width--narrow section-{{ section.id }}-padding{% if is_support_page %} yarn-support-page{% if is_support_table %} yarn-support-page--table{% endif %}{% endif %}">
+<div class="page-width page-width--narrow section-{{ section.id }}-padding{% if is_support_page %} yarn-support-page{% if is_support_table %} yarn-support-page--table{% elsif is_support_faq %} yarn-support-page--faq{% endif %}{% endif %}">
   <h1 class="main-page-title page-title{% if settings.animations_reveal_on_scroll %} scroll-trigger animate--fade-in{% endif %}">
     {{ page.title | escape }}
   </h1>

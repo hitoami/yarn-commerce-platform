@@ -60,7 +60,26 @@
   text-underline-offset: 3px;
 }
 
-/* Key-value table pages (commercial-disclosure, faq): stacked card on mobile, 2-column table on desktop. */
+/* Grouped FAQ page (/pages/faq): category h2 dividers + clear h3 question hierarchy. */
+.yarn-support-page--faq .rte > h2 {
+  margin: var(--yarn-space-7) 0 var(--yarn-space-3);
+  padding-top: var(--yarn-space-5);
+  border-top: 1px solid var(--yarn-border-subtle);
+}
+
+.yarn-support-page--faq .rte > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.yarn-support-page--faq .rte > h3 {
+  margin: var(--yarn-space-5) 0 var(--yarn-space-2);
+  font-size: var(--yarn-fs-16);
+  font-weight: 500;
+}
+
+/* Key-value table page (commercial-disclosure): stacked card on mobile, 2-column table on desktop. */
 .yarn-support-page--table .rte {
   border: 1px solid var(--yarn-border-card);
   border-radius: var(--yarn-card-radius);
