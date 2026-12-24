@@ -118,7 +118,9 @@ test('#428: single discounted variant appears in homepage sale picks and links d
   const html = await renderSalePicks([singleColorSale]);
   assert.doesNotMatch(html, /目前没有折扣商品/);
   assert.match(html, /href="\/zh\/products\/yarn-suxin-silver\?variant=67680616808761"/);
-  assert.match(html, /src="\/img\/101\.jpg"/);
+  // 卡片主图优先商品实拍主图（featured_image），不被单个色号图覆盖。
+  assert.match(html, /<img src="\/img\/default\.jpg"/);
+  assert.doesNotMatch(html, /<img src="\/img\/101\.jpg"/);
   assert.match(html, /-10%/);
   assert.match(html, /<s class="yx-product-card__was">¥1000<\/s>/);
   assert.match(html, /¥900/);
@@ -173,7 +175,9 @@ test('#428: prefers available discounted variant over sold-out deeper discount, 
   assert.ok(deepPos > -1 && mixedPos > -1, 'both discounted products must link to their winning variant');
   assert.ok(deepPos < mixedPos, 'deeper discount product must rank first');
   // For mixedStock, available -20% variant (103) beats sold-out -30% (101) and available -15% (102).
-  assert.match(html, /src="\/img\/m-03\.jpg"/);
+  // Card cover still uses product featured_image while quick-add pre-selects variant 103's image.
+  assert.match(html, /<img src="\/img\/default\.jpg"/);
+  assert.match(html, /data-quick-image="\/img\/m-03\.jpg"/);
   assert.match(html, /-20%/);
   assert.doesNotMatch(html, /variant=101|variant=102/);
 });
@@ -391,4 +395,67 @@ test('yarn-pick-card matches compare_at_price from the same lowest-price variant
   const preferAvailHtml = await renderCard(preferAvail);
   assert.match(preferAvailHtml, /<span class="yx-product-card__off">-75%<\/span>/);
   assert.match(preferAvailHtml, /<s class="yx-product-card__was">¥2000<\/s>/);
+});
+
+test('yarn-pick-card prefers product card_image/featured_image over target_variant image and falls back when product has no cover', async () => {
+  const engine = createEngine({ request: { locale: { iso_code: 'zh-CN' }, page_type: 'index' } });
+  const targetVariant = {
+    id: 3101,
+    title: '01# 米白',
+    price: 42500,
+    compare_at_price: 50000,
+    available: true,
+    url: '/zh/products/yarn-loop?variant=3101',
+    featured_image: { src: '/img/swatch-01.png' },
+  };
+
+  const withCardImage = makeProduct({
+    id: 31,
+    handle: 'yarn-loop',
+    title: '【立体圈圈纱】くるくるループ',
+    price: 42500,
+    compareAtPrice: 50000,
+    featuredImage: { src: '/img/real-main.jpg' },
+    variants: [targetVariant],
+  });
+  withCardImage.metafields = { yarn: { card_image: { value: { src: '/img/scene-card.jpg' } } } };
+
+  const sceneHtml = await engine.renderFile('yarn-pick-card', {
+    card_product: withCardImage,
+    target_variant: targetVariant,
+    show_discount: true,
+  });
+  assert.match(sceneHtml, /<img src="\/img\/scene-card\.jpg"/);
+
+  const withFeaturedOnly = makeProduct({
+    id: 32,
+    handle: 'yarn-loop',
+    title: '【立体圈圈纱】くるくるループ',
+    price: 42500,
+    compareAtPrice: 50000,
+    featuredImage: { src: '/img/real-main.jpg' },
+    variants: [targetVariant],
+  });
+  const featuredHtml = await engine.renderFile('yarn-pick-card', {
+    card_product: withFeaturedOnly,
+    target_variant: targetVariant,
+    show_discount: true,
+  });
+  assert.match(featuredHtml, /<img src="\/img\/real-main\.jpg"/);
+
+  const withoutProductCover = makeProduct({
+    id: 33,
+    handle: 'yarn-loop',
+    title: '【立体圈圈纱】くるくるループ',
+    price: 42500,
+    compareAtPrice: 50000,
+    featuredImage: null,
+    variants: [targetVariant],
+  });
+  const fallbackHtml = await engine.renderFile('yarn-pick-card', {
+    card_product: withoutProductCover,
+    target_variant: targetVariant,
+    show_discount: true,
+  });
+  assert.match(fallbackHtml, /<img src="\/img\/swatch-01\.png"/);
 });

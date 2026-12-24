@@ -4,7 +4,7 @@
   原价只在 compare_at_price 真实存在时划线显示。整卡一个链接目标:标题链接铺满整卡,收藏爱心浮在照片右上角、一键加购按钮浮在照片右下角(单款式直接加购,多款式打开页内快速选色加购面板;售罄/未定价不显示加购按钮)。
   收藏页仍由 yarn-card-buy 在卡片下方提供数量步进器与加购行。
   show_discount:在图片左上角显示真实折扣比例(只在有划线价时)。
-  target_variant(可选,#428):指定展示与跳转的具体款式(如单色号打折);传入时优先使用该款式的图片、价格、划线原价、库存状态与直达链接(?variant=)。
+  target_variant(可选,#428):指定展示与跳转的具体款式(如单色号打折);传入时优先使用该款式的价格、划线原价、库存状态与直达链接(?variant=)。卡片封面仍优先展示商品实拍主图(yarn.card_image / product.featured_image)，仅在无商品主图时回退到 target_variant.featured_image。
   beginner:由调用方按 beginner-picks 集合传入 true 时显示「新手友好」小徽章,正文仍显示正常规格行。
   layout: 'row'(#131 本季专题，用户 2026-10-16 选定 Figma 候选 E):同一张卡改为横排，图片在左，文字在右，并在价格下加「查看商品 →」;样式与数据不变。
   handmade(#131; 2026-12-15 方案 A):手工成品。规格行换成「手工制作」说明;库存由 Shopify 跟踪时仅在 2–3 件显示「仅剩 N 件」、1 件显示「仅此 1 件」、卖完显示「售罄」，4 件及以上不贴库存角标。
@@ -51,12 +51,9 @@
       endif
     endunless
   endif
-  assign card_image = target_variant.featured_image
-  if card_image == blank and preloaded_image != blank
-    assign card_image = preloaded_image
-  endif
+  assign card_image = preloaded_image
   if card_image == blank
-    assign card_image = card_product.metafields.yarn.card_image.value | default: card_product.featured_image
+    assign card_image = card_product.metafields.yarn.card_image.value | default: card_product.featured_image | default: target_variant.featured_image
   endif
   assign card_off = 0
   if show_discount and card_price > 0 and card_compare_at_price != blank and card_compare_at_price > card_price
