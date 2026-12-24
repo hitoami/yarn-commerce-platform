@@ -1068,7 +1068,7 @@ test('auditProductContentConsistency catches composition percentage contradictio
         vendor: 'hitoami',
         productType: '毛线',
         totalInventory: 20,
-        seo: { description: '含38%羊毛的段染混纺线，100g一团。' },
+        seo: { description: '限时 20% OFF！含38%羊毛的段染混纺线，100g一团。' },
         descriptionHtml: '<p>羊毛38%、尼龙40%、腈纶22%，100%纯手工推荐。</p>',
         jaTranslations: [{ key: 'meta_description', value: 'ウール38%を含む段染め混紡糸。' }],
         metafields: {
@@ -1076,6 +1076,20 @@ test('auditProductContentConsistency catches composition percentage contradictio
             { namespace: 'yarn', key: 'composition', value: '羊毛38%、尼龙40%、腈纶22%' },
             { namespace: 'yarn', key: 'color_type', value: '["纯色"]' },
           ],
+        },
+      },
+      {
+        id: 'gid://shopify/Product/505',
+        handle: 'fullwidth-pct-yarn',
+        title: '【50％羊毛】测试毛线',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 5,
+        seo: { description: '羊毛38%混纺。' },
+        descriptionHtml: '<p>羊毛38%、腈纶62%</p>',
+        metafields: {
+          nodes: [{ namespace: 'yarn', key: 'composition', value: '羊毛38%、腈纶62%' }],
         },
       },
       {
@@ -1101,8 +1115,8 @@ test('auditProductContentConsistency catches composition percentage contradictio
   const cc = report.dataHygiene.contentConsistency;
   assert.deepEqual(
     cc.compositionPercentageMismatches.items.map(x => x.handle).sort(),
-    ['mvp-yarn-13', 'yarn-yanqiu-no2'],
-    'flags real fiber percentage contradictions and skips exempt multi-recipe yarn & non-fiber 100% handmade'
+    ['fullwidth-pct-yarn', 'mvp-yarn-13', 'yarn-yanqiu-no2'],
+    'flags real fiber percentage contradictions (including full-width ％ and titles) while skipping exempt yarn, 100% handmade, and 20% OFF promo copy'
   );
   assert.deepEqual(
     cc.solidColorVariegatedSeoMismatches.items.map(x => x.handle),

@@ -452,7 +452,9 @@ async function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   for (const viewport of viewports) fs.mkdirSync(path.join(OUT, 'shots', viewport.key), { recursive: true });
 
-  const jobs = pages.flatMap(page => locales.flatMap(locale => viewports.map(viewport => ({ page, locale, viewport }))));
+  const jobs = pages.flatMap(page => locales
+    .filter(locale => !Array.isArray(page.locales) || page.locales.includes(locale.key))
+    .flatMap(locale => viewports.map(viewport => ({ page, locale, viewport }))));
   const fixtures = pages.some(page => page.fixture) ? await require('./proof-fixtures.cjs').startFixtures() : null;
   const results = [];
   const started = Date.now();

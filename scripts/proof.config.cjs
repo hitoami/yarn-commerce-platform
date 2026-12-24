@@ -139,8 +139,8 @@ module.exports = {
         { run: require('./proof-cart.cjs').cartPageRemoveToZero }, { noOverflow: true }, { shot: true },
       ] },
     ] },
-    // 复现云端英文浏览器切到中/日文页加购：预览/线上先吃掉首跳 302，再点真实加购。
-    { key: 'cart-locale-mismatch', path: '/products/mvp-yarn-18', browserLocale: 'en-US', warmLocaleRedirect: true, flows: [
+    // 复现云端英文浏览器切到中/日文页加购：仅跑 zh/ja（英文页本身无需跨语言），预览/线上先吃掉首跳 302。
+    { key: 'cart-locale-mismatch', path: '/products/mvp-yarn-18', locales: ['zh', 'ja'], browserLocale: 'en-US', warmLocaleRedirect: true, flows: [
       { key: 'en-browser-real-add', label: 'en-US 浏览器跨语言加购恢复', steps: [
         { run: require('./proof-cart.cjs').realAddToCart }, { noOverflow: true }, { shot: true },
       ] },

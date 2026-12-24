@@ -158,8 +158,11 @@ async function realAddToCart(page) {
 // 拦截并删掉 /cart/add 响应里的 sections 字段，锁死 P0-1/P0-2 自动补拉恢复能力。
 async function missingSectionsFallback(page) {
   const handler = async route => {
-    if (route.request().method() !== 'POST') return route.continue();
-    const upstream = await route.fetch();
+    if (route.request().method() !== 'POST') return route.fallback();
+    const reqUrl = new URL(route.request().url());
+    const isLocalJaCart = ['127.0.0.1', 'localhost'].includes(reqUrl.hostname) && reqUrl.pathname.startsWith('/ja/cart/');
+    if (isLocalJaCart) reqUrl.pathname = reqUrl.pathname.replace(/^\/ja/, '');
+    const upstream = await route.fetch(isLocalJaCart ? { url: reqUrl.href } : undefined);
     const text = await upstream.text();
     let body = text;
     try {

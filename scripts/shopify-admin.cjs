@@ -645,7 +645,7 @@ function extractPercentages(text, { requireFiberContext = false } = {}) {
   const found = new Set();
   const clauses = requireFiberContext ? plain.split(/(?:[，,。;；!！?？\n]|(?<!\d)\.(?!\d))+/) : [plain];
   for (const clause of clauses) {
-    const re = /(\d+(?:\.\d+)?)\s*%/g;
+    const re = /(\d+(?:\.\d+)?)\s*[%％]/g;
     let match;
     while ((match = re.exec(clause)) !== null) {
       const num = Number(match[1]);
@@ -687,6 +687,9 @@ function auditProductContentConsistency(activeProducts) {
     const enList = Array.isArray(p.enTranslations) ? p.enTranslations : (Array.isArray(p.en) ? p.en : []);
     const getTrans = (list, key) => list.find(t => t.key === key)?.value || '';
 
+    const titlePri = p.title || '';
+    const titleJa = getTrans(jaList, 'title');
+    const titleEn = getTrans(enList, 'title');
     const seoPri = p.seo?.description || '';
     const seoJa = getTrans(jaList, 'meta_description');
     const seoEn = getTrans(enList, 'meta_description');
@@ -696,9 +699,12 @@ function auditProductContentConsistency(activeProducts) {
 
     if (refPercentages.length > 0 && !COMPOSITION_AUDIT_EXEMPT_HANDLES.has(p.handle)) {
       const fields = [
-        ['seo.description', seoPri, false],
-        ['ja.meta_description', seoJa, false],
-        ['en.meta_description', seoEn, false],
+        ['title', titlePri, true],
+        ['ja.title', titleJa, true],
+        ['en.title', titleEn, true],
+        ['seo.description', seoPri, true],
+        ['ja.meta_description', seoJa, true],
+        ['en.meta_description', seoEn, true],
         ['body_html', bodyPri, true],
         ['ja.body_html', bodyJa, true],
         ['en.body_html', bodyEn, true],
