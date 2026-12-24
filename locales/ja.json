@@ -182,7 +182,7 @@
       "inventory_low_stock": "低在庫",
       "inventory_low_stock_show_count": "低在庫：残り{{ quantity }}個",
       "inventory_out_of_stock": "在庫切れ",
-      "inventory_out_of_stock_continue_selling": "海外倉庫からのお取り寄せ品です。通常よりお届けに日数がかかります",
+      "inventory_out_of_stock_continue_selling": "海外倉庫からのお取り寄せ品です（お届け目安：7〜12営業日）",
       "sku": "SKU",
       "volume_pricing": {
         "title": "量による価格",
@@ -712,7 +712,7 @@
     "swatches_expand_oos": "全 {{ count }} 色のカラー参考を見る",
     "swatches_collapse": "色を折りたたむ",
     "ig_tagline": "One Stitch, More Warmth.",
-    "overseas_short": "海外倉庫よりお取り寄せ（お届けにお時間をいただきます）"
+    "overseas_short": "海外倉庫よりお取り寄せ（目安：7〜12営業日）"
   },
   "yarn_project": {
     "kit_step1_title": "毛糸を注文",
@@ -1104,7 +1104,7 @@
   },
   "yarn_cart_assurance": {
     "title_1": "配送について",
-    "text_1": "本州・四国・九州は税込¥8,800以上で送料無料。その他地域の送料は決済画面でご確認いただけます。",
+    "text_1": "本州・四国・九州は税込¥8,800以上で送料無料。お届け目安：日本国内倉庫3〜5営業日、海外倉庫7〜12営業日。",
     "title_2": "糸選びをサポート",
     "text_2": "色合わせや必要量を相談できます",
     "title_3": "安心してお買いもの",

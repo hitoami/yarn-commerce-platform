@@ -285,17 +285,19 @@ async function resolvePages(pages, baseUrl, request = fetch, previewThemeId = ''
 
 async function runJob(browser, job, baseUrl, fixtureBase, previewThemeId = '') {
   const { page: target, locale, viewport } = job;
+  const effectiveBrowserLocale = target.browserLocale || locale.browserLocale;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: viewport.deviceScaleFactor,
     isMobile: Boolean(viewport.isMobile),
     hasTouch: Boolean(viewport.hasTouch),
-    locale: locale.browserLocale,
+    locale: effectiveBrowserLocale,
   });
-  if (['127.0.0.1', 'localhost'].includes(new URL(baseUrl).hostname)) {
+  const isLocalhost = ['127.0.0.1', 'localhost'].includes(new URL(baseUrl).hostname);
+  if (isLocalhost) {
     // Shopify theme dev exposes /ja GET pages but not /ja/cart POST endpoints.
     // Normalize transport only in the local harness; public PR checks use real routes.
-    await context.route('**/ja/cart/*.js', route => {
+    await context.route('**/ja/cart/*', route => {
       const url = new URL(route.request().url());
       url.pathname = url.pathname.replace(/^\/ja/, '');
       return route.continue({ url: url.href });
@@ -316,11 +318,15 @@ async function runJob(browser, job, baseUrl, fixtureBase, previewThemeId = '') {
   });
   page.on('response', response => {
     if (response.status() >= 400 && new URL(response.url()).host === origin) {
-      result.warnings.push(`请求失败 ${response.status}：${new URL(response.url()).pathname}`);
+      result.warnings.push(`请求失败 ${response.status()}：${new URL(response.url()).pathname}`);
     }
   });
 
   try {
+    if (!isLocalhost && !target.fixture && target.warmLocaleRedirect) {
+      // 模拟 en-US 浏览器首次访问非英文路径吃掉 Shopify 初始 302，再回到目标语言页。
+      await page.goto(url, { waitUntil: 'load', timeout: 90000 });
+    }
     const response = await page.goto(url, { waitUntil: 'load', timeout: 90000 });
     if (!response || response.status() !== 200) result.failures.push(`页面状态 ${response ? response.status() : '无响应'}`);
     if ((await page.content()).includes('Liquid error')) result.failures.push('页面含 Liquid error');
@@ -446,7 +452,9 @@ async function main() {
   fs.rmSync(OUT, { recursive: true, force: true });
   for (const viewport of viewports) fs.mkdirSync(path.join(OUT, 'shots', viewport.key), { recursive: true });
 
-  const jobs = pages.flatMap(page => locales.flatMap(locale => viewports.map(viewport => ({ page, locale, viewport }))));
+  const jobs = pages.flatMap(page => locales
+    .filter(locale => !Array.isArray(page.locales) || page.locales.includes(locale.key))
+    .flatMap(locale => viewports.map(viewport => ({ page, locale, viewport }))));
   const fixtures = pages.some(page => page.fixture) ? await require('./proof-fixtures.cjs').startFixtures() : null;
   const results = [];
   const started = Date.now();

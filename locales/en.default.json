@@ -129,7 +129,7 @@
       "inventory_low_stock": "Low stock",
       "inventory_low_stock_show_count": "Low stock: {{ quantity }} left",
       "inventory_out_of_stock": "Out of stock",
-      "inventory_out_of_stock_continue_selling": "Ships from our overseas warehouse — delivery takes longer than usual",
+      "inventory_out_of_stock_continue_selling": "Ships from our overseas warehouse (est. 7–12 business days)",
       "sku": "SKU",
       "on_sale": "Sale",
       "product_variants": "Product variants",
@@ -712,7 +712,7 @@
     "swatches_expand_oos": "View all {{ count }} color references",
     "swatches_collapse": "Show fewer colors",
     "ig_tagline": "One Stitch, More Warmth.",
-    "overseas_short": "Overseas warehouse (longer delivery time)"
+    "overseas_short": "Overseas warehouse (est. 7–12 business days)"
   },
   "yarn_project": {
     "kit_step1_title": "Order the yarn",
@@ -1104,7 +1104,7 @@
   },
   "yarn_cart_assurance": {
     "title_1": "Delivery information",
-    "text_1": "Free shipping over ¥8,800 (incl. tax) for Honshu, Shikoku & Kyushu; check other areas at checkout.",
+    "text_1": "Free shipping over ¥8,800 (incl. tax) for Honshu, Shikoku & Kyushu. Est. delivery: 3–5 business days (Japan) / 7–12 business days (overseas).",
     "title_2": "Yarn guidance",
     "text_2": "Ask about colour matching and quantity",
     "title_3": "Shop with confidence",
