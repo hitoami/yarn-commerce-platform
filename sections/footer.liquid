@@ -41,9 +41,14 @@
     assign has_ig_pill = true
   endif
 
+  assign has_yt_pill = false
+  if section.settings.show_social and settings.social_youtube_link != blank
+    assign has_yt_pill = true
+  endif
+
   assign has_other_social_icons = false
   if section.settings.show_social
-    if settings.social_facebook_link != blank or settings.social_youtube_link != blank or settings.social_tiktok_link != blank or settings.social_twitter_link != blank or settings.social_pinterest_link != blank or settings.social_snapchat_link != blank or settings.social_tumblr_link != blank or settings.social_vimeo_link != blank
+    if settings.social_facebook_link != blank or settings.social_tiktok_link != blank or settings.social_twitter_link != blank or settings.social_pinterest_link != blank or settings.social_snapchat_link != blank or settings.social_tumblr_link != blank or settings.social_vimeo_link != blank
       assign has_other_social_icons = true
     endif
   endif
@@ -73,7 +78,7 @@
   assign footer_ig_handle = section.settings.instagram_handle | strip
 
   assign has_channels = false
-  if footer_line_url != blank or has_ig_pill
+  if footer_line_url != blank or has_ig_pill or has_yt_pill
     assign has_channels = true
   endif
 
@@ -162,6 +167,27 @@
                 {%- endif -%}
               </a>
             {%- endif -%}
+
+            {%- if has_yt_pill -%}
+              <a
+                class="yarn-footer__pill yarn-footer__pill--yt"
+                href="{{ settings.social_youtube_link }}"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <img
+                  class="yarn-footer__pill-icon icon-youtube--brand"
+                  src="{{ 'icon-youtube-color.svg' | asset_url }}"
+                  width="20"
+                  height="20"
+                  loading="lazy"
+                  decoding="async"
+                  alt=""
+                  aria-hidden="true"
+                >
+                <span class="yarn-footer__pill-label">{{ 'general.social.links.youtube' | t }}</span>
+              </a>
+            {%- endif -%}
           </div>
         {%- endif -%}
 
@@ -191,7 +217,7 @@
         {%- endif -%}
 
         {%- if has_other_social_icons -%}
-          {%- render 'social-icons', class: 'footer__list-social yarn-footer__other-social', exclude_instagram: has_ig_pill -%}
+          {%- render 'social-icons', class: 'footer__list-social yarn-footer__other-social', exclude_instagram: has_ig_pill, exclude_youtube: has_yt_pill -%}
         {%- endif -%}
 
         {%- if section.settings.newsletter_enable or shop.features.follow_on_shop? and section.settings.enable_follow_on_shop -%}
