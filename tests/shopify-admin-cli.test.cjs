@@ -2,9 +2,13 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { parseArgs, isMutation, summarizeCoverage } = require('../scripts/shopify-admin.cjs');
 
-test('mutations are detected even after comments, queries are not', () => {
+test('mutations are detected even after comments, fragments, commas, or inline strings, queries are not', () => {
   assert.equal(isMutation('# change title\n mutation { productUpdate { userErrors { message } } }'), true);
   assert.equal(isMutation('mutation Rename($id: ID!) { a }'), true);
+  assert.equal(isMutation('fragment P on Product { id } mutation { productUpdate { userErrors { message } } }'), true);
+  assert.equal(isMutation(', mutation { productUpdate { userErrors { message } } }'), true);
+  assert.equal(isMutation('\uFEFFmutation { productUpdate { userErrors { message } } }'), true);
+  assert.equal(isMutation('query A { node(id: "#") { id } } mutation B { productUpdate { userErrors { message } } }'), true);
   assert.equal(isMutation('{ shop { name } }'), false);
   assert.equal(isMutation('query { mutationLog }'), false);
 });
