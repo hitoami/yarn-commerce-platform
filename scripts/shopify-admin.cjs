@@ -76,6 +76,15 @@ const FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS = [
 const RETIRED_YARN_METAFIELD_SET = new Set(RETIRED_YARN_METAFIELDS);
 const FINISHED_GOODS_FORBIDDEN_YARN_SET = new Set(FINISHED_GOODS_FORBIDDEN_YARN_METAFIELDS);
 
+// Products whose solid and variegated variants legitimately have two different fiber recipes
+// documented together in body copy.
+const COMPOSITION_AUDIT_EXEMPT_HANDLES = new Set([
+  'yarn-fruit-candy-fluffy-100g',
+]);
+
+const FIBER_KEYWORD_RE = /(?:棉|綿|コットン|cotton|羊毛|ウール|wool|腈纶|アクリル|acrylic|锦纶|尼龙|ナイロン|nylon|聚酯|ポリエステル|polyester|羊驼|アルパカ|alpaca|马海毛|モヘア|mohair|真丝|シルク|silk|亚麻|リネン|linen|莫代尔|モダール|modal|山羊绒|カシミヤ|cashmere|纤维|繊維|fib(?:er|re)s?)/i;
+const VARIEGATED_SEO_RE = /(?:段染|段染め|variegated|ombr[eé]|gradient)/i;
+
 const AUDITED_COLLECTIONS = [
   'home-featured',
   'beginner-picks',
@@ -132,8 +141,7 @@ function parseArgs(argv) {
 }
 
 function isMutation(query) {
-  const body = query.replace(/#[^\n]*/g, '').trim();
-  return /^mutation\b/.test(body);
+  return /\bmutation\b/.test(String(query || ''));
 }
 
 function isInternalDemoHandle(handle) {
@@ -423,6 +431,10 @@ async function fetchAllProducts(gql) {
         collections(first: 20) { nodes { id handle title } }
         metafields(first: 100) { nodes { id namespace key value type } }
         description
+        descriptionHtml
+        seo { title description }
+        jaTranslations: translations(locale: "ja") { key value }
+        enTranslations: translations(locale: "en") { key value }
       }
       pageInfo { hasNextPage endCursor }
     }
@@ -620,6 +632,137 @@ function scanTemplateProductRefs(rootDir) {
     visit(parsed, '');
   }
   return refs;
+}
+
+function stripHtmlText(html) {
+  return String(html || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function extractPercentages(text, { requireFiberContext = false } = {}) {
+  const plain = stripHtmlText(text);
+  if (!plain) return [];
+  const found = new Set();
+  const clauses = requireFiberContext ? plain.split(/(?:[，,。;；!！?？\n]|(?<!\d)\.(?!\d))+/) : [plain];
+  for (const clause of clauses) {
+    const re = /(\d+(?:\.\d+)?)\s*[%％]/g;
+    let match;
+    while ((match = re.exec(clause)) !== null) {
+      const num = Number(match[1]);
+      if (!Number.isFinite(num)) continue;
+      if (requireFiberContext) {
+        const start = Math.max(0, match.index - 16);
+        const end = Math.min(clause.length, match.index + match[0].length + 16);
+        if (!FIBER_KEYWORD_RE.test(clause.slice(start, end))) continue;
+      }
+      found.add(`${Number.isInteger(num) ? String(num) : String(num)}%`);
+    }
+  }
+  return [...found].sort();
+}
+
+function parseColorTypeValues(raw) {
+  if (!raw) return [];
+  const trimmed = String(raw).trim();
+  if (!trimmed) return [];
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (Array.isArray(parsed)) return parsed.map(v => String(v).trim()).filter(Boolean);
+  } catch {
+    // plain string fallback
+  }
+  return [trimmed];
+}
+
+function auditProductContentConsistency(activeProducts) {
+  const compositionPercentageMismatches = [];
+  const solidColorVariegatedSeoMismatches = [];
+
+  for (const p of activeProducts) {
+    const mfMap = new Map((p.metafields?.nodes || []).map(m => [`${m.namespace}.${m.key}`, m.value]));
+    const compVal = mfMap.get('yarn.composition') || '';
+    const refPercentages = extractPercentages(compVal);
+
+    const jaList = Array.isArray(p.jaTranslations) ? p.jaTranslations : (Array.isArray(p.ja) ? p.ja : []);
+    const enList = Array.isArray(p.enTranslations) ? p.enTranslations : (Array.isArray(p.en) ? p.en : []);
+    const getTrans = (list, key) => list.find(t => t.key === key)?.value || '';
+
+    const titlePri = p.title || '';
+    const titleJa = getTrans(jaList, 'title');
+    const titleEn = getTrans(enList, 'title');
+    const seoPri = p.seo?.description || '';
+    const seoJa = getTrans(jaList, 'meta_description');
+    const seoEn = getTrans(enList, 'meta_description');
+    const bodyPri = p.descriptionHtml || p.description || '';
+    const bodyJa = getTrans(jaList, 'body_html');
+    const bodyEn = getTrans(enList, 'body_html');
+
+    if (refPercentages.length > 0 && !COMPOSITION_AUDIT_EXEMPT_HANDLES.has(p.handle)) {
+      const fields = [
+        ['title', titlePri, true],
+        ['ja.title', titleJa, true],
+        ['en.title', titleEn, true],
+        ['seo.description', seoPri, true],
+        ['ja.meta_description', seoJa, true],
+        ['en.meta_description', seoEn, true],
+        ['body_html', bodyPri, true],
+        ['ja.body_html', bodyJa, true],
+        ['en.body_html', bodyEn, true],
+      ];
+      const conflicts = [];
+      for (const [field, text, requireFiberContext] of fields) {
+        const pcts = extractPercentages(text, { requireFiberContext });
+        const unexpected = pcts.filter(x => !refPercentages.includes(x));
+        if (unexpected.length) {
+          conflicts.push({ field, found: pcts, unexpected });
+        }
+      }
+      if (conflicts.length) {
+        compositionPercentageMismatches.push({
+          id: p.id,
+          handle: p.handle,
+          title: p.title,
+          composition: compVal,
+          expectedPercentages: refPercentages,
+          conflicts,
+        });
+      }
+    }
+
+    const colorTypes = parseColorTypeValues(mfMap.get('yarn.color_type'));
+    const isSolidOnly = colorTypes.length === 1 && colorTypes[0] === '纯色';
+    if (isSolidOnly) {
+      const seoHits = [];
+      for (const [field, text] of [
+        ['seo.description', seoPri],
+        ['ja.meta_description', seoJa],
+        ['en.meta_description', seoEn],
+      ]) {
+        if (text && VARIEGATED_SEO_RE.test(text)) {
+          seoHits.push({ field, excerpt: stripHtmlText(text).slice(0, 140) });
+        }
+      }
+      if (seoHits.length) {
+        solidColorVariegatedSeoMismatches.push({
+          id: p.id,
+          handle: p.handle,
+          title: p.title,
+          colorType: colorTypes,
+          seoHits,
+        });
+      }
+    }
+  }
+
+  return {
+    compositionPercentageMismatches: {
+      count: compositionPercentageMismatches.length,
+      items: compositionPercentageMismatches,
+    },
+    solidColorVariegatedSeoMismatches: {
+      count: solidColorVariegatedSeoMismatches.length,
+      items: solidColorVariegatedSeoMismatches,
+    },
+  };
 }
 
 function buildAuditHealthReport({ products, collections, metaobjects, menus, urlRedirects, templateProductRefs = [], productTypeTranslations = [] }) {
@@ -894,6 +1037,7 @@ function buildAuditHealthReport({ products, collections, metaobjects, menus, url
         count: translatedProductTypes.length,
         items: translatedProductTypes,
       },
+      contentConsistency: auditProductContentConsistency(activeProducts),
     },
     leftovers: {
       demoYarnProjects: {
@@ -1090,6 +1234,7 @@ module.exports = {
   extractCoverageGaps,
   filterActiveTranslatableNodes,
   scanTemplateProductRefs,
+  auditProductContentConsistency,
   buildAuditHealthReport,
   resolveGitMainRepoRoot,
   resolveEnvCandidatePaths,
