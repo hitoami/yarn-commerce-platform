@@ -625,9 +625,6 @@
     "addr_collapsed_sub": "Expand for first-time orders or a new Japan address",
     "addr_expand_btn": "Expand",
     "addr_collapse_btn": "Collapse",
-    "removed_notice": "Removed {{ title }} from your cart",
-    "undo_remove": "Undo",
-    "undo_error": "Could not restore this item. Please add it again from the product page.",
     "addr_ios_paste_note": "On iPhone, tap the system \"Paste\" confirmation that appears."
   },
   "yarn_pdp": {

@@ -625,9 +625,6 @@
     "addr_collapsed_sub": "首次下单或寄新日本地址时展开",
     "addr_expand_btn": "展开",
     "addr_collapse_btn": "收起",
-    "removed_notice": "已从购物车移除「{{ title }}」",
-    "undo_remove": "撤销",
-    "undo_error": "未能恢复，请从商品页重新加入。",
     "addr_ios_paste_note": "iPhone 会弹出系统「粘贴」确认，再点一下即可。"
   },
   "yarn_pdp": {
