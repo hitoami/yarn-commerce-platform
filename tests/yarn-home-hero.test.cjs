@@ -49,6 +49,12 @@ test('homepage hero v5: unified W2 caramel-blanket studio hero with terracotta p
   assert.match(cta, /background: var\(--yarn-home-action\)/);
   assert.match(cta, /color: var\(--yarn-text-on-action\)/);
   assert.match(cta, /border-radius: var\(--yarn-radius-pill\)/);
+  // 2026-12-24 方案 A：首屏胶囊尾嵌全站圆钮折角箭（奶白圆底 + 陶土折角），移除旧长杆 icon-arrow.svg。
+  assert.match(section, /<a class="hitoami-cta"[^>]*><span class="hitoami-cta__label">\{\{\s*cta \| escape\s*\}\}<\/span>\{%\s*render 'yarn-all-arrow'\s*%\}<\/a>/);
+  assert.doesNotMatch(section, /icon-arrow\.svg/);
+  assert.match(css, /\.hitoami-hero a\.hitoami-cta > \.yx-all-arrow\s*\{[^}]*background: var\(--yarn-bg-page\)[^}]*color: var\(--yarn-action\)/);
+  assert.match(css, /\.hitoami-hero a\.hitoami-cta:hover > \.yx-all-arrow\s*\{[^}]*background: var\(--yarn-bg-page\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.hitoami-hero a\.hitoami-cta:hover > \.yx-all-arrow svg\s*\{\s*transform: none;\s*\}/);
   assert.match(section, /heading == blank and text == blank and cta == blank/);
   assert.match(section, /class="hitoami-slide__link"/);
   assert.match(section, /<h1 class="visually-hidden">/);

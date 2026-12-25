@@ -125,7 +125,7 @@
             <div class="hitoami-copy">
               {% if forloop.first %}<h1 class="hitoami-heading">{{ heading | escape | newline_to_br }}</h1>{% else %}<h2 class="hitoami-heading">{{ heading | escape | newline_to_br }}</h2>{% endif %}
               {% if text != blank %}<p class="hitoami-subtitle">{{ text | escape }}</p>{% endif %}
-              {% if cta != blank %}<a class="hitoami-cta" href="{{ target }}">{{ cta | escape }}<span aria-hidden="true">{{ 'icon-arrow.svg' | inline_asset_content }}</span></a>{% endif %}
+              {% if cta != blank %}<a class="hitoami-cta" href="{{ target }}"><span class="hitoami-cta__label">{{ cta | escape }}</span>{% render 'yarn-all-arrow' %}</a>{% endif %}
             </div>
             {%- endunless -%}
           </article>
