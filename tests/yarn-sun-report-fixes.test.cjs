@@ -76,7 +76,13 @@ function loadCartRuntime({ pathname = '/zh-jp/products/mvp-yarn-07', fetchImpl, 
     querySelector: (sel) => (sel === '.js-contents' ? mainFooterContents : null),
   };
   const mainFooterContents = { innerHTML: 'OLD-FOOTER' };
-  const liveRegion = { innerHTML: '', querySelector: () => null };
+  const liveRegion = {
+    innerHTML: '',
+    textContent: '',
+    ariaHiddenHistory: [],
+    querySelector: () => null,
+    setAttribute(k, v) { if (k === 'aria-hidden') this.ariaHiddenHistory.push(v); },
+  };
   const assignedUrls = [];
   let reloaded = 0;
 
@@ -131,7 +137,7 @@ function loadCartRuntime({ pathname = '/zh-jp/products/mvp-yarn-07', fetchImpl, 
         reload: () => { reloaded += 1; },
       },
       routes: { cart_add_url: '/zh-jp/cart/add', cart_change_url: '/zh-jp/cart/change', cart_url: '/zh-jp/cart' },
-      cartStrings: { error: 'err', quantityError: '[quantity]' },
+      cartStrings: { error: 'err', quantityError: '[quantity]', itemRemoved: '已从购物车移除「[title]」' },
       sessionStorage: { getItem: () => null },
       matchMedia: () => ({ matches: true }),
       requestAnimationFrame: (fn) => { fn(); return 1; },
@@ -179,6 +185,8 @@ function loadCartRuntime({ pathname = '/zh-jp/products/mvp-yarn-07', fetchImpl, 
     innerEl,
     mainItemsContents,
     mainFooterHost,
+    liveRegion,
+    document: sandbox.document,
     assignedUrls,
     getReloaded: () => reloaded,
     publish: sandbox.publish,
@@ -369,4 +377,59 @@ test('P2-4, P1-8(a), P2-6(a), P2-8(a), P1-7(a), P2-1 template and locale contrac
   // Quick-add card async refresh requests both cart-drawer and cart-icon-bubble
   const cardActions = fs.readFileSync('assets/yarn-card-actions.js', 'utf8');
   assert.match(cardActions, /\?sections=cart-drawer,cart-icon-bubble/);
+
+  // PR #571 rollback: below-the-fold home CSS loads synchronously to prevent weak-network CLS jumps
+  const story = fs.readFileSync('sections/hitoami-story.liquid', 'utf8');
+  assert.match(story, /\{\{\s*'hitoami-story\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
+  assert.doesNotMatch(story, /media="print"/);
+  const guide = fs.readFileSync('sections/yarn-home-guide.liquid', 'utf8');
+  assert.match(guide, /\{\{\s*'yarn-home-faq-chat\.css'\s*\|\s*asset_url\s*\|\s*stylesheet_tag\s*\}\}/);
+  assert.doesNotMatch(guide, /media="print"/);
+
+  // Screen-reader removal announcement key synchronized across ja / zh-CN / en
+  const ja = JSON.parse(fs.readFileSync('locales/ja.json', 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
+  const en = JSON.parse(fs.readFileSync('locales/en.default.json', 'utf8').replace(/^\s*\/\*[\s\S]*?\*\//, ''));
+  assert.ok(zh.sections.cart.item_removed.includes('[title]'));
+  assert.ok(ja.sections.cart.item_removed.includes('[title]'));
+  assert.ok(en.sections.cart.item_removed.includes('[title]'));
+  const themeLayout = fs.readFileSync('layout/theme.liquid', 'utf8');
+  assert.match(themeLayout, /itemRemoved:\s*`\{\{\s*'sections\.cart\.item_removed'\s*\|\s*t\s*\}\}`/);
+});
+
+test('PR #570 follow-up: removing a cart item announces removal into live region for screen readers', async () => {
+  const ctx = loadCartRuntime({
+    pathname: '/zh-jp/cart',
+    initialEmpty: false,
+    fetchImpl: async () => ({
+      ok: true,
+      redirected: false,
+      text: async () => JSON.stringify({
+        item_count: 0,
+        items: [],
+        sections: {
+          'main-cart-items': '<div class="js-contents"></div>',
+          'cart-icon-bubble': '<div class="shopify-section">0</div>',
+          'cart-live-region-text': '<div class="shopify-section">预计总额: ¥0 JPY</div>',
+          'main-cart-footer': '<div class="js-contents"></div>',
+        },
+      }),
+    }),
+  });
+  const origQuery = ctx.document.querySelector;
+  ctx.document.querySelector = (sel) => {
+    if (sel === '#CartItem-1 .cart-item__name') return { textContent: '雪宝（纯色）' };
+    return origQuery ? origQuery(sel) : null;
+  };
+  ctx.liveRegion.textContent = '';
+
+  const cartItems = new ctx.CartItems();
+  cartItems.tagName = 'CART-ITEMS';
+  cartItems.isConnected = true;
+  cartItems.lineItemStatusElement = { setAttribute() {} };
+  cartItems.closest = () => null;
+  await cartItems.updateQuantity(1, 0, { currentTarget: null }, null, '111', 'key-1');
+  await new Promise((r) => setImmediate(r));
+
+  assert.match(ctx.liveRegion.textContent, /已从购物车移除「雪宝（纯色）」/);
+  assert.deepEqual(ctx.liveRegion.ariaHiddenHistory, [false, true]);
 });

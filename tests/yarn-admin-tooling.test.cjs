@@ -1125,6 +1125,82 @@ test('auditProductContentConsistency catches composition percentage contradictio
   );
 });
 
+test('auditProductContentConsistency catches composition translation sum > 100%, percentage drift, and title/SEO fiber-family contradictions', () => {
+  const report = admin.buildAuditHealthReport({
+    products: [
+      {
+        id: 'gid://shopify/Product/601',
+        handle: 'yarn-selection-20261023-31',
+        title: '冰岛羊毛｜羊毛羊驼混纺线',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 10,
+        compositionField: {
+          value: '35%羊毛＋25%羊驼毛＋40%锦纶',
+          jaTranslations: [{ key: 'value', value: 'ウール35%＋アルパカ35%＋ナイロン40%' }],
+          enTranslations: [{ key: 'value', value: '35% Wool + 25% Alpaca + 40% Nylon' }],
+        },
+        metafields: { nodes: [] },
+      },
+      {
+        id: 'gid://shopify/Product/602',
+        handle: 'mvp-yarn-30',
+        title: '纯白DK羊毛｜纯羊毛线',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 10,
+        compositionField: {
+          value: '100%羊毛',
+          jaTranslations: [{ key: 'value', value: 'ウール100%' }],
+          enTranslations: [{ key: 'value', value: 'Mainly synthetic fibres' }],
+        },
+        metafields: { nodes: [] },
+      },
+      {
+        id: 'gid://shopify/Product/603',
+        handle: 'mvp-yarn-18',
+        title: '雪宝（纯色）｜柔软蓬松棉羊毛混纺线',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 10,
+        jaTranslations: [{ key: 'title', value: '雪ちゃん（単色）｜コットン・ウール混紡糸' }],
+        compositionField: { value: '羊毛38%、尼龙40%、腈纶22%' },
+        metafields: { nodes: [] },
+      },
+      {
+        id: 'gid://shopify/Product/604',
+        handle: 'mvp-yarn-12',
+        title: '棉花糖绒毛线｜100%锦纶',
+        status: 'ACTIVE',
+        vendor: 'hitoami',
+        productType: '毛线',
+        totalInventory: 10,
+        compositionField: { value: '100%锦纶' },
+        metafields: { nodes: [] },
+      },
+    ],
+    collections: [],
+    metaobjects: [],
+    menus: [],
+    urlRedirects: [],
+  });
+
+  const cc = report.dataHygiene.contentConsistency;
+  assert.deepEqual(
+    cc.compositionTranslationAnomalies.items.map(x => x.handle).sort(),
+    ['mvp-yarn-30', 'yarn-selection-20261023-31'],
+    'flags JA sum 110% and EN synthetic translation missing 100%'
+  );
+  assert.deepEqual(
+    cc.titleAndSeoFiberMismatches.items.map(x => x.handle),
+    ['mvp-yarn-18'],
+    'flags cotton claimed in title when composition has no cotton, and does not false-positive on 棉花糖'
+  );
+});
+
 test('loadEnv resolves credentials in deterministic order: process.env > SHOPIFY_ENV_FILE > worktree .env > main repo .env > ~/.config/hitoami/shopify.env', () => {
   const fs = require('node:fs');
   const os = require('node:os');

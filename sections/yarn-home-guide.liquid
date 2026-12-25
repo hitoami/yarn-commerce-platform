@@ -14,8 +14,7 @@
   店员猫答疑（品牌与常见问题合并，方向 B）：点一个问题，店员猫在对话框里回答；底部一张 LINE 卡片。
   无 JS 时问题按钮隐藏、所有回答依次显示；有 JS 时变成可用方向键切换的标签页。
 {%- endcomment -%}
-<link rel="stylesheet" href="{{ 'yarn-home-faq-chat.css' | asset_url }}" media="print" onload="this.media='all'">
-<noscript>{{ 'yarn-home-faq-chat.css' | asset_url | stylesheet_tag }}</noscript>
+{{ 'yarn-home-faq-chat.css' | asset_url | stylesheet_tag }}
 <noscript><style>.js .yarn-faq-chat:not(.is-ready) .yarn-faq-chat__chips[hidden]{display:none}.js .yarn-faq-chat:not(.is-ready) .yarn-faq-chat__bubble:nth-child(n+2){display:block}</style></noscript>
 <script src="{{ 'yarn-home-faq-chat.js' | asset_url }}" defer="defer"></script>
 {%- capture chat_note -%}{% render 'yarn-setting-text', settings: section.settings, key: 'chat_note' %}{%- endcapture -%}

@@ -319,6 +319,7 @@
       "product_disclosure": "商品の開示情報",
       "product_disclosures": "商品の開示情報",
       "cart_error": "カートをアップデートするときにエラーが発生しました。もう一度お試しください。",
+      "item_removed": "「[title]」をカートから削除しました",
       "cart_quantity_error_html": "このアイテムは{{ quantity }}個しかカートに追加することができません。",
       "headings": {
         "product": "商品",

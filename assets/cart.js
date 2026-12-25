@@ -383,6 +383,14 @@ class CartItems extends CartItemsBase {
             }
 
             const snap = snapshotCartUI(this.isDrawer ? document.querySelector('cart-drawer') : document.querySelector('#MainContent'));
+            const removedRowId = isDrawer ? `CartDrawer-Item-${line}` : `CartItem-${line}`;
+            const removedItemTitle =
+              quantity === 0
+                ? (
+                    surfaceRoot?.querySelector?.(`#${removedRowId} .cart-item__name`) ||
+                    document.querySelector?.(`#${removedRowId} .cart-item__name`)
+                  )?.textContent?.trim() || ''
+                : '';
 
             this.classList.toggle('is-empty', parsedState.item_count === 0);
             const cartDrawerWrapper = document.querySelector('cart-drawer');
@@ -421,7 +429,11 @@ class CartItems extends CartItemsBase {
                 message = window.cartStrings.quantityError.replace('[quantity]', updatedValue);
               }
             }
-            this.updateLiveRegions(line, message);
+            const removalAnnouncement =
+              quantity === 0 && !message && window.cartStrings?.itemRemoved
+                ? window.cartStrings.itemRemoved.replace('[title]', removedItemTitle)
+                : '';
+            this.updateLiveRegions(line, message, removalAnnouncement);
 
             const fallbackFocusEl = parsedState.item_count === 0
               ? (activeDrawer
@@ -510,7 +522,7 @@ class CartItems extends CartItemsBase {
     this.dispatchEvent(new CartErrorEvent({ error: message, code }));
   }
 
-  updateLiveRegions(line, message) {
+  updateLiveRegions(line, message, statusText = '') {
     const isDrawer = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
     const primaryErrorId = isDrawer ? `CartDrawer-LineItemError-${line}` : `Line-item-error-${line}`;
     const lineItemError =
@@ -525,6 +537,10 @@ class CartItems extends CartItemsBase {
       ? document.getElementById('CartDrawer-LiveRegionText') || document.getElementById('cart-live-region-text')
       : document.getElementById('cart-live-region-text') || document.getElementById('CartDrawer-LiveRegionText');
     if (!cartStatus) return;
+    if (statusText) {
+      const existing = cartStatus.textContent ? cartStatus.textContent.trim() : '';
+      cartStatus.textContent = existing ? `${statusText} ${existing}` : statusText;
+    }
     cartStatus.setAttribute('aria-hidden', false);
 
     setTimeout(() => {
