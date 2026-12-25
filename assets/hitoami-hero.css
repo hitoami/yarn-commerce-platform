@@ -20,12 +20,22 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
 .hitoami-copy { position: relative; z-index: 1; padding: 106px 24px 0; max-width: 600px; }
 .hitoami-heading { color: var(--yarn-text-warm); font-family: var(--yarn-display); font-size: var(--yarn-fs-display); font-weight: 500; line-height: 1.35; letter-spacing: 0; margin: 0 0 12px; }
 .hitoami-subtitle { color: var(--yarn-text-warm); font-size: var(--yarn-fs-15); line-height: 1.65; margin: 0 0 20px; max-width: 38ch; }
-/* 2026-12-08 W2 首屏暖陶土实心胶囊主按钮，呼应页头猫头 Logo 与焦糖手织毯。 */
-.hitoami-cta { display: inline-flex; align-items: center; gap: var(--yarn-space-2); min-height: var(--yarn-touch); padding: 0 20px 0 22px; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; box-shadow: 0 6px 16px var(--yarn-shadow-soft); transition: background-color 160ms ease, transform 160ms ease; }
-.hitoami-cta:hover { background: var(--yarn-action-strong); color: var(--yarn-text-on-action); }
-.hitoami-cta:active { transform: translateY(1px); }
-.hitoami-cta span { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; }
-.hitoami-cta svg { display: block; width: 15px; height: 11px; }
+/* 2026-12-24 方案 A：首屏暖陶土实心胶囊主按钮 + 尾嵌奶白圆钮轻箭（复用 yarn-all-arrow，呼应全站折角箭与下方「全部折扣」）。 */
+.hitoami-cta { display: inline-flex; align-items: center; min-height: var(--yarn-touch); padding: 0 6px 0 22px; border-radius: var(--yarn-radius-pill); background: var(--yarn-home-action); color: var(--yarn-text-on-action); font-size: var(--yarn-fs-15); font-weight: 500; text-decoration: none; box-shadow: 0 6px 16px var(--yarn-shadow-soft); transition: background-color 180ms ease, transform 180ms ease; }
+.hitoami-hero a.hitoami-cta { gap: var(--yarn-space-3); color: var(--yarn-text-on-action); }
+.hitoami-hero a.hitoami-cta > .yx-all-arrow { width: 32px; height: 32px; background: var(--yarn-bg-page); box-shadow: none; color: var(--yarn-action); }
+.hitoami-hero a.hitoami-cta > .yx-all-arrow svg { width: 13px; height: 13px; transition: transform 180ms ease; }
+@media (hover: hover) {
+  .hitoami-hero a.hitoami-cta:hover { background: var(--yarn-action-strong); color: var(--yarn-text-on-action); }
+  .hitoami-hero a.hitoami-cta:hover > .yx-all-arrow { background: var(--yarn-bg-page); color: var(--yarn-action-strong); box-shadow: none; transform: none; }
+  .hitoami-hero a.hitoami-cta:hover > .yx-all-arrow svg { transform: translateX(2px); }
+}
+.hitoami-hero a.hitoami-cta:active { transform: translateY(1px); background: var(--yarn-action-strong); color: var(--yarn-text-on-action); }
+.hitoami-hero a.hitoami-cta:active > .yx-all-arrow { background: var(--yarn-bg-page); color: var(--yarn-action-strong); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hitoami-cta, .hitoami-hero a.hitoami-cta > .yx-all-arrow, .hitoami-hero a.hitoami-cta > .yx-all-arrow svg { transition: none; }
+  .hitoami-hero a.hitoami-cta:hover > .yx-all-arrow svg { transform: none; }
+}
 /* Japanese wraps at phrase boundaries so katakana words such as ループヤーン stay whole (Issue 167). */
 .hitoami-copy:lang(ja) :is(.hitoami-heading, .hitoami-subtitle) { word-break: auto-phrase; }
 .hitoami-slide--light .hitoami-heading, .hitoami-slide--light .hitoami-subtitle { color: var(--yarn-text-inverse); }
@@ -66,7 +76,10 @@ hitoami-hero :is(a, button):focus-visible { outline: 2px solid var(--yarn-focus)
   /* Keep subtitle comfortably inside the left negative space before the white yarn ball at 990-1440px. */
   .hitoami-copy > .hitoami-subtitle { max-width: min(24em, 36vw); }
   .hitoami-subtitle { margin-bottom: 24px; font-size: var(--yarn-fs-18); line-height: 1.7; }
-  .hitoami-cta { min-height: 50px; padding: 0 24px 0 28px; gap: 10px; font-size: var(--yarn-fs-16); }
+  .hitoami-cta { min-height: 50px; padding: 0 7px 0 26px; font-size: var(--yarn-fs-16); }
+  .hitoami-hero a.hitoami-cta { gap: 14px; }
+  .hitoami-hero a.hitoami-cta > .yx-all-arrow { width: 36px; height: 36px; }
+  .hitoami-hero a.hitoami-cta > .yx-all-arrow svg { width: 14px; height: 14px; }
   .hitoami-wave { height: 44px; }
 }
 /* 窄屏横置与桌面分屏（750–1023px 且横向）：高度贴近 16:9 避免横向裁切，左移收窄副标题并留足 82px 页头间距。 */

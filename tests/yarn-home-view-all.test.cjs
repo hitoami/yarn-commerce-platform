@@ -32,6 +32,7 @@ test('global yarn-foundation.css defines Variant B arrow primitive, sm variant, 
 
 test('site-wide action links render yarn-all-arrow instead of raw text arrows or bare icon-arrow.svg', () => {
   const targets = [
+    ['sections/hitoami-hero.liquid', 'hitoami-cta'],
     ['sections/yarn-picks.liquid', 'yx-picks__all'],
     ['sections/yarn-picks.liquid', 'yx-teaser__link'],
     ['sections/yarn-project-picks.liquid', 'yx-picks__all'],
@@ -86,7 +87,7 @@ test('harness gate: no yarn or storefront Liquid template outputs raw unicode ar
   ]);
 
   const files = [
-    ...readdirSync('sections').filter((f) => /^(yarn-|footer|main-list-collections|main-collection-product-grid|main-blog)/.test(f) && f.endsWith('.liquid')).map((f) => `sections/${f}`),
+    ...readdirSync('sections').filter((f) => /^(yarn-|hitoami-|footer|main-list-collections|main-collection-product-grid|main-blog)/.test(f) && f.endsWith('.liquid')).map((f) => `sections/${f}`),
     ...readdirSync('snippets').filter((f) => f.startsWith('yarn-') && f.endsWith('.liquid')).map((f) => `snippets/${f}`),
   ];
 
