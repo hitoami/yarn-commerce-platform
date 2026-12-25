@@ -291,7 +291,6 @@ class CartDrawer extends HTMLElement {
     this._openRaf1 = null;
     this._openRaf2 = null;
     this._cancelFocusWait?.();
-    window.YarnCartUndo?.hide('drawer');
     this.classList.remove('active');
     removeTrapFocus(this.activeElement?.isConnected ? this.activeElement : document.getElementById('cart-icon-bubble'));
     const unlock = () => {
