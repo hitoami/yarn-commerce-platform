@@ -166,6 +166,87 @@ test('Scheme B (1): sticky buy bar renders visible on mobile first paint and pul
   assert.equal(chip.classList.contains('is-updated'), false);
 });
 
+test('Scheme B (1b): YarnStickyBuy keeps visible=true on initial connect when inline buy target is display:block before IO fires', () => {
+  const src = read('assets/yarn-pdp.js');
+  const registry = new Map();
+  let ioCallback = null;
+
+  class FakeHTMLElement {
+    constructor() {
+      this.dataset = {};
+      this.inert = false;
+    }
+    setAttribute() {}
+  }
+
+  const buyTarget = { id: 'buy-buttons' };
+  const makeClassList = () => {
+    const set = new Set();
+    return {
+      add: (c) => set.add(c),
+      remove: (c) => set.delete(c),
+      contains: (c) => set.has(c),
+      toggle: (c, on) => (on ? set.add(c) : set.delete(c)),
+    };
+  };
+  const addBtn = { disabled: false, textContent: '', classList: makeClassList(), setAttribute() {}, addEventListener() {} };
+  const mainBtn = {
+    disabled: false,
+    classList: makeClassList(),
+    getAttribute: () => null,
+    closest: () => buyTarget,
+    querySelector: () => null,
+  };
+
+  const sandbox = {
+    HTMLElement: FakeHTMLElement,
+    IntersectionObserver: class {
+      constructor(cb) { ioCallback = cb; }
+      observe() {}
+      disconnect() {}
+    },
+    MutationObserver: class { observe() {} disconnect() {} },
+    window: {
+      matchMedia: () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }),
+      getComputedStyle: () => ({ display: 'block' }),
+    },
+    document: {
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      getElementById: (id) => (id === 'ProductSubmitButton-s2' ? mainBtn : null),
+    },
+    customElements: { get: (n) => registry.get(n), define: (n, c) => registry.set(n, c) },
+  };
+
+  vm.runInNewContext(src, sandbox);
+  const Sticky = registry.get('yarn-sticky-buy');
+  const el = new Sticky();
+  el.dataset = { section: 's2', visible: 'true', price: '37000', moneyFormat: '¥{{amount_no_decimals}}', label: '加入 · [price]' };
+  el.querySelector = (sel) => {
+    if (sel === '[data-sticky-add]') return addBtn;
+    if (sel === '[data-sticky-qty-value]') return { textContent: '' };
+    if (sel === '[data-sticky-qty]') return { hidden: false };
+    if (sel === '[data-sticky-error]') return { textContent: '', hidden: true };
+    return null;
+  };
+  el.querySelectorAll = () => [];
+  el.connectedCallback();
+
+  // Must NOT flash to false before IntersectionObserver delivers its first entry.
+  assert.equal(el.dataset.visible, 'true');
+  assert.equal(el.inert, false);
+
+  // When the user scrolls to the inline buy button, IO reports intersecting -> sticky bar yields.
+  ioCallback([{ target: buyTarget, isIntersecting: true }]);
+  assert.equal(el.dataset.visible, 'false');
+  assert.equal(el.inert, true);
+
+  // Scrolling past the inline buy button brings the sticky bar back.
+  ioCallback([{ target: buyTarget, isIntersecting: false }]);
+  assert.equal(el.dataset.visible, 'true');
+  assert.equal(el.inert, false);
+});
+
 test('Scheme B (2): mobile cart drawer renders as rounded bottom sheet with drag handle and secondary continue-shopping button', () => {
   const drawerLiquid = read('snippets/cart-drawer.liquid');
   assert.match(drawerLiquid, /<div class="yarn-cart-drawer__handle" aria-hidden="true"><\/div>/);

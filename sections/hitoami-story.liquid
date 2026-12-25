@@ -5,7 +5,8 @@
   LINE 链接留空时回退为联系页卡片。
   三语文案经 yarn-setting-text 取:纯键名为日文默认,_zh/_en 为中英设置。
 {% endcomment %}
-{{ 'hitoami-story.css' | asset_url | stylesheet_tag }}
+<link rel="stylesheet" href="{{ 'hitoami-story.css' | asset_url }}" media="print" onload="this.media='all'">
+<noscript>{{ 'hitoami-story.css' | asset_url | stylesheet_tag }}</noscript>
 {%- capture story_heading -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'story_heading' -%}{%- endcapture -%}
 {%- capture story_text -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'story_text' -%}{%- endcapture -%}
 {%- capture line_heading -%}{%- render 'yarn-setting-text', settings: section.settings, key: 'line_heading' -%}{%- endcapture -%}
