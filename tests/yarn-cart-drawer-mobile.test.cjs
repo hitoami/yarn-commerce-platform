@@ -94,19 +94,18 @@ test('mobile cart drawer only scrolls vertically (Issue 297)', () => {
   assert.match(yarnCartCss, /\.cart-drawer cart-drawer-items, \.cart-drawer \.drawer__inner\s*\{\s*overflow-x:\s*clip/);
 });
 
-test('removed cart items mount undo toast inside #CartDrawer modal dialog with permanent live region and focus scroll margin', () => {
+test('cart drawer keeps modal semantics, item focus scroll margins, and removes undo toast from drawer and /cart', () => {
   const mainCartItems = fs.readFileSync('sections/main-cart-items.liquid', 'utf8');
   const yarnCartCss = fs.readFileSync('assets/yarn-cart.css', 'utf8');
   const cartJs = fs.readFileSync('assets/cart.js', 'utf8');
   assert.match(drawerLiquid, /id="CartDrawer"[\s\S]*?role="dialog"[\s\S]*?aria-modal="true"/);
-  assert.match(drawerLiquid, /data-item-variant-id="\{\{ item\.variant_id \}\}"[\s\S]*data-item-properties="\{\{ item\.properties \| json \| escape \}\}"/);
-  assert.match(drawerLiquid, /data-yarn-cart-undo="drawer"[\s\S]*data-yarn-cart-undo-btn[\s\S]*data-yarn-cart-undo-live="drawer"/);
-  assert.match(mainCartItems, /data-yarn-cart-undo="page"[\s\S]*data-yarn-cart-undo-btn[\s\S]*data-yarn-cart-undo-live="page"/);
-  assert.ok(mainCartItems.indexOf('data-yarn-cart-undo="page"') > mainCartItems.indexOf('</cart-items>'), '/cart undo toast must sit outside <cart-items class="... isolate"> so footer never covers it');
-  assert.ok(cartJs.indexOf('if (undoBtn)') < cartJs.indexOf('else if (focusTarget)'), 'undo focus must take priority over focusTarget on 1->0 minus removal');
+  assert.doesNotMatch(drawerLiquid, /data-yarn-cart-undo|yarn-cart-undo/);
+  assert.doesNotMatch(mainCartItems, /data-yarn-cart-undo|yarn-cart-undo/);
+  assert.doesNotMatch(yarnCartCss, /\.yarn-cart-undo/);
+  assert.doesNotMatch(cartJs, /YarnCartUndo|showCartUndo|hideCartUndo/);
+  assert.match(cartJs, /if \(quantity > 0 && focusTarget\)/, 'removal (including 1->0 minus) must move focus to fallbackFocusEl rather than the next line minus button');
   assert.match(yarnCartCss, /\.cart-drawer \.cart-item__name\s*\{[^}]*scroll-margin-top:\s*88px;/);
   assert.match(yarnCartCss, /#main-cart-items \.cart-item__name\s*\{\s*scroll-margin-top:\s*96px;\s*\}/);
-  assert.match(yarnCartCss, /\.yarn-cart-undo--page\s*\{[^}]*position:\s*fixed;/);
 });
 
 test('mobile /cart renders sticky checkout bar outside isolate footer and hides on desktop/empty', () => {
@@ -133,7 +132,6 @@ test('cart polish enforces 44px link touch targets, Japanese phrase wrapping, pa
   assert.match(yarnCartCss, /\.cart-item__totals \.cart-item__old-price\s*\{\s*color:\s*var\(--yarn-text-muted\);\s*opacity:\s*1;\s*\}/);
   assert.match(cartMobileBlock, /#main-cart-footer \.totals\s*\{\s*justify-content:\s*space-between;\s*\}/);
   assert.match(cartMobileBlock, /#main-cart-footer \.tax-note\s*\{[^}]*text-align:\s*left;[^}]*line-break:\s*strict;/);
-  assert.match(cartMobileBlock, /#MainContent:has\(cart-items\.is-empty\) \.yarn-cart-undo--page\s*\{/);
   assert.doesNotMatch(zhLocale, /免邮/);
   assert.doesNotMatch(headerGroup, /免邮/);
 });

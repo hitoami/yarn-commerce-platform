@@ -141,12 +141,6 @@
                         id="CartDrawer-Item-{{ item.index | plus: 1 }}"
                         class="cart-item{% if item.parent_relationship.parent != null %} cart-item__nested-line{% endif %}"
                         role="row"
-                        data-item-variant-id="{{ item.variant_id }}"
-                        data-item-quantity="{{ item.quantity }}"
-                        data-item-title="{{ localized_cart_title | strip | escape }}"
-                        {% if item.properties.size > 0 %}
-                          data-item-properties="{{ item.properties | json | escape }}"
-                        {% endif %}
                         {% if item.parent_relationship.parent != null %}
                           aria-label="{{- 'products.product.nested_label' | t: title: item.product.title, parent_title: item.parent_relationship.parent.title -}}"
                         {% endif %}
@@ -659,12 +653,5 @@
         </div>
       </div>
     </div>
-    <div class="yarn-cart-undo yarn-cart-undo--drawer" data-yarn-cart-undo="drawer" hidden>
-      <span class="yarn-cart-undo__text" data-yarn-cart-undo-text tabindex="-1"></span>
-      <button type="button" class="yarn-cart-undo__btn" data-yarn-cart-undo-btn>{{ 'yarn_cart.undo_remove' | t }}</button>
-    </div>
-    <span class="visually-hidden" role="status" aria-live="polite" data-yarn-cart-undo-live="drawer"></span>
-    <span hidden data-yarn-cart-undo-tpl="drawer">{{ 'yarn_cart.removed_notice' | t: title: '__TITLE__' }}</span>
-    <span hidden data-yarn-cart-undo-err="drawer">{{ 'yarn_cart.undo_error' | t }}</span>
   </div>
 </cart-drawer>
