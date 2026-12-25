@@ -704,7 +704,9 @@ function extractPercentageNumbers(text) {
 }
 
 function extractFiberFamilies(text, { isComposition = false } = {}) {
-  const plain = stripHtmlText(text).replace(/\bcotton\s+candy\b/gi, ' ');
+  const plain = stripHtmlText(text)
+    .replace(/\bcotton\s+candy\b/gi, ' ')
+    .replace(/(?:not\s+(?:actual\s+)?cotton|no\s+cotton|不含棉|不是棉|コットンではありません)/gi, ' ');
   if (!plain) return [];
   return FIBER_FAMILIES
     .filter(f => (isComposition ? f.compRe : f.re).test(plain))

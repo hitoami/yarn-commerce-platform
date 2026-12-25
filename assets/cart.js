@@ -320,6 +320,18 @@ class CartItems extends CartItemsBase {
     const lineVariantId = variantId || quantityInput?.dataset.quantityVariantId;
     const lineKey = explicitLineKey || quantityInput?.dataset.quantityLineKey;
 
+    // Capture the removed item's name synchronously before queuing or DOM replacement
+    // so rapid/sequential removals never read shifted row indices.
+    const isDrawerCall = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
+    const initialRowId = isDrawerCall ? `CartDrawer-Item-${line}` : `CartItem-${line}`;
+    const removedItemTitle =
+      quantity === 0
+        ? (
+            this.querySelector?.(`#${initialRowId} .cart-item__name`) ||
+            document.querySelector?.(`#${initialRowId} .cart-item__name`)
+          )?.textContent?.trim() || ''
+        : '';
+
     const runMutation = () => {
       this.enableLoading(line);
 
@@ -383,14 +395,6 @@ class CartItems extends CartItemsBase {
             }
 
             const snap = snapshotCartUI(this.isDrawer ? document.querySelector('cart-drawer') : document.querySelector('#MainContent'));
-            const removedRowId = isDrawer ? `CartDrawer-Item-${line}` : `CartItem-${line}`;
-            const removedItemTitle =
-              quantity === 0
-                ? (
-                    surfaceRoot?.querySelector?.(`#${removedRowId} .cart-item__name`) ||
-                    document.querySelector?.(`#${removedRowId} .cart-item__name`)
-                  )?.textContent?.trim() || ''
-                : '';
 
             this.classList.toggle('is-empty', parsedState.item_count === 0);
             const cartDrawerWrapper = document.querySelector('cart-drawer');
@@ -430,8 +434,8 @@ class CartItems extends CartItemsBase {
               }
             }
             const removalAnnouncement =
-              quantity === 0 && !message && window.cartStrings?.itemRemoved
-                ? window.cartStrings.itemRemoved.replace('[title]', removedItemTitle)
+              quantity === 0 && !message && removedItemTitle && window.cartStrings?.itemRemoved
+                ? window.cartStrings.itemRemoved.replace('[title]', () => removedItemTitle)
                 : '';
             this.updateLiveRegions(line, message, removalAnnouncement);
 
