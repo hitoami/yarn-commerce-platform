@@ -588,9 +588,12 @@
 
     const displayPrice = variant ? variant.price : product.price;
     const displayCompare = variant ? variant.compare_at_price : product.compare_at_price;
-    if (els.price) els.price.textContent = formatMoney(displayPrice, fmt);
+    const isPriced = Number(displayPrice) > 0;
+    if (els.price) {
+      els.price.textContent = isPriced ? formatMoney(displayPrice, fmt) : (els.dialog.dataset.notOnSaleLabel || '');
+    }
     if (els.was) {
-      if (displayCompare && displayCompare > displayPrice) {
+      if (isPriced && displayCompare && displayCompare > displayPrice) {
         els.was.textContent = formatMoney(displayCompare, fmt);
         els.was.hidden = false;
       } else {
@@ -628,7 +631,8 @@
       });
     }
 
-    const canBuy = Boolean(variant && variant.available);
+    const variantPriced = Boolean(variant && Number(variant.price) > 0);
+    const canBuy = Boolean(variant && variant.available && variantPriced);
     const productTitle = (product.title || els.title?.textContent || '').trim();
     qaSyncStepper(els, { visible: true, disabled: !canBuy, title: productTitle, maxQty: variantMaxQty(variant) });
 
@@ -636,6 +640,8 @@
     if (canBuy) {
       const total = formatMoney(variant.price * quickAdd.qty, fmt);
       qaSetSubmitText(els, els.dialog.dataset.addLabel || '', total);
+    } else if (variant && variant.available && !variantPriced) {
+      qaSetSubmitText(els, els.dialog.dataset.notOnSaleLabel || els.dialog.dataset.soldOutLabel || '');
     } else {
       qaSetSubmitText(els, els.dialog.dataset.soldOutLabel || '');
     }
@@ -703,9 +709,11 @@
       }
       quickAdd.product = product;
       const targetId = Number(trigger.dataset.quickVariant || 0);
+      const isPurchasable = (v) => Boolean(v && v.available && Number(v.price) > 0);
       const initial =
-        (targetId && (product.variants || []).find((v) => v.id === targetId && v.available)) ||
+        (targetId && (product.variants || []).find((v) => v.id === targetId && isPurchasable(v))) ||
         (targetId && (product.variants || []).find((v) => v.id === targetId)) ||
+        (product.variants || []).find((v) => isPurchasable(v)) ||
         (product.variants || []).find((v) => v.available) ||
         product.variants?.[0];
       const optCount = Array.isArray(product.options) ? product.options.length : 1;
@@ -871,7 +879,7 @@
       let version;
       if (quickAdd.mode === 'product') {
         const variant = quickAdd.selectedVariant;
-        if (!variant || !variant.available) return;
+        if (!variant || !variant.available || !(Number(variant.price) > 0)) return;
         eventKey = String(variant.id);
         addedQty = quickAdd.qty;
         version = nextCartRenderVersion();

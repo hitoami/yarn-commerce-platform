@@ -188,6 +188,7 @@ function createDomHarness({ fetchImpl, dataset = {} } = {}) {
       addingLabel: 'Adding...',
       addedLabel: 'Added',
       soldOutLabel: 'Sold out',
+      notOnSaleLabel: 'Not yet on sale',
       qtyLabel: 'Quantity',
       qtyDec: 'Decrease quantity for __TITLE__',
       qtyInc: 'Increase quantity for __TITLE__',
@@ -1319,4 +1320,81 @@ test('[QA-13] Quick-Add sheet is lazy-loaded on first click, keeps yarn-card-act
   await new Promise((r) => setImmediate(r));
   assert.equal(openedWith, trigger);
   assert.ok(sheetSrc.includes('window.__YarnQuickAddSheet'));
+});
+
+test('[QA-14] zero-price variant renders not-on-sale label instead of ¥0, hides compare price, blocks cart/add, and restores on switching back', async () => {
+  const quickAddLiquid = read('snippets/yarn-card-quick-add.liquid');
+  assert.match(quickAddLiquid, /data-not-on-sale-label="\{\{\s*'yarn_project\.kit_not_on_sale'\s*\|\s*t\s*\}\}"/);
+
+  let cartPostCount = 0;
+  const harness = createDomHarness({
+    fetchImpl: (url) => {
+      const u = String(url);
+      if (u.includes('cart/add.js')) {
+        cartPostCount += 1;
+        return Promise.resolve({ ok: true, status: 200, json: async () => ({ sections: {} }) });
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        text: async () => buildRichSectionHtml({
+          id: 501,
+          handle: 'unpriced-variant-yarn',
+          options: [{
+            position: 1,
+            raw_name: 'Color',
+            picker_type: 'swatch',
+            is_color: true,
+            hide_single: false,
+            values: [
+              { value: '1', swatch_bg: 'rgb(200 180 160)', swatch_focal_point: '' },
+              { value: '2', swatch_bg: 'rgb(140 160 180)', swatch_focal_point: '' },
+            ],
+          }],
+          variants: [
+            { id: 11, option1: '1', price: 55000, compare_at_price: 70000, available: true, featured_image: null },
+            { id: 12, option1: '2', price: 0, compare_at_price: 80000, available: true, featured_image: null },
+          ],
+          metaSpans: '<span hidden data-qa-opt-meta="1" data-opt-label="Color"></span>',
+        }),
+      });
+    },
+  });
+
+  const trigger = new harness.FakeElement('a', {
+    dataset: { cardQuickAdd: 'unpriced-variant-yarn', quickTitle: 'Unpriced Test Yarn' },
+  });
+  harness.body.appendChild(trigger);
+  harness.click(trigger);
+  await new Promise((r) => setImmediate(r));
+
+  // Initial priced variant renders price + compare price and enables submit.
+  const radios = harness.els.qaBody.querySelectorAll('input');
+  assert.equal(radios.length, 2, 'zero-price variant must stay visible in swatches rather than disappearing');
+  assert.equal(harness.els.price.textContent, '¥550');
+  assert.equal(harness.els.was.hidden, false);
+  assert.equal(harness.els.submit.disabled, false);
+
+  // Switch to zero-price variant: show notOnSaleLabel, hide strikethrough price, disable submit & stepper, refuse POST.
+  radios[1].dispatch('change');
+  assert.equal(harness.els.price.textContent, 'Not yet on sale');
+  assert.ok(!harness.els.price.textContent.includes('¥0'));
+  assert.equal(harness.els.was.hidden, true);
+  assert.equal(harness.els.submit.disabled, true);
+  assert.equal(harness.els.submitLabel.textContent, 'Not yet on sale');
+  assert.equal(harness.els.qtyDec.disabled, true);
+  assert.equal(harness.els.qtyInc.disabled, true);
+  assert.equal(harness.els.qtyInput.disabled, true);
+
+  // Even if submit click is dispatched programmatically, submitQuickAdd must refuse POST /cart/add.js.
+  harness.click(harness.els.submit);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(cartPostCount, 0);
+
+  // Switching back to priced variant restores normal state cleanly.
+  radios[0].dispatch('change');
+  assert.equal(harness.els.price.textContent, '¥550');
+  assert.equal(harness.els.was.hidden, false);
+  assert.equal(harness.els.submit.disabled, false);
+  assert.equal(harness.els.submitLabel.textContent, 'Add to cart');
 });

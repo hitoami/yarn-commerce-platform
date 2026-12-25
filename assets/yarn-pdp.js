@@ -41,8 +41,8 @@
     return false;
   };
 
-  // 手机端毛线页原生加购区已通过 CSS 隐藏，底部吸底栏是唯一加购入口，首屏即常驻显示；
-  // 仅当原生加购区真实可见且位于视口内时才隐藏吸底栏。
+  // 手机端毛线页保留页内加购区，底部吸底栏在首屏默认显示（与 SSR 一致）；
+  // 当页内加购区真实可见且进入视口时隐藏吸底栏，滚离后再出现。
   const shouldShowStickyBuy = ({ buyIntersecting, buyHidden = false }) => Boolean(buyHidden) || !buyIntersecting;
 
   if (typeof module !== 'undefined' && module.exports) {
@@ -128,7 +128,7 @@
       this.buttonObserver.observe(main, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'class'] });
 
       this.buyTarget = main.closest('.product-form__buttons') || main;
-      this.buyIntersecting = !isElementHidden(this.buyTarget);
+      this.buyIntersecting = false; // 与首屏 SSR 一致，避免 IntersectionObserver 首帧回调前闪隐
       this.syncVisibility = () => {
         const buyHidden = isElementHidden(this.buyTarget);
         this.setVisible(shouldShowStickyBuy({ buyIntersecting: this.buyIntersecting, buyHidden }));
