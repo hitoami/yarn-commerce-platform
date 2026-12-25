@@ -320,6 +320,18 @@ class CartItems extends CartItemsBase {
     const lineVariantId = variantId || quantityInput?.dataset.quantityVariantId;
     const lineKey = explicitLineKey || quantityInput?.dataset.quantityLineKey;
 
+    // Capture the removed item's name synchronously before queuing or DOM replacement
+    // so rapid/sequential removals never read shifted row indices.
+    const isDrawerCall = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
+    const initialRowId = isDrawerCall ? `CartDrawer-Item-${line}` : `CartItem-${line}`;
+    const removedItemTitle =
+      quantity === 0
+        ? (
+            this.querySelector?.(`#${initialRowId} .cart-item__name`) ||
+            document.querySelector?.(`#${initialRowId} .cart-item__name`)
+          )?.textContent?.trim() || ''
+        : '';
+
     const runMutation = () => {
       this.enableLoading(line);
 
@@ -421,7 +433,11 @@ class CartItems extends CartItemsBase {
                 message = window.cartStrings.quantityError.replace('[quantity]', updatedValue);
               }
             }
-            this.updateLiveRegions(line, message);
+            const removalAnnouncement =
+              quantity === 0 && !message && removedItemTitle && window.cartStrings?.itemRemoved
+                ? window.cartStrings.itemRemoved.replace('[title]', () => removedItemTitle)
+                : '';
+            this.updateLiveRegions(line, message, removalAnnouncement);
 
             const fallbackFocusEl = parsedState.item_count === 0
               ? (activeDrawer
@@ -510,7 +526,7 @@ class CartItems extends CartItemsBase {
     this.dispatchEvent(new CartErrorEvent({ error: message, code }));
   }
 
-  updateLiveRegions(line, message) {
+  updateLiveRegions(line, message, statusText = '') {
     const isDrawer = this.isDrawer || this.tagName === 'CART-DRAWER-ITEMS';
     const primaryErrorId = isDrawer ? `CartDrawer-LineItemError-${line}` : `Line-item-error-${line}`;
     const lineItemError =
@@ -525,6 +541,10 @@ class CartItems extends CartItemsBase {
       ? document.getElementById('CartDrawer-LiveRegionText') || document.getElementById('cart-live-region-text')
       : document.getElementById('cart-live-region-text') || document.getElementById('CartDrawer-LiveRegionText');
     if (!cartStatus) return;
+    if (statusText) {
+      const existing = cartStatus.textContent ? cartStatus.textContent.trim() : '';
+      cartStatus.textContent = existing ? `${statusText} ${existing}` : statusText;
+    }
     cartStatus.setAttribute('aria-hidden', false);
 
     setTimeout(() => {

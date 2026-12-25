@@ -319,6 +319,7 @@
       "product_disclosure": "产品披露信息",
       "product_disclosures": "产品披露信息",
       "cart_error": "更新购物车时出错。请重试。",
+      "item_removed": "已从购物车移除「[title]」",
       "cart_quantity_error_html": "您只能向购物车添加 {{ quantity }} 件此商品。",
       "headings": {
         "product": "产品",
