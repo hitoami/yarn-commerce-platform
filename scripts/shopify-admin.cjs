@@ -32,11 +32,12 @@ const COVERAGE_TYPES = [
   'ONLINE_STORE_THEME_JSON_TEMPLATE', 'ONLINE_STORE_THEME_SECTION_GROUP', 'ONLINE_STORE_THEME_LOCALE_CONTENT',
 ];
 
+// Core structured yarn.* metafields audited on ACTIVE yarn products
+// (yarn.spec_line was retired in PR #437; see docs/design/yarn-taxonomy.md).
 const CORE_YARN_METAFIELDS = [
   'thickness',
   'composition',
   'color_type',
-  'spec_line',
   'ball_weight_g',
   'ball_length_m',
 ];

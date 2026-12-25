@@ -1,13 +1,12 @@
-# Yarn Commerce Platform
+# hitoami — Yarn Commerce Platform
 
-以精选毛线、编织项目和 Project Kit 为核心的 Shopify 商店与未来手作平台。
-
-正式品牌名尚未确定；`yarn-commerce-platform` 是稳定的内部仓库名。
+面向日本市场的毛线电商与手作平台 **hitoami**（仓库名 `yarn-commerce-platform`），当前以 Shopify Rise Hybrid Storefront Theme 实现 MVP。
 
 ## 快速入口
 
-- [团队进度与需求入口：开店还差什么](https://claude.ai/artifact/VVNTkXnczkkjBj41Rty4cz)：团队成员需获 Claude 页面「参与者」或以上权限才能提需求。
-- [Shopify 店铺](https://tutaka-54.myshopify.com/)：当前主域名，可直接访问；各 PR 的未发布主题预览链接见对应 PR，不作为长期入口。
+- [线上店铺](https://hitoami.com/)（Shopify 后台域名：`tutaka-54.myshopify.com`）；各 PR 的未发布主题预览链接见对应 PR，不作为长期入口。
+- [团队地图页](https://hitoami.github.io/yarn-commerce-platform/) 与 [团队进度与需求入口](https://claude.ai/artifact/VVNTkXnczkkjBj41Rty4cz)。
+- 规则与边界：[AGENTS.md](./AGENTS.md) · [SECURITY.md](./SECURITY.md) · [PRODUCT.md](./PRODUCT.md) · [CONTEXT.md](./CONTEXT.md) · [DESIGN.md](./DESIGN.md) · [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)。
 
 ## 当前架构
 
@@ -50,7 +49,7 @@ npm run admin -- -f query.graphql --vars '{"first":5}'
 
 ## 协作
 
-持久任务和决策以 GitHub Issue / PR 为准。Slack 用于讨论和提出需求，Codex 用于实现、验证和准备 PR。详见 [docs/harness/workflow.md](./docs/harness/workflow.md)。
+持久任务和决策以 GitHub Issue / PR 与仓库权威文档为准；日常开发与跨模型评审在 T3 Code / Claude Code / Antigravity 中完成。详见 [docs/harness/workflow.md](./docs/harness/workflow.md) 与 [.agents/skills/dispatch/SKILL.md](./.agents/skills/dispatch/SKILL.md)。
 
 ## 仓库结构
 

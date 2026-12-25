@@ -42,7 +42,6 @@ const YARN_METAFIELD_TYPES = {
   thickness: 'single_line_text_field',
   composition: 'single_line_text_field',
   color_type: 'list.single_line_text_field',
-  spec_line: 'single_line_text_field',
   ball_weight_g: 'number_integer',
   ball_length_m: 'number_decimal',
 };
@@ -432,31 +431,6 @@ function parseColorType(product) {
   return { confidence: 'NEEDS_REVIEW', reason: 'Color pattern (纯色/段染渐变/混色) not explicitly stated in title/description' };
 }
 
-function parseSpecLine(product, mfMap, parsedWeight, parsedLength) {
-  const weight = mfMap.get('yarn.ball_weight_g') || (parsedWeight?.confidence === 'HIGH' ? parsedWeight.value : null);
-  const lengthRaw = mfMap.get('yarn.ball_length_m') || (parsedLength?.confidence === 'HIGH' ? parsedLength.value : null);
-
-  if (weight && lengthRaw) {
-    const cleanLen = String(Number(lengthRaw));
-    return {
-      confidence: 'HIGH',
-      value: `${weight}g｜约${cleanLen}m/团`,
-      source: 'derived:ball_weight_g+ball_length_m',
-    };
-  }
-
-  const desc = String(product.description || '');
-  const explicitSpec = desc.match(/规格\s*[：:]\s*([^\n\r]+)/);
-  if (explicitSpec) {
-    const val = explicitSpec[1]
-      .replace(/\s*(粗细|棒针|钩针|推荐|用途|商品介绍)[\s\S]*$/, '')
-      .trim();
-    if (val) return { confidence: 'HIGH', value: val, source: 'description:规格' };
-  }
-
-  return { confidence: 'NEEDS_REVIEW', reason: 'Missing weight or length needed to assemble spec_line' };
-}
-
 function parseYarnMetafields(product) {
   const mfMap = getMetafieldMap(product);
   const missing = CORE_YARN_METAFIELDS.filter(k => {
@@ -478,7 +452,6 @@ function parseYarnMetafields(product) {
     ball_length_m: () => parsedLength,
     thickness: () => parseThickness(product, mfMap, parsedWeight, parsedLength),
     color_type: () => parseColorType(product),
-    spec_line: () => parseSpecLine(product, mfMap, parsedWeight, parsedLength),
   };
 
   const autoFill = [];

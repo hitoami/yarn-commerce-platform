@@ -3,11 +3,24 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { scan } = require('../scripts/theme-references.cjs');
+const { scan, KEEP } = require('../scripts/theme-references.cjs');
 
 test('every section, snippet and asset is referenced by a live file (or listed in KEEP with a reason)', () => {
   const { unreferenced } = scan();
   assert.deepEqual(unreferenced, [], `删除或引用这些文件：\n${unreferenced.join('\n')}`);
+});
+
+test('every KEEP entry exists on disk and is actually needed (no ghost or redundant entries)', () => {
+  const missing = Object.keys(KEEP).filter(file => !fs.existsSync(file));
+  assert.deepEqual(missing, [], `KEEP 中存在已删除的幽灵文件：\n${missing.join('\n')}`);
+
+  const redundant = Object.keys(KEEP).filter(file => {
+    const withoutFile = { ...KEEP };
+    delete withoutFile[file];
+    const { unreferenced } = scan('.', { keep: withoutFile });
+    return !unreferenced.includes(file);
+  });
+  assert.deepEqual(redundant, [], `以下文件已被主题或其他 KEEP 项引用，请逐个移除：\n${redundant.join('\n')}`);
 });
 
 test('reference walk follows templates, render chains, JS section fetches and image sidecars', () => {

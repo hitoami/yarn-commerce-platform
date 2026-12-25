@@ -9,25 +9,20 @@ const path = require('node:path');
 // 暂不被引用但有意保留的文件，写明原因。
 const KEEP = {
   'sections/yarn-content-pick.liquid': '内容精选，首页方案 C 暂不使用（#93），保留待内容入口决策',
-  'sections/yarn-hero.liquid': '保留旧 hero section，兼容商家已保存的模板配置；默认首页改用 hitoami-home（#110）',
   'assets/mewoolmew-logo-reference.png': '历史 Logo 原始稿，docs/brand/logo-reference.md 仍引用；新页眉使用用户提供的 hitoami 字标（#110）',
-  'sections/yarn-project-library.liquid': '作品库，用户 2026-09-23 决定保留（#65）',
-  'sections/yarn-project-discovery.liquid': '作品发现，用户 2026-09-23 决定保留（#65）',
-  'sections/yarn-starter-project.liquid': '新手作品，用户 2026-09-23 决定保留（#65）',
-  'sections/yarn-project-detail.liquid': '旧作品双模式详情；#131 材料包页改用 yarn-kit-detail，待清理 PR⑤ 删除',
-  'sections/main-collection-banner.liquid': '旧集合页头；#85 改用 yarn-collection-browse。PR #146 仍在改旧集合页，合并后再删',
-  'sections/main-collection-product-grid.liquid': '旧集合商品网格（Rise 筛选）；#85 改用 yarn-collection-browse。PR #146 仍在改，合并后再删',
-  'sections/yarn-browse-toolbar.liquid': '旧集合工具栏；#85 改用 yarn-collection-browse。PR #146 仍在改，合并后再删',
+  'sections/yarn-project-discovery.liquid': '旧作品发现，用户 2026-09-23 决定保留（#65），待确认退场时一并清理',
+  'sections/yarn-starter-project.liquid': '旧新手作品，用户 2026-09-23 决定保留（#65），待确认退场时一并清理',
+  'sections/main-collection-banner.liquid': '旧集合页头（已被 yarn-collection-browse 取代），现有单测仍引用，待退场 PR 一并清理',
+  'sections/main-collection-product-grid.liquid': '旧集合商品网格（Rise 筛选，已被 yarn-collection-browse 取代），现有单测仍引用，待退场 PR 一并清理',
+  'sections/yarn-browse-toolbar.liquid': '旧集合工具栏（已被 yarn-collection-browse 取代），现有单测仍引用，待退场 PR 一并清理',
   'sections/collapsible-content.liquid': 'Rise 折叠内容 section，商家可在编辑器添加；#182 起商品页购买须知改为 main-product 的 collapsible_tab block',
-  'assets/collapsible-content.css': '随 collapsible-content section 保留（#182）',
-  'assets/hitoami-source-oil-loop.jpeg': '原图；页面改用由它生成的 -400 / -800 WebP（#189），保留作来源',
 };
 
 const list = dir => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }) : [])
   .filter(name => fs.statSync(path.join(dir, name)).isFile())
   .map(name => path.join(dir, name).split(path.sep).join('/'));
 
-function scan(root = '.') {
+function scan(root = '.', { keep = KEEP } = {}) {
   const at = rel => path.join(root, rel);
   const read = rel => fs.readFileSync(at(rel), 'utf8');
   const rel = file => path.relative(root, file).split(path.sep).join('/');
@@ -50,7 +45,7 @@ function scan(root = '.') {
     ...list(at('layout')).map(rel),
     ...list(at('templates')).map(rel),
     ...groupByName.values(),
-    ...Object.keys(KEEP).filter(file => fs.existsSync(at(file))),
+    ...Object.keys(keep).filter(file => fs.existsSync(at(file))),
   ]);
   const done = new Set();
   const mark = file => file && live.add(file);
@@ -100,7 +95,7 @@ function scan(root = '.') {
   }
 
   const unreferenced = [...sections, ...snippets, ...blocks, ...assets].filter(file => !live.has(file)).sort();
-  return { unreferenced, keep: KEEP, textAssets };
+  return { unreferenced, keep, textAssets };
 }
 
 module.exports = { scan, KEEP };

@@ -28,8 +28,8 @@ _Avoid_: Project, Tutorial
 围绕一个目标作品组织真实成品参考图、可选固定配色（每配色关联 1–3 个真实毛线色号 Variant 与团数）、自备工具与页内视频教程的内容页（Metaobject `knit_kit` + `knit_kit_colorway`，网页路径 `/pages/kits/<handle>`）。它不是独立 Product，也不维护第二份库存；视频教程在材料包网页内直接观看，购物车不再展示教程领取提醒；点击加购直接将所选配色的真实毛线批量加入购物车（写入隐藏 `_kit` 属性用于站内回链，并写入本地化可见属性 `材料包` / `キット` / `Kit` 供结账页与订单邮件保留归属）。
 _Avoid_: Tutorial, Duplicate Product
 
-**Season Feature（本季主推）**:
-按季节编辑的毛线专题内容页（`/pages/season`），只介绍目录内毛线并链接到毛线详情，本身不可购买，也不是 Collection 的替代。
+**Season Feature（本季主推，已下线）**:
+历史上按季节编辑的毛线专题内容页（原 `/pages/season`），已于 PR #518 下线并移除模板；保留该词仅作历史参考。
 _Avoid_: Season Collection, Kit
 
 **Finished Piece（成品）**:
@@ -111,7 +111,7 @@ _Avoid_: Project, Product
 ## Relationships
 
 - 一个 **Product** 有一个或多个 **Variants**；价格、可售性、库存和购物车真值只在 Shopify。当前真实库存 Product 有**毛线**与 **Finished Piece（成品）** 两类。
-- **Project Kit（材料包）** 是关联真实毛线色号 Variant 的内容页（Metaobject `knit_kit` + 子对象 `knit_kit_colorway`，不在 Products / Collections 中），不维护第二份库存，也不单独定价；**Season Feature** 是内容页，导向毛线 **Variant** 购买。
+- **Project Kit（材料包）** 是关联真实毛线色号 Variant 的内容页（Metaobject `knit_kit` + 子对象 `knit_kit_colorway`，不在 Products / Collections 中），不维护第二份库存，也不单独定价。
 - **Project** 用真实照片、所需毛线/团数与教程安排形成可公开方案。资料未齐是 **Draft Project**，不因演示开关出现在当前材料包路径。
 - **Material Requirement** 描述制作要求；**Product Recommendation** 关联适用商品。
 - 顾客只能在 **Project Kit** 已有的固定配色（`knit_kit_colorway`）里选，不能自己换线或换色；任一毛线色号的真实库存低于所需团数时，该配色自动不可加购。

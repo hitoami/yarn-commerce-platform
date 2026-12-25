@@ -1,7 +1,7 @@
 # Architecture
 
 > Status: current direction
-> Last updated: 2026-09-09
+> Last updated: 2026-12-25
 
 ## Decision summary
 
@@ -24,17 +24,17 @@ Shopify 使用 Liquid 直接生成首屏商品内容。当某个页面需要 My 
 
 Issue #39 已实现最小账号收藏服务代码（`services/favorites`），外部部署和应用安装尚未完成；图中的其余 Platform Service 能力仍属未来范围。收藏通过 App Proxy 的签名客户 ID 确认账号，SQLite 仅保存实体 ID 与收藏时间。Theme 配置只含同源代理路径，详情见[服务接入说明](../services/favorites/README.md)。
 
-独立搜索由 Liquid 分别生成公开 Project Metaobjects 与 Shopify Product 卡片，在浏览器按各实体自身的名称、描述和用途分组匹配。超过单页时通过同一 Section 的分页补齐目录；不使用关联作品自动扩充商品命中，也不从 Storefront API 重取价格。该实现适用于当前小目录，目录显著增长后再评估服务端索引。
+独立搜索由 Liquid 分别生成公开材料包（`knit_kit` Metaobjects）与 Shopify Product 卡片，在浏览器按各实体自身的名称、描述和用途分组匹配。超过单页时通过同一 Section 的分页补齐目录；不使用关联作品自动扩充商品命中，也不从 Storefront API 重取价格。该实现适用于当前小目录，目录显著增长后再评估服务端索引。
 
 ## Responsibility boundaries
 
 | Capability | Source of truth | Notes |
 | --- | --- | --- |
 | Product, Variant, price | Shopify | 不在自有数据库中复制真值 |
-| Inventory | Shopify | 毛线、材料包、成品各按自己的 Variant 库存；材料包是独立库存，不从毛线库存扣减（2026-11-14 用户决定） |
+| Inventory | Shopify | 毛线与手工成品按各自的 Shopify Product Variant 库存管理；材料包采用单一库存内容页（`knit_kit` + `knit_kit_colorway`，2026-12-14 用户决定），不建独立 Product 与第二份库存，实时读取关联毛线色号 Variant 的库存与售价 |
 | Cart, Checkout | Shopify | 支付与结账路径不自建 |
 | Order, refund | Shopify | 自有系统可保存 Shopify ID 和派生状态 |
-| Project 公开内容 | Shopify Metaobjects / Metafields initially | 名称、难度、时间、教程和关联商品 |
+| Kit / Instagram 公开内容 | Shopify Metaobjects / Metafields | `knit_kit`、`knit_kit_colorway`、`ig_post` 等公开内容由 Shopify 维护 |
 | My Project, progress | Platform Service | 个性化状态 |
 | UGC, favorites, likes | Platform Service | 包含权限、审核和媒体存储 |
 | Community, creator, payout | Platform Service | 只在经过人工验证需求后建设 |

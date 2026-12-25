@@ -6,7 +6,7 @@ Claude Code 插件：把带「每日提案」标签的 GitHub Issue 排成看板
 
 ## 安装（每台电脑一次）
 
-需要能访问 `hitoami/yarn-commerce-platform` 这个私有仓库，并且本机 `gh` 已登录。
+需要能访问 `hitoami/yarn-commerce-platform` 仓库，并且本机 `gh` 已登录（仓库可见性与信息边界以根目录 `SECURITY.md` 为准）。
 
 - 桌面 app：点输入框旁的 +，选 Plugins → Add marketplace，填 `hitoami/yarn-commerce-platform`，再添加 `zouzhe`。
 - 终端：

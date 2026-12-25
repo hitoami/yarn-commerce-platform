@@ -4,7 +4,7 @@
 //
 // 用法：npm run proof -- [--base <url>] [--live] [--preview <theme_id>] [--pages home,yarn-pdp] [--locales zh,en] [--viewports mobile] [--browser webkit]
 // --preview <theme_id>（或 PROOF_PREVIEW_THEME_ID）：检查未发布预览主题（默认 https://hitoami.com，隐含线上语言路径，并校验每页实际渲染的主题 ID）。
-// --live（或 PROOF_LIVE=1）：按线上语言路径（日文 /、中文 /zh、英文 /en）检查 PROOF_BASE_URL / --base 指向的线上店铺。
+// --live（或 PROOF_LIVE=1）：按线上语言路径（见 scripts/proof.config.cjs，当前为日文 /ja-jp、中文 /zh-jp、英文 /en-jp）检查 PROOF_BASE_URL / --base 指向的线上店铺。
 // --browser webkit（或 PROOF_BROWSER=webkit）：用 Safari 引擎跑，需先下载 WebKit（见 docs/agents/pitfalls.md）。
 // #277：页面可在 proof.config.cjs 写 flows（点击流程），首屏截图后逐个从页面初始状态跑，失败记为失败项。
 

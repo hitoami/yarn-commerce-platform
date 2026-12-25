@@ -1,13 +1,13 @@
 # AGENTS.md
 
-日本市场毛线电商与手作平台，当前以 Shopify Theme 实现 MVP。网站卖**毛线**、**材料包**和**手工成品**三类；毛线与手工成品是独立库存商品，材料包是关联真实毛线的单一库存内容页（`knit_kit` Metaobject），本季主推是导向购买的内容页。产品范围见 `PRODUCT.md`，领域名称见 `CONTEXT.md`。
+日本市场毛线电商与手作平台，当前以 Shopify Theme 实现 MVP。网站卖**毛线**、**材料包**和**手工成品**三类；毛线与手工成品是独立库存商品，材料包是关联真实毛线的单一库存内容页（`knit_kit` Metaobject）。产品范围见 `PRODUCT.md`，领域名称见 `CONTEXT.md`，安全与权限红线见 `SECURITY.md`。
 
-本文件是所有 agent 工具（Codex、Claude Code 等）共用的规则入口。仓库技能放 `.agents/skills/`。
+本文件是所有 agent 工具（Claude Code、Antigravity、Codex 等）共用的规则入口。仓库技能放 `.agents/skills/`。
 
 ## 开始任务
 
 - 先看 `git status`。工作区里有别人未提交的改动或正在进行的分支时，另开 worktree 做，不覆盖别人的工作。
-- 在分支上改动（建议 `codex/<简短描述>`，有 Issue 时带上编号），合进 main 由锦晨决定。
+- 在分支上改动（建议 `t3/<简短描述>` 或 `codex/<简短描述>`，有 Issue 时带上编号），合进 main 由锦晨决定。
 - Issue 可选：较大的功能、需要跨会话追踪的事情才建；小改动直接做。
 - 动 Theme 前扫一眼 `docs/agents/pitfalls.md`。做页面时参考 `DESIGN.md` 和 `docs/design/home-system.md`。
 - Claude Code、Codex 都可以做页面和样式，谁接到谁做完。
@@ -21,7 +21,7 @@
 
 ## 事实来源
 
-- `PRODUCT.md` 产品边界；`CONTEXT.md` 领域词汇；`DESIGN.md` 已实现的视觉系统；`docs/ARCHITECTURE.md` 与 ADR 架构边界。
+- `PRODUCT.md` 产品边界；`CONTEXT.md` 领域词汇；`DESIGN.md` 已实现的视觉系统；`docs/ARCHITECTURE.md` 与 ADR 架构边界；`SECURITY.md` 威胁模型与安全红线。
 - 视觉以锦晨当次确认的方向为准，其次是 `DESIGN.md`，再次是当前实现。
 
 ## 资料保留
