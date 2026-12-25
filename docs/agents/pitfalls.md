@@ -4,7 +4,7 @@
 
 ## 授权与会话
 
-- **发布要明确授权**：只有锦晨在对话里「准奏」（御书房按钮或「要 #N」）或直接说「发布」才算。「原型 OK，但……」是批原型，不是批发布；权限检查会拦下合并 production。拿不准就先合进 main，问一句再发。
+- **发布要明确授权**：只有锦晨在对话里「准奏」（御书房按钮或「要 #N」）或直接说「发布」才算。「原型 OK，但……」是批原型，不是批发布。**不要假定工具或分支规则会自动替你拦下合并 `production` 或执行发布**（当前权限与门禁边界见 `SECURITY.md`）；拿不准就停在 PR，先问清楚再合并或发布。
 - **开不了新会话**：远程控制下 `start_session` 会被拒，御书房消息里「开新会话」的要求就在当前会话做，不要停下等。
 - **多 worktree 各自装依赖**：按 `AGENTS.md` 可以另开 worktree（每个会话只写本工作区）；新 worktree 自己跑 `npm ci`，不要用符号链接共享 `node_modules`，删 worktree 前不要删共享目录。
 - **新 worktree 直接跑 `npm run admin`**：`scripts/shopify-admin.cjs` 的 `loadEnv()` 已自动按「环境变量 / `SHOPIFY_ENV_FILE` → 当前 worktree `.env` → 主仓库根目录 `.env` → `~/.config/hitoami/shopify.env`」顺序加载凭证；只要主仓库根目录已放好 `.env`（权限 `600`），新会话直接执行只读查询 / dry-run 即可，不必再手工找或复制 `.env`（`--write` 仍须先列清单并获当次批准）。
@@ -19,7 +19,7 @@
 
 - **新文案键要进三语语言文件**（Theme Check MatchingTranslations）：用 `node scripts/locale-add.cjs <命名空间> <keys.json>`，日 / 中 / 英三份都要提供。不要用 JSON 重写整份文件，会打乱键顺序。
 - **`| t` 的输出已转义 HTML**：`>` 会变成 `&gt;`。要给 JS 用，就从页面上已渲染的元素读文字，不要再 `| json` 塞进 data 属性。
-- **商品字段按语言翻译**：如 `yarn.spec_line` 在日 / 中 / 英分别是「約 / 约 / Approx.」，解析时三种都要认。
+- **商品规格与字段按语言呈现**：商品卡规格由 `yarn.ball_weight_g` 与 `yarn.ball_length_m` 按当前语言拼装（旧 `yarn.spec_line` 已淘汰，见 `docs/design/yarn-taxonomy.md`）；解析或匹配含多语值的叙事字段时，日 / 中 / 英三种格式都要兼容。
 - 按语言切换文案只能走 `yarn-setting-text` snippet 或 `| t`（有检查）。
 
 ## 样式与检查
@@ -32,11 +32,11 @@
 
 - **PR / 发布前验证优先用预览主题**：用 PR 预览评论里或 `shopify theme list` 中 `PR-<n>` 的主题 ID，跑 `npm run proof -- --preview <id>`，或用浏览器工具直接打开 `https://hitoami.com/?preview_theme_id=<id>`。不要对 `shopify theme dev` 做大量自动化请求（易触发 Cloudflare 429 挑战）；浏览器预览工具截图前标签页须可见（`open: true`）；遇 Cloudflare 挑战立即停止、不绕过。
 - `npm run proof` 的用法和坑见 `docs/agents/visual-review.md`。
-- **万一要自己写浏览器脚本**：设语言（Playwright `browser.newContext({ locale: 'ja-JP' | 'zh-CN' })`，无头浏览器默认英文，打开 `/zh` 会被转到 `/en`），并忽略 shop.app、shopifycloud 这类平台报错。
-- **iOS 问题要在 iOS 模拟器里验，Playwright WebKit 不算**：iPhone 上所有浏览器（含 Chrome）都是 iOS WebKit。横向滚动容器（`overflow-x: auto`）里的 `position: fixed` 弹层在 iOS 上会被裁剪，Playwright 的 WebKit 和 Chromium 都复现不了（#410）。直接跑仓库内置的 iOS 模拟器复现脚本：`npm run ios:repro -- --preview <theme_id>`（或 `--url https://hitoami.com/zh`、`--eval-file <探针脚本>`，脚本见 `scripts/ios-sim-repro.cjs`）。它会自动拉起可用 iPhone 模拟器、开启 `RemoteAutomationEnabled`、通过 `safaridriver` 运行真实 iOS WebKit 会话并用 `xcrun simctl io screenshot` 输出截图与 `.proof/ios-sim/report.json`，跑完自动关闭自启模拟器。注意：WebDriver 的元素点击在 iOS 上易变成长按选字，探针内优先用脚本 `el.click()`；被裁剪的弹层 DOM 检查和 `elementFromPoint` 仍可能通过，必须看截图；且 `safaridriver` 自动化模式会抑制系统软键盘弹出，涉及真实软键盘打字的场景仍需真机补看一眼。
+- **万一要自己写浏览器脚本**：设语言（Playwright `browser.newContext({ locale: 'ja-JP' | 'zh-CN' })`，无头浏览器默认英文；且线上 `/zh`、`/en` 会 302 跳到日文 `/ja-jp`，须直接访问 `/ja-jp`、`/zh-jp`、`/en-jp`），并忽略 shop.app、shopifycloud 这类平台报错。
+- **iOS 问题要在 iOS 模拟器里验，Playwright WebKit 不算**：iPhone 上所有浏览器（含 Chrome）都是 iOS WebKit。横向滚动容器（`overflow-x: auto`）里的 `position: fixed` 弹层在 iOS 上会被裁剪，Playwright 的 WebKit 和 Chromium 都复现不了（#410）。直接跑仓库内置的 iOS 模拟器复现脚本：`npm run ios:repro -- --preview <theme_id>`（或 `--url https://hitoami.com/zh-jp`、`--eval-file <探针脚本>`，脚本见 `scripts/ios-sim-repro.cjs`）。它会自动拉起可用 iPhone 模拟器、开启 `RemoteAutomationEnabled`、通过 `safaridriver` 运行真实 iOS WebKit 会话并用 `xcrun simctl io screenshot` 输出截图与 `.proof/ios-sim/report.json`，跑完自动关闭自启模拟器。注意：WebDriver 的元素点击在 iOS 上易变成长按选字，探针内优先用脚本 `el.click()`；被裁剪的弹层 DOM 检查和 `elementFromPoint` 仍可能通过，必须看截图；且 `safaridriver` 自动化模式会抑制系统软键盘弹出，涉及真实软键盘打字的场景仍需真机补看一眼。
 - **截图前确认预览已同步**：`shopify theme dev` 的日志出现这个文件的 `Synced » update <文件>` 才截，否则截到旧样式。
 - **看截图省 token**：多张缩小拼成一张看，只放大可疑处。
-- 本地预览（`shopify theme dev`）的语言路径是日 `/ja`、中 `/`、英 `/en`；线上是日 `/`、中 `/zh`、英 `/en`。本地预览不一定同步模板 JSON 的改动。
+- 本地预览（`shopify theme dev`）的语言路径是日 `/ja`、中 `/`、英 `/en`；线上日本主市场（`--live` / `--preview`）为日 `/ja-jp`、中 `/zh-jp`、英 `/en-jp`（以 `scripts/proof.config.cjs` 为准）。本地预览不一定同步模板 JSON 的改动。
 - **改版现有页面或出 Figma 方案前必须先对齐线上基线**：第一步先 `git fetch` 确认本地与 `origin/main` 同步、抓当前线上/本地 1440 与 390 实机截图，并通读对应 CSS/Liquid；严格沿用现有 Header、字族、CTA 样式与区块高度，未经要求绝不自行发明眉标、新按钮或新控件。
 
 ## 交付说明

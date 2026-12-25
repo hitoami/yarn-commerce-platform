@@ -59,7 +59,7 @@
 - **定位原则**：官网是「精选橱窗（已发布控制在 12–24 条内，远低于 Liquid 50 条默认遍历上限）」，不镜像同步每条 IG 日常；只有**能带货、教新手或高互动爆款**的帖子才同步。
 - **一期（当前最稳 · 1 分钟手动）**：栗子发完重点 Reel 后，在 Shopify 后台 **Content → Metaobjects → Instagram 精选（`ig_post`）** 点 Add entry，拖入 MP4 + 贴 `ig_url` + 粘 1 句 `caption` + 勾 `kits`（材料包）或 `products`（毛线/成品），保存后全站联动自动更新。
 - **二期（已实现 · 每周定时同步：未满上限自动发布 + 满额转草稿 + 首页按热度排序）**：
-  - **脚本与定时任务**：`scripts/ig-sync-drafts.cjs`（命令 `npm run ig:sync`）与 GitHub Actions `.github/workflows/ig-sync-drafts.yml`（每周一 20:00 JST / 北京时间 19:00 自动运行一次，也支持手动 `workflow_dispatch` 演练与全历史补齐）。
+  - **脚本与定时任务**：`scripts/ig-sync-drafts.cjs`（命令 `npm run ig:sync`）与 GitHub Actions `.github/workflows/ig-sync-drafts.yml`（按周一 20:00 JST / 北京时间 19:00 编排，**目前已手动停用；重新启用或手动 `dry_run: false` 写入线上均须获锦晨当次明确批准**，见 `SECURITY.md`）。
   - **热度排序公式**：`收藏 saved × 5 + 评论 × 4 + 转发 × 4 + 点赞 × 1 + round(播放量 / 100)`（编织类内容高收藏最能反映“想跟着织/想买线”的真实意向；无 insights 权限的旧帖自动退化为评论+点赞并汇报失败条数）。
   - **上限内自动发布 + 满额转草稿 + 零覆盖红线**：
     - 全部 IG 精选的自动发布上限由 `--active-cap` 控制（默认 **24 条**，刚好填满 `/pages/ig` 且远低于 Liquid 50 条默认上限；设为 `0` 则全部存草稿）；
@@ -74,7 +74,7 @@
     - `vars.SHOPIFY_FLAG_STORE`（已有：`tutaka-54.myshopify.com`）
     - `secrets.SHOPIFY_ADMIN_CLIENT_ID` & `secrets.SHOPIFY_ADMIN_CLIENT_SECRET`（同本地 `.env` 的 Shopify Admin API 凭证）
     - `secrets.IG_ACCESS_TOKEN`（`@hitoami_official` 商业号/创作者号的 Instagram 长期 Token；每 60 天到期前需刷新并更新 GitHub Secret，Facebook Graph API 路线请使用永久/长效 Page Token）
-    - 可选：`vars.IG_USER_ID`（默认 `me`）、`vars.IG_API_BASE`（默认 `https://graph.instagram.com/v22.0`）。未配置凭证时定时任务会自动跳过并输出提示，不报红；配置凭证即视为授权定时任务每周按「未满 24 条自动发布、满额转草稿」规则写入 Shopify。
+    - 可选：`vars.IG_USER_ID`（默认 `me`）、`vars.IG_API_BASE`（默认 `https://graph.instagram.com/v22.0`）。未配置凭证时定时任务会自动跳过并输出提示，不报红；该工作流目前在 GitHub 上处于手动停用状态，因定时触发会无条件带 `--write` 写入并自动发布（未满 24 条），重新启用前须获锦晨当次明确批准（见 `SECURITY.md`）。
 
 ---
 

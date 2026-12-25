@@ -7,6 +7,7 @@ AGENTS.md
 CONTEXT.md
 PRODUCT.md
 README.md
+SECURITY.md
 init.sh
 package.json
 package-lock.json

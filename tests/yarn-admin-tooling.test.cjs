@@ -659,7 +659,14 @@ test('parseYarnMetafields auto-fills high-confidence fields and normalizes compo
   assert.equal(byKey.ball_weight_g.type, 'number_integer');
   assert.equal(byKey.ball_length_m.value, '130.0');
   assert.equal(byKey.ball_length_m.type, 'number_decimal');
-  assert.equal(byKey.spec_line.value, '50g｜约130m/团');
+  assert.equal(byKey.spec_line, undefined, 'retired yarn.spec_line must not be auto-filled');
+});
+
+test('CORE_YARN_METAFIELDS and RETIRED_YARN_METAFIELDS are strictly disjoint', () => {
+  const retired = new Set(admin.RETIRED_YARN_METAFIELDS);
+  const overlap = admin.CORE_YARN_METAFIELDS.filter(k => retired.has(k));
+  assert.deepEqual(overlap, [], `CORE 与 RETIRED 存在冲突字段：${overlap.join(', ')}`);
+  assert.ok(!admin.CORE_YARN_METAFIELDS.includes('spec_line'));
 });
 
 test('parseYarnMetafields trims flattened descriptions without bleeding labels and marks ambiguous fields NEEDS_REVIEW', () => {

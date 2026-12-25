@@ -7,7 +7,7 @@
  *
  * Usage:
  *   npm run ios:repro -- --preview <theme_id>
- *   npm run ios:repro -- --url https://hitoami.com/zh --scenario cart-address-paste
+ *   npm run ios:repro -- --url https://hitoami.com/zh-jp --scenario cart-address-paste
  *   npm run ios:repro -- --preview <theme_id> --scenario open --eval-file /path/to/probe.js
  *
  * Notes:
